@@ -296,7 +296,14 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 	for (const s of line) {
 		s.lift = mouthLiftAtRun(s.run, courseLength);
 		s.hw = halfAtRun(s.run) + (rand() - 0.5) * 0.07;
-		s.berm = bermAtRun(s.run) + (rand() - 0.5) * 0.08 + s.lift * 1.0;
+		// The bare band NARROWS AWAY at the mouth. The lift makes it widest there — the raised tail needs a wide
+		// shoulder — and a wide, smooth, bare band of earth right where the water goes over is what read as a
+		// plank laid across the watercourse (pictures/s88-plank-crop.png). Over the last metre and a half it is
+		// drawn down to a quarter, which is where the cascade stones, the struck sill and the two boulders pinching
+		// the mouth already live: stone at the fall, bare earth along the run.
+		const toMouth = courseLength - s.run;
+		const mouthTaper = toMouth < 1.6 ? 0.25 + 0.75 * (toMouth / 1.6) : 1;
+		s.berm = (bermAtRun(s.run) + (rand() - 0.5) * 0.08 + s.lift * 1.0) * mouthTaper;
 		s.deck = deckAtRun(s.run) + s.lift;
 		s.bedY = s.deck - 0.2;
 		// The water's surface: five and a half centimetres under the lip. Deep enough that the bank's face shows
@@ -819,27 +826,47 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 	const lipRows = 5;
 	const lipBulge = (u, v) =>
 		(0.05 * Math.sin(u * 7.1 + 0.4) + 0.045 * Math.sin(v * 5.3 + 1.9)) * Math.sin(Math.PI * u) * Math.sin(Math.PI * v);
+	// The stone returns back under the sheet. The mouth's sill is a hand and a half of level ground between
+	// where the water stands and where it leaves, and that band of BARE EARTH, seen nearly edge-on from the
+	// pond, is a smooth brown board with a ruler-straight edge across the water: a plank laid over the
+	// watercourse for the washing (pictures/s88-plank-crop.png). Laid in stone instead — the same rock as the
+	// face below it, one continuous surface over the corner, and rising a little as it goes back so the sheet
+	// passes over a lip and not a shelf — it reads as what it is: water going over rock.
+	const lipSill = 0.42; // how far back the stone reaches, in metres
+	const lipSillRows = 3;
+	const lipRowsAll = lipRows + lipSillRows;
+	// The sill is not level to the millimetre: a few low places and a slight rise going back, which is what
+	// makes a sheet gather speed and what lets the veil's fingers start where they start.
+	const sillRipple = (u, s) => (0.014 * Math.sin(u * 6.2 + 1.1) + 0.009 * Math.sin(u * 11.3 + 0.6)) * (1 - 0.3 * s);
 	const lipPositions = [];
 	const lipUvs = [];
-	for (let j = 0; j <= lipRows; j++) {
+	for (let j = 0; j <= lipRowsAll; j++) {
 		for (let i = 0; i <= lipCols; i++) {
 			const u = i / lipCols;
-			const v = j / lipRows;
 			const off = -mouth.hw + 2 * mouth.hw * u;
-			const y = fallTo + (mouth.deck - fallTo) * v;
-			const out = lipBulge(u, v);
-			lipPositions.push(
-				mouth.x + mouth.nx * off + along(out),
-				y,
-				mouth.z + mouth.nz * off + alongZ(out)
-			);
-			// METRES of ground over the stone's own 0.34 to the repeat, so the face wears the same rock as the
-			// boulders pinned either side of it and reads as one ledge and not as a wall with a picture pasted on it.
-			lipUvs.push(off / 0.34, y / 0.34);
+			const across = mouth.x + mouth.nx * off;
+			const acrossZ = mouth.z + mouth.nz * off;
+			if (j <= lipRows) {
+				const v = j / lipRows;
+				const y = fallTo + (mouth.deck - fallTo) * v;
+				const out = lipBulge(u, v);
+				lipPositions.push(across + along(out), y, acrossZ + alongZ(out));
+				// METRES of ground over the stone's own 0.34 to the repeat, so the face wears the same rock as the
+				// boulders pinned either side of it and reads as one ledge and not as a wall with a picture pasted on it.
+				lipUvs.push(off / 0.34, y / 0.34);
+			} else {
+				const s = (j - lipRows) / lipSillRows;
+				const back = lipSill * s;
+				// A centimetre under the water at the crest, and up to two and a half centimetres above it by the
+				// time the sheet is a stride from the edge: the water passes over a lip there.
+				const y = mouth.deck + 0.016 * s + sillRipple(u, s);
+				lipPositions.push(across + along(-back), y, acrossZ + alongZ(-back));
+				lipUvs.push(off / 0.34, -back / 0.34);
+			}
 		}
 	}
 	const lipIndices = [];
-	for (let j = 0; j < lipRows; j++) {
+	for (let j = 0; j < lipRowsAll; j++) {
 		for (let i = 0; i < lipCols; i++) {
 			const a = j * (lipCols + 1) + i;
 			const b = a + 1;
@@ -861,6 +888,42 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 	lip.receiveShadows = true;
 	if (shadows) shadows.addShadowCaster(lip);
 	built.push(lip);
+
+	// THE CREST ROW. Five struck beds laid along the lip, overlapping onto each bank, so the water goes over a
+	// broken line of stone and not over a ruler-straight edge of cut earth. Without them the two channel walls
+	// and the sill read, from the pond, as one smooth brown band with a hard straight edge across the water — a
+	// plank laid over the watercourse for the washing (pictures/s88-sill-taper-crop.png). These are not a dressed
+	// lintel: they are five beds of different height and yaw, half of them the coarser lawn stone, chipped at the
+	// corners, and the veil hangs off the downstream edge of them.
+	for (let i = 0; i < 5; i++) {
+		const u = (i + 0.5) / 5;
+		const off = -mouth.hw - 0.06 + 2 * (mouth.hw + 0.06) * u;
+		const wide = (mouth.hw * 2 + 0.2) / 5 + rand() * 0.1;
+		const thick = 0.12 + rand() * 0.08;
+		const bed = box(scene, `streamCrestStone${i}`, {
+			x: wide,
+			y: thick,
+			z: 0.3 + rand() * 0.22,
+			mat: rand() < 0.35 ? mats.lawnStone : mats.pondStone,
+			subdivisions: 2,
+			rx: (rand() - 0.5) * 0.12,
+			rz: (rand() - 0.5) * 0.14,
+		});
+		bed.position.set(
+			mouth.x + mouth.nx * off + along(-0.16 - rand() * 0.1),
+			mouth.deck - thick * 0.55 + rand() * 0.03,
+			mouth.z + mouth.nz * off + alongZ(-0.16 - rand() * 0.1)
+		);
+		bed.rotation.y = normalYaw(mouth) + (rand() - 0.5) * 0.3;
+		// Struck near level: this is the bed the sheet passes over, and its flat is what catches the light.
+		fracture(bed, { at: thick * (0.3 + rand() * 0.12), lean: 0.04 + rand() * 0.08, seed: 6700 + i * 7, rough: 0.07 });
+		const workedCrest = crumple(bed, { at: 0.05, seed: 7100 + i * 5, lobes: 3 });
+		skinTint(bed, workedCrest, { at: 0.3, low: 0.55 });
+		bed.receiveShadows = true;
+		if (shadows) shadows.addShadowCaster(bed);
+		built.push(bed);
+		feet.push({ x: bed.position.x, z: bed.position.z, r: wide / 2 });
+	}
 
 	// The stones the water goes over, one on each bank, and the stone it lands on. All three are boulders out
 	// of the same barrow as the edging stones, not cut stone: an earth step with a stone at each shoulder is
