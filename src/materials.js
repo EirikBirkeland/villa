@@ -2055,6 +2055,17 @@ export function createMaterials(scene) {
 	mats.museLamp.disableLighting = true;
 	mats.museLamp.emissiveColor = new Color3(0.74, 0.63, 0.47);
 
+	// The contact shadow under every case, tank, cage and bench. `disableLighting` is the whole point: a shadow
+	// that is lit goes grey under a lamp, and the furniture floats again exactly where the light is strongest.
+	// One material, alpha 0.22 — `src/museum.js` lays three quads, one over the next, so the darkening stacks:
+	// about a fifth at the outer rim, two fifths in the middle ring, and about half hard against the furniture,
+	// which is where a contact shadow is darkest and where the eye expects the thing to be touching the ground.
+	mats.museShadow = pbr(scene, "museShadow", { roughness: 1, environmentalIntensity: 0 });
+	mats.museShadow.disableLighting = true;
+	mats.museShadow.albedoColor = new Color3(0.02, 0.02, 0.02);
+	mats.museShadow.emissiveColor = new Color3(0.03, 0.03, 0.03);
+	mats.museShadow.alpha = 0.22;
+
 	// A plate's bronze is painted by `plateCanvas`, which puts its own bronze on the card and needs no
 	// colour of its own; a plate is lit like everything else so it goes dim at the far end of the hall,
 	// which is what a plate does.

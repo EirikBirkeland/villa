@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.113.0 — 2026-10-20
+- **The bench was two blocks and a plank floating between them.** `benchOf` wrote its seat as
+  `for (let i = -1; i <= 1; i++)` and **never used `i`** — three slats were one slat drawn three times in the same
+  place. And the seat was 0.34 m wide while the supports stood 1.42 m apart, so the seat spanned nothing and
+  touched neither. Rebuilt: three real slats laid across the bench's depth, spanning the whole 1.7 m, resting on
+  two slab supports at either end (`pictures/s86-museum-bench.png`).
+- **You used to be able to walk through it.** `benchOf` never called `block()`. It does now — and that is what
+  seats it, because the contact shadow hangs off `block()`: anything that stops a visitor gets one.
+- **Furniture is seated on the floor.** Nothing in the Museum cast a shadow: the lamps are point lights and the
+  floor is one flat sheet, so every case, tank, cage and bench stood on the ground like a card propped on a
+  table. Each now lays three quads on the tiles — one at the footprint, two wider — sharing one unlit material at
+  alpha 0.22, overlapping so the darkening stacks from a fifth at the rim to about half hard against the
+  furniture. Measured plainly: the floor band of the entry view moves 118.1 → 117.3. It seats the furniture at its
+  base; it is not a lighting system and is not sold as one.
+- **The benches are off the aisle.** They stood at x 17, which is the arrival line: walk straight in from the
+  stair and you walked into a bench. They sit at x 15.4 and x 18.6 now, facing the tank, and the aisle is clear
+  end to end.
+- `tools/museumcheck.js` holds throughout: arrival, two seconds of `W` reaching z -4.07 unimpeded, collision
+  west into the cases, `B` down and up, `R` out, every card facing its reader, six lamps on every mesh, and the
+  torch making no seventh.
+
 ## 0.112.0 — 2026-10-20
 - **The shark was under a mirror.** The Museum's centrepiece was a black sheet with a white burn on it and a
   shark nobody could find. The cause was a height: the shark's water stood at 1.16 m off the floor and the koi's

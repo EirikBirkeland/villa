@@ -11189,3 +11189,42 @@ the same view in `v0.111.0` and now both read `rgb (79.3,89.5,47.7) L 84.3 sprea
 - The floor under each lamp is one flat sheet: nothing in the room casts a shadow, so the cases and benches
   float slightly. A contact darkening under each piece of furniture would seat them.
 - The benches read as pale blocks from the entry; they are the least considered thing in the room.
+
+## Session eighty-six, fourth stretch: the bench was two blocks and a plank floating between them
+
+Went on after the tanks. Two faults found by looking, and one of them was a bug in the same family as the
+gecko's: a loop that never used its variable.
+
+**The bench.** `benchOf` wrote its seat as `for (let i = -1; i <= 1; i++)` and **never used `i`** — so the three
+slats were one slat drawn three times in the same place. Worse, the seat was 0.34 m wide in x while the supports
+stood at x ±0.71: the seat spanned nothing. Photographed (`pictures/s86-museum-bench.png` before) it was two pale
+blocks with a dark plank floating between them, touching neither. Rebuilt: a seat of three real slats laid across
+the bench's depth, spanning the whole 1.7 m, resting on two slab supports at either end.
+
+**The bench was also walk-through.** `benchOf` never called `block()`, so a visitor walked through it. It does
+now, and that is what seats it: the contact shadow hangs off `block()`, so anything that stops a visitor gets one.
+
+**Contact shadows.** Nothing in the room cast one — the lamps are point lights and the floor is one flat sheet —
+so every case, tank, cage and bench stood on the ground like a card propped on a table. `block()` now lays three
+quads on the tiles, one at the footprint and two wider, all one material (`museShadow`, `disableLighting`, alpha
+0.22); they overlap, so the darkening stacks from a fifth at the rim to about half hard against the furniture.
+Measured honestly: the floor band of the entry view moves 118.1 → 117.3 mean. That is **small**, and I nearly
+claimed more from a picture than the numbers support — at alpha 0.8 the same band only reached 115.5, which says
+the pads cover a thin ring and not the floor. They seat the furniture at the base, which is what a contact shadow
+is for; they are not a lighting system and should not be sold as one.
+
+**Benches off the aisle.** They stood at x 17, which is the arrival line: walk straight in from the stair and you
+walked into a bench. Now at x 15.4 and x 18.6, facing the tank, with the aisle clear end to end.
+
+**Checked, not assumed.** `tools/museumcheck.js`: arrival, two seconds of `W` reaching z -4.07 unimpeded,
+collision west into the cases, `B` down and up, `R` out, every card facing its reader, `worst mesh museumFloor
+takes 6`, `museum meshes: 448`, torch making no seventh.
+
+**For the next hand.**
+- The raven in its cage still reads as a **blue lump** close to. Only `ravenShoulder` uses `ravenSheen`
+  (metalness 0.42, environmentalIntensity 1.3); under five lamps in a low room that is the brightest thing on the
+  bird and the folded `ravenFeather` wings go dark. Darken the sheen, or turn the bird so the dark side faces the
+  aisle.
+- The contact shadow is a ring, not a pool. If it is to be seen at all it wants alpha nearer 0.3 and a wider
+  first ring — or it should be dropped rather than kept as a gesture.
+- The garden gecko at night is still a near-silhouette against a lit wall.

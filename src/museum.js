@@ -82,7 +82,23 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 	const before = new Set(scene.meshes);
 
 	const blocks = []; // rectangles a visitor may not walk through: tanks, cases, the cage
-	const block = (x0, x1, z0, z1) => { blocks.push([x0, x1, z0, z1]); };
+	// Every piece of furniture that stops a visitor also gets a contact shadow on the tiles beneath it. Nothing
+	// in this room casts a shadow: the lamps are point lights and the floor is one flat sheet, so a case or a
+	// bench stands on the ground like a card propped up on a table. Three quads — one at the footprint, one
+	// wider, one wider again — give the edge a falloff for the price of three boxes: they all use one material
+	// at alpha 0.22, they lie one over the next, and the darkening stacks from a fifth at the rim to about half
+	// hard against the furniture. A single hard rectangle reads as a black mat, not a shadow.
+	const block = (x0, x1, z0, z1) => {
+		blocks.push([x0, x1, z0, z1]);
+		const tag = `${Math.round(x0 * 10)}${Math.round(z0 * 10)}`;
+		for (const [pad, y] of [[0.21, 0.003], [0.1, 0.006], [0.0, 0.009]]) {
+			const s = box(scene, `museumShadow${tag}${pad}`, {
+				x: x1 - x0 + pad * 2, y: 0.004, z: z1 - z0 + pad * 2,
+				px: (x0 + x1) / 2, py: F + y, pz: (z0 + z1) / 2, mat: mats.museShadow,
+			});
+			s.isPickable = false;
+		}
+	};
 
 	const F = HALL.floorY; // the tiles
 	const TOP = F + HALL.high; // the underside of the ceiling slab
@@ -349,21 +365,36 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 		};
 	}
 
-	// A bench: three teak slats on two stone ends, at the height a person sits down on.
+	// A bench to sit on between the cases, at the height a person sits down on. It is built along x and then
+	// turned: a seat of three slats laid side by side across the bench's depth, resting on two slab supports at
+	// either end.
+	//
+	// It was not, before. The slats were written `for (let i = -1; i <= 1; i++)` and `i` was never used, so the
+	// three slats were one slat drawn three times in the same place; and the seat was 0.34 m wide in x while the
+	// supports stood at x ±0.71, so the seat spanned nothing and the bench was two blocks with a plank floating
+	// between them. Photographed, that is exactly what it looked like.
 	function benchOf({ x, z, yaw = 0, long = 1.7 }) {
 		const n = `museumBench${Math.round(x * 10)}${Math.round(z * 10)}`;
+		const c = Math.cos(yaw);
+		const s = Math.sin(yaw);
+		// A local offset (along the bench, across it) to world.
+		const at = (ax, az) => ({ px: x + ax * c - az * s, pz: z + ax * s + az * c });
 		for (const side of [-1, 1]) {
+			const p = at(side * (long / 2 - 0.07), 0);
 			box(scene, `${n}End${side}`, {
-				x: 0.12, y: 0.44, z: long * 0.92,
-				px: x + Math.cos(yaw) * side * long * 0.42, py: F + 0.22,
-				pz: z - Math.sin(yaw) * side * long * 0.42, mat: mats.musePlinth, tile: 0.7,
+				x: 0.1, y: 0.44, z: 0.42, px: p.px, py: F + 0.22, pz: p.pz, ry: yaw, mat: mats.musePlinth, tile: 0.7,
 			});
 		}
 		for (let i = -1; i <= 1; i++) {
+			const p = at(0, i * 0.12);
 			box(scene, `${n}Slat${i}`, {
-				x: 0.34, y: 0.05, z: long, px: x, py: F + 0.465, pz: z, ry: yaw, mat: mats.teak, tile: 0.9,
+				x: long, y: 0.05, z: 0.11, px: p.px, py: F + 0.465, pz: p.pz, ry: yaw, mat: mats.teak, tile: 0.9,
 			});
 		}
+		// The bench stops a visitor, and so gets its contact shadow like everything else that does.
+		const hx = Math.abs(long / 2 * c) + Math.abs(0.21 * s);
+		const hz = Math.abs(long / 2 * s) + Math.abs(0.21 * c);
+		block(x - hx, x + hx, z - hz, z + hz);
 	}
 
 	// ==========================================================================
@@ -690,8 +721,11 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 	}
 
 	// ---- two benches ---------------------------------------------------------
-	benchOf({ x: 17, z: -2.2 });
-	benchOf({ x: 17, z: -12.2 });
+	// Off the centre line, not on it. They used to stand at x 17, which is the arrival line: a visitor walking
+	// straight in from the stair walked into a bench. They sit beside the aisle now, facing the tank, and the
+	// aisle is clear the whole length of the hall.
+	benchOf({ x: 15.4, z: -2.2 });
+	benchOf({ x: 18.6, z: -12.2 });
 
 	// ==========================================================================
 	// WHAT WAS BUILT: a name, a light list, and no fog
