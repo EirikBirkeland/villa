@@ -673,6 +673,16 @@ tapered tail; thirty-odd one-millimetre tubercles instead of twenty-two rice-gra
    the fix was to stop showing earth there — not to adjust what was already right.**
 3. The channel's water from straight above is a flat grey slab with a hard line at the fall; the darkening
    film only works at grazes and should bite at steep angles too.
+3b. **THE LAWN VIEW AT DUSK IS THE NEXT THING TO DO** — `-13.5,1.5,8,-1.57,0.18`, no `hour` (half past six). Look
+   at `pictures/s88-lawn-175.png`: the watercourse crosses the lawn as a **dark brown trench with a flat grey
+   ribbon in it**. Three faults, in order of size: (a) the near lip is a ruler-straight line of bare earth over a
+   long stretch — the `deck` unevenness is ±4.5 cm of *slow* wave, which at a graze reads dead straight; (b) the
+   water ribbon itself is flat grey-green with no flow and no sky in it at all, because the camera rakes it and
+   the mirror is now deliberately dark; and (c) the near-side edging stones are there but read as brown loaves
+   lying in the trench rather than as an edge. The far side at the right is the good version — stones at the lip,
+   water bright enough to see. **A note on the measuring, so the next hand does not lose an hour**: the view's
+   `pitch` in `?view=x,y,z,yaw,pitch` is Babylon's `rotation.x`, so **positive looks DOWN** — `-0.45` was sending
+   the sight at the hedge top and the sky for three shots before this was written down.
 4. The sky cube is still not convolved for materials — everything smooth pays too much for a bright horizon.
    The old white whale, and the one fix that would lift water, metal and plaster together.
 5. Partly done as v0.108.0: **the geckos breathe and blink.** A slow ±1.4 per cent swell of the whole animal —
