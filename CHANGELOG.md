@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.108.0 — 2026-10-20
+- **The wall geckos breathe and blink.** A flank rises and falls about one and a half per cent, each animal on
+  its own phase so a wall of four does not breathe in company; and every few seconds the two eye sockets squash
+  shut for a tenth of a second — bead, lid and slit together, which is what shutting an eye is. Measured on a
+  night page over a dozen seconds: the sockets go down to 0.155 and the body swings 0.986 to 1.014, with no page
+  errors. The trunk alone is not scaled — it is one mesh among several sewn into one skin, and scaling one of
+  them would open the seams — so the whole animal moves a millimetre, which at fifteen centimetres is a breath.
+
 ## 0.107.0 — 2026-10-20
 - **The fall goes over stone now, and not over a plank.** The grey-brown band across the top of the fall was the
   sill and the two channel walls seen end-on: cut earth with a ruler-straight edge, and from the pond's standing
