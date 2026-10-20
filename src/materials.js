@@ -1489,7 +1489,7 @@ export function createMaterials(scene) {
 	// it where the sheet runs thick and glassy, and it is no brighter than the water it came from. Its pattern
 	// runs: `animate` slides the streaks down, which is the one thing that makes a still quad read as falling.
 	mats.streamFall = pbr(scene, "streamFall", { roughness: 0.12, environmentalIntensity: 1.2 });
-	mats.streamFall.albedoColor = paint([226, 236, 236]);
+	mats.streamFall.albedoColor = paint([206, 218, 222]);
 	// The alpha of the water AND its foam, out of one picture: thick in the threads, nearly nothing between
 	// them, and washed a little across all of it. The same canvas lights the sheet and thins it, which is the
 	// truth of it — where there is no water there is neither opacity nor sparkle. Seventy threads, running whole
@@ -1505,7 +1505,7 @@ export function createMaterials(scene) {
 	// what an additive sheet used to throw — the water is the brightest thing at the mouth, not the brightest
 	// thing in the garden.
 	mats.streamFall.emissiveTexture = fallSkin;
-	mats.streamFall.emissiveColor = new Color3(0.26, 0.3, 0.33);
+	mats.streamFall.emissiveColor = new Color3(0.17, 0.21, 0.24);
 	mats.streamFall.transparencyMode = 2; // blend
 	mats.streamFall.backFaceCulling = false;
 	mats.streamFall.specularIntensity = 0.7;

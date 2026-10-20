@@ -690,7 +690,7 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 	const veilHalf = mouth.hw * 0.85;
 	// The sheet hangs a hand's width out from the face of the lip. Coplanar with it, the two would fight for
 	// every pixel down the whole height of the fall.
-	const veilStandoff = 0.05;
+	const veilStandoff = 0.025;
 	const along = (from) => (runX / runLen) * from;
 	const alongZ = (from) => (runZ / runLen) * from;
 	/**
@@ -713,7 +713,10 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 	 */
 	const veilCols = 9;
 	const veilRows = 3;
-	const crestSag = 0.085;
+	const crestSag = 0.13;
+	// Where the sheet starts: the cut sill at the mouth, a centimetre under the water's own height, so the veil
+	// is never left hanging above a dry edge and never so high that it shows against the sky behind the lip.
+	const crestY = Math.min(mouth.waterY, mouth.deck - 0.005);
 	const fingerAt = (a) => 0.5 + 0.5 * Math.sin(a * 9.4 + 0.7) * Math.sin(a * 4.1 + 2.2);
 	const crestAt = (a) => mouth.waterY - crestSag * (1 - fingerAt(a));
 	const veilPositions = [];
@@ -728,9 +731,13 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 			const gather = 1 - 0.14 * t;
 			const wander = 1 + 0.07 * Math.sin(a * 7.7 + 0.3) * t;
 			const off = (a - 0.5) * 2 * veilHalf * gather * wander;
-			const crest = crestAt(a) - (crestAt(a) - mouth.waterY) * t;
+			const crest = crestAt(a) - (crestAt(a) - crestY) * t;
 			const y = crest + (fallTo - crest) * t;
-			const out = veilStandoff + 0.07 * t;
+			// The sheet leaves the lip AT the lip and leans out as it falls. Standing it off the rock face by a
+			// couple of centimetres is enough to stop the two fighting for pixels; standing it off by five, as it
+			// was, hung the veil in the air upstream of the edge the water passes, and from the pond the channel's
+			// own water lay edge-on across the gap and hid the crest altogether.
+			const out = veilStandoff + 0.1 * t;
 			veilPositions.push(
 				mouth.x + mouth.nx * off + along(out),
 				y,
