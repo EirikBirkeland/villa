@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.106.1 — 2026-10-20
+- **The watercourse is edged in struck stone too.** Its banks were rounded loaves lying on a smooth brown face,
+  and a smooth brown face thirty-four metres long is a timber trough (`pictures/s87-mouth-check-crop.png`); now
+  four in ten of the edging stones are struck boxes laid with their beds near level at the lip and the rest are
+  lumps with one blow across the top (`pictures/s87-stream-stone5-crop.png`). A quarried stone may not bridge
+  the channel — its inner edge crosses the bank line by two centimetres and no further.
+- **The pond's four corner boulders are struck with the same language.** Their struck face used to lean 20–35
+  degrees, which left the crown a dome — four bread rolls sitting at the corners of a pond edged in struck
+  stone. A bed within a few degrees of level gives them the same top light the rim has
+  (`pictures/s87-rim-boulders-crop.png`).
+
 ## 0.106.0 — 2026-10-20
 - **The pond's edge is quarried stone now, and not a row of bread rolls.** Colour was tried three times in the
   last session and moved the picture not at all — the sun is `(1, 0.71, 0.46)` and grey rock paints brown — so

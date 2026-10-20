@@ -657,14 +657,20 @@ tapered tail; thirty-odd one-millimetre tubercles instead of twenty-two rice-gra
   bounds and its world bounds disagree; place things by measured world bounds, never by the file's.
 
 **Left standing, in order of how much they annoy.**
-1. The **stream's** edging stones are still squat loaves sunk in brown earth (the pond's are quarried now, see
-   below). Colour was tried three times and moved nothing — the sun is `(1, 0.71, 0.46)` and grey rock paints
-   brown. **Shape**: the same three forms the pond rim uses, laid along the channel.
-2. The channel's water from straight above is a flat grey slab with a hard line at the fall; the darkening
+1. Done later the same session (v0.106.0 and v0.106.1): the pond's rim and the watercourse's banks are struck
+   stone now. The standing lesson from it is in the paragraph below — three forms, and never strike everything
+   flat.
+2. **The fall seen from above reads as a grey plank.** Not a stone, and not a fault of this session's: asked a
+   live browser with `tools/pickat.js` at the money view, the grey band across the top of the fall is
+   **`streamLip`** at (-19.78, 0.39, 12.95) — the sill's own stone face, smooth `pondStone`, lit flat from
+   above — while `streamFall` (the veil) hangs just beyond it at (-19.52, 0.31, 12.94). The veil covers too
+   little of that face from a high stand. The fix is the veil's coverage, not the stone: come off the crest
+   closer to the water so the band of bare rock is a hand's width and not a board's.
+3. The channel's water from straight above is a flat grey slab with a hard line at the fall; the darkening
    film only works at grazes and should bite at steep angles too.
-3. The sky cube is still not convolved for materials — everything smooth pays too much for a bright horizon.
+4. The sky cube is still not convolved for materials — everything smooth pays too much for a bright horizon.
    The old white whale, and the one fix that would lift water, metal and plaster together.
-4. The gecko does not yet breathe, blink or pulse its throat, and it has no shadow of its own on the wall;
+5. The gecko does not yet breathe, blink or pulse its throat, and it has no shadow of its own on the wall;
    the bench is the place to work on any of that.
 
 **Later the same session — the pond's edge, and a tool that had silently died.** The master went AFK and
@@ -688,7 +694,8 @@ standable at 13 cm and 81.1 % of the garden is still reachable from the start. *
 worse than no measuring tool: run it before believing a change, not only after making one.**
 
 [released as v0.105.0 and v0.105.1 — the bench and the rebuilt gecko, then the tail's root and the nose;
-and as v0.106.0 — the pond's quarried edge]
+as v0.106.0 — the pond's quarried edge; and as v0.106.1 — the watercourse edged in struck stone and the
+corner boulders struck with it]
 
 ## 86th session — a shark in the pool, and what it leaves behind 🦈🩸
 
