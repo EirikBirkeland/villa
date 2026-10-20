@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.107.0 — 2026-10-20
+- **The fall goes over stone now, and not over a plank.** The grey-brown band across the top of the fall was the
+  sill and the two channel walls seen end-on: cut earth with a ruler-straight edge, and from the pond's standing
+  view it read as a board laid over the watercourse for the washing (`pictures/s88-plank-crop.png`). Three
+  things, and none of them a dressed lintel — the mill's version stays refused: the lip's stone now **returns
+  back under the sheet** for forty centimetres, one continuous surface over the corner and rising a little as it
+  goes back, so the water passes over a lip and not a shelf; **five struck beds** are laid across the crest,
+  unequal in height and yaw and chipped at the corners, so the edge the water leaves is a broken line of stone
+  (`pictures/s88-crest-crop.png`); and the bare earth band **narrows to a quarter** over the last metre and a
+  half, because the lift makes it widest exactly where the stone already lives. Seen from the pond bank:
+  `pictures/s88-mouth-pond-crop.png`.
+
 ## 0.106.1 — 2026-10-20
 - **The watercourse is edged in struck stone too.** Its banks were rounded loaves lying on a smooth brown face,
   and a smooth brown face thirty-four metres long is a timber trough (`pictures/s87-mouth-check-crop.png`); now

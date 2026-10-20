@@ -660,16 +660,17 @@ tapered tail; thirty-odd one-millimetre tubercles instead of twenty-two rice-gra
 1. Done later the same session (v0.106.0 and v0.106.1): the pond's rim and the watercourse's banks are struck
    stone now. The standing lesson from it is in the paragraph below — three forms, and never strike everything
    flat.
-2. **The fall seen from above reads as a grey plank.** Not a stone, and not a fault of this session's: asked a
-   live browser with `tools/pickat.js` at the money view, the grey band across the top of the fall is
-   **`streamLip`** at (-19.78, 0.39, 12.95) — the sill's own stone face, smooth `pondStone`, lit flat from
-   above — while `streamFall` (the veil) hangs just beyond it at (-19.52, 0.31, 12.94). The veil covers too
-   little of that face from a high stand. The fix is the veil's coverage, not the stone: come off the crest
-   closer to the water so the band of bare rock is a hand's width and not a board's. **Two attempts measured no
-   good and were put back**: pulling the veil in from the lip (`veilStandoff` 0.025 → 0.012) and thickening its
-   threads (`thin` 1.4 → 1.25) moved the sill's mean from L68.2 to L67.8 in the money view — a third of a point,
-   which is nothing. So the board is not the veil's see-through backing: it is the sill's own top, and it wants
-   the crest brought downstream to where the water actually leaves, not the veil thinned or thickened.
+2. Done as v0.107.0: **the fall goes over stone now.** The grey band across the top of the fall was proved with
+   `tools/pickat.js` to be `streamLip`, `streamWallNorth` and the sill seen end-on — cut earth with a
+   ruler-straight edge — and reading as a plank laid over the watercourse. Two attempts at the *veil* measured no
+   good and were put back (`veilStandoff` 0.025 → 0.012 and `thin` 1.4 → 1.25 moved the sill's mean from L68.2 to
+   L67.8, a third of a point): the board was never the veil's see-through backing. What fixed it was the stone:
+   the lip's face now **returns back under the sheet** for 40 cm, one continuous surface over the corner, rising
+   slightly going back so the water passes over a lip and not a shelf; **five struck beds** lie across the crest,
+   unequal in height and yaw, so the water leaves over a broken line of stone; and the bare earth band is drawn
+   to a quarter of its width over the last metre and a half. `pictures/s88-crest-crop.png`,
+   `pictures/s88-mouth-pond-crop.png`. **The lesson: two of the three owners named by the pick were earth, and
+   the fix was to stop showing earth there — not to adjust what was already right.**
 3. The channel's water from straight above is a flat grey slab with a hard line at the fall; the darkening
    film only works at grazes and should bite at steep angles too.
 4. The sky cube is still not convolved for materials — everything smooth pays too much for a bright horizon.
