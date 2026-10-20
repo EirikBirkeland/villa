@@ -118,6 +118,14 @@ const plates = await page.evaluate(() => {
 		const hit = v.scene.pickWithRay(new BABYLON.Ray(from, n.scale(1.4)), (other) => other !== m && other.isEnabled());
 		const near = hit && hit.hit ? hit.distance : 99;
 		if (near < 0.5) bad.push(`${m.name} looks at ${hit.pickedMesh.name} half a metre in front of it`);
+		// The exact version of the same question: `plate()` leaves the reader's standing place on the card, so
+		// the card's own face and the way to its reader are two directions, and if they are not the same
+		// direction the card is showing bronze to the person it was written for.
+		if (m.reader) {
+			const want = new BABYLON.Vector3(m.reader.x, 0, m.reader.z).normalize();
+			const dot = n.x * want.x + n.z * want.z;
+			if (dot < 0.7) bad.push(`${m.name} is turned ${(Math.acos(Math.max(-1, Math.min(1, dot))) * 57.3).toFixed(0)}° away from where its reader stands`);
+		}
 	}
 	return bad;
 });
