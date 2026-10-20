@@ -305,6 +305,16 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 		// How far the grass apron reaches.
 		s.outer = s.hw + s.berm + APRON;
 	}
+	// THE CUT THE WATER LEAVES BY.
+	//
+	// At the last station the lip stood five and a half centimetres ABOVE the water, as it does everywhere along
+	// the course — and so the water never reached the edge it was supposed to fall over. Seen from the pond the
+	// veil was a sheet of water hanging in the air in front of a brown board, with the top of the bank between
+	// the eye and the place where the water went over (`pictures/s85-stone-coolpaler-crop.png`). A fall needs a
+	// sill the water passes at, so the lip is cut down at the mouth to a centimetre under the water's own height:
+	// a spillway a station long, with the banks standing high either side of it and the bare bands dipping into
+	// the cut with it, which is what a channel that has run through an earth bank for years actually leaves.
+	line[line.length - 1].deck = line[line.length - 1].waterY - 0.01;
 
 	// A box that spans the channel has its long axis along the section normal, and `ry` turns a box's local +z to
 	// (sin ry, cos ry): the normal's x first, then its z. Turned the other way the plank lies along the water and

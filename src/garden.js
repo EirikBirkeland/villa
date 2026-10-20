@@ -1831,10 +1831,35 @@ export function buildGarden(scene, mats, shadows, { clip = SHRUB_CLIP } = {}) {	
 
 	// Banana plants behind the sala and beside the drive.
 	// The bananas by the pool stood on the stone too, like the palms and the shrubs (see above).
-	add(...makeBanana(scene, mats, { x: -19.0, z: 6.6, seed: 61 }));
-	add(...makeBanana(scene, mats, { x: -20.4, z: 8.2, seed: 62, scale: 0.9 }));
-	add(...makeBanana(scene, mats, { x: 14.6, z: -6.2, seed: 63, scale: 1.1 }));
-	add(...makeBanana(scene, mats, { x: 16.6, z: 14.8, seed: 64 }));
+	//
+	// A HAND-PLACED PLANT STILL HAS TO OBEY THE WATER. The scatter asks `inStream` and `inPond` before it sows a
+	// thing; these spots were written down by an eye and never asked, and one of them — (-20.4, 8.2) — stood
+	// 0.12 m from the watercourse's own centre line, which is not beside a stream and not in a stream: it is IN
+	// it, a banana trunk in the middle of the water with its leaves over the fall (`pictures/s85-sill-money-crop.png`,`
+	// where two of them stood waist-deep in the channel). So every hand-placed clump goes through the same gate
+	// now, and one that fails it is moved aside rather than lost — a garden that plants a banana on a watercourse
+	// has planted it on the bank beside the water, where they always grow.
+	const bananaOnLand = ({ x, z, seed, scale = 1 }) => {
+		let px = x;
+		let pz = z;
+		// Pushed away from the water in the direction it was already on, a step at a time, for as far as four
+		// metres. If it is still wet after that it was never meant for the spot and is left out.
+		for (let try_ = 0; try_ < 16 && (inStream(px, pz, 0.7) || inPond(px, pz)); try_++) {
+			const away = Math.atan2(px - x || 0.3, pz - z || 0.3);
+			px += 0.25 * Math.sin(away);
+			pz += 0.25 * Math.cos(away);
+		}
+		if (inStream(px, pz, 0.7) || inPond(px, pz)) {
+			console.warn(`a banana was asked to stand in the water at (${x}, ${z}) and was left out`);
+			return;
+		}
+		if (px !== x || pz !== z) console.log(`the banana at (${x}, ${z}) was moved to (${px.toFixed(1)}, ${pz.toFixed(1)}) to keep it out of the water`);
+		add(...makeBanana(scene, mats, { x: px, z: pz, seed, scale }));
+	};
+	bananaOnLand({ x: -19.0, z: 6.6, seed: 61 });
+	bananaOnLand({ x: -20.4, z: 8.2, seed: 62, scale: 0.9 });
+	bananaOnLand({ x: 14.6, z: -6.2, seed: 63, scale: 1.1 });
+	bananaOnLand({ x: 16.6, z: 14.8, seed: 64 });
 
 	// The beds at the foot of the house. Three bands of bare laterite, one along each face of the
 	// plinth that looks onto lawn — west, east and back — so the building meets the ground in three
