@@ -11281,3 +11281,16 @@ would buy nothing.
 **The habit this teaches.** Before blaming a material, ask what surface the pixel actually is, and from where.
 `tools/pickat.js` now passes the fourth column of `tools/cameras.txt`, so a camera standing under the lawn can be
 picked at; `museroach` is in the list. Both my wrong answers came from pointing a camera where no visitor stands.
+
+### The contact shadows: measured properly, and my earlier number was wrong
+
+I wrote above that the pads move the entry view's floor band 118.1 → 117.3 and called that "small". That number was
+diluted by a whole span of bare floor. The right test is the same view with the pads on and off, pixel by pixel,
+counting only the pixels that change. Done that way at the bench:
+
+- **7,602 of 63,700 pixels** in the band at the furniture's feet are darkened — **12%** of it;
+- those pixels go from mean **83.0 to 68.6**, a mean darkening of **14.3**;
+- the darkest reaches **61.3** hard against the leg.
+
+So the pads do seat the furniture, and they stay. The lesson is the same one as the raven's blue: **a mean over a
+large region hides the thing you changed.** Measure the pixels you touched.
