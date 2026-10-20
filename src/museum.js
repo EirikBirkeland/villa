@@ -702,19 +702,42 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 	{
 		const at = { x: 12.5, z: -13.4 };
 		caseOf({ x: at.x, z: at.z, wide: 1.2, deep: 0.95, base: 0.0, top: 2.0, footed: false });
+		// The box lined with near-black on the three faces a visitor can see through, and across the top. Without
+		// it the case is a glass box in front of a pale wall, and a firefly's flash — a few millimetres of light —
+		// lifts a pixel there from 105 to 142, which reads as a smudge. Lined, the same flash has something dark
+		// to stand out of. This is how a firefly display is actually kept: a dark box, not a bright one.
+		box(scene, "museumFireflyLiningBack", {
+			x: 0.05, y: 1.94, z: 1.14, px: at.x - 0.45, py: F + 1.0, pz: at.z, mat: mats.museNight,
+		});
+		for (const sz of [-1, 1]) {
+			box(scene, `museumFireflyLiningSide${sz}`, {
+				x: 0.9, y: 1.94, z: 0.05, px: at.x, py: F + 1.0, pz: at.z + sz * 0.575, mat: mats.museNight,
+			});
+		}
+		box(scene, "museumFireflyLiningTop", {
+			x: 0.9, y: 0.05, z: 1.14, px: at.x, py: F + 1.95, pz: at.z, mat: mats.museNight,
+		});
 		// The moss at the bottom of the case: the pair are told the ground is there, and they drop onto it
 		// and go dark between flights like they do over the lawn.
 		box(scene, "museumFireflyMoss", {
 			x: 0.9, y: 0.07, z: 1.15, px: at.x, py: F + 0.035, pz: at.z, mat: mats.soil, tile: 0.35,
 		});
 		const flies = buildFireflies(scene, mats, { heightAt: () => F + 0.07, free: () => true }, {
+			// `hover` is measured off the moss at the bottom of the case, and the pair bob about 0.4 m above and
+			// below the number. It used to be 0.55 and 0.85, which parked them at y -6.1 to -5.0 — the bottom half
+			// of a two-metre case, below the eye of a visitor standing at F + 1.6. A picture taken at eye level
+			// showed a case of glass with nothing in it (`pictures/tmp-glow-big.png`), even with the lantern at
+			// emissive 6.3. They now cruise the upper half, where the eye actually is.
 			spots: [
-				{ x: at.x - 0.12, z: at.z - 0.2, roam: 0.26, hover: 0.55, seed: 11, bold: 1.0, period: 1.9 },
-				{ x: at.x + 0.14, z: at.z + 0.24, roam: 0.22, hover: 0.85, seed: 23, bold: 0.9, period: 2.4 },
+				{ x: at.x - 0.12, z: at.z - 0.2, roam: 0.26, hover: 1.05, seed: 11, bold: 1.0, period: 1.9 },
+				{ x: at.x + 0.14, z: at.z + 0.24, roam: 0.22, hover: 1.3, seed: 23, bold: 0.9, period: 2.4 },
 			],
 		});
 		flies.night(true);
-		plate({ x: at.x + 1.12, y: F + 1.35, z: at.z, from: { x: at.x + 3, z: at.z }, title: "Fireflies", note: "two of them, abroad in the garden after dark" });
+		// The card stands to the SIDE of the case, not in front of it. In front, it covered the middle of a dark
+		// box and the exhibit read as a slab with a sign nailed to it; the glow is the exhibit, and nothing goes
+		// between the visitor and the glow.
+		plate({ x: at.x + 1.0, y: F + 1.35, z: at.z + 1.05, from: { x: at.x + 2.4, z: at.z + 1.5 }, title: "Fireflies", note: "two of them, abroad in the garden after dark" });
 		beasts.push((time, delta) => flies.animate(time, delta));
 	}
 

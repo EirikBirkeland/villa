@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.117.0 — 2026-10-20
+- **The fireflies' case was a glass box in front of a pale wall, and their flash could not be seen.** At full flash
+  the lantern reaches emissive 7; over the lawn that lifts a pixel from 16 to 192, but against the hall wall it
+  lifted a pixel from 105 to 142 — a smudge, not a light. The case is now lined with near-black (`museNight`) on the
+  three faces a visitor sees through and across the top, so the flash has something dark to stand out of: the
+  interior sits at L 38–46 and the flash reads at rgb (248,242,164). `pictures/s86-museum-fireflies.png`.
+- **They also flew below the eye.** Their `hover` was 0.55 and 0.85, which kept them at y −6.1 to −5.0 — the bottom
+  half of a two-metre case, under the sightline of a visitor standing at F + 1.6. It is now 1.05 and 1.3, and they
+  cruise the upper half where the eye is.
+- **The card moved to the side of the case.** It had been standing in front of the middle of it, covering the
+  exhibit; the glow is the exhibit, and nothing goes between a visitor and the glow.
+- `tools/museumcheck.js` holds: arrival, walking, collision, `B`, `R`, every card facing its reader, six lamps on
+  every mesh, and the torch making no seventh.
+
 ## 0.116.0 — 2026-10-20
 - **The Museum's doorway was a hole in the wall.** The recess in the south wall wore a near-black panel and measured
   rgb (13,9,3) across its whole face — a black rectangle a visitor reads as the picture having failed, not as a

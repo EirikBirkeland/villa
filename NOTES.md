@@ -11350,3 +11350,33 @@ The garden is byte-identical to `v0.111.0` at the standing day view — `rgb (79
    reads dark from the aisle. If it is to be lifted, lift the case's back panel, not the deck.
 3. Nothing in the room casts a real shadow. The contact pads seat the furniture (12% of the band at a furniture's
    feet, darkened 14.3 on average) but they are a hint, not a lighting system.
+
+### The fireflies' case was a glass box in front of a pale wall, and their flash could not be seen
+
+The exhibit looked empty. Three things had to be found before that was understood, and two of them were faults in my
+own measuring, so they are worth writing down:
+
+1. **Forcing a material in the page does nothing.** I set `lantern23.emissiveColor` from outside and photographed;
+   nothing changed. `fireflies.animate` writes that material every frame, so the value was overwritten before the
+   draw. Setting it in `scene.onBeforeRenderObservable` survives — but the honest test is simpler: the flash is
+   `sin^7` of a cycle started at a quarter, so **at `t = 0` both fireflies are at full flash**. `?still=1` therefore
+   photographs them lit. That is why the quarter-cycle start exists, and the comment in `src/fireflies.js` says so
+   and I had not read it.
+2. **The projection was being read at the wrong scale.** `engine.getRenderWidth()` returns 640×360 while the picture
+   is 1280×720, so a projected point has to be doubled before it is looked up in the PNG. Reading it straight gave a
+   crop of bare wall and a confident wrong conclusion.
+3. **The weapon is in the shot.** A pick at the middle-lower screen returns `gunStock` at 0.18 m. Anything I measure
+   near the middle of the frame has to be checked for that.
+
+With those out of the way the fault was plain and it was not the animal. At full flash the lantern reaches
+emissive 7 and the halo 48 mm at alpha 0.5, and over the lawn that lifts a pixel from **16 to 192**. In the Museum,
+against the pale hall wall, the same flash lifted a pixel from **105 to 142** — a smudge. A firefly is a few
+millimetres of light; it needs something dark behind it.
+
+So the case is **lined with near-black** (`museNight`, albedo (30,34,37)) on the three faces a visitor can see
+through and across the top, and the fireflies' `hover` went from 0.55/0.85 to 1.05/1.3: they used to crawl at
+y −6.1 to −5.0, the bottom half of a two-metre case, below the eye of a visitor standing at F + 1.6. Measured now:
+the case interior sits at **L 38–46** and the flash reads at **rgb (248,242,164)**. The card moved to the side of
+the case — it had been standing in front of the middle of it, covering the exhibit.
+
+`pictures/s86-museum-fireflies.png`. `tools/museumcheck.js` holds (`museum meshes: 460`).
