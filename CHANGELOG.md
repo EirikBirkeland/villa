@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.125.0 — 2026-10-20
+- **The sala now has a ceiling, and you can see it from below.** One board of the same teak boards the room
+  under the lawn is ceiled with, laid at the sala roof's own eave line (3.16 m). Before this the pavilion's
+  roof was a shell with a gap under it: from the east paving you looked up and saw the boards of the ceiling,
+  the raw edge of them, and sky.
+- **Timber under the boards, and a board along the eave.** Two flat bands 15 x 10 cm (`salaBeam`) and nine
+  joists across them at 80 cm centres (`salaJoist`), all of them above the level a visitor sees, and a 30 cm
+  fascia board all round (`salaFasciaEave`, `salaFasciaHip`) so the roof ends in a board and not in the butt
+  ends of its own rafters. The villa's own roof wears the same deep band of fascia, so the sala now matches it.
+- **The sala has a lamp, and it is dark by day.** `salaLantern`: a brass shade and a bare bulb on a rod, hung
+  in the middle of the pavilion, with a warm light of its own on `scene.nightLamps`. At ten at night the sala's
+  ceiling reads 28 luminance where it used to read 9, and the pavilion is a lit room instead of a black mass.
+  It lights the sala and nothing else, so the lawn's lamps keep their own ground. `?lantern=0` in the address
+  bar puts it out.
+
 ## 0.124.0 — 2026-10-20
 - **The sala had no underside, and you could see straight through it.** Standing on the east paving and looking up at
   the pavilion, the near slope of its roof was simply not there: the sala read as a boarded sheet with a red flap of

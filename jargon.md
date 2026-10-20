@@ -137,7 +137,8 @@ sense, so they are set down here:
 - **eave / eaves**: the low edge of a roof, where it hangs out past the wall. `eave` is the height of
   that edge in `src/villa.js`; the roof's south eave stands at z = -2.2, 4.2 m up.
 - **fascia**: the plain board nailed along the outer edge of a roof, facing out. `fasciaSouth` and
-  its three sisters in `src/villa.js`.
+  its three sisters in `src/villa.js` (the villa's own roof), and `salaFasciaEave` and `salaFasciaHip`
+  (the sala's, all four sides).
 - **soffit**: the underside of whatever sticks out — here the underside of the roof overhang, the
   plane under the eaves in `src/villa.js`.
 - **sward**: the grass of a lawn thought of as a surface — how thick it is and how much light it
@@ -208,10 +209,17 @@ sense, so they are set down here:
 - **lintel**: the piece laid over the head of an opening to carry the wall above it. Ordinary building
   English; here it is the piece `zWallWithOpenings()` in `src/mesh.js` leaves over the store room's doorway
   (`storeDoor`, head at 2.85 m) in `src/villa.js`.
+- **rafter / joist**: the timbers a boarded roof is laid on. A **rafter** runs with the slope, from
+  the eave up to the ridge; a **joist** (called a **sleeper** in the room under the lawn, `roomJoist` in
+  `src/interior.js`) lies flat across the room and carries the boards over an open ceiling. In the sala
+  (`src/villa.js`) `salaBeam` is the pair of large flat bands under the ceiling and `salaJoist` the
+  nine timbers laid across them.
 - **lantern**: a lamp whose light comes out of a small boxed case rather than a shade on a table or a
   bowl on a post — hung from the ceiling on a rod (`storeLamp` and `storeLampRod` in `src/interior.js`, in
   the middle of the store room, so everything in a room 2.5 x 1.7 m stands within arm's reach of it) or
-  fixed to a wall beside a door (`backLantern0` and `backLantern1` in `src/villa.js`).
+  fixed to a wall beside a door (`backLantern0` and `backLantern1` in `src/villa.js`). The sala's lamp
+  (`salaLantern`, `src/villa.js`) is the same piece of furniture with a brass shade and a bare bulb
+  instead of a case, hung under the sala's ceiling on a rod.
 - **reveal** (of a window): the inside surfaces of the hole the window sits in — the four faces you
   see when the glass stands deep in the wall instead of flat on it. Used in the notes and in
   `src/villa.js`.

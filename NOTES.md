@@ -613,6 +613,42 @@ this prop.
 
 Released as **v0.83.2**. Nothing WRONG, 81.1% on foot, 60.0 fps at 948 meshes, 2006 of 2048 shader slots free.
 
+## 90th session — the sala got a ceiling, a lamp, and a roof that stops at its own eave 🪃🏮🌙
+
+The standing list was photographed first (`pictures/3300-3312`) and the sala was the fault in it: from the
+east paving its roof was a flat cream sheet, and at ten at night the whole pavilion was a black mass with
+one lamp under it (the 88th session's `3208-sala-night.png` says so). So this session was spent under that
+roof.
+
+**What is in.** `salaCeil` (3.16 m) in `src/villa.js`, the level a visitor sees when he looks up: one board
+laid over the whole pavilion, the same teak boards as the room's ceiling. Under it `salaBeam`, two flat
+bands 15 x 10 cm, and across them `salaJoist`, nine timbers the same size at 80 cm centres; and the whole
+roof edge is closed by `salaFasciaEave` and `salaFasciaHip`, a 30 cm board all round, like the band the
+villa's own roof wears. In the middle of the pavilion `salaLantern` — a brass shade and a bare bulb on a
+rod — with a warm point light of its own, and it is on `scene.nightLamps` so it is out by day and lit at
+ten. Out in the garden it is a lamp with a 13 m range and three bollards are already at the sala's steps,
+so its light serves the sala alone (`includedOnlyMeshes`, everything whose name starts with `sala`); the
+lawn lamps keep their own ground. `?lantern=0` puts it out (`src/main.js`, and it is in the help line).
+
+**What the pictures said.** The first ceiling was laid at 2.45 m, where the old ceiling happened to be, and
+it stood nine centimetres BELOW the roof, so the gap was still open and the joists poked through the tiles;
+the ceiling went up to the roof's own eave line and all the timber came in above it. The joists were then
+18 cm deep and 17 cm thick, cut at the roof line, and from a standing eye they were a comb of tabs hanging
+outside the roof against the sky — measured, not guessed: `tools/pickat.js` put their butt ends at 3.36 m,
+outside the roof's 3.7 m edge. They are 10 cm deep now, they end 1.1 m short of the roof's edge, and the
+fascia board hangs in front of everything: `pickat` on the same roof line now returns
+`salaFasciaEave` instead of a timber end. The beams are named `salaBeam` and wear the beam timber, not the
+wall's: on the wall timber a flat band is nine planks, and nine planks in a row read as a row of books on
+a shelf (`pictures/tmp-out1-s.png`). At night the same view went from a black mass to a lit pavilion — the
+ceiling is 28 luminance where it was 9, the beams read as beams against it, the light comes down on the
+steps and the deck boards, and nothing is blown out (`pictures/tmp-night-sala-final.png`, black 0.0%).
+
+Tried and dropped: the ceiling was first hung under the joists, and read as a drop ceiling; and the lantern
+light was first left to the whole garden, where it washed the lawn as well as the sala.
+
+Released as **v0.125.0**. `tools/museumcheck.js`: worst mesh 6 lights, none over the ceiling. `tools/feet.js`:
+nothing wrong, 48 ok, the sala's floor and steps still stand on their own ground.
+
 ## 89th session — the crease shadows were written, and the vendored library would not feed them 🕯️📐🚫
 
 EDICT's next item was the heavy end of the render list: SSAO2, soft shadows, a bigger shadow map, bloom,

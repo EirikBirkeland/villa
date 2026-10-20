@@ -1,7 +1,7 @@
 // The house: a low pavilion of pale plaster and teak behind the pool, with a big tiled roof
 // that hangs out over the terrace, and a front of glass.
 
-import { grimFeet, box, cylinder, hipRoof, plane, poly, blocker, slab, groundUVs, tintFromGround, zWallWithOpenings } from "./mesh.js";
+import { grimFeet, box, cylinder, hipRoof, plane, poly, blocker, slab, sphere, groundUVs, tintFromGround, zWallWithOpenings } from "./mesh.js";
 import { shutOutSkyFill } from "./world.js";
 import { fitRoom, fitStoreRoom } from "./interior.js";
 import { teakTone, teakVertexSpacing } from "./teak.js";
@@ -614,6 +614,8 @@ export function buildVilla(scene, mats, shadows) {
 	// skyline and the boards were the whole of the building — and a Thai sala roof is steep precisely so
 	// that the tiles are what you see from the ground.
 	const salaEave = 3.3;
+	// The ceiling's level: 14 cm under the eave, which is where the roof's own underside lands.
+	const salaCeil = 3.16;
 	const salaRidgeY = 5.75;
 	const salaRoof = hipRoof(scene, "salaRoof", {
 		x0: salaX - 3.7, x1: salaX + 3.7, z0: salaZ - 3.7, z1: salaZ + 3.7,
@@ -621,11 +623,28 @@ export function buildVilla(scene, mats, shadows) {
 		thickness: 0.14, underMat: mats.soffit,
 	});
 	salaRoof.underside.receiveShadows = true;
+	// The fascia: the board a visitor sees along the eave, under the tiles. The roof's own end band is only
+	// 14 cm deep, and a board that shallow leaves the raw edge of the ceiling out in the open and lets every
+	// timber behind it show its butt end against the sky from a standing eye. So: a 30 cm fascia board all
+	// round, its top buried 8 cm into the roof's underside so there is no slot left to see the sky through,
+	// and its bottom below the deepest timber behind it. The house wears the same deep band of fascia under
+	// its own tiles (`fasciaSouth` above), so the sala matches the villa it stands beside.
 	// The ceiling: boards laid flush with the underside of the eave, so the boards a visitor sees from the
 	// deck run out to the board at the roof's edge and stop, with no dark slot in between. It is 7.4 m
 	// square because the roof is, and the four posts, which stop at 3.16, now stop against a ceiling and
 	// not against the air under one.
-	const salaSoffit = plane(scene, "salaSoffit", { width: 7.4, height: 7.4, px: salaX, py: 3.16, pz: salaZ, mat: mats.teakWall, rx: -Math.PI / 2 });
+	const salaSoffit = plane(scene, "salaSoffit", { width: 7.4, height: 7.4, px: salaX, py: salaCeil, pz: salaZ, mat: mats.teakWall, rx: -Math.PI / 2 });
+	// The fascia boards, all four sides: see the note under the roof. They stand astride the ceiling's own
+	// level — 8 cm up into the roof's underside, 22 cm down past the boards — standing just inside the roof's
+	// edge, so what a visitor on the deck sees at the roof's line is one continuous board the length of the
+	// building and no timber ends in the air.
+	const salaFascia = [];
+	for (const dz of [-3.65, 3.65]) {
+		salaFascia.push(box(scene, "salaFasciaEave", { x: 7.4, y: 0.3, z: 0.06, px: salaX, py: salaCeil - 0.07, pz: salaZ + dz, mat: mats.beam }));
+	}
+	for (const dx of [-3.65, 3.65]) {
+		salaFascia.push(box(scene, "salaFasciaHip", { x: 0.06, y: 0.3, z: 7.4, px: salaX + dx, py: salaCeil - 0.07, pz: salaZ, mat: mats.beam }));
+	}
 	// The sala's ridge, the same crest on a smaller roof: 0.6 m across, 0.1 m proud, its hips landing
 	// on the sala roof's own hips. Its slope is laid on the same ground grid as the roof it sits on —
 	// 3.75 m to a pattern repeat, which is a tile of 0.75 m — so a tile on the crest is the size of a
@@ -635,7 +654,68 @@ export function buildVilla(scene, mats, shadows) {
 	});
 	groundUVs(salaRidge, [3.75, 3.75]);
 	salaRidge.receiveShadows = true;
-	add(salaBase, salaFloor, ...salaPosts, salaRoof, salaRoof.underside, salaSoffit, salaRidge);
+
+	// ---- what holds the ceiling up, and what hangs from it -----------------
+	//
+	// The ceiling was a sheet of boards with nothing behind it, and a pavilion's ceiling is the one surface
+	// a visitor looks straight up at. A real sala shows its structure: beams spanning between the posts and
+	// joists framed into them, all of it below the boards and none of it hidden by plaster. The beams below
+	// stand on the post lines, which is where a beam has to stand to be carried by anything.
+	const salaBeamDepth = 0.15;
+	const salaJoistDepth = 0.10;
+	const salaReach = 2.6;
+	const salaBeams = [];
+	// The two main beams run east-west across the ceiling, one over each pair of posts and 80 cm past them
+	// on either side to carry the outer ends of the joists, and they hang deepest of anything overhead,
+	// because they are what carries the rest. They wear `mats.beam` and not the
+	// wall's wood for the reason the room's ceiling beams do (see `beam` in src/materials.js): a timber is
+	// hewn from one tree and its grain runs its whole length, and the wall's wood — nine boards to a 1.8 m
+	// repeat — turned a 10 cm joist into a comb.
+	for (const dz of [-1.8, 1.8]) {
+		salaBeams.push(box(scene, "salaBeamMain", { x: salaReach * 2, y: salaBeamDepth, z: 0.14, px: salaX, py: salaCeil - salaBeamDepth / 2, pz: salaZ + dz, mat: mats.beam }));
+	}
+	// Five joists run north-south across the ceiling, landing on the two beams: their undersides stand 5 cm
+	// proud of the beams they sit on, which is the difference between a framed ceiling and a grid of squares
+	// painted on one.
+	for (const dx of [-1.8, -0.9, 0, 0.9, 1.8]) {
+		salaBeams.push(box(scene, "salaJoist", { x: 0.12, y: salaJoistDepth, z: salaReach * 2, px: salaX + dx, py: salaCeil - salaJoistDepth / 2, pz: salaZ, mat: mats.beam }));
+	}
+	salaBeams.forEach((b) => (b.receiveShadows = true));
+
+	// The lantern: a brass shade over a bulb on a rod, at the middle of the sala and high enough that nobody
+	// has to duck for it. It hangs from the middle joist, and its shade wears `brass` while its bulb wears
+	// `lampGlow`, which is the material the day cycle turns from a grey bead into a flame at dusk (`on.glow`
+	// in src/daylight.js), so the thing is off by itself in daylight without being told.
+	const salaLanternY = 2.74;
+	const salaJoistBottom = salaCeil - salaJoistDepth;
+	const salaRodBottom = salaLanternY + 0.12;
+	const salaLantern = [
+		cylinder(scene, "salaLanternRod", {
+			diameter: 0.035, height: salaJoistBottom - salaRodBottom, tessellation: 6,
+			px: salaX, py: (salaJoistBottom + salaRodBottom) / 2, pz: salaZ, mat: mats.darkMetal,
+		}),
+		cylinder(scene, "salaLanternShade", {
+			diameter: 0.46, diameterTop: 0.12, height: 0.17, tessellation: 14,
+			px: salaX, py: salaLanternY + 0.115, pz: salaZ, mat: mats.brass,
+		}),
+		sphere(scene, "salaLanternBulb", { diameter: 0.16, segments: 10, px: salaX, py: salaLanternY, pz: salaZ, mat: mats.lampGlow }),
+	];
+
+	// And the flame itself, which is the whole point of the exercise: at night the sala was a black mass with
+	// two bright dots of bollard lamp on its deck, because nothing above the boards had a light in it
+	// (`pictures/3208-sala-night.png`). A point light of the Villa's own, hung with the bulb, and it is put
+	// on `scene.nightLamps` so the day cycle owns it: dark from seven in the morning, and lit when the hour
+	// table decides it is evening. Nothing else in the sala burns at night, and the shade keeps the bulb out
+	// of the visitor's eye from the deck.
+	const salaLamp = new BABYLON.PointLight("salaLanternLight", new BABYLON.Vector3(salaX, salaLanternY - 0.03, salaZ), scene);
+	salaLamp.diffuse = new Color3(1, 0.66, 0.36);
+	salaLamp.specular = new Color3(0.16, 0.11, 0.06);
+	salaLamp.range = 7.5;
+	salaLamp.intensity = 60;
+	salaLamp.baseIntensity = 60;
+	scene.nightLamps = (scene.nightLamps || []).concat([salaLamp]);
+
+	add(salaBase, salaFloor, ...salaPosts, salaRoof, salaRoof.underside, salaSoffit, ...salaFascia, salaRidge, ...salaBeams, ...salaLantern);
 
 	// A short flight of steps up to the sala, set in the middle of its west face, and the one way up:
 	// three rises of 17 cm each, with the base sealed on every other face — and on the west face

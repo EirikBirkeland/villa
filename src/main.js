@@ -99,6 +99,7 @@ function boot() {
 	//                          of these that is written wins over the day's table (see `locks` below), or a
 	//                          tool that weighs a lamp by switching it off would be weighing the table
 	//   ?room=20                 the lamps inside the house, seen through the front glass
+	//   ?lantern=60              the lamp hanging in the sala (see src/villa.js); 0 puts it out
 	//   ?tonemap=aces  ?shoulder=-40   the tone curve, and a pull on the bright end
 	//   ?tonemap=villa|khronos|lin ?knee= ?white= ?desat=   the Villa's own curve and its three numbers
 	//   ?contrast=1  ?vignette=0   the last two nudges, which are in the way when a light is read off
@@ -287,6 +288,14 @@ function boot() {
 			lamp.intensity = ceiling * ((lamp.baseIntensity || 20) / 20);
 		}
 	}
+	// The sala's lantern on the same terms — one number to weigh it against the dark, asked before the day
+	// cycle is built so that what it captures as the flame is what the address bar asked for.
+	if (switches.has("lantern")) {
+		const flame = Number(switches.get("lantern"));
+		for (const lamp of scene.nightLamps || []) {
+			if (/salaLantern/.test(lamp.name)) lamp.intensity = flame;
+		}
+	}
 	pool = buildPool(scene, mats, shadows);
 	// The pond in the west lawn, built before the garden and before the walk is read: its rim stones are
 	// something to stand on, and the water is a place to keep off (`src/pond.js` has the whole account).
@@ -336,6 +345,18 @@ function boot() {
 	}
 	buildGarden(scene, mats, shadows, { clip: dial("clip", SHRUB_CLIP) });
 	buildProps(scene, mats, shadows, { clip: dial("clip", SHRUB_CLIP) });
+
+	// The sala's lantern lights the pavilion and nothing else. A point light throws in every direction and
+	// casts no shadow, so left to itself it shines straight through the tiled roof and paints the leaves of
+	// the banana standing under the eave — measured at strength 60 the banana's leaves came up L 65 to L 75
+	// on the far side of the building from a lamp they were standing behind. So the lamp is given the sala's
+	// own meshes and no other: floor, base, four posts, roof and its underside, the ceiling, the two beams and
+	// five joists, the steps, the table and cushions, and the lantern's own parts. Asked here and not in
+	// src/villa.js because the cushions and the pots are built by buildProps, after the house is finished.
+	const salaLantern = (scene.nightLamps || []).find((l) => l.name === "salaLanternLight");
+	if (salaLantern) {
+		salaLantern.includedOnlyMeshes = scene.meshes.filter((m) => /^sala/.test(m.name) && m.isEnabled());
+	}
 
 	// Where the visitor's feet go, read off the meshes that were just built. The pool hands over the
 	// places to keep off: the pit, less the strip the front steps come down through. The pond hands over
