@@ -248,6 +248,10 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 			width: wide, height: high, px: x, py: y, pz: z, ry, rx: tilt,
 			mat: skin,
 		});
+		// The reader's standing place, left ON the card, so a tool can ask whether the face and the reader
+		// agree instead of judging it from a picture: `tools/museumcheck.js` multiplies this against the
+		// card's own face and fails the build when a card is looking at the back of its own exhibit.
+		card.reader = { x: from.x - x, z: from.z - z };
 		if (posts) {
 			const low = y - Math.cos(tilt) * high * 0.5; // where the card's bottom edge hangs
 			const tall = low - F - 0.01;

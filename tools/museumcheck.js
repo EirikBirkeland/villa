@@ -154,6 +154,34 @@ const lights = await page.evaluate(() => {
 say(`lights: worst mesh ${lights.worstName} takes ${lights.worst}, meshes over the six-light ceiling: ${lights.offenders}, museum meshes: ${lights.total}`);
 if (lights.offenders) faults.push(`${lights.offenders} museum meshes are lit by more than six lamps`);
 
+// 5. The torch, counted on the same mesh the same way. A visitor in a hall lit by six lamps will reach for the
+// torch, and a seventh lamp on a mesh that may take only six is answered by Babylon switching one of them off:
+// a museum that is exactly full before the torch is a museum that goes DARKER when it is lit. So the torch is
+// switched on here and the hall is photographed both ways, and what a person gets is measured rather than hoped.
+await page.keyboard.down("KeyF");
+await page.waitForTimeout(1500);
+const torch = await page.evaluate(() => {
+	const v = window.__villa;
+	const m = v.scene.getMeshByName("museumFloor");
+	const speaks = (lamp, mesh) => {
+		const out = lamp.excludedMeshes || [];
+		const only = lamp.includedOnlyMeshes || [];
+		if (out.indexOf(mesh) !== -1) return false;
+		if (only.indexOf(mesh) !== -1) return true;
+		if (out.length) return false;
+		if (only.length) return false;
+		return true;
+	};
+	const on = v.scene.lights.filter((l) => l.enabled !== false && speaks(l, m));
+	return [on.length, on.map((l) => l.name).join(" ")];
+});
+await page.screenshot({ path: out.replace(/\.png$/, "-torch.png") });
+await page.keyboard.up("KeyF");
+say(`with the torch: the museum floor is served by ${torch[0]} lamps (${torch[1]})`);
+if (torch[0] > 6) {
+	faults.push(`the torch makes ${torch[0]} lamps on the museum floor, which takes six: the hall goes darker when a visitor lights it`);
+}
+
 await page.screenshot({ path: out });
 await browser.close();
 
