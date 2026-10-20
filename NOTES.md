@@ -665,7 +665,11 @@ tapered tail; thirty-odd one-millimetre tubercles instead of twenty-two rice-gra
    **`streamLip`** at (-19.78, 0.39, 12.95) — the sill's own stone face, smooth `pondStone`, lit flat from
    above — while `streamFall` (the veil) hangs just beyond it at (-19.52, 0.31, 12.94). The veil covers too
    little of that face from a high stand. The fix is the veil's coverage, not the stone: come off the crest
-   closer to the water so the band of bare rock is a hand's width and not a board's.
+   closer to the water so the band of bare rock is a hand's width and not a board's. **Two attempts measured no
+   good and were put back**: pulling the veil in from the lip (`veilStandoff` 0.025 → 0.012) and thickening its
+   threads (`thin` 1.4 → 1.25) moved the sill's mean from L68.2 to L67.8 in the money view — a third of a point,
+   which is nothing. So the board is not the veil's see-through backing: it is the sill's own top, and it wants
+   the crest brought downstream to where the water actually leaves, not the veil thinned or thickened.
 3. The channel's water from straight above is a flat grey slab with a hard line at the fall; the darkening
    film only works at grazes and should bite at steep angles too.
 4. The sky cube is still not convolved for materials — everything smooth pays too much for a bright horizon.
