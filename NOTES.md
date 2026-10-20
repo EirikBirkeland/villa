@@ -600,6 +600,75 @@ this prop.
 
 Released as **v0.83.2**. Nothing WRONG, 81.1% on foot, 60.0 fps at 948 meshes, 2006 of 2048 shader slots free.
 
+## 87th session — a bench to look at one thing on, and a gecko that is an animal at last 🦎🔬
+
+The master said the gecko looked like — his words — shit, asked for a free 3D model to be fetched and
+considered, and asked for a mode in which the thing could be *seen* while it was being sculpted. All three
+are done, and the middle one came out "no", with photographs.
+
+**The bench** (`inspect.html`, `src/inspect.js`). A second page, not a mode inside the villa: one object on a
+plinth, drawn with the villa's own materials, sky dome, sun, sky reflection cube, colour-cube prefilter and
+tone curve, so what is judged on the bench is what will be judged in the garden. `?obj=gecko|bench|…`,
+`?cm=` the size in centimetres, `?hour=`, `?wall=1` to stand it on a plaster wall with a lamp beside it (how
+the gecko is kept in the villa), `?lamp=1`, `?az=&el=&dist=` for the camera, `?only=Trunk` to strip the
+animal to one part, `?wire=1`, `?grid=1`, and `?model=path.glb` to stand any local model next to it at the
+same centimetre size. Keys: drag, wheel, `w` wireframe, `g` grid, `n` night, `space` turntable, `r` reframe.
+`window.__villa` is filled in, so `tools/shot.js`, `tools/cover.js` and `tools/pickat.js` all work on it.
+`release.sh` now copies `inspect.html` and `models`, and `releases/v0.105.1/inspect.html` was walked.
+
+**The free model, and why it is not in the villa.** The master pointed at Poly Haven: it has 521 models and
+**no lizard of any kind** — their only creature is a rigged street rat. The best free gecko found anywhere
+was Poly Pizza's "Gecko" by dook (CC BY 3.0, 846 triangles), vendored to `models/gecko-dook.glb` and
+credited in `models/CREDITS.md`. On the bench, scaled to the same 15 cm (`pictures/s86-g-versus4.png`), it
+is a flat-shaded pink-and-cyan blob with no toes, no lid, no wart, no mouth line, and it loses in every
+picture. It stays on the bench as the thing to beat; the villa keeps the built one.
+
+**The gecko is lofted now** (`src/gecko.js`, `buildGeckoBody`): ellipse rings sewn into a skin by `ringLoft`,
+so the trunk, head and tail are one surface each instead of a row of spheres. A wedge head with a mouth line,
+nostrils, and amber eyes that stand proud under lids with a vertical slit; a back that arches at the nape and
+narrows at the neck; four limbs with knobbed elbows and five splayed toes that come *down* to the wall; a
+tapered tail; thirty-odd one-millimetre tubercles instead of twenty-two rice-grain blisters. `pictures/s86-g-vent2.png`,
+`pictures/s86-g-side3.png`, `pictures/s86-g-nose-crop.png`, `pictures/s86-g-versus3.png`.
+
+**What cost time, so it is written down.**
+- **Winding.** Two days of arguing with a hole in the gecko's back. The loft's rings run from the snout toward
+  the tail; the tube's triangles must be wound `(a, a2, b)` and not `(a, b, a2)` for the faces to look *out*.
+  Wound the other way the animal does not tear: it turns **inside out**, keeps looking almost solid because a
+  smooth shell from the inside is nearly the same shape as from the outside, and shows one lens of sky through
+  its back where the twist's two walls are farthest apart. Every station order in this file is now snout-ward
+  to tail-ward, including the head's, and `ringLoft` says so where the indices are pushed.
+- **A sleeve over a cuff, everywhere one shell meets another.** Where a wide tube ends inside a narrow one it
+  leaves a shelf, and a shelf is a hole you can see the sky through. The neck ring is narrower than the head's
+  rear ring; the vent is narrower than the tail's root; and the tail's first ring is set *deep inside* the
+  trunk where the trunk is wide — stood level with the vent it was two centimetres wider than the trunk it
+  stood in, came through the top of the back, and laid a pale band across the animal (`pictures/s86-g-vent.png`).
+- **Flat caps catch the sky.** The disc that shuts a loft's end reads as a hole, a tooth or a shelf depending
+  on where it faces. The nose now closes to a nub; the tail's cap is buried in the trunk; the neck's is under
+  the head.
+- `Mesh.MergeMeshes` with `useMultiMaterials` is broken in this vendored Babylon — it fails on two ordinary
+  spheres — so `mergeParts` groups by material and merges once per material instead.
+- Changing a node's `scaling` does not reach its children's cached world matrices: measuring bounds straight
+  afterwards read the model at its raw size and parked the downloaded gecko 1.4 m off the plinth. One
+  `scene.render()` between the scaling and the measuring, in `addModel`.
+- On the bench `el` is the camera's height above the subject in radians, *positive is up*. Negative `el` puts
+  the camera under the plinth, which is how the "toes stick up like bouquets" reading happened — the animal
+  was being looked at from below. The toes were fine; they are pressed down to the wall now.
+- A downloaded model's node transforms may be baked into its vertices by the glTF loader, so its accessors'
+  bounds and its world bounds disagree; place things by measured world bounds, never by the file's.
+
+**Left standing, in order of how much they annoy.**
+1. The stream and pond edging stones are squat loaves sunk in brown earth. Colour was tried three times and
+   moved nothing — the sun is `(1, 0.71, 0.46)` and grey rock paints brown. **Shape**: flatter, harder,
+   slab-like, with an edge that catches a highlight.
+2. The channel's water from straight above is a flat grey slab with a hard line at the fall; the darkening
+   film only works at grazes and should bite at steep angles too.
+3. The sky cube is still not convolved for materials — everything smooth pays too much for a bright horizon.
+   The old white whale, and the one fix that would lift water, metal and plaster together.
+4. The gecko does not yet breathe, blink or pulse its throat, and it has no shadow of its own on the wall;
+   the bench is the place to work on any of that.
+
+[released as v0.105.0 and v0.105.1 — the bench and the rebuilt gecko; then the tail's root and the nose]
+
 ## 86th session — a shark in the pool, and what it leaves behind 🦈🩸
 
 The master asked for a small, very scary shark in the swimming pool that bites a visitor who comes too close,

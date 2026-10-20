@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.105.1 — 2026-10-20
+- The gecko's back is one line from shoulder to tail tip, and its nose is a nose. The tail's root ring had been
+  stood level with the vent and two centimetres **wider than the trunk it stood inside**, so it came through the
+  top of the animal and laid a pale band across its back wherever the sun was (`pictures/s86-g-vent.png`); it
+  starts deep inside the trunk now, where the trunk is wide, and grows out from under the back. The flat cap
+  that shut the head tube was a hand's breadth of bare shell facing straight out of the face and read as a
+  missing tooth — the nose closes to a nub now, and the nostrils sit either side of it
+  (`pictures/s86-g-nose-crop.png`).
+
 ## 0.105.0 — 2026-10-20
 - **A second page: the bench** (`inspect.html`). One thing on a plinth, lit by the villa's own sun, sky and tone
   curve, so a small object can be judged at arm's length instead of by walking up to it in the garden. Drag to
