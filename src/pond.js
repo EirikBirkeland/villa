@@ -496,7 +496,13 @@ export function buildPond(scene, mats, shadows) {
 		skinTint(boulder, workedBig, { at: 0.3, low: 0.55 });
 		// One struck face, and flat faces generally: see `fracture` and `facet` in src/mesh.js. A crumpled
 		// ball is a dome however hard it is worked, and a dome is a rolled river stone; these were quarried.
-		fracture(boulder, { at: tall * (0.05 + rand() * 0.2), lean: 0.34 + rand() * 0.3, seed: 6100 + i });
+		// Struck NEAR LEVEL now, as the rim's coping is: the first blow leaned 20-35 degrees, so the flat face
+		// pointed at the sky's side and the crown stayed a dome — which left four big bread rolls sitting at the
+		// corners of a pond edged in struck stone (pictures/s87-rim-mix3-crop.png). A bed within a few degrees
+		// of level gives the four the same top light the rim has.
+		fracture(boulder, { at: tall * (0.1 + rand() * 0.2), lean: 0.07 + rand() * 0.11, seed: 6100 + i, rough: 0.07 });
+		// A second blow across the first, so the struck top is two shallow planes and not one clean tabletop.
+		fracture(boulder, { at: tall * (0.16 + rand() * 0.16), lean: 0.1 + rand() * 0.14, seed: 6900 + i * 5, rough: 0.09 });
 		// Broken, not rolled: see `facet` in src/mesh.js. Without it these four came out as loaves of bread
 		// — bulged, and shaded as smoothly as a ball, which is the half of a coconut that was left over
 		// after the size was fixed (pictures/s81-boulder-before-c.png).

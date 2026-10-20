@@ -47,7 +47,7 @@
 // flowing pattern turned the other way; the pond is handed the splash, so rings go out from the mouth every
 // couple of seconds and the garden can see its own water arriving.
 
-import { box, crumple, groundUVs, poly, skinTint, sphere } from "./mesh.js";
+import { box, crumple, facet, fracture, groundUVs, poly, skinTint, sphere } from "./mesh.js";
 import { randomGenerator } from "./noise.js";
 
 /**
@@ -533,29 +533,60 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 		const tall = 0.14 + rand() * 0.2;
 		// Where it sits across the bank: mostly on the bare band, a few out at the grass and a few right at the
 		// water, because that is how a bank of stone sorted by water looks — thickest at the edge, straggling out.
-		const off = s.hw + rand() * s.berm * 0.9;
+		// The QUARRIED ones are hauled right up to the lip, though, and made to overhang it a little: laid behind
+		// the edge they left the smooth brown face of the bank showing in front of them, and a smooth brown face
+		// thirty-four metres long is a timber trough (pictures/s87-mouth-check-crop.png).
+		const quarried = rand() < 0.45;
+		const offRaw = quarried ? s.hw + rand() * 0.14 : s.hw + rand() * s.berm * 0.9;
+		// And never so far over the lip that the stone bridges the channel: its inner edge may cross the bank line
+		// by two centimetres and no further. One that straddled the water lay right over the fall like a plank
+		// laid across for the washing, with the veil running under it (pictures/s87-stream-stone2-crop.png).
+		const off = Math.max(offRaw, s.hw + Math.min(across, 0.4) / 2 - 0.02);
 		const px = s.x + s.nx * side * off;
 		const pz = s.z + s.nz * side * off;
-		const stone = sphere(scene, `streamStone${stones.length}`, {
-			diameterX: across,
-			diameterY: tall,
-			diameterZ: long,
-			// Seven cuts: at five the sphere's pole opens as a handful of big flat leaves and the stone turns
-			// into a paper parasol, which is the lesson the pond's rim learned at eight (`src/pond.js`).
-			segments: 7,
-			px,
-			// Sunk INTO the bank, and no more: the crown is set to stand three to fifteen centimetres over the
-			// earth it sits in, which is a stone the water has partly buried and not a boulder parked on a lawn.
-			py: bankAt(s, off),
-			pz,
-			mat: mats.pondStone,
-		});
-		stone.rotation.y = tangentYaw(s) + (rand() - 0.5) * 0.7;
-		stone.rotation.x = (rand() - 0.5) * 0.5;
-		stone.rotation.z = (rand() - 0.5) * 0.5;
-		const worked = crumple(stone, { at: 0.3, seed: 2200 + stones.length * 11, lobes: 4 });
+		// Two kinds out of the barrow, as at the pond: a LUMP dug out of the bank, and a struck SLAB laid over it.
+		// All of them were lumps, and a channel edged with rounded loaves on a smooth brown face is a timber trough
+		// — which is what this read as at the pond end (pictures/s87-mouth-check-crop.png).
+		const thick = 0.1 + rand() * 0.09;
+		const stone = quarried
+			? box(scene, `streamStone${stones.length}`, {
+				// No slab reaches further across the bank than a hand's width and a half: the channel is barely
+				// wider than a stride, and a stone half a metre across, started at the lip, lies over the water
+				// like a plank laid across for the washing (pictures/s87-stream-stone2-crop.png).
+				x: Math.min(across, 0.4),
+				y: thick,
+				z: Math.min(long, 0.45),
+				// Struck with a near-level bed: the face that catches the light, which is the whole thing the
+				// domes could not do. Two blows, so the top is two shallow planes and not a tabletop.
+				// Built standing as it lies — the strike is in its own coordinates, and a struck box turned
+				// afterwards ends up sawn-side-up (see src/pond.js).
+				subdivisions: 2,
+				mat: mats.pondStone,
+			})
+			: sphere(scene, `streamStone${stones.length}`, {
+				diameterX: across,
+				diameterY: tall,
+				diameterZ: long,
+				// Seven cuts: at five the sphere's pole opens as a handful of big flat leaves and the stone turns
+				// into a paper parasol, which is the lesson the pond's rim learned at eight (`src/pond.js`).
+				segments: 7,
+				mat: mats.pondStone,
+			});
+		stone.position.set(px, 0, pz);
+		stone.rotation.y = tangentYaw(s) + (rand() - 0.5) * (quarried ? 0.4 : 0.7);
+		stone.rotation.x = (rand() - 0.5) * (quarried ? 0.3 : 0.5);
+		stone.rotation.z = (rand() - 0.5) * (quarried ? 0.3 : 0.5);
+		if (quarried) {
+			fracture(stone, { at: thick * (0.28 + rand() * 0.14), lean: 0.05 + rand() * 0.1, seed: 4400 + stones.length * 7, rough: 0.06 });
+			fracture(stone, { at: thick * (0.3 + rand() * 0.12), lean: 0.06 + rand() * 0.11, seed: 4900 + stones.length * 3, rough: 0.08 });
+		} else {
+			// One blow across the top of the lump as well, near level, so the two kinds speak one language.
+			fracture(stone, { at: tall * (0.12 + rand() * 0.18), lean: 0.08 + rand() * 0.12, seed: 5300 + stones.length * 5, rough: 0.08 });
+		}
+		const worked = crumple(stone, { at: quarried ? 0.055 : 0.3, seed: 2200 + stones.length * 11, lobes: 4 });
 		skinTint(stone, worked, { at: 0.3, low: 0.55 });
-		settle(stone, bankAt(s, off), 0.03 + rand() * 0.12);
+		if (quarried) facet(stone); // the broken faces: a chipped edge on a struck face wants flat shading or it irons out
+		settle(stone, bankAt(s, off), quarried ? 0.05 + rand() * 0.1 : 0.03 + rand() * 0.12);
 		stone.refreshBoundingInfo();
 		stone.receiveShadows = true;
 		if (shadows) shadows.addShadowCaster(stone);
