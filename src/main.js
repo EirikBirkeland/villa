@@ -25,6 +25,7 @@ import { buildFlashlight } from "./flashlight.js";
 import { buildMuseum } from "./museum.js";
 import { installWaterAlpha } from "./water.js";
 import { patchToneCurve } from "./tone.js";
+import { installOcclusion } from "./occlusion.js";
 
 const {
 	Engine, Scene, FreeCamera, Vector3, Color3, Color4, DefaultRenderingPipeline,
@@ -124,6 +125,13 @@ function boot() {
 	//   ?shadowpx=4096              the sun's shadow map, in pixels across
 	//   ?shadowq=high|pcss|poisson  how that map is read: crisp or soft (see src/world.js)
 	//   ?shadowblur=2               blur passes laid over the shadow map, 0 for none
+	//   ?ao=0.8                     put the crease shadows in, and how dark they go (see src/occlusion.js);
+	//                               they are off until asked, because the vendored library cannot yet fill
+	//                               the depth map they read (that file says what is left)
+	//   ?aor=0.9 ?aos=8 ?aofar=60     how wide a crease reaches, how many test points a pixel pays,
+	//                               and how far off the effect is given up as below a pixel
+	//   ?aodisplay=1                the crease shadows on their own, as a grey picture; =2 the depth of
+	//                               the frame, =3 the face of every surface, =4 the raw depth stretched
 	const switches = new URLSearchParams(window.location.search);
 	const dial = (name, value) => (switches.has(name) ? Number(switches.get(name)) : value);
 
@@ -489,6 +497,34 @@ function boot() {
 	pipeline.grainEnabled = dial("grain", 1.1) > 0;
 	pipeline.grain.intensity = dial("grain", 1.1);
 	pipeline.grain.animated = dial("grainmove", 0) > 0;
+
+	// The creases. The sun, the sky lamp and the sky cube each light a surface as though nothing else in
+	// the garden were standing next to it, so a corner and an open field come out the same brightness;
+	// this puts the shadow back where the light cannot reach. It is written in `src/occlusion.js`, inside
+	// the Villa's own colour chain and ahead of the bloom and the tone curve, because the SSAO2 in the
+	// vendored library is a name with no shader behind it (see that file).
+	// It is OFF until the visitor asks (`?ao=0.8` and so on), and that is not shyness: the vendored
+	// library's depth renderer never finishes loading its own shader, so the depth map the pass reads is
+	// an empty sheet and the pass finds no crease at all — while still costing the extra pass over the
+	// scene. The head of `src/occlusion.js` says what was measured and what is left to do.
+	const occlusion = installOcclusion(scene, camera, {
+		enabled: dial("ao", 0) > 0,
+		strength: dial("ao", 0.8),
+		radius: dial("aor", 0.55),
+		samples: Math.round(dial("aos", 6)),
+		thickness: dial("aot", 0.05),
+		fadeNear: dial("aofar", 45) * 0.36,
+		fadeFar: dial("aofar", 45),
+		// `?aodisplay=1` paints the occlusion alone, as a grey picture; `=2` paints the depth of the frame,
+		// `=3` the face of every surface, `=4` the raw depth stretched. These four are how the pass was
+		// checked: a crease shadow you cannot see is impossible to tune, and each of them shows one of the
+		// numbers the shader runs on.
+		display: Math.min(4, Math.round(dial("aodisplay", 0))),
+		// Which way the depth of the frame is lying: -1 or 1. Get it wrong and the shadows come from the
+		// other half of the picture, which shows as a smear rather than a crease.
+		flipY: dial("aoflip", -1),
+	});
+	if (!occlusion.ok) console.error(`the crease shadows did not go in: ${occlusion.why}`);
 
 	// The look is given the address bar's switches rather than reaching for them: the walking is set up in a
 	// function of its own and cannot see them, and a click that throws an error inside that function is a click that
@@ -913,7 +949,7 @@ function boot() {
 		}
 	});
 	document.body.classList.add("ready");
-	window.__villa = { engine, scene, camera, mats, sun, sunLight: light, hemi, bounce, ground, walk, pipeline, tone, creatures, koi, shark, pond, pool, stream, duck, fireflies, day, sound, geckos, raven, gun, launcher, flashlight, museum };
+	window.__villa = { engine, scene, camera, mats, sun, sunLight: light, hemi, bounce, ground, walk, pipeline, tone, occlusion, creatures, koi, shark, pond, pool, stream, duck, fireflies, day, sound, geckos, raven, gun, launcher, flashlight, museum };
 	// The two numbers a bite leaves, for the tools. Read them to see what the animal left behind; write them to
 	// pose a flinch, because a jolt that lasts a third of a second is not something a picture can wait for.
 	window.__villa.bite = {

@@ -600,6 +600,64 @@ this prop.
 
 Released as **v0.83.2**. Nothing WRONG, 81.1% on foot, 60.0 fps at 948 meshes, 2006 of 2048 shader slots free.
 
+## 89th session — the crease shadows were written, and the vendored library would not feed them 🕯️📐🚫
+
+EDICT's next item was the heavy end of the render list: SSAO2, soft shadows, a bigger shadow map, bloom,
+an HDRI for ambient light. The simple end (pixel ratio, FXAA, MSAA 4, anisotropic 16, tone mapping, bloom,
+grain) was already in and already reviewed. So this session went at ambient occlusion, and the honest result
+is a pass that works and a library that cannot feed it.
+
+**What is in.** `src/occlusion.js` — a hand-written ambient occlusion post-process: it reads the depth of the
+frame, rebuilds each surface's position and face, sends a fan of test lines out over it, and darkens the pixel
+by how many are stopped. It sits at the head of the colour chain, before the bloom and the tone curve, so it
+reads the frame as the lights left it. It is wired into `src/main.js` but **off until asked** (`?ao=0.8`), and
+`?aodisplay=1..4` paints the occlusion, the depth, the faces and the raw depth — the four pictures that made
+the difference between guessing and knowing.
+
+**Why it is off, proved in the browser and not assumed.** The `SSAO2` in `vendor/babylon/babylon.js` is a name
+with no shader behind it: bolted on it blackens the sky and darkens the whole frame for no reason. The
+hand-written pass builds and runs every frame — but `scene.enableDepthRenderer()` never becomes ready in this
+build: `enabled` is true, `_shadersLoaded` is false, `isReady()` is false, and asking it to load its own shader
+answers `Cannot read properties of undefined (reading 'getMesh')`. So the depth map it hands out is never
+drawn: under `?aodisplay=2` the depth of the frame is one flat sheet, no house, no palms, no pool, and under
+`?aodisplay=1` the pass finds no crease anywhere. `pictures/s89-depth-sheet.png` is that flat sheet; the pixel
+down the middle of it says 10-12 m at the horizon and at the paving four metres from the eye.
+
+**What the next hand should do** is the depth map, not the shader. Either draw depth into a render target of
+the Villa's own — a depth-only pass over the scene's meshes — or give the AO a second camera whose far plane
+is 60 m rather than the 1 200 m the sky dome wants, and bind that map in `src/occlusion.js` where
+`takeDepthMap()` is now. Everything after the depth is written and waits only to be looked at.
+
+**Four things about a custom post-process in this build, each bought with a browser run** (they are written at
+the head of `src/occlusion.js` too, so the next hand need not buy them twice):
+
+1. This build reads `new PostProcess(name, shader key, settings, index, on-apply)`, and when the third word is
+   not an array it is the whole settings object — `uniforms`, `samplers`, `camera`, `engine`, `samplingMode`,
+   `reusable`. With the camera third it answers `getScene is not a function`; with the settings fifth it has no
+   engine and answers `createDrawContext` of undefined.
+2. The shader text is in the library's own old dialect: `varying vec2 vUV;` and a colour sampler called
+   `textureSampler`, as in its black-and-white pass. `in vec2 vUV` and `colorTexture` never become ready, and
+   the failure arrives as `createDrawContext` of undefined instead of a shader error. Hand it no vertex shader
+   of your own — the library supplies one, and ANGLE rejects a second pair of `in`/`out`.
+3. Uniforms set from `onApply` never reach the GPU: the pass read zeros for every one while the same shader
+   painted correctly once the numbers were written into its text. So the numbers are compiled in and the pass
+   is rebuilt when the frame changes size. Only the depth `setTexture` comes through.
+4. `reusable: true` is what lets the pass come off the camera at all, and it has to come off to be re-attached
+   at the head of the chain.
+
+One trap worth its own line: an AO pass that fails silently looks exactly like a Villa with no AO. Every
+measurement made before the constructor's argument order was right was a picture of the ordinary Villa render
+with the debug display doing nothing — three runs of arithmetic thrown away. The check that costs nothing is
+`window.__villa.camera`'s pass chain, or `scene.postProcesses`, and a debug display that is asked to show a
+constant (try `?aodisplay=2`) before it is asked to show the garden.
+
+**Left on the shelf:** `tools/live.js <script.js> <out.png> [url]` — run a word of JavaScript against the
+running Villa, print what the page says, keep the picture. `tools/look.js` already did the photographing; this
+does the asking. The scratch copies of both were thrown out.
+
+Nothing released: the Villa is the picture it was (`pictures/025-home.png`), and a release is for something a
+visitor can see.
+
 ## 88th session — the fall in stone, the gecko's breath, and the watercourse edged again 🪨🦎💧
 
 Three things, each of them found by looking and not by counting.
