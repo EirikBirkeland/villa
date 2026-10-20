@@ -632,6 +632,19 @@ bright mirror over a shallow sheet is milk — so it wants a *flow* term and not
 still not convolved for materials, the old white whale; and the gecko's own shadow on its wall is refused on cost,
 a shadow map on a point light being six faces for a fifteen-centimetre animal.
 
+**Later — the chop dial, measured, and refused.** `tools/stats.js` was written for this: it answers not what colour a
+rectangle is but **how much is going on inside it** (standard deviation, and the tenth-to-ninetieth spread), which
+is the difference between a slab and a surface. Standing over the channel, looking nearly straight down:
+`?strib=0.16` (shipped) L 43.4, spread **4.3** — a board; `?strib=0.34` L 46.8, spread **14.3**, and
+`pictures/s88-top-034-crop.png` shows scattered glints that read as water with a current. At a graze, though —
+which is where a visitor actually stands — the same dial does nothing at dusk (spread 7.3 either side, mean to a
+tenth) and at ten in the morning it coarsens the fine lengthwise combing on the ribbon
+(`pictures/s88-dy-030-strip.png` against `pictures/s88-dy-016-strip.png`), which is the brushed band returning.
+**So the shipped chop stays at 0.16 and the dial stays for the next hand.** Two things came out of it besides: the
+flat brown read from directly above is the BED showing through, which is right and wants dressing, not brightening;
+and the combed grey ribbon at a graze is a *horizon* of bright sky mirrored into a shallow sheet at a graze, which
+is the white whale named again from a second direction. `pictures/s88-top-crop.png`, `pictures/s88-top-034-crop.png`.
+
 ## 87th session — a bench to look at one thing on, and a gecko that is an animal at last 🦎🔬
 
 
