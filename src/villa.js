@@ -621,7 +621,11 @@ export function buildVilla(scene, mats, shadows) {
 		thickness: 0.14, underMat: mats.soffit,
 	});
 	salaRoof.underside.receiveShadows = true;
-	const salaSoffit = plane(scene, "salaSoffit", { width: 7.4, height: 7.4, px: salaX, py: 3.1, pz: salaZ, mat: mats.teakWall, rx: -Math.PI / 2 });
+	// The ceiling: boards laid flush with the underside of the eave, so the boards a visitor sees from the
+	// deck run out to the board at the roof's edge and stop, with no dark slot in between. It is 7.4 m
+	// square because the roof is, and the four posts, which stop at 3.16, now stop against a ceiling and
+	// not against the air under one.
+	const salaSoffit = plane(scene, "salaSoffit", { width: 7.4, height: 7.4, px: salaX, py: 3.16, pz: salaZ, mat: mats.teakWall, rx: -Math.PI / 2 });
 	// The sala's ridge, the same crest on a smaller roof: 0.6 m across, 0.1 m proud, its hips landing
 	// on the sala roof's own hips. Its slope is laid on the same ground grid as the roof it sits on —
 	// 3.75 m to a pattern repeat, which is a tile of 0.75 m — so a tile on the crest is the size of a
