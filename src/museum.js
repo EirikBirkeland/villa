@@ -686,9 +686,13 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 		const cage = Mesh.MergeMeshes(bars, true, true, undefined, false, false);
 		if (cage) cage.name = "museumCageBars";
 		// The perch, and a dish of water on the floor of the cage.
+		// The perch runs NORTH-SOUTH, across the visitor's sightline, and not east-west along it. Laid along the
+		// sightline it is seen end-on, and a 38 mm dowel seen end-on with perspective is a wooden cone pointing at
+		// the visitor from under the bird's feet, which is what the first picture showed
+		// (`pictures/tmp-raven-final-c.png`). Grip is only read when the dowel is seen from the side.
 		cylinder(scene, "museumCagePerch", {
-			diameter: 0.038, height: wide - 0.16, tessellation: 8,
-			px: at.x, py: floorAt + 0.98, pz: at.z, rz: Math.PI / 2, mat: mats.teak, tile: 0.4,
+			diameter: 0.042, height: deep - 0.16, tessellation: 10,
+			px: at.x, py: floorAt + 0.98, pz: at.z, rx: Math.PI / 2, mat: mats.teak, tile: 0.4,
 		});
 		cylinder(scene, "museumCageDish", {
 			diameter: 0.22, height: 0.05, tessellation: 12,
@@ -697,9 +701,17 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 		const bird = buildBird(scene, mats);
 		bird.root.setEnabled(true);
 		bird.root.position.set(at.x, floorAt + 1.0, at.z);
-		bird.root.rotation.y = -Math.PI / 2; // facing out into the hall, and at whoever is looking
+		// Three-quarters on, not broadside to the visitor's nose. Squared up to the sightline the bill points
+		// straight out of the face and reads as a dark diamond glued to it, the body flattens to an egg, and the
+		// tail is hidden behind it (`pictures/tmp-raven-perch-c.png`). Turned aside half a radian the visitor sees
+		// the bill in profile, the length of the body and the tail beyond it — and the head still swivels to look
+		// at them, which is the whole pleasure of a caged bird.
+		bird.root.rotation.y = -Math.PI / 2 + 0.55;
 		block(at.x - wide / 2 - 0.15, at.x + wide / 2 + 0.15, at.z - deep / 2 - 0.15, at.z + deep / 2 + 0.15);
-		plate({ x: at.x - deep / 2 - 0.35, y: F + 1.35, z: at.z, from: { x: at.x - 3, z: at.z }, title: "Raven", note: "it sits on the villa's ridge and drops coins" });
+		// The card stands to the SIDE of the cage. In front of it — which is where a card wants to go, on the near
+		// side, at the height of a reader's eye — it covered the bird, because a card this side of a cage this big
+		// is between the visitor and everything in it.
+		plate({ x: at.x - deep / 2 - 0.35, y: F + 1.35, z: at.z - deep / 2 - 0.45, from: { x: at.x - 3, z: at.z - deep / 2 - 1.2 }, title: "Raven", note: "it sits on the villa's ridge and drops coins" });
 		beasts.push((time) => {
 			// A caged bird is not idle: it looks round, and it cocks its tail. Nothing else — it has no
 			// room to fly and the Villa does not pretend otherwise.

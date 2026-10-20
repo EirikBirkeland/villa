@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.121.0 — 2026-10-20
+- **The raven's perch pointed at the visitor.** It lay east-west, which is along the sightline of anyone standing at
+  the card, and a 38 mm dowel seen end-on with perspective is a wooden cone pointing out of the cage from under the
+  bird's feet. The perch now runs north-south, across the sightline, and the bird's toes are seen straddling it.
+- **The bird was squared up to the sightline, and that flattened it.** Bill end-on reads as a dark diamond glued to
+  the face, the body to an egg, and the tail hides behind both. It stands half a radian aside now: bill in profile,
+  the length of the body, the tail beyond it — and the head still swivels to look at whoever is standing there.
+- **Its card stood between the visitor and the bird**, as a card wants to, so it has been moved round to the north
+  corner of the cage.
+
 ## 0.120.0 — 2026-10-20
 - **The cards were not allowed to finish what they said.** `plateCanvas` set its type at a size fixed by the height
   of the plate and drew the note once, and a note longer than the plate simply ran off the end of the bronze: the

@@ -11473,3 +11473,14 @@ What is left, if anyone wants it:
 3. The raven's cage bars are 16 mm at 105 mm spacing: from the aisle the bird is seen through a grille, which is
    correct for a cage and slightly muffles the bird. Wider bars further apart, or a smaller cage, would let more
    bird through.
+
+### The raven: a perch that runs across the sightline, and a bird turned half aside
+
+Two faults in one cage, both the same mistake — putting things square to the visitor and expecting them to read.
+The perch lay east-west, along the sightline, so a visitor at the card saw a 38 mm dowel end-on: a wooden cone
+pointing out of the cage from under the bird's feet. Turned north-south it is seen from the side and the toes —
+which are 0.1 m apart along that same axis, and so were never gripping anything — are seen straddling it.
+The bird itself stood broadside to the sightline, bill end-on, and end-on the bill is a dark diamond glued to the
+face, the body an egg, and the tail is hidden. Half a radian aside shows the bill in profile, the body's length and
+the tail; the head still swivels to look at you, which was always the point of a caged bird.
+`pictures/093-museraven.png`.
