@@ -135,23 +135,29 @@ export function buildLights(scene, sun, { mapSize = 2048, filter = "medium", blu
 	bounce.specular = new Color3(0, 0, 0);
 
 	const shadows = new ShadowGenerator(mapSize, light);
-	// THE DEPTH RANGE, AND WHY IT IS WRITTEN OUT. This lamp stands at the origin and its light travels north
-	// and down, so half the garden lies BEHIND the lamp and sits at a negative depth: left to fit itself the
-	// library starts its map at the lamp and cuts that half out — the sala, the east lawn, the pond, the
-	// whole south-east of the garden is simply not in the picture the shadows are drawn from. Nothing
-	// complains, because nothing is asked whether it is missing.
+	// THE DEPTH RANGE, AND WHY IT IS WRITTEN OUT. A directional shadow map is an orthographic box measured
+	// ALONG the light, and the library grounds that box at whatever the visitor is looking at (measured in a
+	// live scene: camera `(2.4,1.7,10.5)`, its target `(2.3,1.7,9.5)`, lamp `(0.3,0.4,0.9)`) and opens it at
+	// the camera's near plane. So the box began at the visitor's own feet and reached away from the sun, and
+	// everything between the sun and that point — the roof over your head, the sala behind you, the whole
+	// south-east half of the garden when you were standing in the north-west — sat at a negative depth and was
+	// never drawn into the map. Nothing complains, because nothing is asked whether it is missing. Whatever lay
+	// on the far side of the lamp, the north face and the west side, had been casting all along, which is why
+	// this could pass for a shadow map that worked for eighty-six sessions.
 	//
-	// Measured, not guessed: a 70 x 36 patch of the sala's own deck boards, at noon with the sun nearly
-	// overhead, painted rgb(177,135,87) — L 140 — when the box starts at the lamp, and rgb(123,99,60), L 101,
-	// when it reaches behind it: the roof's shadow arriving the moment the lamp is told to look back. Over
-	// whole frames, 8.10% of the sala view at noon moves and 11.08% of the front of the house at half past
-	// five. What lay ahead of the lamp — the north face, the west side — always cast, which is why this could
-	// pass for a shadow map that worked.
+	// Measured, not guessed, and measured twice: once with these two lines in and once with them commented out,
+	// same camera, same hour. A 70 x 36 patch of the sala's own deck boards at noon, sun nearly overhead, painted
+	// rgb(177,135,87) — L 140 — and with the box reaching behind the visitor it paints rgb(123,99,60), L 101: the
+	// roof's shadow arriving the moment the lamp is told to look back. Over whole frames, 8.10% of the sala view
+	// at noon moves, and 6.79% of the front of the house at half past five (the standing `home` camera,
+	// 2.4,1.74,10.5,3.2,0.06). Inside the house at noon the before picture came out pixel for pixel the same as
+	// `?noshadow=1` — nought of 518 400 differed — and 95.74% of that frame moves now.
 	//
 	// Measured at five hours of the day, with the sky dome left out: the world spans at most 53 m each way
 	// through this lamp, and it is worst at dawn (`el 0`) when the light lies flat along the garden; at noon it
-	// is 13 m. So 80 m each way holds everything with 27 m to spare, and the palms and the hedge with it. If
-	// these two lines are ever taken out the Villa will not throw an error; it will just stop casting shadows
+	// is 13 m. So 80 m each way holds everything with 27 m to spare, and the palms and the hedge with it; ±40 m
+	// came within 0.12% of this picture and ±160 m within 0.24%, so the number sits in the flat of the curve.
+	// If these two lines are ever taken out the Villa will not throw an error; it will just stop casting shadows
 	// on the side it is leaning away from, which is how it stood until now.
 	light.shadowMinZ = -80;
 	light.shadowMaxZ = 80;

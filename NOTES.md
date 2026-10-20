@@ -76,6 +76,9 @@ the world (measured: the start view ended at y = -45 m). Do not put it back.
   live scene's numbers and exits without a picture; that is where the lamp's position, its `shadowMinZ` and
   `shadowMaxZ`, and how far the casters reach through the light were read from. `tools/ask.js` asks the scene a
   question too, and needs no patch: `node tools/ask.js --url <url> 'return scene.getLightByName("sun").intensity'`.
+  **`?view=` wants the NUMBERS out of `tools/cameras.txt` and never the name** — `?view=home` gives
+  `Number("home")` = NaN, a camera at NaN, a flat grey frame and a clean exit code. It cost me a scare and twenty
+  minutes of thinking the Villa had regressed.
 - **`node tools/draw.js --out pictures/drawn-home.png [--view "x,y,z,yaw,pitch"] [--pick "x,y;.."]
   [--debug] [--help]` — a picture of the Villa with no browser at all.** It builds the same world
   `feet.js` builds, then draws every triangle on the CPU: sun, a shadow map built here too (Babylon's
@@ -11589,7 +11592,8 @@ edge should have been.
 taken twice: once with the two lines in, once with them commented out, same camera, same hour.
 - The sala's own deck boards, a 70 x 36 patch at noon with the sun nearly overhead: `rgb(177,135,87)`, L 140,
   before; `rgb(123,99,60)`, L 101, after. Over the whole frame, **8.10%** of the sala view at noon moves and
-  **11.08%** of the front of the house at half past five.
+  **6.79%** of the front of the house at half past five, at the standing `home` camera
+  (`2.4,1.74,10.5,3.2,0.06`). Measured from the paving south of the pool the front frame moves 11.08%.
 - The room, from `-1.2,2.3,-6.0` at noon: **95.74%** of the frame moves — and the before picture came out
   *pixel-for-pixel the same as `?noshadow=1`* (nought of 518 400 pixels differed), which is the whole fault in one
   number. The frame meant L 157 then, a blown cream sheet with no shelf, no door and no depth in it; it means
@@ -11612,7 +11616,8 @@ taken twice: once with the two lines in, once with them commented out, same came
 - **4096 now ships instead of 2048.** This reverses the eighty-fifth session's finding, and that finding was a
   measurement of a broken map: with the whole garden inside the box, 50 x 27 m at 2048 is 2.4 cm to a texel and
   the thin casters — banana stems, grass tufts, the string-light wire — were mush; at 4096 it is 1.2 cm and they
-  hold. `pictures/s123-mszsheet.png` and `s123-gzsheet.png` are the two states, pool steps and lawn. `?shadowpx=2048`
+  hold, and **0.65%** of the standing `home` frame moves between the two. `pictures/s123-mszsheet.png` and
+  `s123-gzsheet.png` are the two states, pool steps and lawn. `?shadowpx=2048`
   is still there for a weaker card. `?shadowblur=1` was looked at and left off: it buys a softer edge by spending
   the new detail, and the edge was not what was missing.
 - The bias was checked, not moved. It is a fraction of the depth range, so cutting the range from a fitted few

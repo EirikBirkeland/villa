@@ -166,7 +166,8 @@ function boot() {
 		// 4096 now, not 2048: once the lamp's depth range reached the whole garden (see `src/world.js`) the map
 		// was spread over 50 x 27 m, which is 2.4 cm to a texel at 2048 — enough to lose the thin casters, the
 		// banana stems and the string-light wire and the grass tufts. At 4096 it is 1.2 cm and they come back;
-		// measured on the front of the house, 1.05% of the pixels moved, all of them shadow edges. `?shadowpx=2048`
+		// measured on the standing `home` camera, 0.65% of the pixels moved, all of them shadow edges, and the
+		// lawn and the pool steps are where the difference shows. `?shadowpx=2048`
 		// is still there for a weaker machine, and `?shadowblur=1` was looked at and left off: it spends the new
 		// detail on a softer edge, and the edge was not what was missing.
 		mapSize: dial("shadowpx", 4096),
