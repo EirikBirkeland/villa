@@ -11248,3 +11248,36 @@ lies about colour; the number the browser picks at the pixel is the thing.
 `tools/pickat.js` did gain something real, though: it never passed the fourth column of `tools/cameras.txt`, so no
 camera standing under the lawn could be picked at — the browser never built the room. It does now, and
 `museraven` is in the camera list.
+
+### The cockroach case was a black box, and the fault was the DECK, not the glass
+
+Two wrong diagnoses and one right one, all of them measured. Worth writing down because each wrong one *looked*
+confirmed by a picture.
+
+**Wrong, first try — the glass is a mirror.** The case interior measured rgb (15,20,16) and `museGlass` sat at
+`roughness 0.04, specularIntensity 1.6`, a mirror; so I said the glass was reflecting the dark ceiling into the
+visitor's eye, and took the specular down to 0.35. **The interior did not move: rgb (16,20,16).** Then I made the
+glass nearly invisible (alpha 0.02) and the interior got *darker* — rgb (11,14,6) — which says the glass was adding
+light, not stealing it. Reverted; a side-by-side of the same view with the old and new glass reads
+**L 88.6 against L 88.5**, a no-op. `museGlass` is exactly as it was.
+
+**Wrong, second try — measuring the wrong thing.** Photographed from above, the case read L 55 and I called that
+the deck. It was the **Cap**: `caseOf` puts a solid slab over the top of every case, so from above you see the lid.
+And from a visitor's standing place 0.65 m back, the sight line to the deck **passes over the deck and lands on the
+floor beyond** — the case is 1.0 m deep and the deck sits 1.0 m up, so you have to be at the glass to see the
+specimen at all.
+
+**Right — the deck is dark and dim.** `caseOf` laid dark slate under every specimen. The slate deck, seen from the
+place the collision actually stops a visitor (x 13.25 at the cockroach case), came to **L 55**. So the case was a
+dim box with a faint insect in it. `caseOf` now takes a `deckMat`, and the cockroach's deck is the same pale
+`museLinen` the geckos and butterflies already stand on. Measured from the same place: the deck is **L 105** and the
+roach on it is **rgb (31,23,14)** — a dark animal on a lit card, contrast better than three to one.
+`pictures/s86-museum-roachclose.png` shows a brown oval, a pale pronotum, six legs and two antennae.
+
+**Left alone, on purpose:** the pond frog's case keeps its dark slate. The frog sits on a **stone**, not on the deck
+(`museumFrogStone`), and it is glossy — it catches the lamps and reads green with two amber eyes. A pale deck there
+would buy nothing.
+
+**The habit this teaches.** Before blaming a material, ask what surface the pixel actually is, and from where.
+`tools/pickat.js` now passes the fourth column of `tools/cameras.txt`, so a camera standing under the lawn can be
+picked at; `museroach` is in the list. Both my wrong answers came from pointing a camera where no visitor stands.

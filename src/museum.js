@@ -293,7 +293,7 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 	// A plinth of pale stone, a box of glass on it, and brass at the four corners. One mesh each for the
 	// glass and one for the plinth; the corner bars are the only fuss, and they are what says *glass case*
 	// from the far end of the hall.
-	function caseOf({ x, z, wide, deep, base = 1.0, top = 1.85, footed = true }) {
+	function caseOf({ x, z, wide, deep, base = 1.0, top = 1.85, footed = true, deckMat = null }) {
 		const n = `museumCase${Math.round(x * 10)}${Math.round(z * 10)}`;
 		const list = [];
 		if (footed) {
@@ -301,9 +301,14 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 				x: deep, y: base, z: wide, px: x, py: F + base / 2, pz: z, mat: mats.musePlinth, tile: 0.8,
 			}));
 		}
-		// The slab the specimen stands on: dark slate, so a brown insect or a green frog has an edge.
+		// The slab the specimen stands on. It was dark slate everywhere, on the reasoning that a brown insect or a
+		// green frog needs an edge — which is true, but the slate measured L 55 in a hall whose floor is at 118, so
+		// the case read as a black box with something faintly in it. Where the specimen is DARK the deck is now the
+		// pale linen the geckos and butterflies already stand on: the edge comes from the difference either way, and
+		// a case has to be a lit thing before it can hold a specimen.
 		list.push(box(scene, `${n}Deck`, {
-			x: deep + 0.06, y: 0.05, z: wide + 0.06, px: x, py: F + base + 0.025, pz: z, mat: mats.museSlate, tile: 0.6,
+			x: deep + 0.06, y: 0.05, z: wide + 0.06, px: x, py: F + base + 0.025, pz: z,
+			mat: deckMat || mats.museSlate, tile: 0.6,
 		}));
 		list.push(box(scene, `${n}Glass`, {
 			x: deep, y: top - base, z: wide, px: x, py: F + (base + top) / 2, pz: z, mat: mats.museGlass,
@@ -416,7 +421,7 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 		const at = { x: 12.55, z: 2.3 };
 		const boxWide = 1.5; // along z
 		const boxDeep = 1.0; // along x
-		const c = caseOf({ x: at.x, z: at.z, wide: boxWide, deep: boxDeep, base: 0.95, top: 1.8 });
+		const c = caseOf({ x: at.x, z: at.z, wide: boxWide, deep: boxDeep, base: 0.95, top: 1.8, deckMat: mats.museLinen });
 		const floorY = c.deckY;
 		const roach = makeCockroach(scene, mats, {
 			x: at.x, z: at.z, seed: 91, tag: 9, long: 0.14,
