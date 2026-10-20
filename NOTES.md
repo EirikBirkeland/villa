@@ -11551,29 +11551,45 @@ The bars were sixteen millimetres and five-sided at 105 mm apart, which made a f
 Eleven millimetres, eight sides, at 140 mm: thin and round, the way a songbird cage's bars are. `museumcheck` still
 reports 459 meshes and six lamps on everything, and the plates all still face their reader.
 
-## Session eighty-seven: the lamp could not see behind itself
+## Session eighty-seventh: the lamp could not see behind itself
 
-One fault, and it was the biggest the Villa has carried: **the sun's shadow map covered only part of the garden.**
-The house and the west side cast; the sala, the east lawn, the pond and the whole south-east cast nothing. Not
-dimly — nothing. `pictures/200-home.png` and `202-sala.png` from the start of the session are the proof: at half
-past five, with the sun a hand above the ridge, the sala deck under its own roof was as bright as open ground.
+One fault, and it was the biggest the Villa has carried: **the sun's shadow map left out whatever lay between the
+sun and wherever the visitor happened to be standing.** Not dimly — not at all. Stand on the paving with the sala
+behind you and the sala's own roof did not fall on the sala's own deck; stand in the room and the room stood in
+open sunlight under a tiled roof. `pictures/200-home.png` and `202-sala.png` from the start of the session are the
+proof: at half past five, with the sun a hand above the ridge, the sala deck under its own roof was as bright as
+open ground. Whatever lay *away* from the sun — the north face, the west side — had been casting all along, which is
+why this passed for a working shadow map for eighty-six sessions.
 
 **How it was found.** Not by staring at pictures, which had been stared at for eighty-six sessions. `tools/shadowfit.js`
 was built to answer one question per run: for a named view, how many pixels differ between `?noshadow=1` and the
-shadows as shipped. The sala view: **1 pixel in 460 800.** The home view: 23 432. So the machinery worked and the
-map simply did not contain the sala. Then `tools/ask.js --scene`, which reads the live scene's numbers, showed the
-directional light sitting at the origin with its light travelling north and down, and nothing anywhere in the code
-setting `shadowMinZ` / `shadowMaxZ`. A directional shadow map is an orthographic box measured along the light from
-the light's own position; the library starts the box at `minZ` and fits the far end to the frame. Half the garden
-lies *behind* the lamp and so at a negative depth, and negative depth is outside the box. That is the whole bug,
-and it explains why every earlier attempt at shadow softness found "no difference": the shadows being argued about
-were not in the map at all.
+shadows as shipped. The sala view barely moved at all. So the machinery worked and the map simply did not contain
+what was asked of it. Then `tools/ask.js`, which reads the numbers off a live scene, showed the lamp standing at
+`position (0.3, 0.4, 0.9)` — knee height, in the middle of the house — with its light travelling north and down, and
+nothing anywhere in the code setting `shadowMinZ` / `shadowMaxZ`. A directional shadow map is an orthographic box
+measured ALONG the light, and Babylon grounds it at the active camera's target and opens it at the camera's near
+plane (measured: camera `(2.4,1.7,10.5)`, its target `(2.3,1.7,9.5)`). So the box began at the visitor's own feet
+and reached away from the sun, and everything sunward of that — the roof over your head, the sala behind you, the
+whole south-east half of the garden when you stood in the north-west — sat at a negative depth and was not drawn
+into it. Nothing complains, because nothing is asked whether it is missing. That is the whole bug, and it explains
+why the eighty-fifth session measured "no difference" from a bigger map: there was no edge to sharpen where the
+edge should have been.
 
-**The fix is two lines in `src/world.js`:** `light.shadowMinZ = -80; light.shadowMaxZ = 80;` — the 601 casters
-reach 28 m along the lamp and 26 m back through it, so 80 m each way holds the garden and the palms. Measured on
-the sala deck at noon, sun nearly overhead: `rgb(232,172,127)` before, `rgb(108,82,56)` after — L 182 to L 86,
-the roof's shadow arriving the instant the lamp is told to look behind itself. The rear view went from 3 pixels
-of shadow to 28.2% of the frame; the sala view now moves 11% of its pixels when the shadows are switched off.
+**The fix is two lines in `src/world.js`:** `light.shadowMinZ = -80; light.shadowMaxZ = 80;` Every number below was
+taken twice: once with the two lines in, once with them commented out, same camera, same hour.
+- The sala's own deck boards, a 70 x 36 patch at noon with the sun nearly overhead: `rgb(177,135,87)`, L 140,
+  before; `rgb(123,99,60)`, L 101, after. Over the whole frame, **8.10%** of the sala view at noon moves and
+  **11.08%** of the front of the house at half past five.
+- The room, from `-1.2,2.3,-6.0` at noon: **95.74%** of the frame moves — and the before picture came out
+  *pixel-for-pixel the same as `?noshadow=1`*, which is the whole fault in one number. The interior used to be a
+  flat blown cream sheet with no shelf, no door and no depth in it (`pictures/s123-room-before.png` against
+  `s123-room-after.png`): now it is a room, warm walls with a gradient on them, a door you could shut.
+- What did NOT move, so nobody chases it: the rear view holds **28.24%** of its pixels under a shadow with the fix
+  and without it, because all of that lay away from the sun already.
+- The extent, measured at five hours of the day with the sky dome left out: the world spans at most **53 m each way**
+  through the lamp, worst at dawn (`el 0`) when the light lies flat along the garden and only 13 m at noon, so ±80 m
+  holds everything with 27 m to spare. The bias was left alone: it is a fraction of this range, and at 0.0009 the
+  pot shadows stay attached to the pots and nothing marches across a sunlit wall.
 
 **What came with it.**
 - `?shminz=`, `?shmaxz=` and `?shbias=` on the address bar, beside the existing `?shadowpx` / `?shadowq` /
@@ -11583,24 +11599,43 @@ of shadow to 28.2% of the frame; the sala view now moves 11% of its pixels when 
 - **4096 now ships instead of 2048.** This reverses the eighty-fifth session's finding, and that finding was a
   measurement of a broken map: with the whole garden inside the box, 50 x 27 m at 2048 is 2.4 cm to a texel and
   the thin casters — banana stems, grass tufts, the string-light wire — were mush; at 4096 it is 1.2 cm and they
-  hold. `pictures/tmp-mszsheet.png` and `tmp-gzsheet.png` are the two states, pool steps and lawn. `?shadowpx=2048`
+  hold. `pictures/s123-mszsheet.png` and `s123-gzsheet.png` are the two states, pool steps and lawn. `?shadowpx=2048`
   is still there for a weaker card. `?shadowblur=1` was looked at and left off: it buys a softer edge by spending
   the new detail, and the edge was not what was missing.
-- The bias was checked, not moved. It is a fraction of the depth range, so cutting the range from a thousand-odd
-  metres to 160 made it about seven times smaller on the ground; at 0.0009 the pot shadows stay attached to the
-  pots and no stripes march across a sunlit wall (`pictures/tmp-biassheet.png`, bias 0 / 0.0002 / 0.0009).
+- The bias was checked, not moved. It is a fraction of the depth range, so cutting the range from a fitted few
+  hundred metres to a written-out 160 made it smaller on the ground by the same factor; at 0.0009 the pot shadows
+  stay attached to the pots and no stripes march across a sunlit wall (`pictures/s123-biassheet.png`, bias
+  0 / 0.0002 / 0.0009).
 - `tools/diffpic.js` paints which pixels differ between two views; it is the tool that turns "I think the shadow
   moved" into "1.05% of the frame, all of it on shadow edges".
 
 **Looked at and unchanged:** the Museum (mean L 99 either way — its meshes are out of the sun's map by design, and
-the contact pads are still what seat them), the room at 3,-1.5, night (`?night=1` moves L 20 to L 21), and the
-`?noshadow` path. `museumcheck` still reports 459 meshes and six lamps.
+the contact pads are still what seat them), the night view (`?night=1` moves L 20 to L 21), and the `?noshadow` path.
+`museumcheck` still reports 459 meshes and six lamps.
+
+**The hours, since the garden can cast all round itself now.** Dawn (`?hour=6.2`) and dusk (`?hour=18.6`) were
+photographed with the shadows and without: **8.94%** and **7.19%** of the frame is shadow, so the box holds at the
+horizon and not just under a high sun — worth proving, since `src/daylight.js` moves the lamp every frame.
+`pictures/s123-dawn-*.png`. At a low sun the long shadows across the terrace are the best thing in the Villa now
+(`pictures/s123-room-h18.4.png` against `h17.5`): trunk-shadows laid the length of the paving, the bananas tipped
+yellow, and no stripes or marching anywhere on the sunlit grass or the plaster.
+
+**One thing measured and deliberately left alone.** At the same elevation — 4.7° up at 06:12 against 5.0° at 18:36 —
+the evening sun reads `sun 31.8, hemi 3.24` and the morning `sun 21.2, hemi 2.73`: the morning is about two-thirds
+the evening's light. That is not a bug in the shadow work and it is not new: it is in the hour table in
+`src/daylight.js`, which is hand-tuned row by row (dawn's own row says why — a low morning sun in this climate is
+hazy and the lamps are still lit), and the evening rows are the shipped reference the Villa is judged against. If the
+morning is ever lifted, lift the 6.6 row, do not touch the lamp.
 
 **Next hand.**
-1. The shadows are now real, so the *hours* can be re-judged: `?hour=6.2` and `?hour=18.6` were painted with a
-   garden that cast on one side only. A morning and an evening standing picture each, looked at, is the cheapest
-   win left.
-2. Interior light patches through the `house_window_glass` gaps were the tell all along; they now arrive, but they
-   have not been looked at in the room view at a low sun. Check the wall patch has an edge and not a smear.
+0. One honesty note: the sentence that went into the owner's release menu for **v0.123.0** was written before these
+   re-measurements and over-claims — it says the rear view went from three pixels of shadow to twenty-eight per
+   cent, and measured with the fix taken out, the rear held twenty-eight per cent all along. `CHANGELOG.md` is
+   corrected; the menu's copy is a published thing and stays as it was published.
+1. The standing pictures in `pictures/` were re-shot as set **278** (all 35 views) with the fixed map; the older
+   sets before it show the Villa with shadows on one side only, so compare against 278 from now on.
+2. The interior at a low sun has never been *composed* for: the room now gets real shade from its own roof, so the
+   room lamps (`roomLampWest`, `roomLampEast`, 34.8 each) may be too strong for a lit room at noon. Two pictures at
+   noon and at eight in the evening, then a number.
 3. Still the same two deferred items: an ambient-occlusion pass that goes inside the colour pipeline, and an
    image-based lighting pass off an HDRI that has to be downloaded on a machine with a network.

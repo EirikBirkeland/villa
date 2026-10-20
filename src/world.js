@@ -141,14 +141,18 @@ export function buildLights(scene, sun, { mapSize = 2048, filter = "medium", blu
 	// whole south-east of the garden is simply not in the picture the shadows are drawn from. Nothing
 	// complains, because nothing is asked whether it is missing.
 	//
-	// Measured, not guessed. Standing on the sala deck under its own roof at noon, with the sun nearly
-	// overhead, the deck painted rgb(232,172,127) with the map as the library fits it and rgb(108,82,56)
-	// with the range below: L 182 to L 86, the roof's shadow arriving the moment the lamp is told to look
-	// behind itself. The same frame had been identical, pixel for pixel, with shadows on and with them off.
+	// Measured, not guessed: a 70 x 36 patch of the sala's own deck boards, at noon with the sun nearly
+	// overhead, painted rgb(177,135,87) — L 140 — when the box starts at the lamp, and rgb(123,99,60), L 101,
+	// when it reaches behind it: the roof's shadow arriving the moment the lamp is told to look back. Over
+	// whole frames, 8.10% of the sala view at noon moves and 11.08% of the front of the house at half past
+	// five. What lay ahead of the lamp — the north face, the west side — always cast, which is why this could
+	// pass for a shadow map that worked.
 	//
-	// The 601 casters reach 28 m along this lamp and 26 m back through it, so 80 m each way along the lamp holds the garden and
-	// the palms with room to spare. If these two lines are ever taken out the Villa will not throw an error;
-	// it will just stop casting shadows on one side of itself, which is how it stood until now.
+	// Measured at five hours of the day, with the sky dome left out: the world spans at most 53 m each way
+	// through this lamp, and it is worst at dawn (`el 0`) when the light lies flat along the garden; at noon it
+	// is 13 m. So 80 m each way holds everything with 27 m to spare, and the palms and the hedge with it. If
+	// these two lines are ever taken out the Villa will not throw an error; it will just stop casting shadows
+	// on the side it is leaning away from, which is how it stood until now.
 	light.shadowMinZ = -80;
 	light.shadowMaxZ = 80;
 	shadows.usePercentageCloserFiltering = true;

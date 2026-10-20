@@ -1,16 +1,18 @@
 # Changelog
 
 ## 0.123.0 — 2026-10-20
-- **The sun could not see behind itself, and so half the garden cast no shadow at all.** A directional shadow map is
-  a box measured along the light from the light's own position, and this lamp stands at the origin: the sala, the
-  east lawn, the pond and the whole south-east lie behind it, at a negative depth, outside the box the library
-  fits for itself. Nothing complains. Standing on the sala deck at noon, under its own roof, the floor painted
-  rgb(232,172,127); with the lamp told to look 80 m behind itself as well as 80 m ahead, the same pixel paints
-  rgb(108,82,56) and the roof's shadow is on the boards where it always should have been. The rear view went from
-  three pixels of shadow to twenty-eight per cent of the frame.
+- **The sun could not see behind itself, and everything between the sun and wherever you were standing cast
+  nothing at all.** A directional shadow map is a box measured along the light; the Villa never told it where to
+  begin, so it started at the visitor's own feet and reached away from the sun. Measured at noon inside the house,
+  under a tiled roof: the picture was **pixel for pixel the same as `?noshadow=1`** — nought of 518 400 pixels
+  differed. Now **95.74%** of that frame moves, and the room has a door, a shelf and a wall with a gradient on it
+  instead of a flat cream sheet. On the sala's own deck, at noon, under its own roof, the boards fall from L 140 to
+  L 101 — the roof's shadow arriving the moment the lamp is told to look behind itself. Nothing complained
+  beforehand, because nothing was asked whether it was missing.
 - **The shadow map is 4096 now, not 2048** — which reverses an earlier finding of mine, fairly: that measurement
-  was taken on a map that did not contain half the garden, so there was no edge to sharpen. With the whole garden
-  inside, 2048 spread over 50 x 27 m is 2.4 cm to a texel and the thin casters went to mush; at 4096 they hold.
+  was taken on a map that did not contain most of what it was asked to draw, so there was no edge to sharpen. With
+  the whole garden inside, 2048 spread over 50 x 27 m is 2.4 cm to a texel and the thin casters went to mush; at
+  4096 they hold.
 - **`?shminz=`, `?shmaxz=` and `?shbias=`** join the other shadow dials on the address bar, so a depth range can be
   looked at instead of argued with.
 
