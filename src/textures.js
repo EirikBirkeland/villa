@@ -4052,3 +4052,50 @@ export function flashCanvas(size = 128) {
 	}
 	return canvas;
 }
+
+/**
+ * A museum plate: a bronze card with the name of the thing in the case inked on it.
+ *
+ * This is the only place in the Villa where words are painted, and they are painted here because the
+ * Museum (`src/museum.js`) is a room full of animals seen out of their own context: a glass of water with
+ * a fish in it is a fish, but a fish behind glass in a hall under the lawn has to be *named* or a visitor
+ * is left guessing whether it is the same creature that lives in the pond upstairs.
+ *
+ * Two lines: the name in capitals, and one plain line under it saying where the animal lives in the
+ * garden. The card is dark bronze and the ink is pale, which is how a museum writes its labels and is also
+ * the only combination that stays legible when the plate is in shade and tilted away from the eye.
+ */
+export function plateCanvas({ title = "", note = "", width = 512, height = 160 } = {}) {
+	const canvas = document.createElement("canvas");
+	canvas.width = width;
+	canvas.height = height;
+	const ctx = context2d(canvas);
+	// The bronze: darker at the bottom than at the top, so the plate looks lit by the ceiling and not flat.
+	const sky = ctx.createLinearGradient(0, 0, 0, height);
+	sky.addColorStop(0, "#4b4133");
+	sky.addColorStop(0.55, "#3a3227");
+	sky.addColorStop(1, "#2b251d");
+	ctx.fillStyle = sky;
+	ctx.fillRect(0, 0, width, height);
+	// A hairline bevel all round: the edge of a cast bronze plate catches the light on its top arris and
+	// loses it at the bottom, and four bytes of highlight is the whole of that difference.
+	ctx.strokeStyle = "rgba(214,190,140,0.5)";
+	ctx.lineWidth = 3;
+	ctx.strokeRect(4, 4, width - 8, height - 8);
+	ctx.strokeStyle = "rgba(20,16,12,0.6)";
+	ctx.lineWidth = 2;
+	ctx.strokeRect(9, height - 11, width - 18, 2);
+	// The name. Centred, and letter-spaced by hand because a canvas has no tracking: a plate that shouts
+	// with its letters jammed together is a shop sign.
+	ctx.textAlign = "center";
+	ctx.fillStyle = "#efe3c6";
+	const spaced = (text, gap) => text.split("").join(gap);
+	ctx.font = `600 ${Math.round(height * 0.3)}px Georgia, serif`;
+	ctx.fillText(spaced(title.toUpperCase(), " "), width / 2, height * 0.44);
+	if (note) {
+		ctx.fillStyle = "rgba(226,213,183,0.82)";
+		ctx.font = `italic ${Math.round(height * 0.165)}px Georgia, serif`;
+		ctx.fillText(note, width / 2, height * 0.78);
+	}
+	return canvas;
+}

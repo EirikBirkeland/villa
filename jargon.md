@@ -601,3 +601,28 @@ sense, so they are set down here:
   `src/main.js` multiplies it into the day's three lamps, and it multiplies `day.state.lamps` (the numbers the
   day last wrote) rather than the lamps' live values: multiplying a live value every frame compounds, and a
   cloud that hangs for a minute then takes the sun to nothing at all.
+- **the Museum**: the room under the east lawn where every animal the Villa keeps is shown in a case, a tank
+  or a cage, with a bronze card under each. `src/museum.js` builds it; `B` takes a visitor down the stairs and
+  back up again; `?museum=0` leaves it out of the build and `?down=1` starts the visitor inside it. It is one
+  hall, 11 m by 22, with a floor at y = -6.3 — not a building with rooms, because a visitor must be able to
+  stand in the middle and see most of what they came for.
+- **case, tank, cage and basin** (in the Museum): four kinds of exhibit furniture, and they are named apart
+  because they are built apart. A **case** is a plinth with a box of glass on it, for a thing that does not
+  need water; a **tank** is a masonry basin with glass on three faces and water inside, sunk so a visitor
+  looks DOWN over the rim at what swims; a **cage** is bars and a door on a plinth, for the raven; a **basin**
+  is a low drum of glass for the duck to float in. `caseOf`, `tankOf`, `cageOf` and the duck's basin in
+  `src/museum.js`.
+- **plate** (of the Museum): the bronze card that names an exhibit and says one line about it, on two brass
+  legs. `plate()` in `src/museum.js`, which is given the reader's standing place rather than an angle; the
+  words on it are painted by `plateCanvas` in `src/textures.js`. Ordinary English for a flat piece of metal,
+  and it is set down here only because there is also the lit plate of the store room's shelf (`src/interior.js`)
+  and the two must not be read as one thing.
+- **dado**: the dark band on the lower part of a wall, under a moulding and a rail. Here it is the metre of
+  `museDado` on the Museum's four walls, which is where a room's walls get dirty from shoulders, and it is
+  what stops a ten-metre wall being one flat colour from floor to ceiling. `museumDado*` in `src/museum.js`.
+- **pilaster**: a square pillar standing flat against a wall, half in and half out, carrying nothing. Here the
+  eight of them on the Museum's long walls, spaced 5.5 m apart, with a lamp on the ceiling over each pair —
+  the spacing is what makes the length of the hall readable instead of endless.
+- **aisle** (of the Museum): the open floor between the middle row of exhibits and a side wall — the ground a
+  visitor walks and reads from. Nothing solid may stand in it, and the plates' standing places are all taken
+  from it, which is why a card that turns its back to the hall is caught at once by `tools/museumcheck.js`.

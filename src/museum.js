@@ -1,0 +1,765 @@
+// The Museum of Living Things: a hall under the garden with every animal the Villa keeps, in a case.
+//
+// WHY IT IS HERE. The Villa has nine kinds of animal in it now — a shark in the pool, four koi in the pond,
+// five frogs on its stones, three cockroaches on the paving, three butterflies over the water, two
+// fireflies in the dark, four geckos on the walls, a raven on the ridge and a duck that is a toy — and
+// every one of them was placed to be *found*: out at a distance, against a colour it stands off, in a
+// corner a visitor walks to. That is the right rule for a garden and a poor one for looking: you cannot
+// study what you have to hunt for, and no two of them are ever in the same picture. So they are gathered,
+// one to a case, at a metre's distance, under a lamp, with a plate that says what it is. The garden keeps
+// every one of them: these are built again here and nothing upstairs is moved or switched off.
+//
+// WHY UNDER THE GARDEN. The master asked for a hidden room, and a hidden room in a garden has one honest
+// place — under it. The hall is a sealed box of concrete under the east lawn, twelve feet down, with no
+// stair and no window: the only way into it is the key (`B`), and the only way out is the same key again.
+// Nothing above gives it away. The lawn goes on over the roof of it and a visitor walking there hears
+// nothing, which is the whole of the point of a hidden room.
+//
+// HOW IT IS LIT, and why it needed thinking about rather than a lamp dropped in the middle. The room is
+// forty feet long and has no sun: it is twelve metres under the lawn, so the Villa's sun, its sky fill
+// and its ground bounce are all taken off every mesh in here (`nothing above shines down`) and the room is
+// carried by its own six lights — one warm wash from the ceiling, which carries the floor's bounce in its
+// ground colour, and five lamps along the span of it. Six is the most these shaders will hold, so there is
+// no seventh to be had: the fifteen panels in the ceiling are lit paper and nothing else, and the five that
+// give light are spaced over what a visitor actually stops to look at.
+//
+// WHAT THE RULES OF THE HOUSE STILL ASK FOR. Nothing in here is a shadow caster (there is no sun to cast
+// one), nothing is in the pool's mirror, no surface is a flat colour (the stone, the plaster, the bronze
+// and the teak are all painted patterns, laid out in `materials.js` with the rest of the Villa's
+// surfaces), and the animals are not modelled twice: every beast in a case is built by the same function
+// that builds its wild cousin, from `koi.js`, `shark.js`, `duck.js`, `creatures.js`, `gecko.js`,
+// `raven.js` and `fireflies.js`, and is moved every frame by the same hands.
+//
+// WHAT IS IN IT, in the order a visitor meets them walking north: the entrance plaque; a cockroach in a
+// case and the toy duck in its basin; the three butterfly cards and the geckos on their panel; the great
+// tank with the shark in it; the frog's terrarium and the raven's cage; the fireflies' case; and at the
+// far end, in a row of three, the koi in their tanks.
+
+import { box, plane, cylinder, sphere, crumple, revolve } from "./mesh.js";
+import { texture, plateCanvas } from "./textures.js";
+import { randomGenerator } from "./noise.js";
+import { makeButterfly, makeCockroach, makeFrog, scurry, croak } from "./creatures.js";
+import { buildKoi } from "./koi.js";
+import { buildShark } from "./shark.js";
+import { buildDuck } from "./duck.js";
+import { buildGeckos } from "./gecko.js";
+import { buildBird } from "./raven.js";
+import { buildFireflies } from "./fireflies.js";
+
+const { Vector3, Color3, TransformNode, HemisphericLight, PointLight, Mesh } = BABYLON;
+
+/**
+ * The hall's own plan, in the Villa's metres. `x1 - x0` is the width and `z1 - z0` the length: the long
+ * way runs north-south under the east lawn, and you arrive at the south (`z1`) end looking north.
+ * `floorY` is where the tiles are and `high` is the clear height under the ceiling slab.
+ */
+export const HALL = { x0: 11.5, x1: 22.5, z0: -17.5, z1: 4.5, floorY: -6.3, high: 4.3 };
+
+/** Where the key puts you, and which way you are facing: dead on the plaque, up the length of the hall. */
+export const ARRIVAL = { x: 17, z: 3.1, yaw: Math.PI, pitch: 0.02 };
+
+const EYE = 1.6; // soles to eye — the same measure the walk uses upstairs
+
+/** A place inside the hall, and `at` metres away from its walls. */
+function within(x, z, at = 0) {
+	return x > HALL.x0 + at && x < HALL.x1 - at && z > HALL.z0 + at && z < HALL.z1 - at;
+}
+
+const rand = randomGenerator(4211);
+
+/**
+ * Builds the Museum and hands back what `main.js` needs: the key's `enter`/`leave`, a ground for the
+ * visitor's own feet while they are down here, and `animate`.
+ *
+ * `camera` and `walk` are handed in because teleporting is the one thing this file does to the visitor: it
+ * sets the sight down in the hall and puts them back where they were, and it asks the walk to let go of
+ * the garden's floor while they are gone.
+ */
+export function buildMuseum(scene, mats, { camera, walk = null, sound = null } = {}) {
+	// Everything made from here on belongs to the Museum. The shell is built first, the animals last, and
+	// the whole of it is collected at the end of this function by name — which is how the room gets its own
+	// six lights and nobody upstairs gets a seventh.
+	const before = new Set(scene.meshes);
+
+	const blocks = []; // rectangles a visitor may not walk through: tanks, cases, the cage
+	const block = (x0, x1, z0, z1) => { blocks.push([x0, x1, z0, z1]); };
+
+	const F = HALL.floorY; // the tiles
+	const TOP = F + HALL.high; // the underside of the ceiling slab
+
+	// ---- the shell -------------------------------------------------------------
+	//
+	// Four walls, a floor and a ceiling, each a slab rather than a sheet so there is no way to see through
+	// it from any angle, and each pushed out beyond the plan above so the numbers at the top of this file
+	// are the room's INSIDE.
+
+	const cx = (HALL.x0 + HALL.x1) / 2;
+	const cz = (HALL.z0 + HALL.z1) / 2;
+	const spanX = HALL.x1 - HALL.x0;
+	const spanZ = HALL.z1 - HALL.z0;
+
+	box(scene, "museumFloor", {
+		x: spanX + 0.8, y: 0.4, z: spanZ + 0.8, px: cx, py: F - 0.2, pz: cz, mat: mats.museFloor, tile: 1.1,
+	});
+	box(scene, "museumCeiling", {
+		x: spanX + 0.8, y: 0.4, z: spanZ + 0.8, px: cx, py: TOP + 0.2, pz: cz, mat: mats.museCeiling,
+	});
+	for (const [name, side] of [["West", "x0"], ["East", "x1"], ["South", "z0"], ["North", "z1"]]) {
+		const long = side === "x0" || side === "x1";
+		const at = HALL[side];
+		const off = side === "x0" || side === "z0" ? -0.25 : 0.25;
+		box(scene, `museumWall${name}`, {
+			x: long ? 0.5 : spanX + 0.8,
+			y: HALL.high + 0.7,
+			z: long ? spanZ + 0.8 : 0.5,
+			px: long ? at + off : cx,
+			py: F + HALL.high / 2 - 0.15,
+			pz: long ? cz : at + off,
+			mat: mats.museWall,
+			tile: 1.5,
+		});
+		// The dado: a metre of dark paint up the inside of every wall, with a brass rail over it. Pale
+		// walls from floor to ceiling are a hospital corridor; the dark band is what a glass case needs
+		// behind it, and the rail is the line the eye reads the room's height off.
+		box(scene, `museumDado${name}`, {
+			x: long ? 0.07 : spanX + 0.02,
+			y: 1.0,
+			z: long ? spanZ + 0.02 : 0.07,
+			px: long ? at - off * 0.94 : cx,
+			py: F + 0.5,
+			pz: long ? cz : at - off * 0.94,
+			mat: mats.museDado,
+			tile: 1.2,
+		});
+		box(scene, `museumRail${name}`, {
+			x: long ? 0.09 : spanX + 0.04,
+			y: 0.05,
+			z: long ? spanZ + 0.04 : 0.09,
+			px: long ? at - off * 0.9 : cx,
+			py: F + 1.03,
+			pz: long ? cz : at - off * 0.9,
+			mat: mats.brass,
+		});
+	}
+
+	// Four pilasters down each long wall, so the span is broken into bays and the room has a rhythm to
+	// walk by. A pillared hall of poured concrete is what every municipal museum in the world looks like,
+	// and it is what makes the wall behind a case stop being one long plane.
+	for (const z of [1.4, -3.6, -8.6, -13.6]) {
+		for (const at of [HALL.x0, HALL.x1]) {
+			box(scene, `museumPilaster${at > 0 ? "E" : "W"}${z}`, {
+				x: 0.34, y: HALL.high, z: 0.62,
+				px: at + (at > 0 ? -0.17 : 0.17), py: F + HALL.high / 2, pz: z,
+				mat: mats.musePlinth, tile: 0.9,
+			});
+		}
+	}
+
+	// The doorway on the south wall: a dark recess with a brass surround and a lamp over it. There is no
+	// stair behind it and there never will be — the room is hidden, and the only way in is the key — but a
+	// room you arrived in has to have a way you arrived, or the visitor spends the visit looking for one.
+	{
+		const zwall = HALL.z1;
+		box(scene, "museumDoorRecess", {
+			x: 1.15, y: 2.35, z: 0.16, px: cx, py: F + 1.15, pz: zwall - 0.09, mat: mats.recessShadow,
+		});
+		for (const side of [-1, 1]) {
+			box(scene, `museumDoorJamb${side}`, {
+				x: 0.09, y: 2.5, z: 0.2, px: cx + side * 0.66, py: F + 1.2, pz: zwall - 0.12, mat: mats.brass,
+			});
+		}
+		box(scene, "museumDoorHead", {
+			x: 1.45, y: 0.09, z: 0.2, px: cx, py: F + 2.44, pz: zwall - 0.12, mat: mats.brass,
+		});
+		box(scene, "museumDoorLamp", {
+			x: 0.9, y: 0.05, z: 0.16, px: cx, py: F + 2.62, pz: zwall - 0.2, mat: mats.museLamp,
+		});
+	}
+
+	// ---- the lamps -------------------------------------------------------------
+	//
+	// The room is sealed under the lawn, so nothing that burns above it shines down here: every lamp the
+	// garden has is turned off for these meshes further down, and the hall is carried by its own six:
+	//
+	//   WASH    one hemisphere, warm, from the ceiling, with the tiles' bounce told in its ground colour.
+	//   FIVE    point lamps on the spans, at the places a visitor stops: the entry, the west cases, over
+	//           the great tank, the east wall, and the row of koi at the end.
+	//
+	const wash = new HemisphericLight("museumWash", new Vector3(0, -1, 0), scene);
+	wash.intensity = 6.6;
+	wash.diffuse = new Color3(1.0, 0.94, 0.84);
+	// The floor's own answer, told here rather than with a second hemisphere: a hemisphere lights downward
+	// with `diffuse` and upward — what it thinks is under it — with `groundColor`, so the bounce off the
+	// tiles and the general gloom of a sealed room are one lamp and not two. That matters: these shaders
+	// hold six lights and no more, and this room is carried by this one plus the five below.
+	wash.groundColor = new Color3(0.62, 0.58, 0.5);
+	wash.specular = new Color3(0.3, 0.28, 0.25);
+
+	const LAMPS = [
+		{ x: cx, z: 2.4, at: 3.6, strength: 50, name: "entry" },
+		{ x: 13.0, z: -1.6, at: 3.6, strength: 47, name: "west" },
+		{ x: cx, z: -6.9, at: 3.7, strength: 60, name: "tank" },
+		{ x: 20.6, z: -9.4, at: 3.6, strength: 47, name: "east" },
+		{ x: cx, z: -15.8, at: 3.6, strength: 53, name: "koi" },
+	];
+	const lamps = LAMPS.map((spot) => {
+		const lamp = new PointLight(`museumLamp${spot.name}`, new Vector3(spot.x, F + spot.at, spot.z), scene);
+		lamp.intensity = spot.strength;
+		lamp.range = 17;
+		lamp.diffuse = new Color3(1.0, 0.93, 0.8);
+		lamp.specular = new Color3(0.9, 0.85, 0.72);
+		return lamp;
+	});
+	const own = new Set([wash, ...lamps]); // the six that belong to this room, for the lamp ledger below
+
+	// The panels in the ceiling that the five lamps are supposed to be. They are `museLamp` — lit paper,
+	// just under the bloom's threshold — and they are laid either side of the centre line so the light
+	// reads as coming from along the hall and not from a single ring.
+	for (const x of [13.6, cx, 20.4]) {
+		for (const z of [1.8, -2.6, -7.0, -11.4, -15.6]) {
+			plane(scene, `museumPanel${x}${z}`, {
+				width: 1.1, height: 0.5, px: x, py: TOP - 0.03, pz: z, rx: Math.PI / 2,
+				mat: mats.museLamp, bothSides: true,
+			});
+		}
+	}
+
+	// ---- a plate ---------------------------------------------------------------
+	//
+	// A bronze card with the name of the thing on it. One material each, because the words are different every
+	// time; `plateCanvas` in `textures.js` paints the card.
+	//
+	// `from` is the place a visitor stands when they read the card, and the card is turned to face that
+	// place. Nothing more is said about angles: a plane's face is `-z`, these cards are drawn on one face
+	// only, and a card turned the wrong way shows a visitor its plain bronze back. Twice now the facing has
+	// been set from a yaw and a sign, and twice the pictures found one of them looking at the wall — so the
+	// reader's standing place is named instead, and there is nothing left to get backwards.
+	//
+	// `posts` are the brass legs, and they go the whole way to the floor and stand on a foot: a card on two
+	// nine-centimetre legs with nothing under them is a card hanging in the air, which is what the first
+	// standing of this room was full of. A card hung on a wall is given `posts: false` and laid near flat.
+	function plate({ x, y, z, from, title, note = "", wide = 0.56, high = 0.175, posts = true, tilt = -0.5 }) {
+		const ry = Math.atan2(x - from.x, z - from.z); // a plane's face is -z: this aims it at the reader
+		const name = `museumPlate${title.replace(/[^a-z]/gi, "")}`;
+		const skin = mats.musePlate.clone(`${name}Skin`);
+		skin.albedoTexture = texture(scene, plateCanvas({ title, note }), { name, scale: 1 });
+		skin.patternMetres = 0;
+		const card = plane(scene, `${name}Card`, {
+			width: wide, height: high, px: x, py: y, pz: z, ry, rx: tilt,
+			mat: skin,
+		});
+		if (posts) {
+			const low = y - Math.cos(tilt) * high * 0.5; // where the card's bottom edge hangs
+			const tall = low - F - 0.01;
+			for (const side of [-1, 1]) {
+				// The legs stand under the card's own two ends, set out along its width, and lean back with
+				// its tilt — which is why they are placed by the sine and cosine of `ry` and not east and west.
+				const off = side * wide * 0.36;
+				const lx = x + Math.cos(ry) * off;
+				const lz = z - Math.sin(ry) * off - Math.sin(tilt) * high * 0.3;
+				cylinder(scene, `${name}Leg${side}`, {
+					diameter: 0.016, height: tall, tessellation: 6, px: lx, py: F + tall / 2, pz: lz, mat: mats.brass,
+				});
+				cylinder(scene, `${name}Foot${side}`, {
+					diameter: 0.06, height: 0.014, tessellation: 10, px: lx, py: F + 0.007, pz: lz, mat: mats.brass,
+				});
+			}
+		}
+		return card;
+	}
+
+	// ---- a case ---------------------------------------------------------------
+	//
+	// A plinth of pale stone, a box of glass on it, and brass at the four corners. One mesh each for the
+	// glass and one for the plinth; the corner bars are the only fuss, and they are what says *glass case*
+	// from the far end of the hall.
+	function caseOf({ x, z, wide, deep, base = 1.0, top = 1.85, footed = true }) {
+		const n = `museumCase${Math.round(x * 10)}${Math.round(z * 10)}`;
+		const list = [];
+		if (footed) {
+			list.push(box(scene, `${n}Plinth`, {
+				x: deep, y: base, z: wide, px: x, py: F + base / 2, pz: z, mat: mats.musePlinth, tile: 0.8,
+			}));
+		}
+		// The slab the specimen stands on: dark slate, so a brown insect or a green frog has an edge.
+		list.push(box(scene, `${n}Deck`, {
+			x: deep + 0.06, y: 0.05, z: wide + 0.06, px: x, py: F + base + 0.025, pz: z, mat: mats.museSlate, tile: 0.6,
+		}));
+		list.push(box(scene, `${n}Glass`, {
+			x: deep, y: top - base, z: wide, px: x, py: F + (base + top) / 2, pz: z, mat: mats.museGlass,
+		}));
+		for (const sx of [-1, 1]) {
+			for (const sz of [-1, 1]) {
+				list.push(cylinder(scene, `${n}Post${sx}${sz}`, {
+					diameter: 0.026, height: top - base, tessellation: 6,
+					px: x + sx * deep / 2, py: F + (base + top) / 2, pz: z + sz * wide / 2, mat: mats.brass,
+				}));
+			}
+		}
+		list.push(box(scene, `${n}Cap`, {
+			x: deep + 0.08, y: 0.06, z: wide + 0.08, px: x, py: F + top + 0.03, pz: z, mat: mats.musePlinth, tile: 0.6,
+		}));
+		block(x - deep / 2, x + deep / 2, z - wide / 2, z + wide / 2);
+		return { deckY: F + base + 0.05, list };
+	}
+
+	// ---- a tank ---------------------------------------------------------------
+	//
+	// The same furniture as a case with water in it: a masonry base, a slate bottom, glass all round and a
+	// brass rim you can put a hand on. The water is a box and not a sheet, which is what gives the surface
+	// its own thickness where the glass meets it.
+	function tankOf({ x0, x1, z0, z1, base, waterTop, rim = 0.16, waterBottom = 0.08 }) {
+		const n = `museumTank${Math.round(x0 * 10)}${Math.round(z0 * 10)}`;
+		const wide = x1 - x0;
+		const deep = z1 - z0;
+		const mx = (x0 + x1) / 2;
+		const mz = (z0 + z1) / 2;
+		const list = [];
+		list.push(box(scene, `${n}Base`, {
+			x: wide + 0.14, y: base, z: deep + 0.14, px: mx, py: F + base / 2, pz: mz, mat: mats.musePlinth, tile: 0.8,
+		}));
+		list.push(box(scene, `${n}Floor`, {
+			x: wide, y: 0.06, z: deep, px: mx, py: F + base + 0.03, pz: mz, mat: mats.museSlate, tile: 0.6,
+		}));
+		list.push(box(scene, `${n}Glass`, {
+			x: wide, y: waterTop + rim - base, z: deep, px: mx, py: F + (base + waterTop + rim) / 2, pz: mz,
+			mat: mats.museGlass,
+		}));
+		list.push(box(scene, `${n}Water`, {
+			x: wide - 0.04, y: waterTop - base - waterBottom, z: deep - 0.04,
+			px: mx, py: F + (base + waterBottom + waterTop) / 2, pz: mz, mat: mats.museWater, tile: 0.5,
+		}));
+		for (const [dx, dz] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+			list.push(box(scene, `${n}Rim${dx}${dz}`, {
+				x: dx === 0 ? wide + 0.16 : 0.08, y: 0.07, z: dz === 0 ? deep + 0.16 : 0.08,
+				px: mx + dx * (wide / 2), py: F + waterTop + rim + 0.035, pz: mz + dz * (deep / 2), mat: mats.brass,
+			}));
+		}
+		block(x0 - 0.07, x1 + 0.07, z0 - 0.07, z1 + 0.07);
+		return {
+			// The basin plan the fish are given: the water's own rectangle, its surface and its floor, and
+			// a keep-off of fifteen centimetres instead of the pond's forty-two — see `swimMargin` in
+			// `src/koi.js` for why a glass box cannot afford the pond's.
+			plan: { x0, x1, z0, z1, cx: mx, cz: mz, waterY: F + waterTop, floorY: F + base + waterBottom, swimMargin: 0.16 },
+			list,
+		};
+	}
+
+	// A bench: three teak slats on two stone ends, at the height a person sits down on.
+	function benchOf({ x, z, yaw = 0, long = 1.7 }) {
+		const n = `museumBench${Math.round(x * 10)}${Math.round(z * 10)}`;
+		for (const side of [-1, 1]) {
+			box(scene, `${n}End${side}`, {
+				x: 0.12, y: 0.44, z: long * 0.92,
+				px: x + Math.cos(yaw) * side * long * 0.42, py: F + 0.22,
+				pz: z - Math.sin(yaw) * side * long * 0.42, mat: mats.musePlinth, tile: 0.7,
+			});
+		}
+		for (let i = -1; i <= 1; i++) {
+			box(scene, `${n}Slat${i}`, {
+				x: 0.34, y: 0.05, z: long, px: x, py: F + 0.465, pz: z, ry: yaw, mat: mats.teak, tile: 0.9,
+			});
+		}
+	}
+
+	// ==========================================================================
+	// THE EXHIBITS
+	// ==========================================================================
+
+	const beasts = []; // things that are moved every frame
+
+	// ---- 1. the plaque --------------------------------------------------------
+	// The hall's own name, on the west wall by the doorway where a visitor arrives facing it.
+	plate({
+		x: HALL.x0 + 0.1, y: F + 1.55, z: 3.6, from: { x: 13.4, z: 3.6 }, tilt: -0.16, wide: 1.2, high: 0.38, posts: false,
+		title: "The Museum", note: "every animal in this garden, kept in a hall under it",
+	});
+
+	// ---- 2. the cockroach ----------------------------------------------------
+	// The garden's monster of a roach at the size the Villa shows it, walking the floor of its own case.
+	{
+		const at = { x: 12.55, z: 2.3 };
+		const boxWide = 1.5; // along z
+		const boxDeep = 1.0; // along x
+		const c = caseOf({ x: at.x, z: at.z, wide: boxWide, deep: boxDeep, base: 0.95, top: 1.8 });
+		const floorY = c.deckY;
+		const roach = makeCockroach(scene, mats, {
+			x: at.x, z: at.z, seed: 91, tag: 9, long: 0.14,
+			region: { x0: at.x - boxDeep / 2 + 0.14, x1: at.x + boxDeep / 2 - 0.14, z0: at.z - boxWide / 2 + 0.14, z1: at.z + boxWide / 2 - 0.14 },
+			ground: { heightAt: () => floorY, free: () => true },
+		});
+		plate({ x: at.x + 1.2, y: F + 1.35, z: at.z, from: { x: at.x + 3, z: at.z }, title: "Cockroach", note: "three of them live on the paving by the pool" });
+		beasts.push((time, delta) => scurry(roach, time, delta));
+	}
+
+	// ---- 3. the toy duck -----------------------------------------------------
+	// It is a bath toy and it is in here because it is the one duck anyone ever sees in this pool.
+	{
+		const at = { x: 20.6, z: 2.3 };
+		const waterY = F + 1.0; // the waterline, a hand's width below the lip of the bowl
+		cylinder(scene, "museumBasinPost", {
+			diameter: 0.62, height: 0.78, tessellation: 14, px: at.x, py: F + 0.39, pz: at.z, mat: mats.musePlinth, tile: 0.8,
+		});
+		// A bath on a pedestal: a drum of glass for the bowl, a slightly narrower drum of water standing in
+		// it — the water has to be narrower or there is no line of glass to see it through — and a ring of
+		// brass about the lip. The brass is a ring and not a lid on purpose: the first basin was capped with a
+		// solid band of it, which hid the water from a visitor standing up and left the duck's head poking out
+		// of a brass plate, which is not a specimen but a joke about one (`pictures/tmp-duck-crop.png`).
+		cylinder(scene, "museumBasin", {
+			diameter: 1.0, height: 0.3, tessellation: 28, px: at.x, py: F + 0.93, pz: at.z, mat: mats.museGlass,
+		});
+		cylinder(scene, "museumBasinWater", {
+			diameter: 0.9, height: 0.2, tessellation: 28, px: at.x, py: waterY - 0.1, pz: at.z, mat: mats.museWater, tile: 0.4,
+		});
+		revolve(scene, "museumBasinBrass", {
+			profile: [[0.5, 0], [0.55, 0.015], [0.55, 0.075], [0.5, 0.06], [0.5, 0]],
+			sides: 28, px: at.x, py: F + 1.03, pz: at.z, mat: mats.brass, tile: 0.5,
+		});
+		const duck = buildDuck(scene, mats, {
+			x0: at.x - 0.36, x1: at.x + 0.36, z0: at.z - 0.36, z1: at.z + 0.36, waterY,
+		}, { x: at.x, z: at.z, seed: 23 });
+		block(at.x - 0.55, at.x + 0.55, at.z - 0.55, at.z + 0.55);
+		plate({ x: at.x - 0.85, y: F + 1.35, z: at.z, from: { x: at.x - 3, z: at.z }, title: "The Duck", note: "it floats in the pool and comes to the boot" });
+		beasts.push((time) => duck.animate(time));
+	}
+
+	// ---- 4. the butterflies --------------------------------------------------
+	// Pinned, spread, in a box hung on the wall with a teak back: the only specimens in here that are not
+	// moving, because that is how butterflies are kept.
+	{
+		const at = { x: HALL.x0 + 0.14, z: -1.4 };
+		box(scene, "museumButterflyBack", {
+			x: 0.06, y: 0.9, z: 1.9, px: at.x, py: F + 1.6, pz: at.z, mat: mats.museLinen, tile: 0.8,
+		});
+		box(scene, "museumButterflyGlass", {
+			x: 0.34, y: 0.86, z: 1.86, px: at.x + 0.2, py: F + 1.6, pz: at.z, mat: mats.museGlass,
+		});
+		for (const sz of [-1, 1]) {
+			box(scene, `museumButterflyShelf${sz}`, {
+				x: 0.36, y: 0.05, z: 1.9, px: at.x + 0.2, py: F + (sz > 0 ? 2.06 : 1.14), pz: at.z, mat: mats.musePanel, tile: 0.6,
+			});
+		}
+		const kinds = [
+			{ colour: "butterflyWingOrange", z: at.z - 0.58, size: 1.15, seed: 3 },
+			{ colour: "butterflyWing", z: at.z, size: 1.0, seed: 5 },
+			{ colour: "butterflyWingBlue", z: at.z + 0.58, size: 1.2, seed: 7 },
+		];
+		for (const b of kinds) {
+			const fly = makeButterfly(scene, mats, {
+				x: at.x + 0.19, y: F + 1.62, z: b.z, eastWest: 0, northSouth: 0,
+				colour: b.colour, flap: 4, size: b.size, seed: b.seed, yaw: 0,
+			});
+			// Pinned: the wings are taken down flat and the animal is turned on its side so it hangs on
+			// the card with the face of the wings towards the glass and the visitor.
+			fly.root.rotation.z = -Math.PI / 2;
+			fly.root.rotation.y = 0.35;
+			for (const w of fly.wings) w.mesh.rotation.z = w.side * 0.07;
+		}
+		plate({ x: at.x + 1.06, y: F + 1.35, z: at.z, from: { x: at.x + 3, z: at.z }, title: "Butterflies", note: "three butterflies, out over the water by day" });
+	}
+
+	// ---- 5. the geckos -------------------------------------------------------
+	// Two of them on a teak panel, on the wall, doing what they do upstairs: breathing, blinking, and
+	// going a short way up the wall and stopping. They are given no word of the visitor, so they are not
+	// frightened of anybody down here.
+	{
+		const at = { z: -6.2 }; // where along the east wall the board hangs
+		const wall = HALL.x1; // the east face of the hall, a hair under the wall's own plane
+		// A board of pale card, not the teak this hall is panelled with: a tokay gecko is the grey-brown of an
+		// old wall, and against teak it is a smudge. The card is why the animal can be seen from the middle of
+		// the room at all. The teak goes behind it as a frame, and a brass strip burns over the top of the
+		// pair, which is how framed things are shown and what tells a visitor the light reaches this high.
+		box(scene, "museumGeckoFrame", {
+			x: 0.06, y: 1.32, z: 1.72, px: wall - 0.04, py: F + 1.5, pz: at.z, mat: mats.musePanel, tile: 0.6,
+		});
+		box(scene, "museumGeckoPanel", {
+			x: 0.04, y: 1.2, z: 1.5, px: wall - 0.08, py: F + 1.5, pz: at.z, mat: mats.museLinen, tile: 0.9,
+		});
+		box(scene, "museumGeckoLight", {
+			x: 0.1, y: 0.05, z: 1.3, px: wall - 0.2, py: F + 2.24, pz: at.z, mat: mats.museLamp,
+		});
+		const geckos = buildGeckos(scene, mats, {
+			spots: [
+				{ x: wall - 0.13, y: F + 1.74, z: at.z - 0.3, face: [-1, 0, 0], seed: 71, cm: 17 },
+				{ x: wall - 0.13, y: F + 1.24, z: at.z + 0.36, face: [-1, 0, 0], seed: 83, cm: 15 },
+			],
+		});
+		geckos.night(true); // down here it is always the hour they are abroad
+		plate({ x: wall - 0.72, y: F + 1.35, z: at.z, from: { x: wall - 3, z: at.z }, title: "Tokay Gecko", note: "four of them watch the villa's walls at night" });
+		beasts.push((time, delta) => geckos.animate(time, delta));
+	}
+
+	// ---- 6. the great tank ---------------------------------------------------
+	// The shark, in a tank big enough to swim a circle in and low enough to look down over the rim at.
+	{
+		const t = tankOf({ x0: 14.6, x1: 19.4, z0: -8.6, z1: -5.2, base: 0.34, waterTop: 1.16, rim: 0.18 });
+		// The shark is given no word of where the visitor stands, which is the one difference between this
+		// animal and the one in the pool. Upstairs it coils, comes in and snaps at your boots, and a bite is a
+		// knock and a red ring at the edges of the sight; here it would do the same thing to a plate of glass
+		// forty times an hour, and a bite also bleeds, and a museum tank with a red smear in it is a accident
+		// and not an exhibit. So it cruises: fin up about half the time, deep the rest, which is what a shark
+		// in a tank is worth looking at anyway.
+		const shark = buildShark(scene, mats, { ...t.plan, visitor: () => null }, { seed: 29 });
+		plate({
+			x: 17, y: F + 1.35, z: -3.9, from: { x: 17, z: -1 }, wide: 0.9, high: 0.28,
+			title: "The Shark", note: "it lives in the swimming pool and bites at boots",
+		});
+		block(16.2, 17.8, -4.9, -4.3);
+		// Two water plants, so the tank has a green thing in it and the shark has somewhere to go behind.
+		for (const [px, pz] of [[15.1, -8.0], [18.9, -5.7], [15.4, -5.6]]) {
+			const root = new TransformNode(`museumWeed${px}${pz}`, scene);
+			root.position.set(px, t.plan.floorY, pz);
+			for (let i = 0; i < 5; i++) {
+				cylinder(scene, `museumWeedStalk${px}${pz}${i}`, {
+					diameter: 0.02, diameterTop: 0.05, height: 0.7 + rand() * 0.3, tessellation: 5,
+					px: (rand() - 0.5) * 0.16, py: 0.35, pz: (rand() - 0.5) * 0.16,
+					rx: (rand() - 0.5) * 0.3, rz: (rand() - 0.5) * 0.3, mat: mats.bushEdge, parent: root, tile: 0.3,
+				});
+			}
+		}
+		// A stone at the bottom, sunk in the silt.
+		const rock = sphere(scene, "museumTankRock", {
+			diameterX: 0.5, diameterY: 0.26, diameterZ: 0.4, segments: 7,
+			px: 18.4, py: t.plan.floorY + 0.02, pz: -8.1, mat: mats.pondStone, tile: 0.5,
+		});
+		crumple(rock, { at: 0.09, seed: 5, lobes: 3 });
+		rock;
+		beasts.push((time, delta) => shark.animate(time, delta));
+	}
+
+	// ---- 7. the frog's terrarium ---------------------------------------------
+	// One frog on one stone in one case, with a dish of water, croaking away to itself. Upstairs they are
+	// five of them on the pond's rim stones and you are lucky to find two.
+	{
+		const at = { x: 12.5, z: -4.9 };
+		const c = caseOf({ x: at.x, z: at.z, wide: 1.5, deep: 1.05, base: 0.95, top: 1.8 });
+		const stone = sphere(scene, "museumFrogStone", {
+			diameterX: 0.44, diameterY: 0.3, diameterZ: 0.38, segments: 7,
+			px: at.x, py: c.deckY + 0.02, pz: at.z, mat: mats.pondStone, tile: 0.4,
+		});
+		crumple(stone, { at: 0.1, seed: 9, lobes: 3 });
+		stone;
+		const crown = c.deckY + 0.19;
+		cylinder(scene, "museumFrogDish", {
+			diameter: 0.34, height: 0.05, tessellation: 14,
+			px: at.x - 0.3, py: c.deckY + 0.03, pz: at.z + 0.34, mat: mats.museWater,
+		});
+		const perch = { x: at.x, top: crown, z: at.z, out: Math.PI / 2 };
+		const frog = makeFrog(scene, mats, {
+			tag: 9, perch, perches: [perch], long: 0.13, seed: 31,
+			pond: null, bold: true, sound, isNight: () => true,
+		});
+		plate({ x: at.x + 1.2, y: F + 1.35, z: at.z, from: { x: at.x + 3, z: at.z }, title: "Pond Frog", note: "five sit on the pond's stones after dark" });
+		beasts.push((time, delta) => croak(frog, time, delta));
+	}
+
+	// ---- 8. the raven's cage --------------------------------------------------
+	// A bar of bronze, a perch, and a bird that has never flown in its life and never will. It sits, it
+	// turns its head, and it cocks its tail: the same bird that calls from the villa's ridge, built by the
+	// same hands and set down on a perch instead of a roof tile.
+	{
+		const at = { x: 20.5, z: -11.2 };
+		const wide = 1.7; // along x
+		const deep = 1.4; // along z
+		const floorAt = F + 0.55;
+		const roofAt = floorAt + 2.15;
+		box(scene, "museumCagePlinth", {
+			x: wide + 0.3, y: 0.55, z: deep + 0.3, px: at.x, py: F + 0.275, pz: at.z, mat: mats.musePlinth, tile: 0.8,
+		});
+		const bars = [];
+		const bar = (name, px, pz, long) => {
+			const m = cylinder(scene, name, {
+				diameter: 0.016, height: long, tessellation: 5, px, py: (floorAt + roofAt) / 2, pz, mat: mats.darkMetal,
+			});
+			bars.push(m);
+		};
+		for (let x = at.x - wide / 2; x <= at.x + wide / 2 + 1e-6; x += 0.105) {
+			bar(`museumCageBarX${x.toFixed(2)}`, x, at.z - deep / 2, roofAt - floorAt);
+			bar(`museumCageBarX2${x.toFixed(2)}`, x, at.z + deep / 2, roofAt - floorAt);
+		}
+		for (let z = at.z - deep / 2; z <= at.z + deep / 2 + 1e-6; z += 0.105) {
+			bar(`museumCageBarZ${z.toFixed(2)}`, at.x - wide / 2, z, roofAt - floorAt);
+			bar(`museumCageBarZ2${z.toFixed(2)}`, at.x + wide / 2, z, roofAt - floorAt);
+		}
+		// The rails: four horizontals at the top and four at the foot, which is what keeps a cage a cage.
+		for (const y of [floorAt + 0.06, roofAt - 0.03, roofAt - 0.1]) {
+			for (const [dx, dz] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+				bars.push(box(scene, `museumCageRail${y.toFixed(2)}${dx}${dz}`, {
+					x: dx === 0 ? wide + 0.04 : 0.04, y: 0.04, z: dz === 0 ? deep + 0.04 : 0.04,
+					px: at.x + dx * (wide / 2), py: y, pz: at.z + dz * (deep / 2), mat: mats.darkMetal,
+				}));
+			}
+		}
+		const cage = Mesh.MergeMeshes(bars, true, true, undefined, false, false);
+		if (cage) cage.name = "museumCageBars";
+		// The perch, and a dish of water on the floor of the cage.
+		cylinder(scene, "museumCagePerch", {
+			diameter: 0.038, height: wide - 0.16, tessellation: 8,
+			px: at.x, py: floorAt + 0.98, pz: at.z, rz: Math.PI / 2, mat: mats.teak, tile: 0.4,
+		});
+		cylinder(scene, "museumCageDish", {
+			diameter: 0.22, height: 0.05, tessellation: 12,
+			px: at.x + wide * 0.28, py: floorAt + 0.06, pz: at.z - deep * 0.2, mat: mats.museWater,
+		});
+		const bird = buildBird(scene, mats);
+		bird.root.setEnabled(true);
+		bird.root.position.set(at.x, floorAt + 1.0, at.z);
+		bird.root.rotation.y = -Math.PI / 2; // facing out into the hall, and at whoever is looking
+		block(at.x - wide / 2 - 0.15, at.x + wide / 2 + 0.15, at.z - deep / 2 - 0.15, at.z + deep / 2 + 0.15);
+		plate({ x: at.x - deep / 2 - 0.35, y: F + 1.35, z: at.z, from: { x: at.x - 3, z: at.z }, title: "Raven", note: "it sits on the villa's ridge and drops coins" });
+		beasts.push((time) => {
+			// A caged bird is not idle: it looks round, and it cocks its tail. Nothing else — it has no
+			// room to fly and the Villa does not pretend otherwise.
+			bird.head.rotation.y = Math.sin(time * 0.41) * 0.55;
+			bird.head.rotation.x = 0.05 + Math.sin(time * 0.87 + 1.2) * 0.08;
+			bird.tail.rotation.x = Math.sin(time * 0.63) * 0.14;
+			bird.body.rotation.z = Math.sin(time * 0.37) * 0.03;
+		});
+	}
+
+	// ---- 9. the fireflies ----------------------------------------------------
+	// A tall case of dark, with two of them going about inside it. They are the one exhibit that is
+	// better in the gloom, and the one that proves the case glass is glass.
+	{
+		const at = { x: 12.5, z: -13.4 };
+		caseOf({ x: at.x, z: at.z, wide: 1.2, deep: 0.95, base: 0.0, top: 2.0, footed: false });
+		// The moss at the bottom of the case: the pair are told the ground is there, and they drop onto it
+		// and go dark between flights like they do over the lawn.
+		box(scene, "museumFireflyMoss", {
+			x: 0.9, y: 0.07, z: 1.15, px: at.x, py: F + 0.035, pz: at.z, mat: mats.soil, tile: 0.35,
+		});
+		const flies = buildFireflies(scene, mats, { heightAt: () => F + 0.07, free: () => true }, {
+			spots: [
+				{ x: at.x - 0.12, z: at.z - 0.2, roam: 0.26, hover: 0.55, seed: 11, bold: 1.0, period: 1.9 },
+				{ x: at.x + 0.14, z: at.z + 0.24, roam: 0.22, hover: 0.85, seed: 23, bold: 0.9, period: 2.4 },
+			],
+		});
+		flies.night(true);
+		plate({ x: at.x + 1.12, y: F + 1.35, z: at.z, from: { x: at.x + 3, z: at.z }, title: "Fireflies", note: "two of them, abroad in the garden after dark" });
+		beasts.push((time, delta) => flies.animate(time, delta));
+	}
+
+	// ---- 10. the koi, in their tanks ----------------------------------------
+	// Three glass tanks in a row at the end of the hall. The pond keeps its four fish; these are built by
+	// the same `buildKoi` and swim the same way, in a basin a tenth the width and close enough to see the
+	// scales on.
+	{
+		const tanks = [
+			{ at: 14.1, specs: [{ long: 0.52, mat: "koiKohaku", speed: 0.13, bold: 1.0, seed: 11 }], title: "Kohaku", note: "the biggest of the pond's four" },
+			{ at: 17.0, specs: [
+				{ long: 0.44, mat: "koiLacery", speed: 0.15, bold: 0.8, seed: 23 },
+				{ long: 0.4, mat: "koiGold", speed: 0.17, bold: 0.7, seed: 37 },
+			], title: "Lacery and Gold", note: "they come to the bank when you stand at it" },
+			{ at: 19.9, specs: [{ long: 0.34, mat: "koiPearl", speed: 0.2, bold: 0.2, seed: 51 }], title: "Pearl", note: "the small one, and the shy one" },
+		];
+		for (const t of tanks) {
+			const basin = tankOf({
+				x0: t.at - 1.0, x1: t.at + 1.0, z0: -16.6, z1: -15.5,
+				base: 0.5, waterTop: 1.1, rim: 0.16,
+			});
+			const school = buildKoi(scene, mats, {
+				plan: basin.plan,
+				middle: { x: t.at, z: -16.05 },
+				waterY: basin.plan.waterY,
+				splash: null,
+				visitor: () => camera.position,
+			}, { specs: t.specs });
+			plate({
+				x: t.at, y: F + 1.35, z: -14.55, from: { x: t.at, z: -12.4 }, wide: 0.6, high: 0.19,
+				title: t.title, note: t.note,
+			});
+			beasts.push((time, delta) => school.animate(time, delta));
+		}
+	}
+
+	// ---- two benches ---------------------------------------------------------
+	benchOf({ x: 17, z: -2.2 });
+	benchOf({ x: 17, z: -12.2 });
+
+	// ==========================================================================
+	// WHAT WAS BUILT: a name, a light list, and no fog
+	// ==========================================================================
+	const made = scene.meshes.filter((m) => !before.has(m));
+	for (const m of made) {
+		// The glass and the water are already named for what they are; the animals are not, so the prefix
+		// goes on everything and a console that says `koi1Flank` is not left wondering whether it is
+		// looking at the pond or at the museum.
+		if (!/^museum/.test(m.name)) m.name = `museum${m.name.charAt(0).toUpperCase()}${m.name.slice(1)}`;
+		m.applyFog = false; // the garden's haze is outdoors; this room's air is still
+		m.castShadow = false; // nothing above shines down, so nothing here may throw a shadow up there
+	}
+
+	// Nothing that burns above ground shines down here. Every lamp in the Villa that has not already been
+	// promised to one room — the villa's room lamps and the store's say whose they are with
+	// `includedOnlyMeshes` — is told to leave the museum alone, and the museum's own six are told to go
+	// no further than the meshes of this room. That is what keeps the room inside the six lights these
+	// shaders hold: see `maxSimultaneousLights` in `src/materials.js`, and the note up in the lamps.
+	for (const lamp of scene.lights) {
+		// Including a mesh is only half of what a light has to be told. Babylon asks a light whether it may
+		// touch a mesh in this order: "am I shut out of it?" first, and only then "was I asked for it?" — so a
+		// lamp that is put on this room's own exclusion list cannot be called back by its own list of meshes.
+		// The museum's six are in the scene by now, so they have to be stepped over here or the hall would be
+		// lit by nothing at all, which is exactly what the first pictures of it showed.
+		if (own.has(lamp)) continue;
+		if (lamp.includedOnlyMeshes && lamp.includedOnlyMeshes.length) continue;
+		lamp.excludedMeshes = [...(lamp.excludedMeshes || []), ...made];
+	}
+	for (const lamp of [wash, ...lamps]) lamp.includedOnlyMeshes = made;
+
+	// ---- the key -------------------------------------------------------------
+	// Where the visitor was before they came down, so the same key that brought them can put them back.
+	let inside = false;
+	let was = null;
+
+	const comeDown = () => {
+		was = { p: camera.position.clone(), r: camera.rotation.clone(), flying: walk ? walk.flying() : false };
+		if (walk && walk.flying()) walk.fly(false);
+		camera.position.set(ARRIVAL.x, F + EYE, ARRIVAL.z);
+		camera.rotation.set(ARRIVAL.pitch, ARRIVAL.yaw, 0);
+		if (walk) walk.settle();
+		inside = true;
+	};
+	const goUp = ({ restore = true } = {}) => {
+		if (restore && was) {
+			camera.position.copyFrom(was.p);
+			camera.rotation.copyFrom(was.r);
+			if (walk && was.flying) walk.fly(true);
+		}
+		inside = false;
+		if (walk) walk.settle();
+	};
+
+	return {
+		meshes: made,
+		lamps: [wash, ...lamps],
+		blocks,
+		hall: HALL,
+		inside: () => inside,
+		toggle: () => (inside ? goUp() : comeDown()),
+		leave: goUp,
+		/** A ground for the visitor's feet down here: the tiles everywhere, and no tanks. */
+		ground: {
+			heightAt: () => F,
+			free: (x, z) => {
+				if (!within(x, z, 0.25)) return false;
+				for (const [x0, x1, z0, z1] of blocks) {
+					if (x > x0 - 0.2 && x < x1 + 0.2 && z > z0 - 0.2 && z < z1 + 0.2) return false;
+				}
+				return true;
+			},
+		},
+		animate(time, delta) {
+			// Confined while they are down here. On the wing the walk lets go of every keep-off rectangle in
+			// the garden, which is right upstairs and ruinous here: without this a visitor who took the air in
+			// the hall would go up through the ceiling and come down inside the earth above the roof, or out
+			// through a wall and into the same. The room keeps them, walls and ceiling both.
+			if (inside) {
+				const pad = 0.35;
+				camera.position.x = Math.min(HALL.x1 - pad, Math.max(HALL.x0 + pad, camera.position.x));
+				camera.position.z = Math.min(HALL.z1 - pad, Math.max(HALL.z0 + pad, camera.position.z));
+				camera.position.y = Math.min(TOP - 0.35, Math.max(F + 0.4, camera.position.y));
+			}
+			for (const move of beasts) move(time, delta);
+		},
+	};
+}

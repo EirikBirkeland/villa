@@ -392,7 +392,26 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 	const faceNorth = (s) => [[s.hw - 0.1, s.bedY], [s.hw, s.deck]];
 	const wallSouth = strip("streamWallSouth", faceSouth, earth);
 	const wallNorth = strip("streamWallNorth", faceNorth, earth);
-	const bed = strip("streamBed", (s) => [[-(s.hw - 0.1), s.bedY], [s.hw - 0.1, s.bedY]], earth);
+	// THE BED IS NOT A TABLE. It was: two points and a straight line twenty centimetres under the lip, and from
+	// the bank above the channel the water painted a flat brown board — measured, looking nearly straight down,
+	// a luminance spread of 4.3 across the whole surface (`pictures/s88-top-crop.png`), which is a slab and not
+	// a surface. The bed is where the life is at that angle: the water is translucent and shallow, so the floor
+	// IS the picture. Pools and riffles now, four centimetres of dip and ridge on waves of uneven length, which
+	// vary the DEPTH and so the colour of every stretch of water above them. The two ends are pinned to the
+	// bank's own floor points, so no gap opens at the join; and nothing rises within nine centimetres of the
+	// surface, so no ridge breaks the water and stands dry.
+	const bedWobble = (s, p) => Math.sin(s.run * 0.71 + p) * 0.02 + Math.sin(s.run * 1.83 + p * 2.7) * 0.014;
+	const bedFloor = (s) => {
+		const w = s.hw - 0.1;
+		return [
+			[-w, s.bedY],
+			[-w * 0.55, s.bedY + 0.022 + bedWobble(s, 0.6)],
+			[0, s.bedY - 0.035 + bedWobble(s, 2.1)],
+			[w * 0.5, s.bedY + 0.018 + bedWobble(s, 3.7)],
+			[w, s.bedY],
+		];
+	};
+	const bed = strip("streamBed", bedFloor, earth);
 	// The bare bands either side of the water: the dirt, and the pond's `MARGIN` over again. Grass is not
 	// allowed to reach the water anywhere in this garden, and this is why — the cut edge of a lawn meeting
 	// water is a black hairline and a green fringe at the same time.
@@ -647,6 +666,55 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 	}
 	// The garden is built after the watercourse, and it asks where the stones are before it sows a single tuft.
 	stoneFeet = feet;
+
+	// THE BED DRESSED WITH COBBLES. The water is translucent and shallow, so from the bank — and above all from
+	// straight over the channel — the floor IS the picture: an undressed bed painted a flat brown board, measured
+	// at a luminance spread of 4.3 across the whole surface (`pictures/s88-top-crop.png`). The uneven floor above
+	// gives the depth its variation; these give it a grain. Waterworn lumps, sunk into the silt, of a size the eye
+	// can still read through five centimetres of water and a half-silvered surface — and no more than a hand and a
+	// half across, because a bigger stone is a stepping stone, and stepping stones across a channel are a garden
+	// centre's idea and not a lowland stream's. They are merged into one mesh: forty-odd separate stones would be
+	// forty-odd draw calls to look at a floor nobody looks at from close by.
+	{
+		const { Mesh } = BABYLON;
+		const cobbles = [];
+		for (let r = 0.9; r < totalRun - 0.7; r += 0.5 + rand() * 0.4) {
+			const s = atRun(r);
+			const howMany = 1 + Math.floor(rand() * 3);
+			for (let i = 0; i < howMany; i++) {
+				const off = (rand() - 0.5) * 2 * (s.hw - 0.22);
+				// The floor's own height here, from the same waves the strip was cut with, so the cobble sits IN
+				// the silt and not on top of an imaginary flat.
+				const floor = s.bedY + bedWobble(s, off * 3.1 + 1.0) * 0.7;
+				const wide = 0.1 + rand() * 0.14;
+				const cobble = sphere(scene, `streamCobble${cobbles.length}`, {
+					diameterX: wide,
+					diameterY: wide * (0.45 + rand() * 0.25),
+					diameterZ: wide * (0.85 + rand() * 0.5),
+					segments: 6,
+					// STONE and not the silt's own brown: first cut used the damp-foot colour and a whole bed of it
+					// measured no good at all (spread 3.4 with the water switched off, against 4.5 with it) because a
+					// brown stone on a brown floor is a floor and not a gravel-strewn bed. Gravel is PALER than silt,
+					// and that contrast is what survives five centimetres of water and a half-silvered surface.
+					mat: mats.pondStone,
+				});
+				cobble.position.set(s.x + s.nx * off, floor - wide * 0.16, s.z + s.nz * off);
+				cobble.rotation.y = rand() * 3.14;
+				const worked = crumple(cobble, { at: wide * 0.22, seed: 8100 + cobbles.length * 7, lobes: 3 });
+				skinTint(cobble, worked, { at: 0.3, low: 0.5 });
+				cobble.receiveShadows = true;
+				cobbles.push(cobble);
+			}
+		}
+		if (cobbles.length) {
+			const one = Mesh.MergeMeshes(cobbles, true, true, undefined, false, false);
+			if (one) {
+				one.name = "streamBedCobbles";
+				one.receiveShadows = true;
+				built.push(one);
+			}
+		}
+	}
 
 	// ---- the head: where the water comes in --------------------------------------
 	//

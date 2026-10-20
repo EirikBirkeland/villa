@@ -22,6 +22,7 @@ import { buildShark } from "./shark.js";
 import { buildWeapon } from "./weapon.js";
 import { buildRocket } from "./rocket.js";
 import { buildFlashlight } from "./flashlight.js";
+import { buildMuseum } from "./museum.js";
 import { installWaterAlpha } from "./water.js";
 import { patchToneCurve } from "./tone.js";
 
@@ -62,6 +63,7 @@ let duck = null;
 let poolCube = null;
 let creatures;
 let shark = null;
+let museum = null;
 // Two numbers a bite leaves behind: `knock` is the jolt up the camera and `sting` the red at the edges of
 // the sight. Both are decayed in the render loop and both are the whole of what a bite does to the visitor,
 // who cannot be hurt: there is no health in this Villa and no intention of any. `stingShown` remembers that
@@ -109,6 +111,8 @@ function boot() {
 	//   ?wrib=1.1                   how hard the water's chop bites (its ripple bump level)
 	//   ?net=0.45                   how loud the net of light on the pool's four walls is; 0 takes it off
 	//   ?hour=21                    where the day starts, on a 24 clock (see src/daylight.js)
+	//   ?museum=0                   leave the Museum out of the build (see src/museum.js); `B` is the key that
+	//   ?down=1                       goes down into it and back, and this starts the visitor standing there
 	//   ?daylen=360                 seconds of real time for a whole day; 0 pins the sun and the lamps, and
 	//                               is what `?still=1` does — which is how a picture can be drawn twice and
 	//                               mean the same thing
@@ -489,7 +493,17 @@ function boot() {
 	// The look is given the address bar's switches rather than reaching for them: the walking is set up in a
 	// function of its own and cannot see them, and a click that throws an error inside that function is a click that
 	// does half its work and stops.
-	const walk = setupWalking(ground, { wantLock: dial("lock", 1) > 0 });
+	//
+	// The floor the visitor stands on is not one floor but two: the garden's while they are out in it, and
+	// the Museum's tiles while they are standing in the Museum (`src/museum.js`, built further down). The
+	// Museum is six metres under the lawn, so the garden's own answer would take a visitor in the museum and
+	// set them down on the grass over its roof — the walk is asked once, here, and does not have to know
+	// which of the two worlds it is being asked about.
+	const footing = {
+		heightAt: (x, z) => (museum && museum.inside() ? museum.ground.heightAt(x, z) : ground.heightAt(x, z)),
+		free: (x, z) => (museum && museum.inside() ? museum.ground.free(x, z) : ground.free(x, z)),
+	};
+	const walk = setupWalking(footing, { wantLock: dial("lock", 1) > 0 });
 	// The ear. Until now this Villa has been stone dead silent, and a garden at ten at night is not silent.
 	// Every sound is synthesised at the moment it is asked for (`src/sound.js`) — nothing is fetched — and the
 	// browser will not let a page make a noise until a person has touched it, so the first click or key is what
@@ -686,6 +700,31 @@ function boot() {
 		window.addEventListener("keyup", (event) => flashHeld.delete("KeyF"));
 		window.addEventListener("blur", () => flashHeld.clear());
 	}
+	// The Museum (`src/museum.js`): a hall of cases under the east lawn, with one of every animal in this
+	// garden in it, reached by `B` and by nothing else. Built last of the big things on purpose — after the
+	// pool's mirror cube has been filled, so nothing down there is painted into it, and after every lamp that
+	// burns above ground exists, so all of them can be told that they do not shine down there.
+	// `?museum=0` leaves it out of the build, for a page that wants the garden and nothing else; `?down=1`
+	// starts the visitor standing in it, which is how a picture of it is taken.
+	if (dial("museum", 1) > 0) {
+		museum = buildMuseum(scene, mats, { camera, walk, sound });
+		if (switches.has("down")) museum.toggle();
+		const keyHeld2 = new Set();
+		window.addEventListener("keydown", (event) => {
+			if (event.code === "KeyB") {
+				// One tap, one journey: a held B would send a visitor up and down forty times a second.
+				if (!keyHeld2.has("KeyB")) museum.toggle();
+				keyHeld2.add("KeyB");
+				return;
+			}
+			// `R` means back to the start, and the start is upstairs: the walk has already put the camera back
+			// by the time this listener runs, so all that is left is to stop lending the visitor its own floor.
+			if (event.code === "KeyR" && museum.inside()) museum.leave({ restore: false });
+		});
+		window.addEventListener("keyup", (event) => keyHeld2.delete("KeyB"));
+		window.addEventListener("blur", () => keyHeld2.clear());
+	}
+
 	// The day has to be counted and not merely told, because "every few days" is the whole of the raven's bill and
 	// the day clock only knows the hour. It ticks when the hour goes past midnight, and so a page left open
 	// overnight gets its coin overnight, which is what a bird would have done.
@@ -810,6 +849,9 @@ function boot() {
 		if (gun) gun.animate(delta);
 		if (launcher) launcher.animate(time, delta);
 		if (flashlight) flashlight.step();
+		// The Museum is wound whether or not anybody is standing in it: its animals are alive down there and
+		// a visitor arriving by key should find the shark mid-cruise and not frozen at the door.
+		if (museum) museum.animate(still ? 0 : time, still ? 0 : delta);
 		// A cloud twenty-six metres over the garden shades the garden, and the day knows nothing about it: the
 		// sun, the sky's fill and the bounce are all written from the hour alone. So the shade is multiplied in
 		// here — after the day has written its numbers and after the cloud has measured itself, and before the
@@ -871,7 +913,7 @@ function boot() {
 		}
 	});
 	document.body.classList.add("ready");
-	window.__villa = { engine, scene, camera, mats, sun, sunLight: light, hemi, bounce, ground, walk, pipeline, tone, creatures, koi, shark, pond, pool, stream, duck, fireflies, day, sound, geckos, raven, gun, launcher, flashlight };
+	window.__villa = { engine, scene, camera, mats, sun, sunLight: light, hemi, bounce, ground, walk, pipeline, tone, creatures, koi, shark, pond, pool, stream, duck, fireflies, day, sound, geckos, raven, gun, launcher, flashlight, museum };
 	// The two numbers a bite leaves, for the tools. Read them to see what the animal left behind; write them to
 	// pose a flinch, because a jolt that lasts a third of a second is not something a picture can wait for.
 	window.__villa.bite = {

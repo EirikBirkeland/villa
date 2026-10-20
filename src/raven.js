@@ -67,8 +67,13 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
  * a head (it turns, it lifts when it calls) and a tail (it cocks). The wings are folded plates swept back, and
  * the one paler thing on the bird is the shoulder flash, which is where a raven's feathers go blue-black in the
  * light and the only place it will ever look anything but flat black.
+ *
+ * EXPORTED for the Museum (`src/museum.js`), which cages a raven on a perch in a bar of bronze and will not
+ * have a second bird modelled from scratch to stand in it: the same hands, the same bird. The garden's raven
+ * is built by `buildRaven` below, which starts the bird switched off and turns it on when it arrives on the
+ * ridge — so whoever takes this bird must switch it on themselves.
  */
-function buildBird(scene, mats) {
+export function buildBird(scene, mats) {
 	const root = new TransformNode("raven", scene);
 
 	const body = new TransformNode("ravenBody", scene);

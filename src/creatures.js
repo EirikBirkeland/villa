@@ -42,6 +42,10 @@
 // Everything here is built once at boot and moved every frame by `animate(time, delta)`. Nothing is
 // a shadow caster (a two-centimetre shadow is a smudge), nothing is solid, and nothing is in the pool's
 // mirror.
+//
+// THE MAKERS AND THE MOVES ARE EXPORTED because the Museum (`src/museum.js`) shows a specimen of each of
+// these animals in a case and needs the same hands that build and move the garden's: an insect in a jar
+// that was modelled a second time would be a second insect, and a lie besides.
 
 import { sphere, cylinder } from "./mesh.js";
 
@@ -195,7 +199,7 @@ function nearestOf(perches, at) {
  * The wing's canvas is painted pale and the material carries the colour, so three butterflies of three
  * colours is one canvas (`butterflyWingCanvas` in src/textures.js).
  */
-function makeButterfly(scene, mats, { x, z, y, eastWest, northSouth, colour, flap, size, seed, yaw }) {
+export function makeButterfly(scene, mats, { x, z, y, eastWest, northSouth, colour, flap, size, seed, yaw }) {
 	const span = 0.115 * size; // tip to tip, both wings: a birdwing, not a small brown thing
 	const long = 0.045 * size; // front to back
 	const root = new TransformNode(`butterfly${seed}`, scene);
@@ -317,7 +321,7 @@ function beat(b, time, delta) {
  * ground function is asked about, so it walks over the paving's lip and the lawn edge and not through
  * either.
  */
-function makeCockroach(scene, mats, { x, z, seed, region, ground, long, tag = 1 }) {
+export function makeCockroach(scene, mats, { x, z, seed, region, ground, long, tag = 1 }) {
 	// The one size, and everything else a fraction of it — legs, antennae, the stand it keeps above the
 	// stone — so a change of size changes the whole animal and not just its shell.
 	const wide = long * 0.44;
@@ -427,7 +431,7 @@ function mulberry(seed) {
  * each time the last one runs out. The legs are driven off the same clock as the speed, so a stop is a
  * stop and not a run in place.
  */
-function scurry(r, time, delta) {
+export function scurry(r, time, delta) {
 	const WALK = 0.14; // metres a second, which is slow for a roach and fast for a picture
 	const DASH = 0.55;
 
@@ -546,7 +550,7 @@ const FROG_SPOTS = [
  * can lie with everything else under water and still breathe and see, and that is the shape people
  * recognise, so the eyes go up on stalks of their own and the mouth line is left to the body's front end.
  */
-function makeFrog(scene, mats, { tag, perch, perches, long, seed, pond = null, bold = false, sound = null, isNight = null, croakAt = 9 }) {
+export function makeFrog(scene, mats, { tag, perch, perches, long, seed, pond = null, bold = false, sound = null, isNight = null, croakAt = 9 }) {
 	const n = (what) => `frog${tag}${what}`;
 	const root = new TransformNode(`frog${tag}`, scene);
 	const rand = mulberry(seed);
@@ -680,7 +684,7 @@ function makeFrog(scene, mats, { tag, perch, perches, long, seed, pond = null, b
  * does and the one movement a visitor hears before they see anything. The hop is a flat parabola from
  * one stone to the next, legs tucked at the top of it and thrown out on the landing.
  */
-function croak(f, time, delta) {
+export function croak(f, time, delta) {
 	const HOP = 0.42; // seconds off its feet: a short, flat hop from stone to stone
 	const DIVE = 0.38; // seconds from the push-off to the breaking of the water
 	const UNDER = 6; // the shortest while a frog stays out of sight under the surface

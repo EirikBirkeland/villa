@@ -304,15 +304,19 @@ function makeKoi(scene, mats, { tag, spec, pond }) {
 }
 
 /**
- * Builds the four of them and hands back `animate`, in the shape `main.js` uses for everything alive.
+ * Builds the basin's stock and hands back `animate`, in the shape `main.js` uses for everything alive.
  *
  * `pond` is the pond's own plan (its rectangle, the surface height, the floor), where its middle is, how
  * to mark a swell on the surface, and where the visitor stands — the same four things the frogs are given
  * in src/creatures.js, and for the same reason: a fish that does not know where the water is will swim out
  * into the lawn.
+ *
+ * `specs` chooses who goes in. The pond takes the whole table and says nothing; the Museum's tanks are
+ * glass boxes a tenth the pond's width and hold one or two fish each, so a tank asks for its own two or
+ * three and the whole stock of the garden is not poured into every basin in the Villa.
  */
-export function buildKoi(scene, mats, pond) {
-	const fish = KOI.map((spec, i) => makeKoi(scene, mats, { tag: i + 1, spec, pond }));
+export function buildKoi(scene, mats, pond, { specs = KOI } = {}) {
+	const fish = specs.map((spec, i) => makeKoi(scene, mats, { tag: i + 1, spec, pond }));
 	return {
 		koi: fish,
 		animate(time, delta) {
@@ -325,8 +329,16 @@ export function buildKoi(scene, mats, pond) {
  * them looks stuck rather than curious. */
 const MARGIN = 0.42;
 
+/**
+ * A basin's own keep-off, in metres. The garden pond says nothing and keeps 0.42, which is how far its rim
+ * stones lean over the water. A glass tank has no stone to nose and is a fifth the pond across, so it says
+ * `plan.swimMargin` and the fish get the width they have: at 0.42 a 1.7 m tank leaves a fish a strip of
+ * 0.9 m to live in, and it spends its whole visit grinding along one wall.
+ */
+const marginOf = (pond) => (pond.plan.swimMargin === undefined ? MARGIN : pond.plan.swimMargin);
+
 /** A place inside the basin, and `at` metres away from its walls. */
-function inside(pond, x, z, at = MARGIN) {
+function inside(pond, x, z, at = marginOf(pond)) {
 	const p = pond.plan;
 	return {
 		x: Math.min(p.x1 - at, Math.max(p.x0 + at, x)),
@@ -369,7 +381,7 @@ function swim(k, time, delta) {
 			// a fish with a bright hump of back above the water is seen from the far side of the garden.
 			// Seven metres, because the standing place on the south bank is five from the middle of this basin
 			// and a koi does not need to be able to read a tape measure to come and see who is there.
-			k.target = inside(k.pond, visitor.x + (k.rand() - 0.5) * 0.9, visitor.z + (k.rand() - 0.5) * 0.9, 1);
+			k.target = inside(k.pond, visitor.x + (k.rand() - 0.5) * 0.9, visitor.z + (k.rand() - 0.5) * 0.9, Math.min(1, marginOf(k.pond)));
 			// Mostly with the back clean OUT of the water — a centimetre of bright carp above the surface line.
 			// Measured at the standing place on the bank with `tools/where.js`, and the measure is steep: a back
 			// 3 mm above the line paints 2-6 pixels of a 1280 by 720 frame and might as well not exist, and one
@@ -422,7 +434,8 @@ function swim(k, time, delta) {
 	k.z += Math.cos(k.yaw) * k.speed * delta;
 	// And the wall, whatever the steering wanted: held inside, and pointed back at the middle so it does not
 	// grind along the stones.
-	const wasInside = k.x > p.x0 + MARGIN && k.x < p.x1 - MARGIN && k.z > p.z0 + MARGIN && k.z < p.z1 - MARGIN;
+	const m = marginOf(k.pond);
+	const wasInside = k.x > p.x0 + m && k.x < p.x1 - m && k.z > p.z0 + m && k.z < p.z1 - m;
 	const held = inside(k.pond, k.x, k.z);
 	if (!wasInside) {
 		k.x = held.x;

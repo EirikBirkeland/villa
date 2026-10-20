@@ -64,12 +64,16 @@ function rng(seed) {
 /**
  * The two fireflies. `ground` is the visitor's own ground, so a firefly rests on the grass it is over and
  * not through it.
+ *
+ * `spots` says where they live. The garden takes the two below, out over the west walk and the pond's
+ * sedges; the Museum asks for a pair standing in a glass case of their own, where the only grass to light
+ * is the base of the case.
  */
-export function buildFireflies(scene, mats, ground) {
+export function buildFireflies(scene, mats, ground, { spots = FLASHES } = {}) {
 	// Each firefly gets its own copy of the lantern material, because each flashes at its own moment and a
 	// shared material would have them in lockstep — which is a real thing fireflies do, and precisely what
 	// two fireflies two fields apart must not pretend to be.
-	const flies = FLASHES.map((spot) => {
+	const flies = spots.map((spot) => {
 		const rand = rng(spot.seed);
 		const long = BODY_CM / 100;
 		const lanternMat = mats.fireflyLantern.clone(`lantern${spot.seed}`);

@@ -11007,3 +11007,79 @@ straight from lip to plunge) and the threads are a texture and not a shape; the 
 directly above is a flat grey slab with a hard edge at the fall — the angle-of-view film only darkens at grazes,
 not at steep angles; and the edging stones want a slab-like shape rather than a squashed loaf (see the seventh
 stretch above — cooling them changed nothing, so do not try colour again).
+
+## Session eighty-six: the Museum, a room under the lawn with every animal in it
+
+The master asked for a hidden space, a key to reach it, and every animal model the game uses shown in it in
+the same scene, with lighting good enough to read a card and see the creature above it. All of that is built.
+
+**What it is.** `src/museum.js`. One hall, 11 m east-and-west by 22 north-and-south, under the east lawn: its
+floor sits at y = -6.3, three metres below the grass above it, and the ground that grass walks on is not the
+floor a visitor walks on down there — `setupWalking` is handed a `footing` proxy in `src/main.js` which asks
+`museum.ground` while `museum.inside()` and `ground` everywhere else. A visitor arrives at the south end
+facing north and sees, in order: the entrance plaque on the west wall; a cockroach in a case and the duck in
+its basin; three butterflies pinned on a linen card, the pond frog in a case, and the great tank in the middle
+with the shark cruising it, glass on three faces and a visitor looking DOWN over the rim at it; the tokay
+geckos framed on the east wall; the raven in a cage on a perch on the east side (not flying: a raven in a room
+this small that flies is a raven behind a curtain); the fireflies in a case; and the three koi in three tanks
+of their own at the north end, each with its own card — Kohaku, Lacery and Gold, Pearl. The garden's animals are
+all still alive upstairs, so every one of these is a second copy built by the same builder — and each model's
+builder had to be let out of its file first: `makeCockroach`, `makeButterfly`, `makeFrog`, `scurry`, `croak`
+out of `creatures.js`, `buildBird` out of `raven.js`, and `buildKoi`, `buildFireflies` and `buildGeckos` given
+`specs`, `spots` and `spots` so a museum tank is filled with two fish and not with the whole pond. The shark
+in the tank is given `visitor: () => null`, because the same animal that snaps at your boots upstairs would
+snap at a plate of glass forty times an hour. `B` goes down and comes back up; `R` while inside leaves the room
+without restoring the old camera, so a reset really is a reset; `?museum=0` leaves the room out of the build
+altogether and `?down=1` starts a visitor inside it. The room is confined from inside — the camera is clamped
+to the hall while a visitor is in it, or one step north walks them through the ceiling and into the lawn.
+
+**What the pictures found, and what it cost.** Nine faults, every one of them seen in a picture and none in
+the code:
+
+1. *A dark room.* First standing: `tools/stats.js` over the middle of the hall gave a luminance of 11 with
+   three-quarters of the pixels black, and the reason was a line I wrote to keep the garden's lamps off the
+   Museum's meshes, which also shut the Museum's OWN five lamps off them. The lamps are now identified with an
+   `own` set and skipped. Then a seventh lamp was added over the koi, and every mesh in the room took seven
+   lamps against the six Babylon is allowed, so it answered by switching one off — the floor lost the entry
+   lamp. The light list is now fixed at six and `tools/museumcheck.js` counts the lamps each mesh takes and
+   fails the build if any mesh is over six. Brightness is found by raising what is allowed, never by adding a
+   seventh lamp. The room now measures L 87 with a spread of 55 across the middle band of the hall.
+2. *Cards with their backs to the visitor.* Three of the twelve stood facing the wall they were nearest. Two
+   attempts were made at naming that with a yaw and a sign, and the pictures found a sign wrong both times —
+   `plate()` now takes `from`, the place a visitor stands to read it, and turns the card to face that point,
+   which leaves nothing to get backwards. `tools/museumcheck.js` stands at each card and looks straight out of
+   its face; if a wall, a case or a tank is within half a metre, the card is turned the wrong way. That check
+   at once found the entrance plaque staring into the cockroach case from 45 cm, and the plaque moved.
+3. *Cards hanging in the air.* The first plates stood on two nine-centimetre legs over a floor five metres
+   below. The legs now go the whole way down and stand on a foot.
+4. *The geckos behind glass they could not see through.* They are nocturnal, `buildGeckos` keeps them at home
+   by day, and the Villa is built at half past five — so the case was empty until they were told it is always
+   night down here. Then they were still invisible against teak, which is their own colour: the panel went pale
+   (`museLinen`) and the pair were moved forward onto the card's face.
+5. *The koi could not swim.* At the pond's keep-off of 42 cm a 1.7 m tank leaves a fish a strip of 90 cm, and
+   the pair spent the visit grinding along one wall; a tank now says its own `swimMargin` of 0.16 and they use
+   the whole basin.
+6. *A basin with a brass lid on it.* The duck's basin was closed by a solid brass drum, so the water was under
+   a plate. The lid went, the water was narrowed inside the glass, and the brass rim was revolved instead of
+   boxed — and the duck inside went from a squashed brown blob to a white bird with an orange bill.
+7. *The shark's bite, and a red smear in a tank of water.* See above: no visitor is given to it.
+8. *Nothing to look at.* A whole first pass of the room showed the walls bare, because the master had asked for
+   the animals to be shown *sensibly* and I took that as no scenery. The cases, tanks, plinths, rails,
+   pilasters, benches and light strips are what carries the room now.
+9. *The garden must not move.* Checked both ways against `releases/v0.109.0` at the same standing view: day gave
+   110.1/43.6 against 110.0/43.6, night 42.1/37.2 against 42.1/37.2. Nothing upstairs changed.
+
+**How to look at it again.** `node tools/museumcheck.js pictures/tmp-hall.png` walks the room in a browser and
+reports: arrival inside, two seconds of `W` holding the floor, walking west into a case stopping at it, `B`
+up and down, `R` leaving, every plate's facing, and the light budget. Three Museum cameras are in
+`tools/cameras.txt` with `down=1` in a new fourth column, which `tools/photos.sh` passes to the address bar;
+`tools/views.sh` has no Museum to draw and says so and skips them rather than draw the grass above. For a
+small exhibit stand close with `tools/look.js` and cut it out with `tools/crop.js`.
+
+**For the next hand.** The north end is thin — the frog, the fireflies and the geckos are small brown or green
+things and the far half of the hall has three tanks and a wall of cards: it wants one more large thing, and the
+raven is the only animal that is more than half a metre long. The raven's perch faces into the hall but the bird
+is dark against a dark panel; a pale card behind it would fix that the way linen fixed the geckos. The ceiling
+lamps are bright rectangles that read as blown-out white from below. The koi's tanks are the same height as the
+shark's rim, so from the entry their water is a black band. And nothing in the room casts a shadow — the museum
+meshes are out of the shadow map, which is why the floor is one flat sheet under each lamp.

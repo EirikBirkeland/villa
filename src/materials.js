@@ -1964,6 +1964,93 @@ export function createMaterials(scene) {
 	mats.scorch.backFaceCulling = false;
 	mats.scorch.disableDepthWrite = true;
 	mats.scorch.specularIntensity = 0.1;
+
+	// ---- the museum ---------------------------------------------------------
+	//
+	// The surfaces of the hall under the garden (`src/museum.js`). They are here and not in that file
+	// because every colour in the Villa is owned by this file, and because four of them are copies of a
+	// garden surface with the outdoors taken out of them: a hall with no sky in it cannot borrow a plaster
+	// whose whole job is to catch a tropical afternoon.
+
+	// The floor: pale cast stone, polished enough to take a lamp's smear and not enough to mirror a wall.
+	// It is the one surface in the Villa that is deliberately a little bright, because the room has no sun
+	// and everything in a case has to stand off its own background.
+	mats.museFloor = pbr(scene, "museFloor", { roughness: 0.42, pattern: 1.1, environmentalIntensity: 0.35 });
+	mats.museFloor.albedoTexture = texture(scene, copingCanvas(256), { name: "museFloor", scale: 1 });
+	mats.museFloor.albedoColor = paint([214, 209, 196]);
+	mats.museFloor.bumpTexture = texture(scene, bumpFromCanvas(copingCanvas(128), 10), { name: "museFloorBump", scale: 1, gamma: false });
+	mats.museFloor.bumpTexture.level = 0.2;
+	mats.museFloor.specularIntensity = 0.8;
+
+	// The walls: the villa's own plaster, taken down a shade and given a cooler, whiter light to expect —
+	// a gallery's paint is mixed to look plain under lamps, not golden under a 24 degree sun.
+	mats.museWall = pbr(scene, "museWall", { roughness: 0.88, pattern: 1.5, environmentalIntensity: 0.25 });
+	mats.museWall.albedoTexture = texture(scene, plasterCanvas(512, [206, 200, 188], 0.7), { name: "museWall", scale: 1 });
+	mats.museWall.albedoColor = paint([216, 210, 196]);
+
+	// The dado: the metre of wall below the rail, painted dark. A hall of pale walls and pale floor is a
+	// hospital, and what a visitor's eye needs against a glass case is a dark band to read the case's edge
+	// against. It is also what every museum of the nineteenth century did, and for that reason.
+	mats.museDado = pbr(scene, "museDado", { roughness: 0.7, pattern: 1.2, environmentalIntensity: 0.2 });
+	mats.museDado.albedoTexture = texture(scene, plasterCanvas(256, [96, 88, 76], 0.6), { name: "museDado", scale: 1 });
+	mats.museDado.albedoColor = paint([110, 100, 86]);
+
+	// The ceiling: near-black and dull, so the lamps are the only bright thing up there and no light is
+	// thrown back down off a white slab the visitor can never look at directly.
+	mats.museCeiling = pbr(scene, "museCeiling", { roughness: 0.95, environmentalIntensity: 0.1 });
+	mats.museCeiling.albedoColor = paint([96, 92, 86]);
+
+	// The plinths and the tank plinths: a paler, finer stone than the floor, so a case standing on the
+	// floor has a line where it stops and the floor starts.
+	mats.musePlinth = pbr(scene, "musePlinth", { roughness: 0.55, pattern: 0.7, environmentalIntensity: 0.3 });
+	mats.musePlinth.albedoTexture = texture(scene, copingCanvas(256), { name: "musePlinth", scale: 1 });
+	mats.musePlinth.albedoColor = paint([206, 201, 190]);
+
+	// The back of a case and the wall panel a gecko lives on: dark teak, laid so the grain runs up.
+	mats.musePanel = pbr(scene, "musePanel", { roughness: 0.62, pattern: 0.9, environmentalIntensity: 0.3 });
+	mats.musePanel.albedoTexture = texture(scene, teakCanvas(512), { name: "musePanel", scale: 1 });
+	mats.musePanel.albedoColor = paint([128, 88, 58]);
+	mats.musePanel.patternUp = true;
+
+	// The glass of a case: clearer than the villa's window glass and with less of the sky in it, because
+	// there is no sky down here to have in it — only the lamps, which is what it should show.
+	// The pale card and linen the small specimens are pinned to: butterflies, geckos, anything whose own
+	// colour is dull and needs a ground of a different one to be seen at all. A museum of the nineteenth
+	// century lined its cases with this stuff for the same reason.
+	mats.museLinen = pbr(scene, "museLinen", { roughness: 0.92, pattern: 1.4, environmentalIntensity: 0.2 });
+	mats.museLinen.albedoTexture = texture(scene, clothCanvas(256, [232, 224, 206], { stripe: [214, 205, 186], band: 0.05 }), { name: "museLinen", scale: 1 });
+	mats.museLinen.albedoColor = paint([224, 216, 198]);
+
+	mats.museGlass = pbr(scene, "museGlass", { color: [204, 226, 220], roughness: 0.04, alpha: 0.19, environmentalIntensity: 0.5 });
+	mats.museGlass.backFaceCulling = false;
+	mats.museGlass.specularIntensity = 1.6;
+
+	// The water in a tank: clear green-black, and wearing the pond's own chop as its bump so the surface
+	// moves like the surface upstairs. It is deliberately DARKER than the pool's water: a tank is a metre
+	// deep and its whole job is to be a dark window the fish swim behind.
+	mats.museWater = pbr(scene, "museWater", { roughness: 0.06, alpha: 0.4, environmentalIntensity: 0.4 });
+	mats.museWater.albedoColor = paint([84, 128, 120]);
+	mats.museWater.bumpTexture = mats.pondWater.bumpTexture;
+	if (mats.museWater.bumpTexture) mats.museWater.bumpTexture.level = 0.35;
+	mats.museWater.backFaceCulling = false;
+
+	// The inside of a tank: dark slate on the floor and the far wall, so a fish is seen against dark and
+	// not against a white box. A white-walled tank is an aquarium at a pet shop.
+	mats.museSlate = pbr(scene, "museSlate", { roughness: 0.5, pattern: 0.6, environmentalIntensity: 0.2 });
+	mats.museSlate.albedoTexture = texture(scene, copingCanvas(256), { name: "museSlate", scale: 1 });
+	mats.museSlate.albedoColor = paint([80, 86, 82]);
+
+	// The lamps in the ceiling: lit paper. Their emissive sits just under the bloom's threshold, so they
+	// read as the brightest thing in the room and still keep a rectangular edge instead of fogging a
+	// whole span of ceiling (`src/main.js` puts the threshold at 1.6 of raw light).
+	mats.museLamp = pbr(scene, "museLamp", { roughness: 1, environmentalIntensity: 0 });
+	mats.museLamp.disableLighting = true;
+	mats.museLamp.emissiveColor = new Color3(1.42, 1.24, 0.98);
+
+	// A plate's bronze is painted by `plateCanvas`, which puts its own bronze on the card and needs no
+	// colour of its own; a plate is lit like everything else so it goes dim at the far end of the hall,
+	// which is what a plate does.
+	mats.musePlate = pbr(scene, "musePlate", { roughness: 0.4, metalness: 0.6, environmentalIntensity: 0.5 });
 	return mats;
 }
 

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.110.0 — 2026-10-20
+- **The Museum, under the east lawn.** `B` takes a visitor down six metres into a hall 11 by 22 metres, and
+  `B` again brings them up; `?down=1` starts them standing there and `?museum=0` leaves the room out of the
+  build. Everything the garden keeps is shown in it, built by the same builder that makes the wild one: a
+  cockroach in a glass case, the duck floating in a glass basin, three butterflies pinned on a card, the pond
+  frog, the tokay geckos on a pale board (always night down there, because they will not come out by day), the
+  shark in a tank you look down over the rim at, the raven on a perch in a cage, two fireflies in a dark case,
+  and the koi in three tanks of their own with a card for each of their names. Nothing upstairs moved: the same
+  standing views measure 110.1 mean against 110.0 by day and 42.1 against 42.1 at night, against `v0.109.0`.
+  `tools/museumcheck.js` walks the room in a browser and answers whether the floor holds, the cases stop a
+  walk, the key works, every card faces its reader, and no mesh in there is lit by more than the six lamps
+  Babylon allows. Three cameras for it are in `tools/cameras.txt`, and `tools/photos.sh` now reads a fourth
+  column on that list for extra address-bar words.
+
 ## 0.109.0 — 2026-10-20
 - **The watercourse is edged like the pond now, and the lawn's standing view stops being a trench.** At half past
   six, `-13.5,1.5,8` showed a dark brown trench with a flat grey ribbon in it (`pictures/s88-lawn-175.png`), and

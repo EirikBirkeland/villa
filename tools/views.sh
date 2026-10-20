@@ -15,11 +15,17 @@ show() {
 }
 
 WANT="$*"
-while read -r name cam fov; do
+while read -r name cam fov extra; do
 	[ -z "$name" ] && continue
 	case "$name" in \#*) continue ;; esac
 	if [ -n "$WANT" ]; then
 		case " $WANT " in *" $name "*) ;; *) continue ;; esac
+	fi
+	# A line with a fourth column is a camera in a room this drawing does not have: the Museum is under the
+	# lawn and only the browser builds it. So it is said, and skipped, rather than drawn as grass.
+	if [ -n "$extra" ]; then
+		printf '%s ... not drawn: this camera stands under the lawn, and only the browser builds that room\n' "$name"
+		continue
 	fi
 	printf '%s\n' "$name"
 	if [ "$fov" = "-" ]; then

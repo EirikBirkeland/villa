@@ -8,6 +8,11 @@
 # narrow eye angle where the wide one is
 # no use — a "-" means the Villa's own 0.85 radians.
 #
+# A fourth column, where one appears, is more words for the address bar. The three Museum cameras at the
+# foot of this file need `down=1`, because they stand in a room under the lawn that only the browser
+# builds. tools/photos.sh passes that column through; tools/views.sh has no Museum to draw, and says so
+# and skips the line rather than hand back a drawing of the grass above it and call it the Museum.
+#
 # `backstore` is the seventeenth, and it is there because the sixteen before it never looked at the
 # back of the house east of the store room: stand on `rear`, 5 m off the north face, and every point
 # of the store's own face projects outside the right edge of the picture (`tools/bandwhere.json`
@@ -45,3 +50,10 @@ backstore   5.6,1.6,-19,0,-0.14        -
 streamup    -19.4,1.62,11.6,3.14,-0.04  -
 streamdown  -19.4,1.62,-19.2,0,-0.04    -
 room        -1.2,2.3,-6.0,3.1416,0.04       -
+# The three below are under the lawn, in the Museum (`src/museum.js`), and carry `down=1` in the fourth
+# column. They are in the standing set because a room nobody photographs is a room that quietly goes wrong.
+# The closer exhibits — the roach in its case, the geckos, the duck — are photographed by hand with
+# tools/look.js and a view taken from the page, because where to stand changes whenever an exhibit moves.
+museum      17,-4.7,3.2,3.14,0.04       -   down=1
+musecases   17,-4.6,-3.6,-1.5708,0.02  -   down=1
+musekoi     17,-4.6,-11.2,3.14,0.08    -   down=1

@@ -30,7 +30,7 @@ FROM=$(printf '%s' "$FROM" | sed 's/^0*//')
 WANT="$*"
 
 n=0
-while read -r name cam fov; do
+while read -r name cam fov extra; do
 	[ -z "$name" ] && continue
 	case "$name" in \#*) continue ;; esac
 	if [ -n "$WANT" ]; then
@@ -44,6 +44,9 @@ while read -r name cam fov; do
 	# tools/photos.sh night` is how the night is photographed, and `DAYLEN=360` lets the day run.
 	url="$url&hour=${HOUR:-17.5}&daylen=${DAYLEN:-0}"
 	[ "$fov" != "-" ] && url="$url&fov=$fov"
+	# A fourth column on the line is more address bar — see tools/cameras.txt. The Museum cameras are under
+	# the lawn and need `down=1` before there is anything in the frame to photograph.
+	[ -n "$extra" ] && url="$url&$extra"
 	printf '%s %s ... ' "$num" "$name"
 	screenshot "http://localhost:8090/villa/$url" "pictures/$num-$name.png" 1280 720 14000 >/dev/null 2>&1 || {
 		echo "FAILED (no browser, or the page did not stand up)"
