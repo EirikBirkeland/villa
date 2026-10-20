@@ -625,7 +625,7 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 	// five of them on the pond's rim stones and you are lucky to find two.
 	{
 		const at = { x: 12.5, z: -4.9 };
-		const c = caseOf({ x: at.x, z: at.z, wide: 1.5, deep: 1.05, base: 0.95, top: 1.8 });
+		const c = caseOf({ x: at.x, z: at.z, wide: 1.5, deep: 1.05, base: 0.95, top: 1.8, deckMat: mats.museLinen });
 		const stone = sphere(scene, "museumFrogStone", {
 			diameterX: 0.44, diameterY: 0.3, diameterZ: 0.38, segments: 7,
 			px: at.x, py: c.deckY + 0.02, pz: at.z, mat: mats.pondStone, tile: 0.4,
@@ -711,40 +711,38 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 	}
 
 	// ---- 9. the fireflies ----------------------------------------------------
-	// A tall case of dark, with two of them going about inside it. They are the one exhibit that is
-	// better in the gloom, and the one that proves the case glass is glass.
+	// A footed glass case lined with dark cloth, with two of them going about inside it. They are the one
+	// exhibit that is better in the gloom, and the one that proves the case glass is glass.
 	{
 		const at = { x: 12.5, z: -13.4 };
-		caseOf({ x: at.x, z: at.z, wide: 1.2, deep: 0.95, base: 0.0, top: 2.0, footed: false });
-		// The box lined with near-black on the three faces a visitor can see through, and across the top. Without
-		// it the case is a glass box in front of a pale wall, and a firefly's flash — a few millimetres of light —
-		// lifts a pixel there from 105 to 142, which reads as a smudge. Lined, the same flash has something dark
-		// to stand out of. This is how a firefly display is actually kept: a dark box, not a bright one.
+		const c = caseOf({ x: at.x, z: at.z, wide: 1.1, deep: 0.9, base: 0.85, top: 1.95 });
+		// The box lined with dark cloth at the back and across the top. Without it the case is a glass box in
+		// front of a pale wall, and a firefly's flash — a few millimetres of light — lifts a pixel there from
+		// 105 to 142, which reads as a smudge. Lined, the same flash has something dark to stand out of.
+		//
+		// It used to be a case standing on the floor with its glass from skirting to ceiling — a two-metre black
+		// rectangle in a bright hall, and 99 per cent of its face measured under L 45, which is a hole and not a
+		// case. On a plinth, with the cloth only behind the glass, it reads as furniture with a dark interior.
 		box(scene, "museumFireflyLiningBack", {
-			x: 0.05, y: 1.94, z: 1.14, px: at.x - 0.45, py: F + 1.0, pz: at.z, mat: mats.museNight,
+			x: 0.05, y: 1.06, z: 1.04, px: at.x - 0.42, py: (c.deckY + F + 1.9) / 2, pz: at.z, mat: mats.museNight,
 		});
-		for (const sz of [-1, 1]) {
-			box(scene, `museumFireflyLiningSide${sz}`, {
-				x: 0.9, y: 1.94, z: 0.05, px: at.x, py: F + 1.0, pz: at.z + sz * 0.575, mat: mats.museNight,
-			});
-		}
 		box(scene, "museumFireflyLiningTop", {
-			x: 0.9, y: 0.05, z: 1.14, px: at.x, py: F + 1.95, pz: at.z, mat: mats.museNight,
+			x: 0.86, y: 0.04, z: 1.04, px: at.x, py: F + 1.91, pz: at.z, mat: mats.museNight,
 		});
-		// The moss at the bottom of the case: the pair are told the ground is there, and they drop onto it
+		// The moss on the deck: the pair are told the ground is there, and they drop onto it
 		// and go dark between flights like they do over the lawn.
 		box(scene, "museumFireflyMoss", {
-			x: 0.9, y: 0.07, z: 1.15, px: at.x, py: F + 0.035, pz: at.z, mat: mats.soil, tile: 0.35,
+			x: 0.84, y: 0.06, z: 1.02, px: at.x, py: c.deckY + 0.03, pz: at.z, mat: mats.soil, tile: 0.35,
 		});
-		const flies = buildFireflies(scene, mats, { heightAt: () => F + 0.07, free: () => true }, {
-			// `hover` is measured off the moss at the bottom of the case, and the pair bob about 0.4 m above and
-			// below the number. It used to be 0.55 and 0.85, which parked them at y -6.1 to -5.0 — the bottom half
-			// of a two-metre case, below the eye of a visitor standing at F + 1.6. A picture taken at eye level
-			// showed a case of glass with nothing in it (`pictures/tmp-glow-big.png`), even with the lantern at
-			// emissive 6.3. They now cruise the upper half, where the eye actually is.
+		const flies = buildFireflies(scene, mats, { heightAt: () => c.deckY + 0.06, free: () => true }, {
+			// `hover` is measured off the moss, and the pair bob about 0.4 m above and below the number, with a
+			// quarter-metre of random lift on top, and they land on the moss between flights. The numbers are set so
+			// that neither the bob nor the lift can push one through the brass cap: the glass ends at F + 1.95 and
+			// the highest either of them reaches is about F + 1.9. Where they dip below the moss on the way down the
+			// moss hides them, which is what a landing looks like from outside a case.
 			spots: [
-				{ x: at.x - 0.12, z: at.z - 0.2, roam: 0.26, hover: 1.05, seed: 11, bold: 1.0, period: 1.9 },
-				{ x: at.x + 0.14, z: at.z + 0.24, roam: 0.22, hover: 1.3, seed: 23, bold: 0.9, period: 2.4 },
+				{ x: at.x - 0.12, z: at.z - 0.18, roam: 0.2, hover: 0.22, seed: 11, bold: 1.0, period: 1.9 },
+				{ x: at.x + 0.12, z: at.z + 0.2, roam: 0.18, hover: 0.3, seed: 23, bold: 0.9, period: 2.4 },
 			],
 		});
 		flies.night(true);

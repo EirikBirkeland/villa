@@ -11414,3 +11414,25 @@ Standing camera numbers after the fix: `099-musegecko` L 93.2 spread 53.6. `tool
 **Lesson worth keeping:** a mesh being enabled, lit and pickable is not the same as being seen. Three of today's
 faults — the fireflies, the duck's card, the lower gecko — passed every number I could ask about the scene and only
 showed in a picture.
+
+### Two more holes in the Museum: the frog's floor and the fireflies' whole case
+
+Working through the room one exhibit at a time with the new cameras, the two dark exhibits were dark for the same
+reason and the fix was the same both times: **a specimen needs a ground with a surface on it.**
+
+- **The frog's deck was black slate.** A green frog on a stone in a hole — a quarter of the case's pixels under
+  L 40. The deck takes the pale linen now and the frog stands out of it; the stone still gives it a dark base.
+- **The fireflies' case was glass from skirting to ceiling**, 99.4 per cent of its face under L 45. A two-metre
+  black rectangle in a bright hall reads as a missing texture, not as a night display. It stands on a plinth like
+  every other case now, with dark cloth behind the glass and across the top — and the cloth itself came up from
+  (30,34,37) to (54,60,64), because at the first number it painted (7,12,13): an absence, not a surface. The pair
+  cruise the middle of the glass band, and the highest they can reach (bob and random lift together) is about
+  F + 1.9, under the brass cap at F + 1.95.
+
+**The raven is not blue.** Projected to the screen and read back at the projected pixel, its body paints
+(86,85,87) against a wall at about 170 — a neutral dark shape, which is what a raven is. The blue impression is
+what shrinking a dark shape on a pale ground does, and it has now misled me twice; the way to settle such a question
+is `ask.js` projecting a named mesh to screen and reading that pixel, not a scaled-down screenshot.
+
+`tools/museumcheck.js` holds (`museum meshes: 459`, six lamps on every mesh, torch making no seventh), 
+`tools/mergecheck.txt` is clean, and the garden is byte-identical to `v0.111.0` at the standing day view.

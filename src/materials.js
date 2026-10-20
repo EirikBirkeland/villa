@@ -2059,13 +2059,18 @@ export function createMaterials(scene) {
 	mats.museSlate = pbr(scene, "museSlate", { roughness: 0.5, pattern: 0.6, environmentalIntensity: 0.2 });
 	mats.museSlate.albedoTexture = texture(scene, copingCanvas(256), { name: "museSlate", scale: 1 });
 	mats.museSlate.albedoColor = paint([80, 86, 82]);
-	// The lining of the fireflies' case: a near-black matte, the black of a display box with the lid shut.
+	// The lining of the fireflies' case: a dark matte, the black of a display box with the lid shut.
 	// A firefly is a few millimetres of glowing kit; against the pale hall wall (L 105) its flash lifted the
 	// pixel only from 105 to 142, which is a smudge, not a light. Over the lawn the same flash lifts a pixel
 	// from 16 to 192. The animal did not need brightening — the box behind it did.
+	//
+	// It started at (16,19,21) and painted (7,12,13), which is not a surface but an absence: the whole face of
+	// the case measured under L 45 and the exhibit read as a hole cut in the wall, the same fault as the doorway
+	// that started this room. A display lining is a CLOTH, with a weave in it, and the weave is what says there
+	// is a thing there at all.
 	mats.museNight = pbr(scene, "museNight", { roughness: 0.96, pattern: 0.3, environmentalIntensity: 0.05 });
-	mats.museNight.albedoColor = paint([30, 34, 37]);
-	mats.museNight.specularColor = paint([10, 11, 12]);
+	mats.museNight.albedoColor = paint([54, 60, 64]);
+	mats.museNight.specularColor = paint([16, 18, 20]);
 
 	// The lamps in the ceiling: lit paper, and NOT over-bright. `src/main.js` puts the bloom's threshold at 1.6
 	// of raw light, and these used to sit at emissive (1.42,1.24,0.98) — under the threshold, yes, but over one
