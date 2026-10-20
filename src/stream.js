@@ -534,7 +534,10 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 	let stoneRun = 0.5 + rand() * 0.7;
 	while (stoneRun < totalRun - 0.5) {
 		const s = atRun(stoneRun);
-		const side = rand() < 0.5 ? -1 : 1;
+		// Alternating banks, with the odd slip. Drawn at random, both banks could go a metre and a half with nothing
+		// on them while the other side was stacked — and the bare near bank, over a long stretch, is what read as a
+		// smooth brown trench (`pictures/s88-lawn-175.png`).
+		const side = rand() < 0.15 ? (rand() < 0.5 ? -1 : 1) : stones.length % 2 === 0 ? -1 : 1;
 		const across = 0.26 + rand() * 0.34; // its width across the bank
 		const long = across * (1.1 + rand() * 0.7); // and its length along the course: these lie end to end
 		const tall = 0.14 + rand() * 0.2;
@@ -544,18 +547,38 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 		// the edge they left the smooth brown face of the bank showing in front of them, and a smooth brown face
 		// thirty-four metres long is a timber trough (pictures/s87-mouth-check-crop.png).
 		const quarried = rand() < 0.45;
+		// A third form, from the pond's rim: the BLADE, a stone stood on its edge and leaning. Laid stones make a
+		// bed; stood ones make a SILHOUETTE, and at a graze — the lawn's standing view, where the bank came out as a
+		// smooth brown trench with a grey ribbon in it (`pictures/s88-lawn-175.png`) — it is the top edge of the
+		// bank that has to stop being a straight line. Stood at the lip, leaning away from the water, and throwing a
+		// hard shadow down the bank.
+		const blade = quarried && rand() < 0.5;
+		const stoodTall = 0.24 + rand() * 0.18;
+		// The measure that faces the water: a blade's own thickness, a slab's own width. Needed before the stone
+		// exists, because it is what keeps the stone out of the channel.
+		const facing = blade ? 0.09 + rand() * 0.06 : 0;
 		const offRaw = quarried ? s.hw + rand() * 0.14 : s.hw + rand() * s.berm * 0.9;
 		// And never so far over the lip that the stone bridges the channel: its inner edge may cross the bank line
 		// by two centimetres and no further. One that straddled the water lay right over the fall like a plank
 		// laid across for the washing, with the veil running under it (pictures/s87-stream-stone2-crop.png).
-		const off = Math.max(offRaw, s.hw + Math.min(across, 0.4) / 2 - 0.02);
+		const off = Math.max(offRaw, s.hw + (blade ? facing : Math.min(across, 0.4)) / 2 - 0.02);
 		const px = s.x + s.nx * side * off;
 		const pz = s.z + s.nz * side * off;
 		// Two kinds out of the barrow, as at the pond: a LUMP dug out of the bank, and a struck SLAB laid over it.
 		// All of them were lumps, and a channel edged with rounded loaves on a smooth brown face is a timber trough
 		// — which is what this read as at the pond end (pictures/s87-mouth-check-crop.png).
 		const thick = 0.1 + rand() * 0.09;
-		const stone = quarried
+		const stone = blade
+			? box(scene, `streamStone${stones.length}`, {
+				// Built STANDING: the height is the box's own y and the thin measure its z, and the lean is put on
+				// afterwards. A struck box turned up on its edge later ends up sawn-side-up (see src/pond.js).
+				x: Math.min(long, 0.42),
+				y: stoodTall,
+				z: facing,
+				subdivisions: 2,
+				mat: mats.pondStone,
+			})
+			: quarried
 			? box(scene, `streamStone${stones.length}`, {
 				// No slab reaches further across the bank than a hand's width and a half: the channel is barely
 				// wider than a stride, and a stone half a metre across, started at the lip, lies over the water
@@ -580,27 +603,47 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 				mat: mats.pondStone,
 			});
 		stone.position.set(px, 0, pz);
-		stone.rotation.y = tangentYaw(s) + (rand() - 0.5) * (quarried ? 0.4 : 0.7);
-		stone.rotation.x = (rand() - 0.5) * (quarried ? 0.3 : 0.5);
-		stone.rotation.z = (rand() - 0.5) * (quarried ? 0.3 : 0.5);
-		if (quarried) {
+		const bed = tangentYaw(s);
+		stone.rotation.y = bed + (rand() - 0.5) * (blade ? 0.5 : quarried ? 0.4 : 0.7);
+		if (blade) {
+			// Leaning away from the water, and only a hand's tilt: stood upright in a row they are fence posts, and
+			// laid flat they are the slabs already lying there. The lean is what gives the top edge a slant to catch
+			// the light and a shadow under it.
+			const lean = 0.1 + rand() * 0.16;
+			stone.rotation.z = lean * Math.cos(bed);
+			stone.rotation.x = lean * Math.sin(bed);
+		} else {
+			stone.rotation.x = (rand() - 0.5) * (quarried ? 0.3 : 0.5);
+			stone.rotation.z = (rand() - 0.5) * (quarried ? 0.3 : 0.5);
+		}
+		if (blade) {
+			// One blow across the standing stone, so its top is two shallow planes meeting in a chisel line and not
+			// the sawn top of a kerb.
+			fracture(stone, { at: stoodTall * (0.34 + rand() * 0.22), lean: 0.08 + rand() * 0.1, seed: 5700 + stones.length * 7, rough: 0.07 });
+		} else if (quarried) {
 			fracture(stone, { at: thick * (0.28 + rand() * 0.14), lean: 0.05 + rand() * 0.1, seed: 4400 + stones.length * 7, rough: 0.06 });
 			fracture(stone, { at: thick * (0.3 + rand() * 0.12), lean: 0.06 + rand() * 0.11, seed: 4900 + stones.length * 3, rough: 0.08 });
 		} else {
 			// One blow across the top of the lump as well, near level, so the two kinds speak one language.
 			fracture(stone, { at: tall * (0.12 + rand() * 0.18), lean: 0.08 + rand() * 0.12, seed: 5300 + stones.length * 5, rough: 0.08 });
 		}
-		const worked = crumple(stone, { at: quarried ? 0.055 : 0.3, seed: 2200 + stones.length * 11, lobes: 4 });
+		const worked = crumple(stone, { at: blade ? 0.045 : quarried ? 0.055 : 0.3, seed: 2200 + stones.length * 11, lobes: 4 });
 		skinTint(stone, worked, { at: 0.3, low: 0.55 });
 		if (quarried) facet(stone); // the broken faces: a chipped edge on a struck face wants flat shading or it irons out
-		settle(stone, bankAt(s, off), quarried ? 0.05 + rand() * 0.1 : 0.03 + rand() * 0.12);
+		settle(
+			stone,
+			bankAt(s, off),
+			blade ? 0.17 + rand() * 0.14 : quarried ? 0.05 + rand() * 0.1 : 0.03 + rand() * 0.12
+		);
 		stone.refreshBoundingInfo();
 		stone.receiveShadows = true;
 		if (shadows) shadows.addShadowCaster(stone);
 		built.push(stone);
 		stones.push(stone);
 		feet.push({ x: px, z: pz, r: Math.max(across, long) / 2 });
-		stoneRun += 0.55 + rand() * 1.15;
+		// Closer together than the first cut: at up to seventeen decimetres a stone, with the sides alternating, one
+		// bank went three metres bare, and a bare bank of smooth earth is the trench again.
+		stoneRun += 0.4 + rand() * 0.75;
 	}
 	// The garden is built after the watercourse, and it asks where the stones are before it sows a single tuft.
 	stoneFeet = feet;

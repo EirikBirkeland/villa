@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.109.0 — 2026-10-20
+- **The watercourse is edged like the pond now, and the lawn's standing view stops being a trench.** At half past
+  six, `-13.5,1.5,8` showed a dark brown trench with a flat grey ribbon in it (`pictures/s88-lawn-175.png`), and
+  three things were wrong: the stones came at random banks, so one bank could go three metres bare; all of them
+  lay flat, so the top edge of the bank was still a straight line; and they were spaced up to seventeen decimetres
+  apart. Now the banks **alternate** (with the odd slip), the spacing is **four decimetres plus a hand**, and a
+  third form stands among the lumps and slabs — the **blade**, built standing and leaning away from the water, one
+  blow across its top so it is two shallow planes meeting in a chisel line and not the sawn top of a kerb. In
+  daylight it reads as a quarried upright (`pictures/s88-lawn-dense-day-crop.png`); at dusk it is a silhouette
+  that breaks the line (`pictures/s88-lawn-dense-crop.png`). `tools/feet.js`: reachable ground unchanged at 81.1%.
+  **Still open, measured and written down**: the water ribbon itself stays dark at a graze, because a bright mirror
+  over a shallow sheet is milk — that fight was lost on purpose in v0.103.0 and is not re-fought here.
+
 ## 0.108.0 — 2026-10-20
 - **The wall geckos breathe and blink.** A flank rises and falls about one and a half per cent, each animal on
   its own phase so a wall of four does not breathe in company; and every few seconds the two eye sockets squash
