@@ -135,8 +135,28 @@ export function buildLights(scene, sun, { mapSize = 2048, filter = "medium", blu
 	bounce.specular = new Color3(0, 0, 0);
 
 	const shadows = new ShadowGenerator(mapSize, light);
+	// THE DEPTH RANGE, AND WHY IT IS WRITTEN OUT. This lamp stands at the origin and its light travels north
+	// and down, so half the garden lies BEHIND the lamp and sits at a negative depth: left to fit itself the
+	// library starts its map at the lamp and cuts that half out — the sala, the east lawn, the pond, the
+	// whole south-east of the garden is simply not in the picture the shadows are drawn from. Nothing
+	// complains, because nothing is asked whether it is missing.
+	//
+	// Measured, not guessed. Standing on the sala deck under its own roof at noon, with the sun nearly
+	// overhead, the deck painted rgb(232,172,127) with the map as the library fits it and rgb(108,82,56)
+	// with the range below: L 182 to L 86, the roof's shadow arriving the moment the lamp is told to look
+	// behind itself. The same frame had been identical, pixel for pixel, with shadows on and with them off.
+	//
+	// The 601 casters reach 28 m along this lamp and 26 m back through it, so 80 m each way along the lamp holds the garden and
+	// the palms with room to spare. If these two lines are ever taken out the Villa will not throw an error;
+	// it will just stop casting shadows on one side of itself, which is how it stood until now.
+	light.shadowMinZ = -80;
+	light.shadowMaxZ = 80;
 	shadows.usePercentageCloserFiltering = true;
 	shadows.filteringQuality = SHADOW_FILTERS[filter] ?? ShadowGenerator.QUALITY_MEDIUM;
+	// Bias is a fraction of the depth range above, so it moved with it: 0.0009 of 160 m is a decimetre or so
+	// of ground, which is what stops a 1.2 cm texel from marching across a sunlit wall as a low sun rakes it.
+	// Looked at at 0, 0.0002 and 0.0009 on the pool steps and the pots: attached at all three, so the old
+	// number stays. `?shbias=` puts another number to the eye.
 	shadows.bias = 0.0009;
 	shadows.normalBias = 0.02;
 	// A soft edge for the shadow, paid for in blur passes over the map rather than in more taps while every

@@ -160,15 +160,28 @@ function boot() {
 	sky.rayleigh = dial("rayl", sky.rayleigh);
 	const { light, hemi, bounce, shadows } = buildLights(scene, sun, {
 		// The sun's shadow map: how big, how read, and whether a blur is laid over it. All three ride on the
-		// address bar (`?shadowpx=4096`, `?shadowq=high`, `?shadowblur=2`) so the question can be put to the
+		// address bar (`?shadowpx=2048`, `?shadowq=high`, `?shadowblur=2`) so the question can be put to the
 		// master's eye and answered with a picture, and so the shipped Villa stays where the picture put it.
-		mapSize: dial("shadowpx", 2048),
+		//
+		// 4096 now, not 2048: once the lamp's depth range reached the whole garden (see `src/world.js`) the map
+		// was spread over 50 x 27 m, which is 2.4 cm to a texel at 2048 — enough to lose the thin casters, the
+		// banana stems and the string-light wire and the grass tufts. At 4096 it is 1.2 cm and they come back;
+		// measured on the front of the house, 1.05% of the pixels moved, all of them shadow edges. `?shadowpx=2048`
+		// is still there for a weaker machine, and `?shadowblur=1` was looked at and left off: it spends the new
+		// detail on a softer edge, and the edge was not what was missing.
+		mapSize: dial("shadowpx", 4096),
 		filter: switches.get("shadowq") || "medium",
 		blur: dial("shadowblur", 0),
 	});
 	light.intensity = dial("sun", light.intensity);
 	hemi.intensity = dial("hemi", hemi.intensity);
 	if (switches.has("noshadow")) scene.shadowsEnabled = false;
+	// The shadow lamp's depth range lives in `src/world.js` with the lamp, and `?shminz=` / `?shmaxz=` put it
+	// on the address bar so a different range can be looked at rather than argued with. Bias rides with it —
+	// it is a fraction of this range — so `?shbias=` goes with them.
+	if (switches.has("shminz")) light.shadowMinZ = dial("shminz", light.shadowMinZ);
+	if (switches.has("shmaxz")) light.shadowMaxZ = dial("shmaxz", light.shadowMaxZ);
+	if (switches.has("shbias")) shadows.bias = dial("shbias", shadows.bias);
 
 	const mats = createMaterials(scene);
 
