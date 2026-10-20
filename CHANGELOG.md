@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.124.0 — 2026-10-20
+- **The sala had no underside, and you could see straight through it.** Standing on the east paving and looking up at
+  the pavilion, the near slope of its roof was simply not there: the sala read as a boarded sheet with a red flap of
+  tiles stuck to its far side, and sky between the two. One line in `src/mesh.js` was six corners and eighteen faces
+  wound one way, and a face wound away from the eye is thrown away.
+- **So the roof is a solid now: tiles outside, boards under, and a board along the eave to join them.** Give `hipRoof`
+  a `thickness` and an `underMat` and it builds the same hip again, 14 cm lower and wound the other way, plus the
+  band where the roof ends. The boards under the eave are laid in metres of roof, like a ceiling, so a board there
+  is as wide as a board of the ceiling.
+- **The sala's roof was also given an overhang and a pitch.** It used to stand with its eave in the same line as its
+  ceiling — 6 m of roof over 6 m of boards — which is why no change of culling could ever have helped: the sky you
+  saw was a ring outside the boards, where the roof had already risen inland. Now the roof is 7.4 m over a 7.4 m
+  ceiling, stands 33 degrees instead of 24, and the tiles are what you see from the ground, which is precisely why a
+  Thai sala roof is steep. **9.97%** of the sala view moved.
+- **Every roof slope now casts its own shade.** The old roof shared its corners between the slopes, and shared corners
+  get averaged normals, so all six corners of the sala's roof pointed near enough at the sky — (±0.19, 0.94, ±0.29)
+  where the slope is 24 degrees and its own face normal is (0, 0.91, ±0.41). Read off the house roof after the fix:
+  north and south slopes at (0, 0.91, ±0.41), the two hips at (±0.43, 0.90, 0). The sunlit band of the front of the
+  house went from L 77 to L 85, and the lit slope stopped being smeared: the spread between patches of the same
+  slope fell from a range of 65–106 to 76–102.
+
 ## 0.123.0 — 2026-10-20
 - **The sun could not see behind itself, and everything between the sun and wherever you were standing cast
   nothing at all.** A directional shadow map is a box measured along the light; the Villa never told it where to

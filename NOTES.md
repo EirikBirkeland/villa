@@ -11668,3 +11668,71 @@ L 61). Nobody should pump a lamp to "fix" a dawn whose only fault is that the su
    evening before touching them — at noon the frame sits at L 75 and it reads well as it stands.
 4. Still the same two deferred items: an ambient-occlusion pass that goes inside the colour pipeline, and an
    image-based lighting pass off an HDRI that has to be downloaded on a machine with a network.
+
+## Session eighty-eighth: the sala had no underside
+
+**The fault, seen at last.** Crop the roof out of the standing sala picture — `pictures/2781-sala.png`, the same
+camera every session has walked past — and the pavilion is not a building. It is a sheet of boards with a red flap of
+tiles glued to its far side, and a band of sky between the two, and a ridge crest poking through the boards like a
+coin through a purse. From the pool it was no better. This is the biggest thing standing in the middle of six of the
+standing views, and it had been there since the sala was built.
+
+**How it was found: by cutting a picture up, not by staring at it.** Eighty-seven sessions of looking at that frame
+and nobody went near the roof. The crop said what the whole frame had only hinted at.
+
+**The one-line fix, measured and thrown away.** The roof is `hipRoof`, six corners and eighteen indices — one skin,
+wound outward. A skin seen from behind is culled, so the near slope vanished whenever the eye dropped under it, and
+the obvious medicine is `backFaceCulling = false`. Measured on the live scene at half past five with
+`tools/livematch.js`, that moved the frame **0.1 points of luminance**. Setting `sideOrientation` to double-sided as
+well — `tools/roofflip.js`, which is how a probe reaches a live scene now — drew the underside of the near slope and
+changed the picture in the same way: not at all. And that is honest, once you see the plan: the ceiling plane and the
+roof base are the **same 6 m square**, so the ring of sky is *outside* the boards, where the roof surface has already
+climbed inland and there is no face there to draw whichever way you choose to cull it. The hole is a missing volume,
+not a missing face.
+
+**What it took, in `src/mesh.js`.** `hipRoof` now takes `thickness` and `underMat` and builds a solid: the tiles
+outside, the same hip again 14 cm lower and wound the other way inside, and a band of board where the roof ends, all
+the way round. The under shell comes back as `roof.underside` so the caller can put it in the shadow list. Its boards
+are laid in metres of roof — `patternMetres(underMat)`, the same 1.8 m the ceiling planes are laid at — so a board
+under the eave is as wide as a board of the ceiling.
+
+**And the sala's roof was in the wrong place as well as being thin.** Its eave stood over its ceiling, which no roof
+does. It is **7.4 m across over a 7.4 m ceiling** now, 0.7 m proud on every side — the overhang a Thai sala needs to
+keep the rain off the boards — its eave is at 3.30 and its ridge at 5.75, so it stands at **33 degrees where it was
+24**, and its ceiling boards are flush under the eave board at 3.16, which is where the four posts stop as well. A
+shallow roof at a standing eye is all underside; the steepness is what puts the tiles back in the visitor's sight,
+and the tiles are the beauty of the thing. `pictures/3189-sala.png` against `2781-sala.png`: **9.97%** of that frame
+moved, and the sala is a sala. At noon its own deck lies in its own shade (`pictures/3207-sala-noon.png`) and at eight
+at night it is a dark roof over lit string bulbs (`pictures/3208-sala-night.png`).
+
+**A second fault the same file was hiding.** Six corners shared between four slopes, and `poly` averages the normals
+of every face a corner belongs to — so every corner of every hip roof in the Villa pointed near enough at the sky.
+Read off the live scene before the change: the sala's four eave corners stood at (±0.19, 0.94, ±0.29) and its ridge
+ends at (±0.15, 0.98, ∓0.11), where the slope itself is 24 degrees and its own face normal is (0, 0.91, ±0.41).
+Every slope now carries its own three corners, so each face is flat and the sun falls on it on its own terms; the
+same probe reads the house roof as (0, 0.91, ±0.41) for the two slopes and (±0.43, 0.90, 0) for the two hips, and the
+sala's as (0, 0.83, ±0.55) and (±0.66, 0.75, 0). What that buys on screen: the sunlit band of tiles over the front of
+the house went from rgb(150,61,24) L 77 to rgb(167,66,27) L 85, and the spread between 48 px patches of that one
+slope fell from L 65–106 (std 12.0) to L 76–102 (std 7.6) — a flat slope lit flat, and brighter for leaning into the
+sun at its true 24 degrees instead of at the 10 the averaging left it. Note the direction of that second number:
+less variation *is* the fix on a plane. The variation belongs between the slopes, and the four faces of the house
+roof now differ from one another where before they were all told the same thing.
+
+**Checked, not assumed.** `tools/museumcheck.js` still reports 459 museum meshes, six lamps and every plate facing
+its reader; `tools/feet.js` still reaches the sala floor and its steps and reports 81.1% of the garden walkable (39285
+of 48441 cells), with 972 meshes — one more than before, the underside. The whole standing set was re-shot as
+**3185** (22 views, `home` through `room`) with the new roofs, so compare against 3185 from now on; 278 was the last
+set with the sala see-through.
+
+**Next hand.**
+1. The house roof is still one skin: its plaster fascia and its 17.6 x 11.2 ceiling plane do the work the sala's new
+   solid does, and they do it well enough from the terrace. If it is ever given `thickness`, the fascia boxes stand
+   4.05 to 4.35 and the eave is at 4.20, so the underside has to be thinner than 15 cm or the fascia has to move.
+2. The sala's underside is one flat sheet of boards. A real sala shows its rafters: four beams across, 12 cm, at the
+   four post lines, would give the ceiling something to throw a shadow at when the sun lies low through the west
+   posts. Not tried; do not try it blind — measure with the room's own lamp pool still in the frame.
+3. At night the sala is a black mass: its two bollard lamps stand on the deck and do not reach 3.16 m up to the
+   boards. Either the lamps' `range` is too short or the sala wants a lamp of its own under the roof; the second is
+   the Thai answer and there is a free lamp slot or two.
+4. Still the same two deferred items: an ambient-occlusion pass inside the colour pipeline, and image-based lighting
+   off an HDRI that has to be downloaded on a machine with a network.
