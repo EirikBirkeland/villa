@@ -11142,3 +11142,50 @@ parent: `src/creatures.js`, `src/raven.js` and others merge too — worth an hou
 box is with where its own root node is. And the gecko at night in the garden is still a near-silhouette against
 a lit wall: the eyes find it, which is honest, but a lamp placed where a gecko actually sits would let the
 animal be seen as the pale thing it now is.
+
+## Session eighty-six, third stretch: the tanks were mirrors, and the shark was under one of them
+
+The master went AFK and told me to keep going. I took the standing fault from the last note's list rather than
+anything new: the Museum's centrepiece.
+
+**What the entry view showed.** A black sheet with a white burn on it, ringed in brass, and a shark nobody could
+find. Measured across the middle of the picture: mean L 53.8, and the brightest pixels 254 — the burn, not the
+fish.
+
+**Why.** `tankOf` stood the shark's water at **1.16 m off the floor** and the koi's at **1.1 m**. A visitor's eye
+is at 1.6. That is forty-four centimetres of drop across the two metres the aisle allows: a **graze**, and water
+at a graze is a mirror. The tank was built at chest height, which is the height of a wall, not of an aquarium.
+
+**The fix is a sight-line.** Both tanks are now waist-high — the shark's water at 0.92, the koi's at 0.86 — and
+the base came down with them so the water keeps its depth (the shark still has over half a metre to lie in).
+From the place the collision actually stops a visitor (z -5.33 at the shark tank) the eye is nearly
+three-quarters of a metre over the surface and looks **down through it**. Photographed from there: the shark is
+plain, fins and all, under the water.
+
+**Two faults the picture then showed, and their fixes.**
+- The ceiling lamps were **holes, not fittings**: emissive (1.42,1.24,0.98) is over one of its own, so the tone
+  curve clipped them. Across the ceiling band of the entry view the panels reached 237 of 255 while the ceiling
+  round them sat at 63-100 — a rectangle with no part of it separable from any other. Down to (0.74,0.63,0.47):
+  warm, bounded, still a lamp.
+- The water at roughness 0.06 was a **mirror**, and five lamps over a box of still water paints nine white
+  burns on it, bigger in the frame than the animal they sat on. At 0.22 the reflection spreads into a sheen and
+  the bump texture gives it a long broken highlight instead of nine pasted lamps.
+
+**What the pictures showed after.** `pictures/s86-museum-sharkclose.png` — a shark under water, seen from where
+a visitor is stopped. `pictures/s86-museum-koiclose.png` — the koi visible in their basins without putting your
+face over the glass. `pictures/s86-museum-entry.png` — the hall reads as a room with nine lit panels and a
+sunken tank in it.
+
+**Checked, not assumed.** `tools/museumcheck.js` holds: arrival, walking north, collision with the cases, `B`
+down and up, `R` out, every card facing its reader, `worst mesh museumFloor takes 6`, `museum meshes: 412`, and
+the torch making no seventh lamp. The garden is untouched — `museLamp` and `museWater` are museum materials:
+the same view in `v0.111.0` and now both read `rgb (79.3,89.5,47.7) L 84.3 spread(sd) 39.6`.
+
+**For the next hand.**
+- The raven in its cage reads as a **blue lump** close to. Only `ravenShoulder` uses `ravenSheen`
+  (metalness 0.42, environmentalIntensity 1.3), and under five lamps in a low room that is the brightest thing
+  on the bird; the folded wings are `ravenFeather` and go dark. Either the sheen wants darkening, or the bird
+  wants turning so the dark side faces the aisle.
+- The floor under each lamp is one flat sheet: nothing in the room casts a shadow, so the cases and benches
+  float slightly. A contact darkening under each piece of furniture would seat them.
+- The benches read as pale blocks from the entry; they are the least considered thing in the room.

@@ -2029,8 +2029,11 @@ export function createMaterials(scene) {
 
 	// The water in a tank: clear green-black, and wearing the pond's own chop as its bump so the surface
 	// moves like the surface upstairs. It is deliberately DARKER than the pool's water: a tank is a metre
-	// deep and its whole job is to be a dark window the fish swim behind.
-	mats.museWater = pbr(scene, "museWater", { roughness: 0.06, alpha: 0.4, environmentalIntensity: 0.4 });
+	// deep and its whole job is to be a dark window the fish swim behind. Its roughness is 0.22 and not a
+	// mirror's 0.06: with five lamps in the ceiling over a box of still water, a mirror paints nine white burns
+	// on the surface — measured at 253 of 255, bigger in the picture than the shark they were sitting on. A
+	// tank's surface has a sheen and one long broken highlight, not a set of lamps pasted on it.
+	mats.museWater = pbr(scene, "museWater", { roughness: 0.22, alpha: 0.4, environmentalIntensity: 0.4 });
 	mats.museWater.albedoColor = paint([84, 128, 120]);
 	mats.museWater.bumpTexture = mats.pondWater.bumpTexture;
 	if (mats.museWater.bumpTexture) mats.museWater.bumpTexture.level = 0.35;
@@ -2042,12 +2045,15 @@ export function createMaterials(scene) {
 	mats.museSlate.albedoTexture = texture(scene, copingCanvas(256), { name: "museSlate", scale: 1 });
 	mats.museSlate.albedoColor = paint([80, 86, 82]);
 
-	// The lamps in the ceiling: lit paper. Their emissive sits just under the bloom's threshold, so they
-	// read as the brightest thing in the room and still keep a rectangular edge instead of fogging a
-	// whole span of ceiling (`src/main.js` puts the threshold at 1.6 of raw light).
+	// The lamps in the ceiling: lit paper, and NOT over-bright. `src/main.js` puts the bloom's threshold at 1.6
+	// of raw light, and these used to sit at emissive (1.42,1.24,0.98) — under the threshold, yes, but over one
+	// of its own, so the tone curve clipped them and the ceiling got nine holes cut in it instead of nine
+	// fittings: measured across the ceiling band of the entry view the panels reached 237 of 255 while the
+	// ceiling round them sat at 63-100, and a rectangle with no part of it separable from any other is a card,
+	// not a lamp. A lit panel is one that is visibly WARM, visibly bounded, and still has its own colour in it.
 	mats.museLamp = pbr(scene, "museLamp", { roughness: 1, environmentalIntensity: 0 });
 	mats.museLamp.disableLighting = true;
-	mats.museLamp.emissiveColor = new Color3(1.42, 1.24, 0.98);
+	mats.museLamp.emissiveColor = new Color3(0.74, 0.63, 0.47);
 
 	// A plate's bronze is painted by `plateCanvas`, which puts its own bronze on the card and needs no
 	// colour of its own; a plate is lit like everything else so it goes dim at the far end of the hall,

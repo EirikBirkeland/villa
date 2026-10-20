@@ -500,7 +500,14 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 	// ---- 6. the great tank ---------------------------------------------------
 	// The shark, in a tank big enough to swim a circle in and low enough to look down over the rim at.
 	{
-		const t = tankOf({ x0: 14.6, x1: 19.4, z0: -8.6, z1: -5.2, base: 0.34, waterTop: 1.16, rim: 0.18 });
+		// THE TANK IS WAIST-HIGH, NOT CHEST-HIGH, and that is a sight-line and not a style. It stood with its
+		// water at 1.16 m off the floor against a visitor's eye at 1.6: forty-four centimetres of drop, which at
+		// the two metres the aisle allows is a graze, and water at a graze is a MIRROR. The centrepiece of this
+		// hall was then a black sheet with a white burn on it and a shark nobody could find. At 0.92 the eye is
+		// nearly three-quarters of a metre over the surface and looks DOWN through it, which is how a public
+		// aquarium is built and the reason you can see the fish in one. The depth is kept by dropping the base as
+		// well: the shark still has more than half a metre of water to lie in.
+		const t = tankOf({ x0: 14.6, x1: 19.4, z0: -8.6, z1: -5.2, base: 0.24, waterTop: 0.92, rim: 0.16, waterBottom: 0.06 });
 		// The shark is given no word of where the visitor stands, which is the one difference between this
 		// animal and the one in the pool. Upstairs it coils, comes in and snaps at your boots, and a bite is a
 		// knock and a red ring at the edges of the sight; here it would do the same thing to a plate of glass
@@ -661,9 +668,11 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 			{ at: 19.9, specs: [{ long: 0.34, mat: "koiPearl", speed: 0.2, bold: 0.2, seed: 51 }], title: "Pearl", note: "the small one, and the shy one" },
 		];
 		for (const t of tanks) {
+			// Waist-high, for the same sight-line as the great tank: at 1.1 the koi were a black band under a
+			// brass rim from the entry, and the fish showed only when a visitor put their face over the glass.
 			const basin = tankOf({
 				x0: t.at - 1.0, x1: t.at + 1.0, z0: -16.6, z1: -15.5,
-				base: 0.5, waterTop: 1.1, rim: 0.16,
+				base: 0.34, waterTop: 0.86, rim: 0.14, waterBottom: 0.06,
 			});
 			const school = buildKoi(scene, mats, {
 				plan: basin.plan,

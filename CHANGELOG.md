@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.112.0 — 2026-10-20
+- **The shark was under a mirror.** The Museum's centrepiece was a black sheet with a white burn on it and a
+  shark nobody could find. The cause was a height: the shark's water stood at 1.16 m off the floor and the koi's
+  at 1.1 m, against a visitor's eye at 1.6 — forty-four centimetres of drop across the two metres the aisle
+  allows, which is a graze, and water at a graze is a mirror. The tanks were built at chest height, which is the
+  height of a wall and not of an aquarium. Both are now waist-high (0.92 and 0.86), with the base brought down
+  with them so the water keeps its depth and the shark still has over half a metre to lie in. Seen from the place
+  the collision actually stops a visitor, the animal is plain under the surface, fins and all.
+- **The ceiling lamps were holes, not fittings.** Their emissive was (1.42,1.24,0.98) — over one of its own, so
+  the tone curve clipped them: across the ceiling band of the entry view the panels reached 237 of 255 while the
+  ceiling round them sat at 63-100, and a rectangle with no part of it separable from any other is a card. They
+  are warm and bounded now, and still the brightest things in the room.
+- **The water stopped pasting the lamps on itself.** At roughness 0.06 it was a mirror, and five lamps over a box
+  of still water gave nine white burns bigger in the frame than the animal they sat on. At 0.22 the reflection
+  spreads into a sheen with one long broken highlight.
+- Seen: `pictures/s86-museum-sharkclose.png`, `pictures/s86-museum-koiclose.png`, `pictures/s86-museum-entry.png`.
+  `tools/museumcheck.js` holds — arrival, walking, collision, `B`, `R`, every card facing its reader, six lamps
+  on every mesh, and the torch making no seventh. The garden is untouched: the same view reads
+  `rgb (79.3,89.5,47.7) L 84.3 spread(sd) 39.6` in `v0.111.0` and now.
+
 ## 0.111.0 — 2026-10-20
 - **The gecko had no legs, and now it is a gecko.** The master looked at it and said it was a weird snail, a
   monstrous thing, and not a tokay at all. Half of that was a bug: `Mesh.MergeMeshes` bakes where its pieces
