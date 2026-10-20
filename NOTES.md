@@ -621,30 +621,35 @@ one lamp under it (the 88th session's `3208-sala-night.png` says so). So this se
 roof.
 
 **What is in.** `salaCeil` (3.16 m) in `src/villa.js`, the level a visitor sees when he looks up: one board
-laid over the whole pavilion, the same teak boards as the room's ceiling. Under it `salaBeam`, two flat
-bands 15 x 10 cm, and across them `salaJoist`, nine timbers the same size at 80 cm centres; and the whole
-roof edge is closed by `salaFasciaEave` and `salaFasciaHip`, a 30 cm board all round, like the band the
-villa's own roof wears. In the middle of the pavilion `salaLantern` — a brass shade and a bare bulb on a
-rod — with a warm point light of its own, and it is on `scene.nightLamps` so it is out by day and lit at
-ten. Out in the garden it is a lamp with a 13 m range and three bollards are already at the sala's steps,
-so its light serves the sala alone (`includedOnlyMeshes`, everything whose name starts with `sala`); the
-lawn lamps keep their own ground. `?lantern=0` puts it out (`src/main.js`, and it is in the help line).
+laid over the whole pavilion, the same teak boards as the room's ceiling. Under it `salaBeamMain`, two flat
+bands 15 x 10 cm running the length of the ceiling over the posts, and across them `salaJoist`, five timbers
+the same size at 90 cm centres; the whole ceiling is framed in by `salaPlateEave` and `salaPlateHip`, a flat
+timber inside the roof edge that the beams and joists stop against; and the roof edge itself is closed by
+`salaFasciaEave` and `salaFasciaHip`, a 30 cm board all round, like the band the villa's own roof wears. In
+the middle of the pavilion `salaLantern` — a brass shade and a bare bulb on a rod — with a warm point light
+of its own, and it is on `scene.nightLamps` so it is out by day and lit at ten. Out in the garden it is a
+lamp with a 7.5 m range and three bollards are already at the sala's steps, so its light serves the sala
+alone (`includedOnlyMeshes`, everything whose name starts with `sala`); the lawn lamps keep their own ground.
+`?lantern=0` in the address bar puts it out, and it can be weighed: with it the sala's ceiling reads L 5 at
+three places a visitor looks up at, with the lamp burning it reads L 73, L 50 and L 37.
 
 **What the pictures said.** The first ceiling was laid at 2.45 m, where the old ceiling happened to be, and
 it stood nine centimetres BELOW the roof, so the gap was still open and the joists poked through the tiles;
 the ceiling went up to the roof's own eave line and all the timber came in above it. The joists were then
 18 cm deep and 17 cm thick, cut at the roof line, and from a standing eye they were a comb of tabs hanging
 outside the roof against the sky — measured, not guessed: `tools/pickat.js` put their butt ends at 3.36 m,
-outside the roof's 3.7 m edge. They are 10 cm deep now, they end 1.1 m short of the roof's edge, and the
-fascia board hangs in front of everything: `pickat` on the same roof line now returns
-`salaFasciaEave` instead of a timber end. The beams are named `salaBeam` and wear the beam timber, not the
+outside the roof's 3.7 m edge. They are 10 cm deep now, they end against the plate, and the fascia board
+hangs in front of everything: `pickat` on the same roof line now returns
+`salaFasciaEave` instead of a timber end. The beams are named `salaBeamMain` and wear the beam timber, not the
 wall's: on the wall timber a flat band is nine planks, and nine planks in a row read as a row of books on
 a shelf (`pictures/tmp-out1-s.png`). At night the same view went from a black mass to a lit pavilion — the
 ceiling is 28 luminance where it was 9, the beams read as beams against it, the light comes down on the
 steps and the deck boards, and nothing is blown out (`pictures/tmp-night-sala-final.png`, black 0.0%).
 
-Tried and dropped: the ceiling was first hung under the joists, and read as a drop ceiling; and the lantern
-light was first left to the whole garden, where it washed the lawn as well as the sala.
+Tried and dropped along the way: the ceiling was first hung UNDER the joists, and read as a drop ceiling with
+a gap at every beam; the lantern light was first left to the whole garden, where it washed the lawn as well
+as the sala; the first fascia was 14 cm and the timber behind it still showed its ends; and the plate was
+first laid a metre inside the fascia, where it read as a second roof edge instead of closing the first.
 
 Released as **v0.125.0**. `tools/museumcheck.js`: worst mesh 6 lights, none over the ceiling. `tools/feet.js`:
 nothing wrong, 48 ok, the sala's floor and steps still stand on their own ground. The record pictures are the
@@ -652,16 +657,13 @@ set `3500-3534` (day, standing) plus `3535-sala-night.png`, `3536-salaroof-night
 
 **What is still wrong with the sala, for the next hand.**
 
-1. The timber stops where the beams stop. The beams and joists cover the middle 5.2 m of a 7.4 m ceiling, so
-   the outer metre of boards has nothing behind it and the fascia stands over empty air. A wall plate laid
-   inside the fascia all round — the ring a sala's roof really bears on — would close it, and would give the
-   joists' ends something to butt against where they stop now.
-2. Far off the ceiling still reads as one flat grey sheet: the beams and joists only carry at 5 m and closer
-   (`3504-sala.png`, `3505-path.png`). Darkening the boards as they run out to the eave, the way `sward()`
-   does for the lawn, is the cheap way to give the sheet some depth at a distance.
-3. The lantern is one flame in the middle of a 7.4 m roof, so the lit patch ends in a ring on the ceiling and
-   the corners stay dark (`3536-salaroof-night.png`). Two more flames, or a wider shade, when the sala gets
-   its wall plate.
+1. Far off the ceiling still reads as one flat grey sheet: the beams, the joists and the plate only carry at
+   5 m and closer (`3504-sala.png`, `3505-path.png`). Darkening the boards as they run out to the eave, the
+   way `sward()` does for the lawn, is the cheap way to give the sheet some depth at a distance.
+2. The lantern is one flame in the middle of a 7.4 m roof, so the lit patch ends in a ring on the ceiling and
+   the corners stay dark (`3536-salaroof-night.png`). Two more flames, or a wider shade.
+3. The plate is one straight timber per side, so the ceiling's frame has four square corners and no joint to
+   read; a real sala notches its plates into one another. Low on the list.
 4. Elsewhere in the set, not the sala: the sun hangs as a flat white disc in `3502-rearup.png`, and the
    banana at the sala's west corner leans its leaves across the front steps in `3506-west.png`.
 

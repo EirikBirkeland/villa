@@ -212,8 +212,11 @@ sense, so they are set down here:
 - **rafter / joist**: the timbers a boarded roof is laid on. A **rafter** runs with the slope, from
   the eave up to the ridge; a **joist** (called a **sleeper** in the room under the lawn, `roomJoist` in
   `src/interior.js`) lies flat across the room and carries the boards over an open ceiling. In the sala
-  (`src/villa.js`) `salaBeam` is the pair of large flat bands under the ceiling and `salaJoist` the
-  nine timbers laid across them.
+  (`src/villa.js`) `salaBeamMain` is the pair of large flat bands under the ceiling and `salaJoist` the
+  five timbers laid across them.
+- **plate** (the sala's): the flat timber laid inside the fascia all round a ceiling's edge, so the boards
+  stop against timber and not against air, and the joists have an end to come to. `salaPlateEave` and
+  `salaPlateHip` in `src/villa.js`. It carries nothing here: the roof stands on the posts.
 - **lantern**: a lamp whose light comes out of a small boxed case rather than a shade on a table or a
   bowl on a post — hung from the ceiling on a rod (`storeLamp` and `storeLampRod` in `src/interior.js`, in
   the middle of the store room, so everything in a room 2.5 x 1.7 m stands within arm's reach of it) or

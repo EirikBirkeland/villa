@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.126.0 — 2026-10-20
+- **The sala's ceiling is framed in.** A flat timber (`salaPlateEave`, `salaPlateHip`) lies inside the fascia
+  all round, and the two beams and the five joists now run out to it and stop against its inner face. Before
+  this the timber stopped a metre short of the roof edge, so the boards ran out past the last of it and the
+  fascia stood over empty air.
+- **The plate is where the eye reads the boards as laid on something.** It carries nothing — the roof stands
+  on the posts — but a boarded ceiling with a frame round its edge is what a sala's ceiling looks like, and
+  at night (`3535-sala-night.png`) the frame is the band that keeps the lit ceiling from running off into the
+  dark of the eave.
+- **The lantern can be weighed from the address bar.** `?lantern=0` puts it out: with it the sala's ceiling
+  reads L 5 at three places a visitor looks up at, with the lamp burning it reads L 73, L 50 and L 37.
+
 ## 0.125.0 — 2026-10-20
 - **The sala now has a ceiling, and you can see it from below.** One board of the same teak boards the room
   under the lawn is ceiled with, laid at the sala roof's own eave line (3.16 m). Before this the pavilion's

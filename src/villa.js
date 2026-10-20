@@ -645,6 +645,20 @@ export function buildVilla(scene, mats, shadows) {
 	for (const dx of [-3.65, 3.65]) {
 		salaFascia.push(box(scene, "salaFasciaHip", { x: 0.06, y: 0.3, z: 7.4, px: salaX + dx, py: salaCeil - 0.07, pz: salaZ, mat: mats.beam }));
 	}
+	// The plate: the timber that closes the ceiling's edge. The boards run about half a metre past the last
+	// timber and stop against nothing, and the fascia stood over empty air; so a flat timber is laid inside the
+	// fascia all round, and the beams and joists run out to it and stop against its inner face. It carries
+	// nothing — the roof is what stands on the posts, and this is framing tied to the underside of the boards —
+	// but a boarded ceiling with a frame round its edge is what a sala's ceiling looks like, and from the deck
+	// the frame is what tells the eye the boards are laid on something.
+	const salaPlateReach = 3.5;
+	const salaPlate = [];
+	for (const dz of [-salaPlateReach, salaPlateReach]) {
+		salaPlate.push(box(scene, "salaPlateEave", { x: 7.06, y: 0.16, z: 0.14, px: salaX, py: salaCeil - 0.08, pz: salaZ + dz, mat: mats.beam }));
+	}
+	for (const dx of [-salaPlateReach, salaPlateReach]) {
+		salaPlate.push(box(scene, "salaPlateHip", { x: 0.14, y: 0.16, z: 7.06, px: salaX + dx, py: salaCeil - 0.08, pz: salaZ, mat: mats.beam }));
+	}
 	// The sala's ridge, the same crest on a smaller roof: 0.6 m across, 0.1 m proud, its hips landing
 	// on the sala roof's own hips. Its slope is laid on the same ground grid as the roof it sits on —
 	// 3.75 m to a pattern repeat, which is a tile of 0.75 m — so a tile on the crest is the size of a
@@ -663,7 +677,7 @@ export function buildVilla(scene, mats, shadows) {
 	// stand on the post lines, which is where a beam has to stand to be carried by anything.
 	const salaBeamDepth = 0.15;
 	const salaJoistDepth = 0.10;
-	const salaReach = 2.6;
+	const salaReach = 3.43; // the beams and joists run out to the plate and stop against its inner face
 	const salaBeams = [];
 	// The two main beams run east-west across the ceiling, one over each pair of posts and 80 cm past them
 	// on either side to carry the outer ends of the joists, and they hang deepest of anything overhead,
@@ -715,7 +729,7 @@ export function buildVilla(scene, mats, shadows) {
 	salaLamp.baseIntensity = 60;
 	scene.nightLamps = (scene.nightLamps || []).concat([salaLamp]);
 
-	add(salaBase, salaFloor, ...salaPosts, salaRoof, salaRoof.underside, salaSoffit, ...salaFascia, salaRidge, ...salaBeams, ...salaLantern);
+	add(salaBase, salaFloor, ...salaPosts, salaRoof, salaRoof.underside, salaSoffit, ...salaFascia, ...salaPlate, salaRidge, ...salaBeams, ...salaLantern);
 
 	// A short flight of steps up to the sala, set in the middle of its west face, and the one way up:
 	// three rises of 17 cm each, with the base sealed on every other face — and on the west face
