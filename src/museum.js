@@ -171,24 +171,52 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 		}
 	}
 
-	// The doorway on the south wall: a dark recess with a brass surround and a lamp over it. There is no
-	// stair behind it and there never will be — the room is hidden, and the only way in is the key — but a
-	// room you arrived in has to have a way you arrived, or the visitor spends the visit looking for one.
+	// The doorway on the south wall: a brass surround, a lamp over it, and a CLOSED TEAK DOOR in it. There is no
+	// stair behind it and there never will be — the room is hidden, and the only way in is the key — but a room you
+	// arrived in has to have a way you arrived, or the visitor spends the visit looking for one.
+	//
+	// It used to be a black rectangle, and that is what it looked like: the recess panel was `recessShadow`,
+	// albedo (18,16,15), and it measured **rgb (13,9,3)** across its whole face — a hole cut in the wall, the kind
+	// of thing a visitor reads as the picture having failed rather than as a doorway being dark. A door says what
+	// the void only hinted: this is a way, it is shut, and the key is the only thing that works it.
 	{
 		const zwall = HALL.z1;
+		// The stone the door sits in: pale, so the opening has a face instead of an absence.
 		box(scene, "museumDoorRecess", {
-			x: 1.15, y: 2.35, z: 0.16, px: cx, py: F + 1.15, pz: zwall - 0.09, mat: mats.recessShadow,
+			x: 1.15, y: 2.35, z: 0.16, px: cx, py: F + 1.15, pz: zwall - 0.09, mat: mats.musePlinth, tile: 0.8,
 		});
+		// The leaves. Two of them, meeting in the middle, because a doorway this wide that opens on a key is a
+		// pair of stable doors, and a pair reads as shut in a way one leaf does not.
+		for (const side of [-1, 1]) {
+			box(scene, `museumDoorLeaf${side}`, {
+				x: 0.53, y: 2.06, z: 0.07, px: cx + side * 0.285, py: F + 1.03, pz: zwall - 0.34, mat: mats.teak, tile: 0.5,
+			});
+			// Two battens on each leaf, so the door has joinery in it and not just a wood colour.
+			for (const dy of [0.62, -0.62]) {
+				box(scene, `museumDoorBatten${side}${dy > 0 ? "Up" : "Low"}`, {
+					x: 0.5, y: 0.09, z: 0.02, px: cx + side * 0.285, py: F + 1.03 + dy, pz: zwall - 0.385,
+					mat: mats.brass,
+				});
+			}
+		}
+		// The handle: an upright brass bar on each leaf, at the height a hand goes to. It stands off the door face
+		// and stays vertical: a peg driven into a door reads as a hook, not as something you pull.
+		for (const side of [-1, 1]) {
+			cylinder(scene, `museumDoorHandle${side}`, {
+				diameter: 0.035, height: 0.34, tessellation: 8,
+				px: cx + side * 0.19, py: F + 1.05, pz: zwall - 0.41, mat: mats.brass,
+			});
+		}
 		for (const side of [-1, 1]) {
 			box(scene, `museumDoorJamb${side}`, {
-				x: 0.09, y: 2.5, z: 0.2, px: cx + side * 0.66, py: F + 1.2, pz: zwall - 0.12, mat: mats.brass,
+				x: 0.09, y: 2.5, z: 0.2, px: cx + side * 0.66, py: F + 1.2, pz: zwall - 0.36, mat: mats.brass,
 			});
 		}
 		box(scene, "museumDoorHead", {
-			x: 1.45, y: 0.09, z: 0.2, px: cx, py: F + 2.44, pz: zwall - 0.12, mat: mats.brass,
+			x: 1.45, y: 0.09, z: 0.2, px: cx, py: F + 2.44, pz: zwall - 0.36, mat: mats.brass,
 		});
 		box(scene, "museumDoorLamp", {
-			x: 0.9, y: 0.05, z: 0.16, px: cx, py: F + 2.62, pz: zwall - 0.2, mat: mats.museLamp,
+			x: 0.9, y: 0.05, z: 0.16, px: cx, py: F + 2.62, pz: zwall - 0.44, mat: mats.museLamp,
 		});
 	}
 

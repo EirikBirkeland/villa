@@ -11294,3 +11294,20 @@ counting only the pixels that change. Done that way at the bench:
 
 So the pads do seat the furniture, and they stay. The lesson is the same one as the raven's blue: **a mean over a
 large region hides the thing you changed.** Measure the pixels you touched.
+
+### The museum's doorway was a hole in the wall; it is a pair of shut teak doors now
+
+Looking south from the north end of the hall, the middle of the south wall had a **black rectangle** in it. The
+recess panel wore `recessShadow` — albedo (18,16,15) — and measured **rgb (13,9,3)** across its whole face. The
+comment above it said the room needs "a way you arrived", and it had one: an absence. A visitor reads a pure-black
+rectangle as the picture having failed, not as a doorway being dim.
+
+So the opening now has **two shut teak leaves** in it, each with two brass battens and a brass handle at hand
+height, sitting in a pale stone reveal inside the brass surround that was already there. Measured across the same
+face: **rgb (54..110, 35..76, 12..44)**, mean about 80, warm and grained. `pictures/s86-museum-door.png`.
+
+It also suits the room better than a stair would: there is no stair behind it and there never will be, the only way
+in is `B`, and a pair of stable doors that shut is exactly the thing a key is for.
+
+`tools/museumcheck.js` holds: arrival, walking, collision, `B`, `R`, every card facing its reader, six lamps on
+every mesh (`museum meshes: 456`), torch making no seventh.

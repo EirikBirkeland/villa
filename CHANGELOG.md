@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.116.0 — 2026-10-20
+- **The Museum's doorway was a hole in the wall.** The recess in the south wall wore a near-black panel and measured
+  rgb (13,9,3) across its whole face — a black rectangle a visitor reads as the picture having failed, not as a
+  doorway being dim. It is now a pair of shut teak leaves in a pale stone reveal, each with two brass battens and a
+  brass handle at hand height, inside the brass surround that was already there. Measured across the same face:
+  mean about 80, warm and grained. `pictures/s86-museum-door.png`.
+- There is still no stair behind it and there never will be — the only way in is `B` — and a pair of doors that shut
+  is a fairer answer than a void, and a fairer one than a stair that leads nowhere.
+- `tools/museumcheck.js` holds: arrival, walking, collision, `B`, `R`, every card facing its reader, six lamps on
+  every mesh, and the torch making no seventh.
+
 ## 0.115.0 — 2026-10-20
 - **The cockroach case was a dim box, and it was the deck.** Every case laid dark slate under its specimen, and
   that deck, seen from the place the collision actually stops a visitor, measured **L 55** in a hall whose floor is
