@@ -11321,3 +11321,32 @@ head, lamp — is now forward of the dado, and the doors stand to the floor.
 Worth keeping in mind for anything else set into a wall down here: the dado and its brass rail are the innermost
 thing on every wall (dado at `at - off*0.94`, rail at `at - off*0.9`), so anything that wants to be flush with the
 wall has to be at a smaller distance in than those.
+
+### Where the day's work leaves the Museum
+
+Five releases in one sitting: **v0.112.0** (tanks to waist height, lamp panels, water sheen), **v0.113.0** (the
+bench rebuilt and made solid, benches off the aisle, contact shadows), **v0.114.0** (the gecko's specular),
+**v0.115.0** (the cockroach case's pale deck), **v0.116.0** (the doorway as shut teak doors).
+
+The three standing museum cameras, before and after the day:
+
+| camera | before (session eighty-six, first stretch) | now |
+|---|---|---|
+| `museum` | L 87.3, spread 55.3 | **L 98.5, spread 52.7** |
+| `musecases` | L 82.9, spread 57.6 | **L 105.0, spread 60.9** |
+| `musekoi` | L 69.0, spread 48.5 | **L 95.8, spread 57.6** |
+
+The koi end moved most, and it moved because of one decision: the tanks came down from chest height to waist
+height, so a visitor looks **into** them instead of **across** them.
+
+The garden is byte-identical to `v0.111.0` at the standing day view — `rgb (79.3,89.5,47.7) L 84.3 spread(sd) 39.6`
+— because everything touched is either a `muse*` material or an animal that sleeps by day.
+
+**Still open, in the order I would take them.**
+1. The garden gecko at night is a grey shape at rgb (65,65,67) against a wall at rgb (170,120,60). That is now
+   honest — a gecko on a lit wall at ten at night IS a silhouette — but a lamp set where a gecko actually sits
+   would let the pale animal be seen as pale. It costs a garden light, so it wants thinking about.
+2. The frog's case keeps a dark slate deck on purpose (the frog sits on a stone and is glossy), but the case glass
+   reads dark from the aisle. If it is to be lifted, lift the case's back panel, not the deck.
+3. Nothing in the room casts a real shadow. The contact pads seat the furniture (12% of the band at a furniture's
+   feet, darkened 14.3 on average) but they are a hint, not a lighting system.
