@@ -291,39 +291,118 @@ export function buildPond(scene, mats, shadows) {
 			// How proud of the grass it stands — and over a range four times what it was. The eye reads a row by
 			// its silhouette before it reads anything else, and every stone in this rim used to stand between one
 			// and twelve centimetres up: a kerb. Some are buried to their shoulders now and some stand a hand
+			// How proud of the grass it stands — and over a range four times what it was. The eye reads a row by
+			// its silhouette before it reads anything else, and every stone in this rim used to stand between one
+			// and twelve centimetres up: a kerb. Some are buried to their shoulders now and some stand a hand
 			// high, which is what a barrow tipped out along an edge actually leaves.
-			const crown = -0.02 + rand() * 0.26;
-			// A fifth of the rim is slabs and not buns: flat stone laid over the edge, which is how a waller
-			// copes a pond when he has any. The same struck face, seven centimetres thick instead of sixteen.
-			const slab = rand() < 0.22;
-			const stone = sphere(scene, `pondRim${n}`, {
-				diameterX: out.x ? (slab ? across * 1.3 : across) : long,
-				diameterY: slab ? 0.12 : tall,
-				diameterZ: out.z ? (slab ? across * 1.3 : across) : long,
-				segments: 8, // the pole of a sphere is where a crumpled stone keeps its fan: at five and six
-			// cuts the cap is a handful of big flat leaves and the rim stone reads as a paper parasol
-			// (pictures/s87-frog-c.png). Eight makes the cap small enough to be one more bump on the lump. // five let the sphere's pole out as a five-leaf fan once the stone was made
-			// longer: an umbrella of stone, plainest on the near edge (pictures/s86-pond-rim-c.png).
-			// Six spreads the same fan and the struck face reads flat again.
-				px: along.x + out.x * (across * 0.06),
-				// No stone may ride higher than four fifths of its own thickness. The crown and the thickness were
-				// drawn independently, so a seven-centimetre slab could be told to stand twenty-four up and did: a
-				// flat stone on a stalk of air, a mushroom ring round the whole pond (pictures/s87-frog-c.png).
-				// What is left of the crown is a stone sunk deeper or shallower, which is the whole point.
-				py: Math.min(crown, (slab ? 0.1 : tall) * 0.8) - (slab ? 0.05 : tall / 2),
-				pz: along.z + out.z * (across * 0.06),
-				mat: rock,
-			});
-			// Turned a little, but not much: these are long stones laid end to end along one line, and a stone
-			// turned a third of a right angle points its length across the bank and uncovers the edge it was
-			// laid to cover. The tilt carries the hand-laid look; the yaw carries the line.
-			stone.rotation.y = (rand() - 0.5) * 0.5;
-			// Tilted on two axes: a stone lying flat as a pancake is a paving slab, and a paving slab with a
-			// flat top all down a line is what the first rim of this pond came out as (pictures/
-			// s80-pond-pancake-c.png). Rock that was dug out of a bank arrives on its side and stays there.
-			stone.rotation.x = (rand() - 0.5) * 0.62;
-			stone.rotation.z = (rand() - 0.5) * 0.62;
-			const worked = crumple(stone, { at: 0.3, seed: 7900 + n * 13, lobes: 4 });
+			// Three shapes in one rim — and the SHAPE was the fault, not the colour, which was tried three times
+			// and moved the picture not at all. What the old rim had was domes of nearly one height, and a row of
+			// domes is a row of bread rolls however mixed the tones (pictures/s87-rim-before-crop.png). The first
+			// answer to that — strike everything flat and lay it down — gave a broken flagstone path: one grey band
+			// lying along the water with no shadow under it anywhere (pictures/s87-rim-day2-crop.png). Rock at a
+			// pond's edge is a barrow of three things, and the eye reads the row by its silhouette and its shadows
+			// before it reads any colour:
+			//   a LUMP, dug out of the bank and lying where it fell;
+			//   a SLAB, struck flat and laid over the edge, chunky and never a board;
+			//   and a BLADE, stood on its edge and leaning — the one that catches the light on a slant and throws a
+			//   hard dark under itself. A rim of slabs only is a pavement.
+			const form = rand() < 0.34 ? "lump" : rand() < 0.4 ? "blade" : "slab";
+			// How proud of the grass the crown stands, per form: blades stand a hand high, coping lies near the
+			// bank, and the lumps do as they are thrown.
+			const crown = form === "blade" ? 0.06 + rand() * 0.13 : form === "slab" ? 0.01 + rand() * 0.06 : -0.02 + rand() * 0.26;
+			const thick = form === "lump" ? tall : form === "blade" ? 0.08 + rand() * 0.06 : 0.12 + rand() * 0.09;
+			// How far a blade tips over the bank, and which axis it tips about: the one the edge runs along, so it
+			// leans over the water or away from it and not across its neighbours. Held under about half a right
+			// angle: leaned further, a blade lies across the water and reads as a fallen plank, not a stone that
+			// settled.
+			const lean = 0.22 + rand() * 0.33;
+			const tiltAxis = out.x ? "z" : "x";
+			// How high the highest corner of a box of height `h` and thickness `t` stands over its own centre once
+			// it is tipped by `th`: half the height, plus half the thickness swung up. Without this a leaned stone
+			// rides up on one arris and its foot hangs in the air over the water.
+			const riseOf = (h, t, th) => (h / 2) * Math.cos(th) + (t / 2) * Math.sin(th);
+			let stone;
+			if (form === "lump") {
+				stone = sphere(scene, `pondRim${n}`, {
+					diameterX: out.x ? across : long,
+					diameterY: tall,
+					diameterZ: out.z ? across : long,
+					segments: 8, // the pole of a sphere is where a crumpled stone keeps its fan: at five and six
+				// cuts the cap is a handful of big flat leaves and the rim stone reads as a paper parasol
+				// (pictures/s87-frog-c.png). Eight makes the cap small enough to be one more bump on the lump.
+					px: along.x + out.x * (across * 0.06),
+					// No stone may ride higher than four fifths of its own thickness, or a thin stone stands on a
+					// stalk of air and the pond gets a mushroom ring (pictures/s87-frog-c.png).
+					py: Math.min(crown, tall * 0.8) - tall / 2,
+					pz: along.z + out.z * (across * 0.06),
+					mat: rock,
+				});
+				// Turned a little, but not much: these are long stones laid end to end along one line, and a stone
+				// turned a third of a right angle points its length across the bank and uncovers the edge it was
+				// laid to cover. The tilt carries the hand-laid look; the yaw carries the line.
+				stone.rotation.y = (rand() - 0.5) * 0.5;
+				stone.rotation.x = (rand() - 0.5) * 0.62;
+				stone.rotation.z = (rand() - 0.5) * 0.62;
+			} else {
+				const stood = form === "blade";
+				// Built in the pose it will stand in, and not built lying and turned afterwards: the struck face is
+				// the top of the box in its own coordinates, so a box turned onto its edge afterwards ends up with a
+				// sawn side uppermost and reads as a fence post — which is exactly what the first cut of these did.
+				const h = stood ? 0.16 + rand() * 0.14 : thick;
+				// How far it reaches along the edge (a blade is a slab stood up, so it still has a width), and how
+				// thick it is across the edge.
+				const run = stood ? long * 0.8 : Math.min(long, 0.6);
+				const bed = thick;
+				stone = box(scene, `pondRim${n}`, {
+					x: out.x ? run : (stood ? bed : across * 0.95),
+					y: h,
+					z: out.z ? run : (stood ? bed : across * 0.95),
+					// Straddling the edge and not parked outboard of it: centred on the line is what covers the
+					// cut of the bank; pushed out, the first cut left grey boards lying on the grass beyond the
+					// water with the waterline showing in front of them.
+					px: along.x + out.x * (across * 0.02),
+					py: 0,
+					pz: along.z + out.z * (across * 0.02),
+					mat: rock,
+					// Cut faces, so there is something between the corners to chip: a box of eight corners
+					// cannot be worked at all.
+					subdivisions: 2,
+					// On the line, and not level as a billiard table: what breaks the row is the thickness,
+					// the crown, the chipping and a bed that leans its own way. Every bed leaning the SAME way is
+					// a stack of serving trays (pictures/s87-rim-day-crop.png). A blade leans about the axis the
+					// edge runs along, so it tips over the water or away from it and never across its neighbours.
+					ry: (rand() - 0.5) * 0.3,
+					rx: out.z ? (stood ? lean * (rand() < 0.5 ? 1 : -1) : (rand() - 0.5) * 0.34) : (rand() - 0.5) * 0.16,
+					rz: out.x ? (stood ? lean * (rand() < 0.5 ? 1 : -1) : (rand() - 0.5) * 0.34) : (rand() - 0.5) * 0.16,
+				});
+				{
+					const tip = Math.abs(tiltAxis === "z" ? stone.rotation.z : stone.rotation.x);
+					// Sunk until its highest corner stands at `crown`: a leaned stone whose centre is set at the
+					// crown rides up on one arris with its foot hanging in the air over the water.
+					stone.position.y = crown - riseOf(h, stood ? bed : across * 0.95, tip) * (stood ? 1 : 0.7);
+					// The bed face, struck with a hammer: one flat plane across the top, rough enough that the flat
+					// is not a mirror. This is the face that catches the light, which is the whole thing the domes
+					// could not do. A blade's strike leans hard, so its crown is a slope and not a sawn top.
+					fracture(stone, {
+						at: h * (0.28 + rand() * 0.14),
+						lean: stood ? 0.3 + rand() * 0.45 : 0.05 + rand() * 0.09,
+						seed: 8600 + n * 3,
+						rough: 0.06,
+					});
+					// And a second blow across the first, so the face is two shallow planes meeting in a chisel
+					// line and not one clean table top. Split stone is never truly flat, and a truly flat top at
+					// this size reads as a manufactured board.
+					fracture(stone, {
+						at: h * (0.3 + rand() * 0.12),
+						lean: stood ? 0.2 + rand() * 0.4 : 0.06 + rand() * 0.1,
+						seed: 9100 + n * 11,
+						rough: 0.08,
+					});
+				}
+			}
+			// Chipped, and chipped little: worked at the thirty centimetres the round stones take, a box loses its
+			// struck face in one go and is a bun again.
+			const worked = crumple(stone, { at: form === "lump" ? 0.3 : 0.06, seed: 7900 + n * 13, lobes: 4 });
 			// The flat slabs wear the pond’s own rock and not the pool’s pale coping, after all. The SHAPE is the
 			// thing I wanted — flat struck stone laid over the edge, against the buns — and cut stone gave me that
 			// along with a pale cream face in full sun that measured L129 against L67..77 for its neighbours: a line

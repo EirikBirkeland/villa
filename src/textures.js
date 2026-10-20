@@ -10,7 +10,10 @@ const { DynamicTexture, Texture } = BABYLON;
 // `?aniso=` is there so the claim can be measured and not asserted — see `tools/grazing.js`, and the note on
 // `anisotropicFilteringLevel` inside `texture()` below.
 const ANISOTROPY = (() => {
-	const asked = new URLSearchParams(window.location.search).get("aniso");
+	// Guarded because the same modules are read by the tools that run in node, where there is no window at
+	// all and this file is imported to paint a canvas into a file. Ask the address bar when there is one.
+	const search = typeof window === "undefined" ? "" : window.location.search;
+	const asked = new URLSearchParams(search).get("aniso");
 	const n = asked === null ? 16 : Number(asked);
 	return Number.isFinite(n) && n >= 1 ? Math.min(16, Math.round(n)) : 16;
 })();

@@ -5,8 +5,10 @@ import { randomGenerator, spacePatch } from "./noise.js";
 const { Vector3, VertexData, VertexBuffer, Mesh, MeshBuilder, Color3 } = BABYLON;
 
 /** A box. x/y/z are its size, px/py/pz where its centre goes. */
-export function box(scene, name, { x = 1, y = 1, z = 1, px = 0, py = 0, pz = 0, mat = null, ry = 0, rx = 0, rz = 0, parent = null, uv = null, tile = null }) {
-	const mesh = MeshBuilder.CreateBox(name, { width: x, height: y, depth: z, faceUV: uv || undefined }, scene);
+export function box(scene, name, { x = 1, y = 1, z = 1, px = 0, py = 0, pz = 0, mat = null, ry = 0, rx = 0, rz = 0, parent = null, uv = null, tile = null, subdivisions = 0 }) {
+	// `subdivisions` cuts each face into a grid. A box of eight corners cannot be crumpled — there is nothing
+	// between the corners to move — and a stone or a lump of cast anything needs a handful of points to chip on.
+	const mesh = new MeshBuilder.CreateBox(name, { width: x, height: y, depth: z, faceUV: uv || undefined, subdivisions: subdivisions || undefined }, scene);
 	mesh.position.set(px, py, pz);
 	if (ry) mesh.rotation.y = ry;
 	if (rx) mesh.rotation.x = rx;
