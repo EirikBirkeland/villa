@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.105.0",
+    "date": "2026-10-20",
+    "released": "2026-10-20T05:52:06.459Z",
+    "summary": "the bench to look at one thing on, and the gecko rebuilt on it"
+  },
+  {
     "version": "0.104.1",
     "date": "2026-10-20",
     "released": "2026-10-20T01:15:17.830Z",

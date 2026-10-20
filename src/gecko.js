@@ -301,10 +301,10 @@ export function buildGeckoBody(scene, mats, { long, tag = 0, parent }) {
 			{ at: u(0.100), y: u(0.058), hw: u(0.102), hh: u(0.070) },
 			{ at: u(0.010), y: u(0.058), hw: u(0.108), hh: u(0.074) },
 			{ at: u(-0.070), y: u(0.054), hw: u(0.104), hh: u(0.068) },
-			// The vent: narrower than the tail's root on purpose, so the tail's skin comes over it like a sleeve
-			// and nothing shows at the join. A trunk that ends wider than the tail growing out of it leaves a
-			// shelf, and a shelf is a hole you can look into.
-			{ at: u(-0.130), y: u(0.046), hw: u(0.050), hh: u(0.042) },
+			// The vent: narrower than the tail's root and no higher than it, so the tail's skin comes over the
+			// trunk's end like a sleeve over a cuff and nothing shows at the join. A trunk that ends wider than
+			// the tail growing out of it leaves a shelf, and a shelf is a hole you can look into.
+			{ at: u(-0.130), y: u(0.042), hw: u(0.044), hh: u(0.036) },
 		],
 	});
 	// The trunk is left as a mesh of its own — one more mesh on an animal of four, which is nothing — because
@@ -389,7 +389,11 @@ export function buildGeckoBody(scene, mats, { long, tag = 0, parent }) {
 		parent: head,
 		tile: 0.022,
 		rings: [
-			{ at: u(0.243), y: u(0.030), hw: u(0.022), hh: u(0.017) },
+			// The nose closes to a nub. Left at the blunt oval the first cut had, the flat cap that shuts the tube
+			// end was a hand's breadth of bare shell facing straight out of the face, and it caught the sky and
+			// read as a missing tooth; a cap a quarter that size is a nostril's width of skin and passes.
+			{ at: u(0.245), y: u(0.028), hw: u(0.008), hh: u(0.006) },
+			{ at: u(0.224), y: u(0.032), hw: u(0.020), hh: u(0.014) },
 			{ at: u(0.205), y: u(0.036), hw: u(0.048), hh: u(0.028) },
 			{ at: u(0.150), y: u(0.042), hw: u(0.070), hh: u(0.040) },
 			{ at: u(0.086), y: u(0.048), hw: u(0.082), hh: u(0.050) },
@@ -466,10 +470,15 @@ export function buildGeckoBody(scene, mats, { long, tag = 0, parent }) {
 		// it, and it is wider than the vent it grows out of: the tail's skin wraps over the trunk's end and there
 		// is no shelf for the eye to fall down. A tail that starts wider than the hips is a traffic cone bolted
 		// to a sausage, which is what the first cut was, so it stops short of that too.
+		// The first ring is DEEP inside the trunk, where the trunk is wide, and narrower than the trunk at that
+		// station: the tail's skin then grows out from under the back and there is no step between the two. Put
+		// it level with the vent, as this used to be, and the tail's own root bursts through the top of the
+		// animal and lays a pale band across its back wherever the sun is — the ring was two centimetres wider
+		// than the trunk it stood in, and a wider thing inside a narrower one is a fault line.
 		rings: [
-			{ at: u(0.010), y: u(0.000), hw: u(0.066), hh: u(0.056) },
-			{ at: u(-0.040), y: u(0.004), hw: u(0.052), hh: u(0.046) },
-			{ at: u(-0.110), y: u(0.010), hw: u(0.042), hh: u(0.036) },
+			{ at: u(0.055), y: u(-0.005), hw: u(0.064), hh: u(0.046) },
+			{ at: u(-0.030), y: u(0.000), hw: u(0.054), hh: u(0.044) },
+			{ at: u(-0.110), y: u(0.006), hw: u(0.042), hh: u(0.036) },
 			{ at: u(-0.180), y: u(0.012), hw: u(0.032), hh: u(0.027) },
 			{ at: u(-0.245), y: u(0.010), hw: u(0.023), hh: u(0.019) },
 			{ at: u(-0.300), y: u(0.004), hw: u(0.015), hh: u(0.012) },
