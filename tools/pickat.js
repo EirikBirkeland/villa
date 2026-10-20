@@ -57,7 +57,11 @@ if (!found && spec.split(",").length !== 5) {
 	console.log(`pickat: "${viewArg}" is not a name in tools/cameras.txt and not x,y,z,yaw,pitch`);
 	process.exit(1);
 }
-const url = `http://localhost:8090/villa/index.html?view=${spec}${found && found[2] !== "-" ? `&fov=${found[2]}` : ""}`;
+// The fourth column of `tools/cameras.txt` is extra address-bar words, and `tools/photos.sh` passes them
+// through; without it a camera that stands under the lawn cannot be picked at, because the browser never
+// builds the room it is standing in.
+const extra = found && found[3] && found[3] !== "-" ? `&${found[3]}` : "";
+const url = `http://localhost:8090/villa/index.html?view=${spec}${found && found[2] !== "-" ? `&fov=${found[2]}` : ""}${extra}`;
 
 const points = pointsArg
 	.split(";")

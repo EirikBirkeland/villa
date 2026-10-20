@@ -11228,3 +11228,23 @@ takes 6`, `museum meshes: 448`, torch making no seventh.
 - The contact shadow is a ring, not a pool. If it is to be seen at all it wants alpha nearer 0.3 and a wider
   first ring — or it should be dropped rather than kept as a gesture.
 - The garden gecko at night is still a near-silhouette against a lit wall.
+
+### The raven's "blue lump" was a crop artefact, and I nearly "fixed" a thing that was not broken
+
+The last note told the next hand to darken the caged raven's blue. I did: `ravenSheen` down in albedo, metalness
+and environmental intensity, then its iridescence down too. **The bird did not change at all**, and the reason is
+that the blue I was reacting to is not on the material I was editing.
+
+`tools/pickat.js` on the bird answers it. The body and head are `ravenFeather`, not `ravenSheen`; the pixels are
+**rgb (38,41,52)** and **rgb (30,33,46)** — dark blue-grey, mean about 40 — against `museumWallEast` at
+**rgb (164,144,108)**. A raven that is dark against a pale wall is a raven that is *right*. The cobalt impression
+came from a `crop.js` enlargement at 1.6x with nearest-neighbour filtering, which fattens the few bluish pixels of
+the wing and throws the pale wall out of the frame.
+
+So every raven edit was reverted (`git diff` shows no `ravenSheen` line) and the bird stands as it was built. The
+lesson is the one this Villa keeps teaching: **a crop is not a measurement.** Enlarging a picture to judge colour
+lies about colour; the number the browser picks at the pixel is the thing.
+
+`tools/pickat.js` did gain something real, though: it never passed the fourth column of `tools/cameras.txt`, so no
+camera standing under the lawn could be picked at — the browser never built the room. It does now, and
+`museraven` is in the camera list.
