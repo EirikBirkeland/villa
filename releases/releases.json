@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.114.0",
+    "date": "2026-10-20",
+    "released": "2026-10-20T11:22:47.822Z",
+    "summary": "The gecko stops being a silhouette: its skin was taking no specular at all"
+  },
+  {
     "version": "0.113.0",
     "date": "2026-10-20",
     "released": "2026-10-20T10:53:33.868Z",
