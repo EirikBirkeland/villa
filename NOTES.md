@@ -657,9 +657,9 @@ tapered tail; thirty-odd one-millimetre tubercles instead of twenty-two rice-gra
   bounds and its world bounds disagree; place things by measured world bounds, never by the file's.
 
 **Left standing, in order of how much they annoy.**
-1. The stream and pond edging stones are squat loaves sunk in brown earth. Colour was tried three times and
-   moved nothing — the sun is `(1, 0.71, 0.46)` and grey rock paints brown. **Shape**: flatter, harder,
-   slab-like, with an edge that catches a highlight.
+1. The **stream's** edging stones are still squat loaves sunk in brown earth (the pond's are quarried now, see
+   below). Colour was tried three times and moved nothing — the sun is `(1, 0.71, 0.46)` and grey rock paints
+   brown. **Shape**: the same three forms the pond rim uses, laid along the channel.
 2. The channel's water from straight above is a flat grey slab with a hard line at the fall; the darkening
    film only works at grazes and should bite at steep angles too.
 3. The sky cube is still not convolved for materials — everything smooth pays too much for a bright horizon.
@@ -667,7 +667,28 @@ tapered tail; thirty-odd one-millimetre tubercles instead of twenty-two rice-gra
 4. The gecko does not yet breathe, blink or pulse its throat, and it has no shadow of its own on the wall;
    the bench is the place to work on any of that.
 
-[released as v0.105.0 and v0.105.1 — the bench and the rebuilt gecko; then the tail's root and the nose]
+**Later the same session — the pond's edge, and a tool that had silently died.** The master went AFK and
+left me to it, and the first thing on the list was the edging, whose standing verdict was *shape, not colour*.
+It held: three forms now stand in one rim — **lump** (a squashed sphere dug out of the bank, as before),
+**slab** (a struck box laid over the edge) and **blade** (a box stood on its edge, leaning 12–30° over the
+bank). The blade is what the rim was missing: a face slanted to the light and a hard shadow under it, where a
+dome has neither. Two negative verdicts came out of it and both are worth the ink:
+- strike *everything* flat and lay it down and you get a **broken flagstone path** — one grey band along the
+  water with no shadow under it anywhere (`pictures/s87-rim-day2-crop.png`). Uniformity of height, not
+  roundness, was half the fault.
+- a blade must be **built standing**. Stand a struck box on its edge afterwards and the struck face turns
+  vertical, the sawn side comes uppermost, and the rim fills with fence posts (`pictures/s87-rim-mix-crop.png`).
+`box()` grew `subdivisions` for this work: eight corners is nothing to chip.
+
+And a fault found the honest way: `tools/feet.js` would not run at all. `?aniso=`, added in an earlier session,
+read `window.location.search` at the top of `src/textures.js`, so every node tool that imports the painted
+textures died with `window is not defined` — and it had been dying quietly. Guarded now (`typeof window`),
+and `feet.js` says the walk still stands after the stone change: the stone at the pond's edge is still
+standable at 13 cm and 81.1 % of the garden is still reachable from the start. **A dead measuring tool is
+worse than no measuring tool: run it before believing a change, not only after making one.**
+
+[released as v0.105.0 and v0.105.1 — the bench and the rebuilt gecko, then the tail's root and the nose;
+and as v0.106.0 — the pond's quarried edge]
 
 ## 86th session — a shark in the pool, and what it leaves behind 🦈🩸
 
