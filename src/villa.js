@@ -603,17 +603,35 @@ export function buildVilla(scene, mats, shadows) {
 			salaPosts.push(post);
 		}
 	}
-	const salaRoof = hipRoof(scene, "salaRoof", { x0: salaX - 3, x1: salaX + 3, z0: salaZ - 3, z1: salaZ + 3, yBase: 3.16, yTop: 4.5, ridgeHalf: 0.9, mat: mats.roof, uvScale: 1.6 });
-	const salaSoffit = plane(scene, "salaSoffit", { width: 6, height: 6, px: salaX, py: 3.1, pz: salaZ, mat: mats.teakWall, rx: -Math.PI / 2 });
+	// The sala's roof. It used to stand with its eaves exactly over its ceiling — a 6 m roof over a 6 m
+	// sheet of boards — and a roof whose edge is in the same line as its ceiling is not a roof: from a
+	// standing eye the boards stuck out past the tiles on the near side and, since the old roof was one
+	// skin, the near slope was culled and you saw the sky through it (`pictures/2781-sala.png`). So the
+	// roof is 7.4 m across, 0.7 m proud of the ceiling on every side — the overhang a real Thai sala has
+	// to keep the rain off the boards — and it is built thick (14 cm of tile and board) so there is no
+	// way to look up through it from anywhere in the garden. And it is steep: 33 degrees, where the old
+	// roof was 24. A shallow roof at a standing eye is all underside — the tiles were a strip along the
+	// skyline and the boards were the whole of the building — and a Thai sala roof is steep precisely so
+	// that the tiles are what you see from the ground.
+	const salaEave = 3.3;
+	const salaRidgeY = 5.75;
+	const salaRoof = hipRoof(scene, "salaRoof", {
+		x0: salaX - 3.7, x1: salaX + 3.7, z0: salaZ - 3.7, z1: salaZ + 3.7,
+		yBase: salaEave, yTop: salaRidgeY, ridgeHalf: 0.9, mat: mats.roof, uvScale: 1.97,
+		thickness: 0.14, underMat: mats.soffit,
+	});
+	salaRoof.underside.receiveShadows = true;
+	const salaSoffit = plane(scene, "salaSoffit", { width: 7.4, height: 7.4, px: salaX, py: 3.1, pz: salaZ, mat: mats.teakWall, rx: -Math.PI / 2 });
 	// The sala's ridge, the same crest on a smaller roof: 0.6 m across, 0.1 m proud, its hips landing
-	// on the sala roof's own hips. Its slope maps 6 m onto 1.6 repeats of the same pattern (times the
-	// material's 5), which is a tile of 0.75 m, so `groundUVs` is told 3.75 m to the repeat here.
+	// on the sala roof's own hips. Its slope is laid on the same ground grid as the roof it sits on —
+	// 3.75 m to a pattern repeat, which is a tile of 0.75 m — so a tile on the crest is the size of a
+	// tile on the slope.
 	const salaRidge = hipRoof(scene, "salaRidge", {
-		x0: salaX - 0.9, x1: salaX + 0.9, z0: salaZ - 0.3, z1: salaZ + 0.3, yBase: 4.2, yTop: 4.6, ridgeHalf: 0.6, mat: mats.roof,
+		x0: salaX - 0.9, x1: salaX + 0.9, z0: salaZ - 0.3, z1: salaZ + 0.3, yBase: salaRidgeY - 0.3, yTop: salaRidgeY + 0.1, ridgeHalf: 0.6, mat: mats.roof,
 	});
 	groundUVs(salaRidge, [3.75, 3.75]);
 	salaRidge.receiveShadows = true;
-	add(salaBase, salaFloor, ...salaPosts, salaRoof, salaSoffit, salaRidge);
+	add(salaBase, salaFloor, ...salaPosts, salaRoof, salaRoof.underside, salaSoffit, salaRidge);
 
 	// A short flight of steps up to the sala, set in the middle of its west face, and the one way up:
 	// three rises of 17 cm each, with the base sealed on every other face — and on the west face
@@ -649,6 +667,7 @@ export function buildVilla(scene, mats, shadows) {
 		salaFloor,
 		...salaPosts,
 		salaRoof,
+		salaRoof.underside,
 		soffit,
 	]);
 	cast(shadows, [

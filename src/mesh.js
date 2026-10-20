@@ -837,36 +837,101 @@ export function revolve(scene, name, { profile, sides = 18, px = 0, py = 0, pz =
  * does, and names any mesh left with nothing facing the camera: that is how the north slope was found
  * wound the wrong way for the second time — the earlier check was made with a drawing that lit both
  * sides of every face and could not see the fault.
+ *
+ * TWO THINGS THIS USED TO GET WRONG, both read off a live scene and not off a drawing.
+ *
+ * 1. It had six corners, shared between the slopes, and `poly` averages the normals over every face a
+ *    corner belongs to. The corner of a hip belongs to three slopes, so every corner normal came out
+ *    near vertical: read off the sala roof, the four eave corners stood at (±0.19, 0.94, ±0.29) and
+ *    the two ridge ends at (±0.15, 0.98, ∓0.11), where the slope itself is 24° and its own face normal
+ *    is (0, 0.91, ±0.41). A roof whose corners all point at the sky is a roof that cannot tell a sunny
+ *    slope from a shady one. Every slope now carries its own three corners, so each face is flat and
+ *    the sun falls on it on its own terms.
+ * 2. It was one skin, so a face was either there or a hole. Stand at an eye of 1.6 m south of the sala
+ *    and the near slope is behind you: it is culled, and you look straight up through the roof at the
+ *    sky — `pictures/2781-sala.png` shows the sala as a boarded sheet with a tiled flap at the far
+ *    side of it. Give the roof a `thickness` and an `underMat` and it is a solid: the tiles outside,
+ *    the boards under, and a band of board along the eave edge to join the two. The under shell comes
+ *    back as `roof.underside` so the caller can put it in the shadow list, the same as the roof.
  */
-export function hipRoof(scene, name, { x0, x1, z0, z1, yBase, yTop, ridgeHalf = null, mat = null, parent = null, uvScale = 1 }) {
+export function hipRoof(
+	scene,
+	name,
+	{ x0, x1, z0, z1, yBase, yTop, ridgeHalf = null, mat = null, parent = null, uvScale = 1, thickness = 0, underMat = null }
+) {
 	const zm = (z0 + z1) / 2;
 	const xm = (x0 + x1) / 2;
 	const rh = ridgeHalf === null ? (x1 - x0) * 0.24 : ridgeHalf;
-	const positions = [
-		x0, yBase, z0, // 0 north-west eave
-		x1, yBase, z0, // 1 north-east eave
-		x1, yBase, z1, // 2 south-east eave
-		x0, yBase, z1, // 3 south-west eave
-		xm - rh, yTop, zm, // 4 west ridge end
-		xm + rh, yTop, zm, // 5 east ridge end
-	];
-	const indices = [
-		0, 1, 5, 0, 5, 4, // north slope — wound so its face points up and north, at the lawn behind
-		2, 3, 4, 2, 4, 5, // south slope
-		1, 2, 5, // east hip
-		3, 0, 4, // west hip
-	];
 	const width = x1 - x0;
 	const depth = z1 - z0;
-	const uvs = [];
+	const corners = [
+		[x0, yBase, z0], // 0 north-west eave
+		[x1, yBase, z0], // 1 north-east eave
+		[x1, yBase, z1], // 2 south-east eave
+		[x0, yBase, z1], // 3 south-west eave
+		[xm - rh, yTop, zm], // 4 west ridge end
+		[xm + rh, yTop, zm], // 5 east ridge end
+	];
+	const faces = [
+		[0, 1, 5], [0, 5, 4], // the north slope — wound so its face points up and north, at the lawn behind
+		[2, 3, 4], [2, 4, 5], // the south slope
+		[1, 2, 5], // the east hip
+		[3, 0, 4], // the west hip
+	];
+	// One triangle of its own per face corner, so nothing is shared and nothing is averaged. `flip`
+	// reverses the winding, which turns the whole shell inside out: that is the underside.
+	const shell = (points, flip) => {
+		const positions = [];
+		const indices = [];
+		const uvs = [];
+		for (const face of faces) {
+			const start = positions.length / 3;
+			for (const i of flip ? [face[2], face[1], face[0]] : face) {
+				const [x, y, z] = points[i];
+				positions.push(x, y, z);
+				uvs.push(((x - x0) / width) * uvScale, ((z - z0) / depth) * uvScale);
+			}
+			indices.push(start, start + 1, start + 2);
+		}
+		return { positions, indices, uvs };
+	};
+	const outside = shell(corners, false);
+	const roof = poly(scene, name, { positions: outside.positions, indices: outside.indices, uvs: outside.uvs, mat, parent });
+	roof.underside = null;
+	if (!(thickness > 0) || !underMat) return roof;
+
+	// The inside skin: the same hip, a `thickness` lower and wound the other way, so it faces down into
+	// the room and the void under the tiles is closed.
+	const inside = shell(corners.map(([x, y, z]) => [x, y - thickness, z]), true);
+	const positions = inside.positions;
+	const indices = inside.indices;
+	const uvs = inside.uvs;
+	// And the band of board where the roof ends: outside eave to inside eave, all the way round. Going
+	// north-east-south-west-north about the plan puts each of these facing out, the same as the slopes.
 	const put = (x, z) => uvs.push(((x - x0) / width) * uvScale, ((z - z0) / depth) * uvScale);
-	put(x0, z0);
-	put(x1, z0);
-	put(x1, z1);
-	put(x0, z1);
-	put(xm - rh, zm);
-	put(xm + rh, zm);
-	return poly(scene, name, { positions, indices, uvs, mat, parent });
+	for (let i = 0; i < 4; i++) {
+		const [px, py, pz] = corners[i];
+		const [qx, , qz] = corners[(i + 1) % 4];
+		const start = positions.length / 3;
+		positions.push(px, py, pz, qx, py, qz, qx, py - thickness, qz);
+		put(px, pz); put(qx, qz); put(qx, qz);
+		indices.push(start, start + 1, start + 2);
+		positions.push(px, py, pz, qx, py - thickness, qz, px, py - thickness, pz);
+		put(px, pz); put(qx, qz); put(px, pz);
+		indices.push(start + 3, start + 4, start + 5);
+	}
+	roof.underside = poly(scene, `${name}Under`, { positions, indices, uvs, mat: underMat });
+	// The boards under a roof are laid in metres of roof, not in fractions of one: the same 1.8 m the
+	// ceiling planes are laid at, so a board under the eave is as wide as a board of the ceiling.
+	const underTile = patternMetres(underMat);
+	if (underTile) {
+		for (let i = 0; i < positions.length / 3; i++) {
+			uvs[i * 2] = positions[i * 3] / underTile;
+			uvs[i * 2 + 1] = positions[i * 3 + 2] / underTile;
+		}
+		roof.underside.setVerticesData(BABYLON.VertexBuffer.UVKind, uvs);
+	}
+	return roof;
 }
 
 /**
