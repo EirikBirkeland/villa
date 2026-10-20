@@ -744,7 +744,7 @@ export function skinAnchors(mesh, { count = 40, seed = 1, keep = null } = {}) {
  * A mesh from raw vertices. normals are worked out from the triangles, so callers only
  * have to give positions, indices and (optionally) uvs.
  */
-export function poly(scene, name, { positions, indices, uvs, mat = null, parent = null }) {
+export function poly(scene, name, { positions, indices, uvs, mat = null, parent = null, updatable = true }) {
 	const mesh = new Mesh(name, scene);
 	const vertexData = new VertexData();
 	vertexData.positions = positions;
@@ -753,7 +753,7 @@ export function poly(scene, name, { positions, indices, uvs, mat = null, parent 
 	const normals = new Array(positions.length).fill(0);
 	VertexData.ComputeNormals(positions, indices, normals);
 	vertexData.normals = normals;
-	vertexData.applyToMesh(mesh, true);
+	vertexData.applyToMesh(mesh, updatable);
 	if (mat) mesh.material = mat;
 	mesh.parent = parent;
 	return mesh;

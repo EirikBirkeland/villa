@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>The bench — one thing at a time</title>
+		<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%231d2b23'/%3E%3Crect x='3' y='7' width='10' height='6' fill='%238b7a55'/%3E%3Crect x='5' y='4' width='6' height='3' fill='%232f9fb0'/%3E%3C/svg%3E" />
+		<link rel="stylesheet" href="src/style.css" />
+		<style>
+			/* The bench's own line of type: what is on the plinth, how big it is, and how to look at it. */
+			#bench {
+				position: fixed;
+				left: 26px;
+				bottom: 22px;
+				color: #e9e2cf;
+				font-family: Georgia, "Times New Roman", serif;
+				font-size: 14px;
+				line-height: 1.75;
+				text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+				pointer-events: none;
+				max-width: 62ch;
+			}
+			#bench b { color: #f4d9a0; font-weight: 700; letter-spacing: 0.04em; }
+			#bench .what { font-size: 17px; letter-spacing: 0.02em; }
+			#bench .what span { color: #a9b7a4; font-style: italic; }
+			#oops {
+				position: fixed;
+				left: 26px;
+				top: 26px;
+				max-width: 60ch;
+				color: #ffd9c8;
+				font-family: Georgia, serif;
+				background: rgba(40, 16, 10, 0.8);
+				padding: 10px 14px;
+			}
+		</style>
+	</head>
+	<body>
+		<canvas id="view" aria-label="One object on a plinth, under a lamp, for looking at closely"></canvas>
+
+		<div id="bench">
+			<div class="what"><span>the bench —</span> <b id="name">nothing</b></div>
+			<div id="report">…</div>
+			<div>
+				<span><b>drag</b> — turn it</span>
+				<span><b>wheel</b> — nearer, further</span>
+				<span><b>w</b> — wireframe</span>
+				<span><b>g</b> — the centimetre grid</span>
+				<span><b>n</b> — night and day</span>
+				<span><b>space</b> — turntable</span>
+				<span><b>r</b> — back to the front</span>
+			</div>
+		</div>
+
+		<div id="oops" hidden></div>
+
+		<script src="vendor/babylon/babylon.js"></script>
+		<script src="vendor/materials/babylonjs.materials.min.js"></script>
+		<script src="vendor/loaders/babylonjs.loaders.min.js"></script>
+		<script type="module" src="src/inspect.js"></script>
+	</body>
+</html>

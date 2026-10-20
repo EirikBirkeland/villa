@@ -24,6 +24,18 @@
 //   AGAINST  a face the lamp is actually lighting. A gecko on a shadowed wall is a shapeless dark and the
 //            eyes are the only thing that survives, which is the difference between discoverable and invisible.
 //
+// HOW THE ANIMAL IS BUILT NOW, AND WHY. The first cuts were spheres and cones, because that is what is to hand:
+// a loaf for the trunk, a bun for the head, a cone for the tail, four sausages with plates on them for legs.
+// Photographed on the bench at arm's length (`inspect.html?obj=gecko`) that came out as a potato with a carrot
+// in front of it and two fried eggs on top, and the master's review was, correctly, that the gecko looked like
+// shit. So the animal is built the way an animal is: as a spine with rings on it. `ringLoft` takes a station
+// list — where along the back, how wide, how tall — and puts a skin over it, which is the only way to get a
+// body that narrows at the neck, spreads at the shoulders and draws to a point at the snout, and it is also how
+// a real lizard is put together. The limbs are bones with joints now, not props: hip, elbow, wrist, and five
+// splayed toes at the end, because a gecko's foot is the most gecko-ish thing about a gecko. A free model was
+// fetched and stood on the bench beside this one to see whether a bought animal was better than a built one
+// (`models/gecko-dook.glb`, 846 triangles); the notes on what that comparison showed are in `NOTES.md`.
+//
 // WHAT THEY DO. A gecko on a wall does not walk, it waits and then scuttles: three or four quick moves with a
 // pause between, and then nothing for a long while. So each of these sits for a couple of seconds to as much as
 // eight, then runs a short way in the wall's own plane — up, along, sideways — with a stutter in the middle of
@@ -36,10 +48,10 @@
 // out of a browser until the visitor has touched the page, so on a first visit they may see the beads before
 // they hear anything.
 
-import { sphere, cylinder } from "./mesh.js";
+import { sphere, poly } from "./mesh.js";
 import { randomGenerator } from "./noise.js";
 
-const { TransformNode, Vector3 } = BABYLON;
+const { TransformNode, Vector3, MeshBuilder, Mesh } = BABYLON;
 
 /**
  * How big, in metres nose to tail-tip. A house gecko of this climate is 12 to 16 cm; fifteen is the middle of
@@ -51,12 +63,432 @@ const GECKO_CM = 15;
 const SHY_M = 1.25;
 
 /**
+ * A skin stretched over a spine: one ellipse ring per station, sewn together, capped at both ends.
+ *
+ * `rings` run in order along the animal's own z, and each is `{ at, y, hw, hh }`: where along the back, how
+ * high its middle is, and its half-width and half-height. The belly half of every ring is flattened by
+ * `belly`, because an animal pressed against a wall has a flat side and not an oval one — and it is that flat
+ * side, and not the whole shape, that makes it read as a lizard and not as a sausage.
+ *
+ * The UVs are laid in metres of the skin's own pattern, so one `tile` is the same size everywhere on the
+ * animal no matter how wide the ring is: the last thing this animal needs is the pattern running larger at the
+ * hips than at the neck.
+ */
+function ringLoft(scene, name, { rings, mat, parent, tile = 0.03, sides = 16, belly = 0.8 }) {
+	const positions = [];
+	const uvs = [];
+	const indices = [];
+	let v = 0;
+	let previous = null;
+	for (const ring of rings) {
+		const perimeter = Math.PI * (ring.hw + ring.hh);
+		const step = Math.hypot(ring.at - (previous ? previous.at : ring.at), ring.y - (previous ? previous.y : ring.y));
+		v += step / tile;
+		previous = ring;
+		for (let j = 0; j < sides; j++) {
+			const t = (j / sides) * Math.PI * 2;
+			const s = Math.sin(t);
+			positions.push(
+				ring.hw * Math.cos(t),
+				ring.y + ring.hh * s * (s < 0 ? belly : 1),
+				ring.at
+			);
+			uvs.push(((t / (Math.PI * 2)) * perimeter) / tile, v);
+		}
+	}
+	const ringCount = rings.length;
+	for (let i = 0; i + 1 < ringCount; i++) {
+		for (let j = 0; j < sides; j++) {
+			const j2 = (j + 1) % sides;
+			const a = i * sides + j;
+			const a2 = i * sides + j2;
+			const b = (i + 1) * sides + j;
+			const b2 = (i + 1) * sides + j2;
+			// Wound so the face looks OUT of the skin. The rings run from the snout towards the tail, and the
+			// angle goes against the clock as seen from ahead; the cross product of (to the next angle) against
+			// (to the next ring) then points away from the middle, which is (a, a2, b) and not (a, b, a2). It is
+			// written out here because getting it the other way round does not tear the skin: the whole animal
+			// turns inside out, keeps looking solid because a smooth shell seen from the inside is nearly the
+			// same shape as from the outside, and shows one lens of sky through the back where the two walls of
+			// the twist are farthest apart. Two days of arguing with a hole in a gecko, and the hole was the
+			// gecko's own inside.
+			indices.push(a, a2, b, a2, b2, b);
+		}
+	}
+	// Both ends closed with a fan to the middle of the end ring. The tail's root hides the trunk's back seam
+	// and the neck hides the head's, so these caps are only ever seen on the bench — but an open end is a hole
+	// you can see the inside of, and the inside of a gecko is not a thing anyone should see.
+	const caps = [0, (ringCount - 1) * sides];
+	for (const start of caps) {
+		const centre = positions.length / 3;
+		let cx = 0;
+		let cy = 0;
+		const cz = positions[start * 3 + 2];
+		let uSum = 0;
+		let vSum = 0;
+		for (let j = 0; j < sides; j++) {
+			cx += positions[(start + j) * 3];
+			cy += positions[(start + j) * 3 + 1];
+			uSum += uvs[(start + j) * 2];
+			vSum += uvs[(start + j) * 2 + 1];
+		}
+		positions.push(cx / sides, cy / sides, cz);
+		uvs.push(uSum / sides, vSum / sides);
+		for (let j = 0; j < sides; j++) {
+			const j2 = (j + 1) % sides;
+			if (start === 0) indices.push(centre, start + j, start + j2);
+			else indices.push(centre, start + j2, start + j);
+		}
+	}
+	// One face per place, wound outward: the front cap's fan faces the snout and the rear cap's faces the tail,
+	// which is worked out from the same rule the tube's quads use — go round the ring against the clock as seen
+	// from where the normal points. Getting this backwards does not tear the skin, it turns it inside out, and an
+	// inside-out skin is a hole you can see the warts through.
+	return poly(scene, name, { positions, indices, uvs, mat, parent, updatable: false });
+}
+
+/**
+ * One bone: a tapered cylinder from `from` to `to`, with its fat end at `from`.
+ *
+ * Written out as a helper because a limb is four of these and a mouth-line is another two, and because the
+ * rotation that points a cylinder's own axis where you want it is not worth repeating four times inline.
+ */
+function strut(scene, name, from, to, startAt, endAt, mat, parent) {
+	const dir = to.subtract(from);
+	const length = dir.length();
+	if (length <= 0) return null;
+	const axis = dir.scale(1 / length);
+	const stand = Math.abs(axis.y) > 0.9 ? new Vector3(0, 0, 1) : new Vector3(0, 1, 0);
+	const side = Vector3.Cross(stand, axis).normalize();
+	const ahead = Vector3.Cross(side, axis);
+	const mesh = MeshBuilder.CreateCylinder(
+		name,
+		{ diameterTop: endAt, diameterBottom: startAt, height: length, tessellation: 7 },
+		scene
+	);
+	mesh.rotation = Vector3.RotationFromAxis(side, axis, ahead);
+	const mid = from.add(to).scale(0.5);
+	mesh.position.copyFrom(mid);
+	mesh.material = mat;
+	mesh.parent = parent;
+	return mesh;
+}
+
+/**
+ * A foot: five toes fanned out from the wrist, each one a bone with a flattened pad on the end of it.
+ *
+ * This is the most gecko-ish thing about a gecko and the first cut had none of it — a round plate on the end
+ * of a sausage, which reads at fifteen centimetres as a four-legged loaf. The pads are flattened because a
+ * gecko's toe is a leaf of a thing, wide and thin, and the fan is wide because a lizard that walks on walls
+ * spreads itself.
+ */
+function footOf(scene, name, at, heading, unit, mat, parent) {
+	const built = [];
+	for (let k = 0; k < 5; k++) {
+		const turn = heading + (k - 2) * 0.42;
+		const tip = new Vector3(
+			at.x + Math.cos(turn) * unit * 0.95,
+			// The toes go DOWN to the wall and out along it, not level with the wrist: a gecko's foot is flat on
+		// the face it is standing on, and toes that float at wrist height read as little bouquets.
+			at.y - unit * 0.34,
+			at.z + Math.sin(turn) * unit * 0.95
+		);
+		built.push(strut(scene, `${name}Toe${k}`, at, tip, unit * 0.34, unit * 0.26, mat, parent));
+		const pad = sphere(scene, `${name}Pad${k}`, {
+			diameterX: unit * 0.44, diameterY: unit * 0.16, diameterZ: unit * 0.4, segments: 4,
+			px: tip.x, py: tip.y, pz: tip.z, mat, parent, tile: 0.008,
+		});
+		pad.rotation.y = turn;
+		built.push(pad);
+	}
+	return built.filter(Boolean);
+}
+
+/**
+ * Sew the finished pieces into as few meshes as there are materials among them, and hand the list back.
+/**
+ * Sew the finished pieces into as few meshes as there are materials among them, and hand the list back.
+ *
+ * The animal is dozens of small meshes at first — twenty warts, four feet, twenty toes — and four geckos on
+ * four walls is not a thing the scene should be carrying mesh by mesh when each animal could be three. A
+ * merge takes one material, so the pieces are sorted by what they are made of first: the skin goes into one
+ * mesh and the dark of the lips and the nostrils into another. (`useMultiMaterials` would do this in one pass
+ * and is broken in the library build this Villa carries — it fails on two spheres, let alone on an animal, and
+ * it took a fifteen-line page to prove it was the library and not the gecko.) Anything tinted or tangented on
+ * its own has that taken off first, and if a merge still refuses, the pieces are kept as they are rather than
+ * losing the animal altogether.
+ */
+function mergeParts(name, parts) {
+	const VB = BABYLON.VertexBuffer;
+	const groups = new Map();
+	for (const m of parts.filter(Boolean)) {
+		for (const kind of [VB.ColorKind, VB.TangentKind]) {
+			if (m.getVerticesData(kind)) m.removeVerticesData(kind);
+		}
+		const key = m.material ? m.material.name : "no material";
+		if (!groups.has(key)) groups.set(key, []);
+		groups.get(key).push(m);
+	}
+	const out = [];
+	let n = 0;
+	for (const list of groups.values()) {
+		if (list.length === 1) {
+			out.push(list[0]);
+			continue;
+		}
+		const merged = Mesh.MergeMeshes(list, true, true, false);
+		if (merged) {
+			merged.name = `${name}${n}`;
+			out.push(merged);
+			n++;
+		} else {
+			console.warn(`could not merge ${name}; leaving the pieces as they are`);
+			out.push(...list);
+		}
+	}
+	return out;
+}
+
+/**
+ * The animal itself, on its own, lying flat in its own box: belly on its own y = 0, head toward its own +z,
+ * tail toward -z, and everything measured off `long`, the nose-to-tail-tip length in metres.
+ *
+ * This is the sculpting bench's subject as well as the villa's animal (`inspect.html?obj=gecko`), which is the
+ * only reason it is a function of its own: a gecko on a wall at fifteen centimetres, half in lamp-light and
+ * eight metres from the eye, cannot be judged; the same gecko on a plinth under a lamp at arm's length can.
+ *
+ * PROPORTIONS, all of them fractions of `long`, and all of them from a tokay: the snout sits at +0.48 and the
+ * tail tip at -0.52, so the animal is exactly as long as it is said to be — which it was not before, the parts
+ * each overshooting by a centimetre and a half and the "fifteen centimetre" gecko measuring twenty-one. From
+ * the snout to the vent is a little over half the length, and the tail is the other part: a tokay's tail is
+ * as long again as its body is thick, and it is the thing that is remembered.
+ *
+ * Returns the nodes the animation needs: `body` (what moves along the wall), `head` (what lifts for the call)
+ * and `tailNode` (what is late by one move), with the trunk's own width and thickness and the head's resting
+ * height for anyone who wants them.
+ */
+export function buildGeckoBody(scene, mats, { long, tag = 0, parent }) {
+	const L = long;
+	// `?wart=0` in the address bar leaves the warts off, which is how the skin was read while it was being set;
+	// it costs nothing and it saves the next person from wondering whether a bump in the picture is a wart or a
+	// hole in the skin. It was indeed a hole.
+	const query = new URLSearchParams(location.search);
+	const wartRows = query.has("wart") ? Number(query.get("wart")) : 7;
+	const u = (n) => n * L;
+		// A skin of its own for this animal, and double-sided: the skin is one closed shell from the outside, but the
+	// tails and the neck pass through it, and a single-sided shell shows its empty inside wherever a second shell
+	// crosses it. One experiment is worth a page of reasoning here — see NOTES.md, session eighty-six.
+	const skin = mats.geckoSkin;
+	const dark = mats.geckoPupil;
+
+	const body = new TransformNode(`gecko${tag}Body`, scene);
+	body.parent = parent;
+
+	// ---- the trunk: neck to vent, one skin over six stations --------------------------------
+	// Narrow at the neck, humped at the shoulder — a tokay carries its head on a raised withers — widest in
+	// the flats, and then away down the hips into the tail's root.
+	const trunk = ringLoft(scene, `gecko${tag}Trunk`, {
+		mat: skin,
+		parent: body,
+		tile: 0.03,
+		rings: [
+			// The neck: narrower than the head's rear ring, so the head's skin comes over the trunk's end like a
+			// sleeve over a cuff. The vent has the same note under it, and for the same wound — where one shell
+			// ends inside another and is wider than the hole it goes into, it leaves a shelf, and a shelf is a
+			// lens of sky showing clean through the animal.
+			{ at: u(0.235), y: u(0.040), hw: u(0.040), hh: u(0.028) },
+			{ at: u(0.185), y: u(0.054), hw: u(0.084), hh: u(0.056) },
+			{ at: u(0.100), y: u(0.058), hw: u(0.102), hh: u(0.070) },
+			{ at: u(0.010), y: u(0.058), hw: u(0.108), hh: u(0.074) },
+			{ at: u(-0.070), y: u(0.054), hw: u(0.104), hh: u(0.068) },
+			// The vent: narrower than the tail's root on purpose, so the tail's skin comes over it like a sleeve
+			// and nothing shows at the join. A trunk that ends wider than the tail growing out of it leaves a
+			// shelf, and a shelf is a hole you can look into.
+			{ at: u(-0.130), y: u(0.046), hw: u(0.050), hh: u(0.042) },
+		],
+	});
+	// The trunk is left as a mesh of its own — one more mesh on an animal of four, which is nothing — because
+	// when something goes wrong in the skin it goes wrong in the trunk, and `inspect.html?only=Trunk` is the
+	// difference between finding that in ten seconds and finding it by pulling the file to pieces.
+	const parts = [];
+	const wide = u(0.216);
+	const thick = u(0.148);
+
+	// The warts. A tokay is not smooth: it is heaped over with little bumps. The first cut of this put twenty-two
+	// blisters on it, each as big as a grain of rice and standing in two neat rows, and a blistered lizard is a
+	// sick lizard — a real tokay's tubercles are a millimetre across, in cross rows down the back, and they are
+	// a texture of bumps rather than a landscape of boils. So: thirty-odd of them, a millimetre, flattened into
+	// the skin, and scattered so no row shows.
+	const rand = randomGenerator(77 + tag * 13);
+	for (let row = 0; row < wartRows; row++) {
+		for (let sideOf = -1; sideOf <= 1; sideOf++) {
+			const at = u(0.185 - row * 0.046 + (rand() - 0.5) * 0.014);
+			const ringAt = at > u(0.185) ? 0 : at > u(0.1) ? 1 : at > u(0.01) ? 2 : at > u(-0.07) ? 3 : 4;
+			const rings = [
+				{ hw: u(0.058), hh: u(0.040), y: u(0.042) },
+				{ hw: u(0.084), hh: u(0.056), y: u(0.054) },
+				{ hw: u(0.102), hh: u(0.070), y: u(0.058) },
+				{ hw: u(0.108), hh: u(0.074), y: u(0.058) },
+				{ hw: u(0.104), hh: u(0.068), y: u(0.054) },
+			][ringAt];
+			// Where on the ring: on the crown of the back and down the flank, never on the belly, which is the
+			// side that never sees the light.
+			const t = (0.2 + rand() * 0.62) * Math.PI;
+			const bump = u(0.0045 + rand() * 0.0035);
+			const wart = sphere(scene, `gecko${tag}Wart${row}${sideOf}`.replace("-", "m"), {
+				diameter: bump * 2.2, segments: 4,
+				px: Math.cos(t) * rings.hw * sideOf * 0.96,
+				py: rings.y + Math.sin(t) * rings.hh * 0.96,
+				pz: at,
+				mat: skin, parent: body, tile: 0.005,
+			});
+			wart.scaling.y = 0.5;
+			parts.push(wart);
+		}
+	}
+
+	// ---- the limbs: hip, knee, ankle, five toes ------------------------------------------------
+	// The sprawl of a lizard: the upper bone lies out sideways and a little back, the lower comes forward and
+	// down, and the foot is planted ahead of the elbow. All of it is worked in the plane of the wall, because
+	// that is the plane the animal presses itself into — on a wall these limbs are sideways, and the animal's
+	// own "down" is the wall.
+	const limbParts = [];
+	for (const [name, shoulder, elbow, wrist, heading] of [
+		["Fore", [0.072, 0.046, 0.150], [0.148, 0.030, 0.110], [0.196, 0.018, 0.170], 0.62],
+		["Hind", [0.068, 0.044, -0.062], [0.146, 0.030, -0.102], [0.194, 0.018, -0.040], 0.52],
+	]) {
+		for (const side of [1, -1]) {
+			const at = (p) => new Vector3(side * u(p[0]), u(p[1]), u(p[2]));
+			const S = at(shoulder);
+			const E = at(elbow);
+			const W = at(wrist);
+			limbParts.push(strut(scene, `gecko${tag}${name}Upper${side}`, S, E, u(0.036), u(0.028), skin, body));
+			limbParts.push(strut(scene, `gecko${tag}${name}Lower${side}`, E, W, u(0.028), u(0.021), skin, body));
+			// The knee is a knob, and a joint that is not a knob reads as a broken twig at this size.
+			limbParts.push(sphere(scene, `gecko${tag}${name}Knee${side}`, {
+				diameter: u(0.036), segments: 4, px: E.x, py: E.y, pz: E.z, mat: skin, parent: body, tile: 0.007,
+			}));
+			limbParts.push(...footOf(scene, `gecko${tag}${name}Foot${side}`, W, side > 0 ? heading : Math.PI - heading, u(0.058), skin, body));
+		}
+	}
+	parts.push(...limbParts.filter(Boolean));
+
+	const bodyMeshes = mergeParts(`gecko${tag}Body`, parts);
+	for (const m of bodyMeshes) m.parent = body;
+
+	// ---- the head: its own node, because it lifts when the animal calls ----------------------
+	const head = new TransformNode(`gecko${tag}Head`, scene);
+	head.parent = body;
+	// Built at the origin and merged there, and only then moved out to the neck: merging bakes where the parts
+	// stand in the world, so a node that has already been moved would be moved twice.
+	// Built from the snout back to the neck, and not the other way about: every loft here is wound for rings that
+	// run toward -z, and a shell whose stations run the other way comes out inside-out — the geometry is all
+	// there and every face of it is culled, so you look straight through the head at the wall behind it.
+	const headRings = ringLoft(scene, `gecko${tag}Skull`, {
+		mat: skin,
+		parent: head,
+		tile: 0.022,
+		rings: [
+			{ at: u(0.243), y: u(0.030), hw: u(0.022), hh: u(0.017) },
+			{ at: u(0.205), y: u(0.036), hw: u(0.048), hh: u(0.028) },
+			{ at: u(0.150), y: u(0.042), hw: u(0.070), hh: u(0.040) },
+			{ at: u(0.086), y: u(0.048), hw: u(0.082), hh: u(0.050) },
+			{ at: u(0.022), y: u(0.046), hw: u(0.070), hh: u(0.046) },
+			{ at: u(-0.040), y: u(0.042), hw: u(0.056), hh: u(0.040) },
+		],
+	});
+	const headParts = [headRings];	for (const side of [1, -1]) {
+		// The jaw: a thin lip of a darker line from the corner of the mouth back to the hinge. A head with no
+		// mouth line is a stone; with one it is a face, and it is wider than a visitor expects.
+		const lip = strut(
+			scene, `gecko${tag}Lip${side}`,
+			new Vector3(side * u(0.030), u(0.026), u(0.225)),
+			new Vector3(side * u(0.070), u(0.032), u(0.030)),
+			u(0.010), u(0.013), dark, head
+		);
+		if (lip) headParts.push(lip);
+		// The nostril, an arrow's length in front of the eye and nearer the tip than the middle.
+		headParts.push(sphere(scene, `gecko${tag}Nose${side}`, {
+			diameter: u(0.011), segments: 4,
+			px: side * u(0.024), py: u(0.048), pz: u(0.216), mat: dark, parent: head, tile: 0.004,
+		}));
+	}
+	const headMeshes = mergeParts(`gecko${tag}Head`, headParts);
+	for (const m of headMeshes) m.parent = head;
+
+	// The eyes, left as separate meshes on purpose: they are the two things the animal is found by, in the
+	// dark, and anything that can be lost in a merge should not be one of them.
+	for (const side of [1, -1]) {
+		const socket = new TransformNode(`gecko${tag}Eye${side}`, scene);
+		socket.parent = head;
+		socket.position.set(side * u(0.062), u(0.082), u(0.062));
+		// The ball, no more than half of it showing: a gecko's eye is a bead in a lid, not a fried egg, and
+		// the first cut — a whole sphere stuck on the side of a bun — was the worst single thing about it.
+		// They stand proud enough to catch a torch from across a room, which is what the animal is found by.
+		sphere(scene, `gecko${tag}EyeBall${side}`, {
+			diameterX: u(0.058), diameterY: u(0.062), diameterZ: u(0.058), segments: 8,
+			px: side * u(0.012), mat: mats.geckoEye, parent: socket, tile: 0.006,
+		});
+		// The lid: a ring of the animal's own skin around the bead, which is what makes it a socket instead
+		// of a sticker. Aimed outward along the cheek.
+		const lid = MeshBuilder.CreateTorus(`gecko${tag}Lid${side}`, {
+			diameter: u(0.054), thickness: u(0.016), tessellation: 10,
+		}, scene);
+		lid.material = skin;
+		lid.parent = socket;
+		lid.position.set(side * u(0.018), 0, u(0.004));
+		lid.rotation = Vector3.RotationFromAxis(
+			new Vector3(0, 1, 0), new Vector3(side, 0, 0.25).normalize(), new Vector3(0, 0, 1)
+		);
+		// The slit: upright, which is the mark of a night animal, and set into the bead rather than painted
+		// on it, so it is still there when the sight rakes round.
+		sphere(scene, `gecko${tag}Slit${side}`, {
+			diameterX: u(0.014), diameterY: u(0.050), diameterZ: u(0.054), segments: 5,
+			px: side * u(0.030), mat: dark, parent: socket, tile: 0.005,
+		});
+	}
+
+	head.position.set(0, 0, u(0.235));
+
+	// ---- the tail ----------------------------------------------------------------------------
+	// Thick at the root — a tokay stores its winter there — and then away down to a whip, with a bend up over
+	// the vent and a lazy wave along it. The wave is built in and not animated: at fifteen centimetres a still
+	// curve reads as a tail in motion and an animated one reads as a wound-up spring.
+	const tailNode = new TransformNode(`gecko${tag}Tail`, scene);
+	tailNode.parent = body;
+	tailNode.position.set(0, u(0.046), u(-0.140));
+	const tail = ringLoft(scene, `gecko${tag}Tail0`, {
+		mat: skin,
+		parent: tailNode,
+		tile: 0.026,
+		sides: 12,
+		// The first ring sits inside the trunk, so the seam between the two is under the body and not on top of
+		// it, and it is wider than the vent it grows out of: the tail's skin wraps over the trunk's end and there
+		// is no shelf for the eye to fall down. A tail that starts wider than the hips is a traffic cone bolted
+		// to a sausage, which is what the first cut was, so it stops short of that too.
+		rings: [
+			{ at: u(0.010), y: u(0.000), hw: u(0.066), hh: u(0.056) },
+			{ at: u(-0.040), y: u(0.004), hw: u(0.052), hh: u(0.046) },
+			{ at: u(-0.110), y: u(0.010), hw: u(0.042), hh: u(0.036) },
+			{ at: u(-0.180), y: u(0.012), hw: u(0.032), hh: u(0.027) },
+			{ at: u(-0.245), y: u(0.010), hw: u(0.023), hh: u(0.019) },
+			{ at: u(-0.300), y: u(0.004), hw: u(0.015), hh: u(0.012) },
+			{ at: u(-0.350), y: u(-0.002), hw: u(0.009), hh: u(0.007) },
+			{ at: u(-0.400), y: u(-0.010), hw: u(0.003), hh: u(0.003) },
+		],
+	});
+	tail.rotation.y = 0.09;
+
+	return { body, head, tailNode, wide, thick, headRest: 0, long: L };
+}
+
+/**
  * One gecko on one wall.
  *
  * `spot` is `{ x, y, z, face, seed }`: a place on the wall's face, and `face` the wall's own outward normal.
- * The animal is built lying flat in its own box — belly on its own y = 0, head toward its own +z — and the
- * mount turns that box so that its back stands out from the wall and its head points up the wall. Nothing
- * below has to know which way the wall is.
+ * The animal is built by `buildGeckoBody`, lying flat in its own box, and the mount turns that box so that its
+ * back stands out from the wall and its head points up the wall. Nothing below has to know which way the wall
+ * is, and the bench does not need a wall at all.
  */
 function makeGecko(scene, mats, spot, tag) {
 	const long = (spot.cm || GECKO_CM) / 100;
@@ -71,78 +503,7 @@ function makeGecko(scene, mats, spot, tag) {
 	mount.position.set(spot.x, spot.y, spot.z);
 	mount.rotation = Vector3.RotationFromAxis(right, face, up);
 
-	const body = new TransformNode(`gecko${tag}Body`, scene);
-	body.parent = mount;
-
-	const wide = long * 0.38;
-	const thick = long * 0.16;
-
-	// The loaf: flat, because the animal is pressed along the wall, and widest at the shoulders.
-	sphere(scene, `gecko${tag}Trunk`, {
-		diameterX: wide, diameterY: thick, diameterZ: long * 0.62, segments: 8,
-		py: thick * 0.45, mat: mats.geckoSkin, parent: body, tile: 0.02,
-	});
-
-	// The head: a blunt wedge with the eyes on the front corners of it. Its own node, so the animal can lift
-	// its head to call and nod it, which is half of what makes the thing cute.
-	const head = new TransformNode(`gecko${tag}Head`, scene);
-	head.parent = body;
-	head.position.set(0, thick * 0.34, long * 0.36);
-	sphere(scene, `gecko${tag}Skull`, {
-		diameterX: wide * 0.95, diameterY: thick * 0.8, diameterZ: long * 0.3, segments: 7,
-		pz: long * 0.1, mat: mats.geckoSkin, parent: head, tile: 0.02,
-	});
-
-	// The eyes: the two beads the animal is found by. Big for the head, set on the sides and turned out, each
-	// with a dark slit standing upright in it — upright meaning along the head's own up, which is the wall's
-	// up, and which is the mark of a night animal.
-	for (const side of [1, -1]) {
-		const socket = new TransformNode(`gecko${tag}Eye${side}`, scene);
-		socket.parent = head;
-		socket.position.set(side * wide * 0.36, thick * 0.16, long * 0.15);
-		sphere(scene, `gecko${tag}EyeBall${side}`, {
-			diameter: long * 0.115, segments: 6, mat: mats.geckoEye, parent: socket, tile: 0.008,
-		});
-		sphere(scene, `gecko${tag}EyeSlit${side}`, {
-			diameterX: long * 0.03, diameterY: long * 0.12, diameterZ: long * 0.12, segments: 4,
-			px: side * long * 0.046, mat: mats.geckoPupil, parent: socket, tile: 0.008,
-		});
-	}
-
-	// The tail: tapered, and longer than the body is, which is what a gecko's tail is and what it is remembered
-	// by. One lean, not a chain: at this size a curved tail is a straight one with an angle on it. The cone is
-	// built along its own y and then turned over, so the tip runs back down the wall.
-	const tailNode = new TransformNode(`gecko${tag}Tail`, scene);
-	tailNode.parent = body;
-	tailNode.position.set(0, thick * 0.3, -long * 0.26);
-	tailNode.rotation.x = 0.1;
-	cylinder(scene, `gecko${tag}TailCone`, {
-		diameter: long * 0.13, diameterTop: long * 0.015, height: long * 0.56, tessellation: 6,
-		rx: -Math.PI / 2, pz: -long * 0.26, mat: mats.geckoSkin, parent: tailNode, tile: 0.02,
-	});
-
-	// The legs: four, splayed out sideways the way a lizard holds itself flat, each one a short lean from the
-	// flank to a pad. This is the whole of the animal's shape from the front — a gecko pressed on a window IS
-	// four splayed spoons and a tail, and the first cut had them tucked in at 0.95 radians and 0.19 of the body
-	// long, which photographed as a hanging sausage with two eyes on it. Out to nearly a right angle, and long
-	// enough that the pads stand clear of the flank in the silhouette.
-	for (const [name, at, out, back] of [["Fore", 0.26, 1, 0.5], ["Hind", -0.12, 1, -0.55]]) {
-		for (const side of [1, -1]) {
-			const hip = new TransformNode(`gecko${tag}${name}${side}`, scene);
-			hip.parent = body;
-			hip.position.set(side * wide * 0.34, thick * 0.25, long * at);
-			hip.rotation.z = -side * 1.32;
-			hip.rotation.y = side * back;
-			cylinder(scene, `gecko${tag}${name}Leg${side}`, {
-				diameter: long * 0.065, height: long * 0.26, tessellation: 5,
-				py: -long * 0.13, mat: mats.geckoSkin, parent: hip, tile: 0.01,
-			});
-			sphere(scene, `gecko${tag}${name}Pad${side}`, {
-				diameterX: long * 0.13, diameterY: long * 0.045, diameterZ: long * 0.17, segments: 4,
-				py: -long * 0.27, mat: mats.geckoSkin, parent: hip, tile: 0.01,
-			});
-		}
-	}
+	const { body, head, tailNode, headRest } = buildGeckoBody(scene, mats, { long, tag, parent: mount });
 
 	const g = {
 		tag,
@@ -166,8 +527,9 @@ function makeGecko(scene, mats, spot, tag) {
 		nod: 0,
 		hides: 0,
 		long,
-		// The head's resting height, remembered so the nod below has something to come back to.
-		headRest: thick * 0.34,
+		// The head's resting height, remembered so the nod below has something to come back to. The head now
+		// hangs off the neck at the height the sculpt gave it, which is what `headRest` carries.
+		headRest,
 		soundAt: { x: spot.x, y: spot.y, z: spot.z },
 	};
 	mount.setEnabled(false);
