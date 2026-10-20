@@ -11083,3 +11083,62 @@ is dark against a dark panel; a pale card behind it would fix that the way linen
 lamps are bright rectangles that read as blown-out white from below. The koi's tanks are the same height as the
 shark's rim, so from the entry their water is a black band. And nothing in the room casts a shadow — the museum
 meshes are out of the shadow map, which is why the floor is one flat sheet under each lamp.
+
+## Session eighty-six, second stretch: the gecko was a snail, and the reason was a merge
+
+The master looked at the gecko and said it plainly: a weird snail, a monstrous thing, and not a tokay at all —
+"it should be a very cute tiny gecko", tokay-sized so it stays visible, and the tokay's CALL may stay. Both
+halves of that were right, and the first half was a bug rather than a sculpting fault.
+
+**The bug, and it is a big one.** `buildGeckoBody` hangs its parts off `body`, and `body` off the wall's
+`mount`. Then `mergeParts` calls `Mesh.MergeMeshes`, which bakes where the pieces stand **in the world** into
+their vertices, and the line after it hangs the merged mesh back off `body` — which applies the mount's
+position and turning a **second time**. On the sculpting bench the mount is the origin, so nothing shows and the
+animal looks right; on a wall the limbs, the warts and the mouth line fly off somewhere else in the garden.
+Measured on the museum pair: the gecko stands at x 22.4, y -4.6, z -6.5 and its own legs' bounding box sat at
+**x 26.9, y -11.2, z -29.1**. What was left on the wall was a trunk, a skull, two eyes and a tail — a seed with
+a spike on it. That is the snail. It has been wrong on every wall in the Villa since the geckos were built, and
+no number in the code said so: the meshes existed, the vertices existed, the counts were fine.
+The head's merged parts (the mouth line and the nostrils) were wrong in the same way.
+**The fix is four words:** do not parent `body` until everything is merged. `body.parent = parent` moved to the
+last line of `buildGeckoBody`. `pictures/s86-museum-geckoclose.png` and `pictures/s86-gecko-wall.png` are the
+before-and-after that matter: four splayed legs with fan feet, where before there was a smooth grey grub.
+
+**What was done to the animal for cuteness, once it had its legs.** All of it is fractions of `long`, and the
+size is kept at 15-17 cm because a 6 cm gecko is a smudge from the middle of the hall:
+- **The head is the widest thing on the animal** (cheek 0.106 against a trunk that used to be 0.108) and the
+  snout is BLUNT: the front ring went from a 0.008 nub — a wedge, and a wedge head on a fat body is a snake out
+  of a potato — to a 0.050 low muzzle.
+- **The eyes are big, forward and bright**: 0.092 of the length across (a fifth of the head), turned 0.42 rad to
+  look a little at whoever is looking, set high and forward, and the material went from albedo (206,152,58) /
+  emissive 0.075 to (248,214,130) / 0.17 with roughness 0.12. A big eye with a slim slit is a gecko; a big eye
+  with a big pupil is a cow.
+- **The widest place moved to the shoulders.** The trunk was widest at its middle and pinched at the hip while
+  the tail grew out at nearly the hip's width: a barrel pinched at the waist with a cone behind it — one
+  teardrop. Ribs 0.092, hips 0.070, vent 0.058, tail root 0.064: one line down the animal instead of three.
+- **The tail is a quarter shorter** (0.41 of the length against 0.48) and plump at the root, and the vent is
+  narrower than the tail's root so the tail's skin wraps over it — the other way round lays a dark belt round
+  the animal's own hip, which the pictures found and which three attempts at "same width" did not fix.
+- **The feet are the biggest single gain.** Toes fanned 0.52 apart instead of 0.42, the foot a tenth longer, and
+  the pads nearly twice the area: a gecko's splayed pad is the one thing nobody mistakes for another animal.
+- **The skin is pale.** Base (146,134,120) with rust blotches is the colouring of an old tokay under roof tiles,
+  and against a pale card it paints a silhouette. Now (212,198,186) with florets of cream and faint rose that
+  are LIGHTER than the skin, `environmentalIntensity` 0.4 → 0.75 and a small emissive, because a small animal
+  lit only by lamps it is not near stops being an animal and becomes a hole in the card.
+- **The tubercles are fewer and half the size** (5 rows, 3-5 mm at full scale): a young gecko is not a toad.
+- **The card says GECKO.** The master's word was "it's NOT a tokay". The animal is tokay-SIZED on purpose and
+  the garden's call is a tokay's call, which the master is content to keep — but the name on a card should be
+  the name of the thing a visitor can see.
+
+**Checked after.** `node tools/museumcheck.js` holds (arrival, walking, cases, `B`, `R`, every card facing its
+reader, six lamps on every mesh, and the torch not making a seventh). The standing garden view at half past
+five measures 118.9 mean and 45.5 spread against the same numbers in `v0.110.0` — the geckos sleep by day, so
+the garden did not move at all. The bench gecko is unchanged, which is the proof the fix only ever affected
+animals hung on a wall.
+
+**For the next hand.** The same double-transform trap is waiting for anyone who merges parts under a moved
+parent: `src/creatures.js`, `src/raven.js` and others merge too — worth an hour with
+`getBoundingInfo().boundingBox.maximumWorld` on every merged animal in the scene, comparing where each mesh's
+box is with where its own root node is. And the gecko at night in the garden is still a near-silhouette against
+a lit wall: the eyes find it, which is honest, but a lamp placed where a gecko actually sits would let the
+animal be seen as the pale thing it now is.

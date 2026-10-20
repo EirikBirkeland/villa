@@ -1754,20 +1754,22 @@ export function createMaterials(scene) {
 	// protection — the colour of old plaster with rust on it — and the wall it lives on is old plaster, so the
 	// skin is held a shade darker and warmer than the plaster and the EYES are what gets found. A gecko in this
 	// country is found by torchlight on two beads and nothing else.
-	mats.geckoSkin = pbr(scene, "geckoSkin", { roughness: 0.86, environmentalIntensity: 0.4 });
+	mats.geckoSkin = pbr(scene, "geckoSkin", { roughness: 0.82, environmentalIntensity: 0.75 });
 	mats.geckoSkin.albedoTexture = texture(scene, geckoSkinCanvas(128, { seed: 512 }), { name: "gecko skin", scale: 1 });
 	mats.geckoSkin.bumpTexture = texture(scene, bumpFromCanvas(geckoSkinCanvas(96, { seed: 512 }), 3), { name: "gecko skin bump", scale: 1, gamma: false });
 	// Barely there: it is after dark that these are looked at, and a matte animal in a lamp's spill still has
-	// to be a little bit seen.
-	mats.geckoSkin.emissiveColor = new Color3(0.014, 0.013, 0.012);
-	mats.geckoSkin.specularIntensity = 0.1;
+	// to be a little bit seen. It is higher than it looks: a small animal on a pale card that is lit only by
+	// lamps it is not near paints a hole in the card, and the eye stops calling it an animal.
+	mats.geckoSkin.emissiveColor = new Color3(0.055, 0.05, 0.046);
+	mats.geckoSkin.specularIntensity = 0.14;
 	// The eyes: amber, big for the head, and the only part of the animal with a wet shine on it. The emissive
 	// is small — a bead's worth, not a lamp's — but it is the difference between a wall with a mark on it and a
-	// wall with somebody home.
-	mats.geckoEye = pbr(scene, "geckoEye", { roughness: 0.2, environmentalIntensity: 1.1 });
-	mats.geckoEye.albedoColor = paint([206, 152, 58]);
-	mats.geckoEye.emissiveColor = new Color3(0.075, 0.05, 0.014);
-	mats.geckoEye.specularIntensity = 0.75;
+	// wall with somebody home. Brighter and glossier than the first cut of this: at this size the two eyes are
+	// the whole of the animal's face, and a face is what the master asked for.
+	mats.geckoEye = pbr(scene, "geckoEye", { roughness: 0.12, environmentalIntensity: 1.4 });
+	mats.geckoEye.albedoColor = paint([248, 214, 130]);
+	mats.geckoEye.emissiveColor = new Color3(0.17, 0.115, 0.035);
+	mats.geckoEye.specularIntensity = 1.2;
 	// The pupil: a vertical slit, which is the mark that says NOCTURNAL before anything else does.
 	mats.geckoPupil = pbr(scene, "geckoPupil", { roughness: 0.35, environmentalIntensity: 0.3 });
 	mats.geckoPupil.albedoColor = paint([12, 11, 10]);

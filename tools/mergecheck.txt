@@ -1,0 +1,15 @@
+# One question per line, for `node tools/dump.js --file tools/mergecheck.txt`.
+#
+# WHY THIS EXISTS. `Mesh.MergeMeshes` bakes where its pieces stand IN THE WORLD into their vertices. If the
+# merged mesh is then hung back off the node its pieces were children of, that node's own position and turning
+# are applied a SECOND time, and the merged parts fly off to somewhere else. On the sculpting bench the root is
+# the origin and nothing shows; on a wall it is not, and the Villa's geckos spent their whole lives standing on
+# the villa's walls with no legs, no warts and no mouth line — the boxes said the legs were 25 metres away.
+#
+# So: for every mesh that is switched on, how far is its own bounding-box centre from the root node it hangs
+# under? Anything farther away than three times its own size (and more than a metre) is a mesh that has been
+# moved twice, or a mesh that is not where its animal is.
+#
+// A clean run prints one line: `no mesh is far from its own root`.
+// One line, and it is an EXPRESSION, not a quoted string: `tools/dump.js --file` evaluates each line.
+(() => { const out = []; for (const m of scene.meshes) { if (!m.isEnabled()) continue; const b = m.getBoundingInfo().boundingBox; const c = b.centerWorld; let node = m.parent; while (node && node.parent) node = node.parent; if (!node) continue; const p = node.position; const d = Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z); const size = b.maximumWorld.subtract(b.minimumWorld).length(); if (d > Math.max(1.2, size * 3)) out.push(m.name + ': box centre ' + c.asArray().map((n) => n.toFixed(1)) + ' is ' + d.toFixed(1) + ' m from root ' + node.name + ' (box ' + size.toFixed(2) + ' m)'); } return out.length ? out : 'no mesh is far from its own root'; })()

@@ -489,7 +489,11 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 			],
 		});
 		geckos.night(true); // down here it is always the hour they are abroad
-		plate({ x: wall - 0.72, y: F + 1.35, z: at.z, from: { x: wall - 3, z: at.z }, title: "Tokay Gecko", note: "four of them watch the villa's walls at night" });
+		// The card says GECKO and not the species. The master's review was flat: "it's NOT a tokay". The animal
+		// is tokay-SIZED on purpose — a six-centimetre gecko would be a smudge from the middle of this hall — and
+		// the call it makes in the garden is a tokay's call, which the master is content to keep; but a visitor is
+		// not buying a specimen label, and the name on a card should be the name of the thing they can see.
+		plate({ x: wall - 0.72, y: F + 1.35, z: at.z, from: { x: wall - 3, z: at.z }, title: "Gecko", note: "four of them watch the villa's walls at night" });
 		beasts.push((time, delta) => geckos.animate(time, delta));
 	}
 

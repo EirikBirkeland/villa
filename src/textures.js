@@ -3595,28 +3595,35 @@ export function bloodCanvas(size = 128, { seed = 7, lobes = 14 } = {}) {
  * gecko the same colour as the wall it sits on is the animal's actual problem and not mine to repeat. It is
  * kept a shade warmer and darker than the plaster for the same reason.
  */
-export function geckoSkinCanvas(size = 128, { seed = 512, base = [146, 134, 120] } = {}) {
+export function geckoSkinCanvas(size = 128, { seed = 512, base = [212, 198, 186] } = {}) {
 	const canvas = canvasOfSize(size);
 	const ctx = context2d(canvas);
 	ctx.fillStyle = `rgb(${base[0]},${base[1]},${base[2]})`;
 	ctx.fillRect(0, 0, size, size);
 	const cloud = noiseField(size, 4, 3, seed);
-	wash(canvas, cloud, [base[0] - 34, base[1] - 34, base[2] - 32], [base[0] + 26, base[1] + 26, base[2] + 24], 0.5);
+	wash(canvas, cloud, [base[0] - 20, base[1] - 20, base[2] - 18], [base[0] + 18, base[1] + 16, base[2] + 14], 0.5);
 	const rand = randomGenerator(seed + 7);
-	// The rust spots, which are the animal's whole character: scattered, uneven, and darker at the middle of
-	// each one. About forty, which at this size is what shows.
-	for (let i = 0; i < 42; i++) {
+	// THE SPOTS ARE PALE, AND THE SKIN IS PALE. Both halves of that were wrong, and the master's review of what
+	// came out was that it was a monster: a dark grey-brown body with rust blotches is the colouring of an old
+	// tokay that has earned a living under roof tiles, and against a pale museum card it paints a silhouette —
+	// a seed with two amber dots on it, which is not an animal. A young gecko is a soft ash-coloured thing with
+	// little florets of cream and faint rose on it, and the spots are LIGHTER than the skin and not darker: that
+	// is what reads as young, and it is what keeps the animal a shape instead of a hole in the card.
+	for (let i = 0; i < 52; i++) {
 		const x = rand() * size;
 		const y = rand() * size;
-		const r = size * (0.018 + rand() * 0.036);
-		ctx.fillStyle = `rgba(${base[0] + 42},${base[1] - 6},${base[2] - 44},${0.4 + rand() * 0.35})`;
+		const r = size * (0.016 + rand() * 0.030);
+		const pale = rand() < 0.78;
+		ctx.fillStyle = pale
+			? `rgba(${base[0] + 40},${base[1] + 38},${base[2] + 34},${0.4 + rand() * 0.32})`
+			: `rgba(${base[0] + 26},${base[1] + 2},${base[2] - 6},${0.22 + rand() * 0.2})`;
 		ctx.beginPath();
 		ctx.ellipse(x, y, r, r * (0.7 + rand() * 0.7), rand() * Math.PI, 0, Math.PI * 2);
 		ctx.fill();
 	}
-	// The tubercles: a gecko's back is rough with tiny bumps, and at fourteen centimetres that roughness is
+	// The tubercles: a gecko's back is rough with tiny bumps, and at fifteen centimetres that roughness is
 	// three points of light and shade, which is enough to stop it reading as a plastic toy.
-	specks(canvas, 420, seed + 3, [[base[0] - 46, base[1] - 46, base[2] - 44], [base[0] + 38, base[1] + 36, base[2] + 32], [base[0] + 62, base[1] + 24, base[2] - 18]], {
+	specks(canvas, 380, seed + 3, [[base[0] - 34, base[1] - 34, base[2] - 32], [base[0] + 30, base[1] + 28, base[2] + 24], [base[0] + 44, base[1] + 36, base[2] + 28]], {
 		min: 0.4,
 		max: 1.3,
 		alpha: 0.4,
