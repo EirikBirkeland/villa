@@ -647,7 +647,23 @@ Tried and dropped: the ceiling was first hung under the joists, and read as a dr
 light was first left to the whole garden, where it washed the lawn as well as the sala.
 
 Released as **v0.125.0**. `tools/museumcheck.js`: worst mesh 6 lights, none over the ceiling. `tools/feet.js`:
-nothing wrong, 48 ok, the sala's floor and steps still stand on their own ground.
+nothing wrong, 48 ok, the sala's floor and steps still stand on their own ground. The record pictures are the
+set `3500-3534` (day, standing) plus `3535-sala-night.png`, `3536-salaroof-night.png` and `3537-sala-noon.png`.
+
+**What is still wrong with the sala, for the next hand.**
+
+1. The timber stops where the beams stop. The beams and joists cover the middle 5.2 m of a 7.4 m ceiling, so
+   the outer metre of boards has nothing behind it and the fascia stands over empty air. A wall plate laid
+   inside the fascia all round — the ring a sala's roof really bears on — would close it, and would give the
+   joists' ends something to butt against where they stop now.
+2. Far off the ceiling still reads as one flat grey sheet: the beams and joists only carry at 5 m and closer
+   (`3504-sala.png`, `3505-path.png`). Darkening the boards as they run out to the eave, the way `sward()`
+   does for the lawn, is the cheap way to give the sheet some depth at a distance.
+3. The lantern is one flame in the middle of a 7.4 m roof, so the lit patch ends in a ring on the ceiling and
+   the corners stay dark (`3536-salaroof-night.png`). Two more flames, or a wider shade, when the sala gets
+   its wall plate.
+4. Elsewhere in the set, not the sala: the sun hangs as a flat white disc in `3502-rearup.png`, and the
+   banana at the sala's west corner leans its leaves across the front steps in `3506-west.png`.
 
 ## 89th session — the crease shadows were written, and the vendored library would not feed them 🕯️📐🚫
 
