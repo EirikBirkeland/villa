@@ -1,12 +1,12 @@
 {
-  "updated": "2026-10-20T21:10:32.109Z",
+  "updated": "2026-10-20T21:16:36.271Z",
   "release": {
     "version": "0.123.0",
     "released": "2026-10-20T20:30:01.301Z"
   },
   "tokens": {
-    "total": 7284730,
-    "generated": 55172,
+    "total": 9576950,
+    "generated": 64498,
     "countedFrom": null
   },
   "sessions": 1,
@@ -14,7 +14,7 @@
   "added": 11,
   "removed": 7,
   "linesCountedFrom": null,
-  "pictures": 17,
+  "pictures": 12,
   "typical": {
     "tokens": 9647409,
     "releases": 10

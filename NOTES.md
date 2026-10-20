@@ -11591,9 +11591,12 @@ taken twice: once with the two lines in, once with them commented out, same came
   before; `rgb(123,99,60)`, L 101, after. Over the whole frame, **8.10%** of the sala view at noon moves and
   **11.08%** of the front of the house at half past five.
 - The room, from `-1.2,2.3,-6.0` at noon: **95.74%** of the frame moves — and the before picture came out
-  *pixel-for-pixel the same as `?noshadow=1`*, which is the whole fault in one number. The interior used to be a
-  flat blown cream sheet with no shelf, no door and no depth in it (`pictures/s123-room-before.png` against
-  `s123-room-after.png`): now it is a room, warm walls with a gradient on them, a door you could shut.
+  *pixel-for-pixel the same as `?noshadow=1`* (nought of 518 400 pixels differed), which is the whole fault in one
+  number. The frame meant L 157 then, a blown cream sheet with no shelf, no door and no depth in it; it means
+  L 75 now, and the room is a room — warm boards, a lamp pool on the shelf, a door you could shut
+  (`pictures/s123-room-before.png` against `s123-room-after.png`). The louvre stripes fall on the floor by the wall
+  and not on the wall itself, which at a noon sun 74° up is what louvres do. The room's own lamps keep their day
+  level (30 by day against 42.8 after dark, measured off the live scene), so L 75 is not a room lit by nothing.
 - What did NOT move, so nobody chases it: the rear view holds **28.24%** of its pixels under a shadow with the fix
   and without it, because all of that lay away from the sun already.
 - The extent, measured at five hours of the day with the sky dome left out: the world spans at most **53 m each way**
@@ -11642,10 +11645,13 @@ morning is ever lifted, lift the 6.6 row, do not touch the lamp.
    re-measurements and over-claims — it says the rear view went from three pixels of shadow to twenty-eight per
    cent, and measured with the fix taken out, the rear held twenty-eight per cent all along. `CHANGELOG.md` is
    corrected; the menu's copy is a published thing and stays as it was published.
-1. The standing pictures in `pictures/` were re-shot as set **278** (all 35 views) with the fixed map; the older
+1. The depth range was swept against the shipped one — ±40 m, ±80 m, ±160 m on three views at half past five:
+   ±40 lands within 0.12% of the shipped picture and ±160 within 0.24%, so ±80 sits in the flat of the curve,
+   covered with room to spare and no texels thrown away. Nobody needs to revisit that.
+2. The standing pictures in `pictures/` were re-shot as set **278** (all 35 views) with the fixed map; the older
    sets before it show the Villa with shadows on one side only, so compare against 278 from now on.
-2. The interior at a low sun has never been *composed* for: the room now gets real shade from its own roof, so the
-   room lamps (`roomLampWest`, `roomLampEast`, 34.8 each) may be too strong for a lit room at noon. Two pictures at
-   noon and at eight in the evening, then a number.
-3. Still the same two deferred items: an ambient-occlusion pass that goes inside the colour pipeline, and an
+3. The interior at a low sun has never been *composed* for: the room now shades under its own roof, and the room
+   lamps (30 by day) were set when the room was flooded with noon sun. Look at the room at noon and at eight in the
+   evening before touching them — at noon the frame sits at L 75 and it reads well as it stands.
+4. Still the same two deferred items: an ambient-occlusion pass that goes inside the colour pipeline, and an
    image-based lighting pass off an HDRI that has to be downloaded on a machine with a network.
