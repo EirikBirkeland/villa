@@ -675,8 +675,12 @@ tapered tail; thirty-odd one-millimetre tubercles instead of twenty-two rice-gra
    film only works at grazes and should bite at steep angles too.
 4. The sky cube is still not convolved for materials — everything smooth pays too much for a bright horizon.
    The old white whale, and the one fix that would lift water, metal and plaster together.
-5. The gecko does not yet breathe, blink or pulse its throat, and it has no shadow of its own on the wall;
-   the bench is the place to work on any of that.
+5. Partly done as v0.108.0: **the geckos breathe and blink.** A slow ±1.4 per cent swell of the whole animal —
+   not the trunk alone, which is one mesh among several sewn into one skin and would open the seams if scaled by
+   itself — and a blink every few seconds that squashes each eye socket down to 0.155 for a tenth of a second,
+   bead, lid and slit together. Proved with a live probe over a dozen seconds and not by eye: a breath cannot be
+   seen in a still. **Still not done**: the gecko's own shadow on the wall, which wants a shadow map on a point
+   light — six faces for a fifteen-centimetre animal — refused on cost and not forgotten.
 
 **Later the same session — the pond's edge, and a tool that had silently died.** The master went AFK and
 left me to it, and the first thing on the list was the edging, whose standing verdict was *shape, not colour*.
