@@ -11311,3 +11311,13 @@ in is `B`, and a pair of stable doors that shut is exactly the thing a key is fo
 
 `tools/museumcheck.js` holds: arrival, walking, collision, `B`, `R`, every card facing its reader, six lamps on
 every mesh (`museum meshes: 456`), torch making no seventh.
+
+**And the dado was cutting the doors in half.** The first cut of the doors read as panels 1.2 m tall, not doors. The
+reason: the wall's dark dado stands at **z 4.23** and the door leaves stood at **z 4.30** — the dado was *in front
+of the doorway*, so it clipped the doors at the dado rail. `tools/pickat.js` said it plainly: a pixel that looked
+like the bottom of a door picked `museumDadoNorth` at z 4.23. The whole assembly — leaves, battens, handles, jambs,
+head, lamp — is now forward of the dado, and the doors stand to the floor.
+
+Worth keeping in mind for anything else set into a wall down here: the dado and its brass rail are the innermost
+thing on every wall (dado at `at - off*0.94`, rail at `at - off*0.9`), so anything that wants to be flush with the
+wall has to be at a smaller distance in than those.

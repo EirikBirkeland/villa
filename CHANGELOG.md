@@ -6,6 +6,10 @@
   doorway being dim. It is now a pair of shut teak leaves in a pale stone reveal, each with two brass battens and a
   brass handle at hand height, inside the brass surround that was already there. Measured across the same face:
   mean about 80, warm and grained. `pictures/s86-museum-door.png`.
+- **And the dado was cutting the doors in half.** The wall's dark dado stands at z 4.23 while the door leaves stood
+  at 4.30 — the dado was IN FRONT of the doorway, so the doors were clipped at the dado rail and read as panels
+  1.2 m tall. The whole assembly (leaves, battens, handles, jambs, head, lamp) is now forward of the dado and the
+  doors stand to the floor.
 - There is still no stair behind it and there never will be — the only way in is `B` — and a pair of doors that shut
   is a fairer answer than a void, and a fairer one than a stair that leads nowhere.
 - `tools/museumcheck.js` holds: arrival, walking, collision, `B`, `R`, every card facing its reader, six lamps on
