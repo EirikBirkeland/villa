@@ -1,22 +1,22 @@
 {
-  "updated": "2026-10-20T01:13:46.321Z",
+  "updated": "2026-10-20T01:15:47.442Z",
   "release": {
-    "version": "0.104.0",
-    "released": "2026-10-20T01:09:22.449Z"
+    "version": "0.104.1",
+    "released": "2026-10-20T01:15:17.830Z"
   },
   "tokens": {
-    "total": 2621565,
-    "generated": 6829,
+    "total": 197859,
+    "generated": 767,
     "countedFrom": null
   },
   "sessions": 1,
-  "files": 2,
-  "added": 12,
-  "removed": 5,
+  "files": 0,
+  "added": 0,
+  "removed": 0,
   "linesCountedFrom": null,
-  "pictures": 6,
+  "pictures": 0,
   "typical": {
-    "tokens": 14958867,
+    "tokens": 12942747,
     "releases": 10
   }
 }

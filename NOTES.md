@@ -10826,3 +10826,22 @@ will be a flatter, harder, more slab-like stone with an edge to catch the light,
 - The channel's water, seen from above at three times, is a grey slab with a hard edge at the fall. That is the
   alpha film read edge-on; a darker surface at steep angles too — not just at grazes — may be what it wants.
 - Edging stones: see the shape note above.
+
+## Session eighty-five, eighth stretch: the fall, finished at arm's length
+
+Three faults at the mouth, all of them visible at 4× from the pond and none of them in the code's numbers.
+The crest was cut five centimetres UPSTREAM of the sill the water passes — so the channel's own water, seen
+edge-on, stood in front of the top of the sheet and the place where the water goes over was hidden; the scallop
+between the fingers was 8.5 cm deep on a 45 cm drop, which at eight metres is no scallop; and the sheet was too
+bright to be water (albedo (226,236,236), emissive (0.26,0.3,0.33)), which is what made it a fluted panel.
+Now: crest at `min(waterY, deck - 0.005)`, stand-off off the rock face down to 2.5 cm and leaning out to 12.5 by
+the plunge, scallop 13 cm, albedo (206,218,222) and emissive (0.17,0.21,0.24). The money view moved 0.1 of 255
+mean — the veil is a small thing at eight metres — but `pictures/s85-veil-sag-crop.png` and
+`pictures/s85-mouth-day-sag-crop.png` show the thin places letting the grass behind through, which is the whole
+point of cutting a crest. Released **v0.104.1**.
+
+What is left at the mouth, for the next hand: the veil is still a rectangle in plan (its two side edges are
+straight from lip to plunge) and the threads are a texture and not a shape; the channel's water seen from
+directly above is a flat grey slab with a hard edge at the fall — the angle-of-view film only darkens at grazes,
+not at steep angles; and the edging stones want a slab-like shape rather than a squashed loaf (see the seventh
+stretch above — cooling them changed nothing, so do not try colour again).

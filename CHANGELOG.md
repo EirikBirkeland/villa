@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.104.1 — 2026-10-20
+- The fall reads as fingers and not as a fluted panel. Three things, all found at arm's length at the mouth: the
+  crest was cut five centimetres UPSTREAM of the sill the water passes, so the channel's own edge-on thickness
+  stood in front of it and the top of the sheet was hidden behind it; the scallop between the fingers was only
+  8.5 cm deep on a 45 cm drop, which at eight metres is no scallop at all, and it is now thirteen, so the thin
+  places let the ground behind show through; and the sheet was too bright — albedo and its own breath both
+  down — which is what made it a corrugated curtain rather than water. `pictures/s85-veil-sag-crop.png` at the
+  pond, `pictures/s85-mouth-day-sag-crop.png` at nine in the morning.
+
 ## 0.104.0 — 2026-10-20
 - No banana stands in the watercourse. A hand-placed clump at (-20.4, 8.2) was **0.12 m from the channel's own
   centre line** — not beside the stream, in it: a trunk in the middle of the water with its leaves hanging over
