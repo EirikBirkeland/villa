@@ -600,7 +600,40 @@ this prop.
 
 Released as **v0.83.2**. Nothing WRONG, 81.1% on foot, 60.0 fps at 948 meshes, 2006 of 2048 shader slots free.
 
+## 88th session — the fall in stone, the gecko's breath, and the watercourse edged again 🪨🦎💧
+
+Three things, each of them found by looking and not by counting.
+
+**The fall goes over stone (v0.107.0).** The grey-brown board across the top of the fall was proved by
+`tools/pickat.js` to be `streamLip` and the two channel walls seen end-on — cut earth with a ruler-straight edge.
+Two attempts at the *veil* were measured and put back (see the item list below: a third of a luminance point).
+What worked: the lip's stone returns 40 cm back under the sheet, one surface over the corner, rising as it goes so
+the water passes over a lip and not a shelf; five struck beds lie across the crest; and the bare earth band is
+drawn to a quarter of its width over the last metre and a half. `pictures/s88-crest-crop.png`.
+**The lesson:** two of the three owners named by the pick were earth. The fix was to stop showing earth there, not
+to adjust what was already right.
+
+**The geckos breathe and blink (v0.108.0).** A ±1.4 per cent swell of the whole animal, one phase per animal, and
+a blink every few seconds that squashes each eye socket to 0.155 for a tenth of a second — bead, lid and slit
+at once. Proved with a live probe over a dozen seconds, because a breath cannot be seen in a still.
+
+**The watercourse is edged like the pond (v0.109.0).** The lawn's standing view at dusk was a dark brown trench
+with a grey ribbon in it (`pictures/s88-lawn-175.png`). The banks now alternate, stones come at four decimetres
+plus a hand instead of up to seventeen, and the **blade** — built standing, leaning away from the water, one blow
+across its top — stands among the lumps and slabs. In daylight it is a quarried upright
+(`pictures/s88-lawn-dense-day-crop.png`); at dusk a silhouette that breaks the line. Reachable ground unchanged at
+81.1%, and the mouth and the crest row survived the denser edging (`pictures/s88-mouth-check2-crop.png`).
+
+**A measuring note, so the next hand does not lose three shots**: in `?view=x,y,z,yaw,pitch` the pitch is Babylon's
+`rotation.x`, so **positive looks DOWN**. `-0.45` was sending the sight at the hedge top and the open sky.
+
+**Next**, in order: the water ribbon at a graze is still flat and dark (this was lost on purpose in v0.103.0 — a
+bright mirror over a shallow sheet is milk — so it wants a *flow* term and not a brighter mirror); the sky cube is
+still not convolved for materials, the old white whale; and the gecko's own shadow on its wall is refused on cost,
+a shadow map on a point light being six faces for a fifteen-centimetre animal.
+
 ## 87th session — a bench to look at one thing on, and a gecko that is an animal at last 🦎🔬
+
 
 The master said the gecko looked like — his words — shit, asked for a free 3D model to be fetched and
 considered, and asked for a mode in which the thing could be *seen* while it was being sculpted. All three
