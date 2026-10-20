@@ -1761,7 +1761,22 @@ export function createMaterials(scene) {
 	// to be a little bit seen. It is higher than it looks: a small animal on a pale card that is lit only by
 	// lamps it is not near paints a hole in the card, and the eye stops calling it an animal.
 	mats.geckoSkin.emissiveColor = new Color3(0.055, 0.05, 0.046);
-	mats.geckoSkin.specularIntensity = 0.14;
+	// specularIntensity was 0.14 — "matte skin" — and that is what made the animal a silhouette. Measured in the
+	// Museum: the gecko's own texture averages (214,200,187) and its material multiplies it by (1,1,1), while the
+	// linen card behind it averages (223,215,197) multiplied by (0.75,0.69,0.56) — the ANIMAL is the brighter of
+	// the two by a third. Both take the same six lamps, and its normals point out. Yet it painted (118,106,93)
+	// against the card's (207,178,125). The whole of that gap is specular: the card takes the lamps at
+	// specularIntensity 1 and the gecko at 0.14, so the card shines and the animal does not, and a bright patch
+	// with a dark shape on it is a hole, not a gecko. Geckos are not glossy, but a matte thing under a lamp still
+	// gets a broad soft sheen, and it is the sheen that says the shape is solid and in front of the wall.
+	mats.geckoSkin.specularIntensity = 0.85;
+	mats.geckoSkin.specularColor = new Color3(0.42, 0.4, 0.37);
+	// And the skin is taken DOWN a step, because the specular fix overshot: measured again, the animal came to
+	// (201,173,121) against the card's (211,184,135) — a pale ghost, an animal you agree is there only because
+	// you were told where to look. Its own texture averages (214,200,187) and the material was multiplying by 1.
+	// A thing seen against a pale card has to be a MID tone on it: about three quarters of the card's brightness,
+	// so the edge is the animal's and not the lamp's.
+	mats.geckoSkin.albedoColor = new Color3(0.66, 0.62, 0.58);
 	// The eyes: amber, big for the head, and the only part of the animal with a wet shine on it. The emissive
 	// is small — a bead's worth, not a lamp's — but it is the difference between a wall with a mark on it and a
 	// wall with somebody home. Brighter and glossier than the first cut of this: at this size the two eyes are
