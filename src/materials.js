@@ -1771,12 +1771,12 @@ export function createMaterials(scene) {
 	// gets a broad soft sheen, and it is the sheen that says the shape is solid and in front of the wall.
 	mats.geckoSkin.specularIntensity = 0.85;
 	mats.geckoSkin.specularColor = new Color3(0.42, 0.4, 0.37);
-	// And the skin is taken DOWN a step, because the specular fix overshot: measured again, the animal came to
-	// (201,173,121) against the card's (211,184,135) — a pale ghost, an animal you agree is there only because
-	// you were told where to look. Its own texture averages (214,200,187) and the material was multiplying by 1.
-	// A thing seen against a pale card has to be a MID tone on it: about three quarters of the card's brightness,
-	// so the edge is the animal's and not the lamp's.
-	mats.geckoSkin.albedoColor = new Color3(0.66, 0.62, 0.58);
+	// The skin is a MID tone, and as much darker than its ground as the sheen leaves room for. Downstairs the pair
+	// hang on a pale card: at albedo (0.66,0.62,0.58) the animal measured (180,152,127) on a card at (205,177,123)
+	// — a difference of 25, which at two metres is a stain, not an exhibit. Each step down here buys edge on the
+	// card and costs the animal in the garden, where it sits on a LIT wall at night and is a silhouette already; the
+	// sheen is what keeps it from vanishing there, so it is not cut further than this.
+	mats.geckoSkin.albedoColor = new Color3(0.44, 0.41, 0.38);
 	// The eyes: amber, big for the head, and the only part of the animal with a wet shine on it. The emissive
 	// is small — a bead's worth, not a lamp's — but it is the difference between a wall with a mark on it and a
 	// wall with somebody home. Brighter and glossier than the first cut of this: at this size the two eyes are

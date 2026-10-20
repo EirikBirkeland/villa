@@ -11380,3 +11380,37 @@ the case interior sits at **L 38–46** and the flash reads at **rgb (248,242,16
 the case — it had been standing in front of the middle of it, covering the exhibit.
 
 `pictures/s86-museum-fireflies.png`. `tools/museumcheck.js` holds (`museum meshes: 460`).
+
+### The museum's gecko board: one animal was inside the wall, and the board was the size of a door
+
+`tools/montage.js` (new: it lays a set of pictures on one sheet, so ten exhibits are one look) laid out the whole
+room and the gecko cell came back as a big pale field with a mark on it. Three faults, found in order:
+
+1. **The lower gecko was not being drawn at all.** Its mount stood at `wall - 0.13` = 22.37 and its own bulk reaches
+   to 22.45, while the card's face is at 22.40 — it was buried in the panel. Both mounts go to `wall - 0.2`. A pick
+   at each animal now returns `museumGecko1Trunk` and `museumGecko2Trunk`.
+2. **The board was 1.5 x 1.2 m**, wall-sized, with two 17-centimetre animals lost on it. Cut to 0.94 x 0.86 with the
+   teak frame, so the pair dominate the thing they are pinned to.
+3. **The card stood in front of the pair.** Same fault the fireflies had; it goes to the side.
+
+**And the ground was the thing to change, not the animal.** At albedo 0.66 the gecko measured (180,152,127) on a
+card at (205,177,123) — 25 apart, a stain. I first turned the card near-black, which is how a real pinned-specimen
+board is done, and it was worse: high on that wall the lining measured (7,12,13) and the geckos on it measured
+(7,13,13) — invisible either way, because the hall has six lamps and no spare for a wall fitting. So the ground
+stays pale and the animal goes dark: albedo 0.44, measuring (134,114,94) against the card's (193,167,116). This
+costs something in the garden, where the animal sits on a LIT wall at night and is now (54,30,5) on a wall at
+(126,83,30) — a warm dark shape with an amber eye glint, which is what a gecko on a lit wall at ten at night is.
+
+**A camera per exhibit, in `tools/cameras.txt`.** Written from the numbers in `src/museum.js` and not aimed by eye.
+Seven of the first eight had east and west backwards and photographed a blank wall: the tell was a flat mean with a
+**spread under 5** (L 125, spread 4.9), which no average-alone check would have flagged. The rule is now written in
+the file: yaw 0 looks south (+z), 1.5708 east (+x), so a camera standing EAST of its exhibit carries -1.5708. Two
+needed pitch too — a card or a basin below the eye needs 0.35 or the level sightline sails over it and picks the
+wall behind.
+
+Standing camera numbers after the fix: `099-musegecko` L 93.2 spread 53.6. `tools/museumcheck.js` holds
+(`museum meshes: 460`), and the garden is identical to `v0.111.0` at the standing day view.
+
+**Lesson worth keeping:** a mesh being enabled, lit and pickable is not the same as being seen. Three of today's
+faults — the fireflies, the duck's card, the lower gecko — passed every number I could ask about the scene and only
+showed in a picture.

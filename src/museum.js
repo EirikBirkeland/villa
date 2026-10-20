@@ -487,7 +487,10 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 			x0: at.x - 0.36, x1: at.x + 0.36, z0: at.z - 0.36, z1: at.z + 0.36, waterY,
 		}, { x: at.x, z: at.z, seed: 23 });
 		block(at.x - 0.55, at.x + 0.55, at.z - 0.55, at.z + 0.55);
-		plate({ x: at.x - 0.85, y: F + 1.35, z: at.z, from: { x: at.x - 3, z: at.z }, title: "The Duck", note: "it floats in the pool and comes to the boot" });
+		// The card stands to the SIDE of the basin. Half a metre of glass is all that separates a basin this size
+		// from the aisle, so a card put between the two — where every other exhibit's card goes — hid the duck from
+		// anyone reading it (`pictures/tmp-montage.png`).
+		plate({ x: at.x - 0.62, y: F + 1.35, z: at.z - 1.0, from: { x: at.x - 2.4, z: at.z - 1.6 }, title: "The Duck", note: "it floats in the pool and comes to the boot" });
 		beasts.push((time) => duck.animate(time));
 	}
 
@@ -533,23 +536,34 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 	{
 		const at = { z: -6.2 }; // where along the east wall the board hangs
 		const wall = HALL.x1; // the east face of the hall, a hair under the wall's own plane
-		// A board of pale card, not the teak this hall is panelled with: a tokay gecko is the grey-brown of an
-		// old wall, and against teak it is a smudge. The card is why the animal can be seen from the middle of
-		// the room at all. The teak goes behind it as a frame, and a brass strip burns over the top of the
-		// pair, which is how framed things are shown and what tells a visitor the light reaches this high.
+		// A board of pale card, framed in teak, with a brass strip burning over it. A gecko in a museum is a
+		// specimen on a card, and the card is what makes the animal's edge visible from the far end of a hall; the
+		// teak this hall is panelled with is the same warm brown as the animal and swallows it.
+		//
+		// It first went dark — a pinned-specimen board, on the reasoning that a pale animal needs a dark ground —
+		// and that was worse: high on a wall the lining measured (7,12,13) and the geckos on it measured (7,13,13),
+		// an exhibit invisible for the same reason as before, with the sign reversed. The room has six lamps and no
+		// spare, so the ground has to be the bright one and the animal the dark one.
+		//
+		// The board was also 1.5 x 1.2 — wall-sized, with two 17-centimetre animals lost on it. It is now cut to
+		// about the size of the pair.
 		box(scene, "museumGeckoFrame", {
-			x: 0.06, y: 1.32, z: 1.72, px: wall - 0.04, py: F + 1.5, pz: at.z, mat: mats.musePanel, tile: 0.6,
+			x: 0.06, y: 0.94, z: 0.94, px: wall - 0.04, py: F + 1.46, pz: at.z, mat: mats.musePanel, tile: 0.6,
 		});
 		box(scene, "museumGeckoPanel", {
-			x: 0.04, y: 1.2, z: 1.5, px: wall - 0.08, py: F + 1.5, pz: at.z, mat: mats.museLinen, tile: 0.9,
+			x: 0.04, y: 0.82, z: 0.86, px: wall - 0.08, py: F + 1.46, pz: at.z, mat: mats.museLinen, tile: 0.9,
 		});
 		box(scene, "museumGeckoLight", {
-			x: 0.1, y: 0.05, z: 1.3, px: wall - 0.2, py: F + 2.24, pz: at.z, mat: mats.museLamp,
+			x: 0.1, y: 0.05, z: 0.9, px: wall - 0.2, py: F + 1.99, pz: at.z, mat: mats.museLamp,
 		});
+		// The pair stand OFF the card, not in it. Their mounts are at `wall - 0.13`, which is 3 cm clear of the
+		// card's face for one of them and 5 cm BEHIND it for the other — the merged body's own bulk reaches both
+		// ways from the mount — so the lower gecko was buried in the panel and never drawn at all. `wall - 0.2`
+		// clears the card for both.
 		const geckos = buildGeckos(scene, mats, {
 			spots: [
-				{ x: wall - 0.13, y: F + 1.74, z: at.z - 0.3, face: [-1, 0, 0], seed: 71, cm: 17 },
-				{ x: wall - 0.13, y: F + 1.24, z: at.z + 0.36, face: [-1, 0, 0], seed: 83, cm: 15 },
+				{ x: wall - 0.2, y: F + 1.52, z: at.z - 0.2, face: [-1, 0, 0], seed: 71, cm: 17 },
+				{ x: wall - 0.2, y: F + 1.36, z: at.z + 0.2, face: [-1, 0, 0], seed: 83, cm: 15 },
 			],
 		});
 		geckos.night(true); // down here it is always the hour they are abroad
@@ -557,7 +571,7 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 		// is tokay-SIZED on purpose — a six-centimetre gecko would be a smudge from the middle of this hall — and
 		// the call it makes in the garden is a tokay's call, which the master is content to keep; but a visitor is
 		// not buying a specimen label, and the name on a card should be the name of the thing they can see.
-		plate({ x: wall - 0.72, y: F + 1.35, z: at.z, from: { x: wall - 3, z: at.z }, title: "Gecko", note: "four of them watch the villa's walls at night" });
+		plate({ x: wall - 0.72, y: F + 1.35, z: at.z - 0.95, from: { x: wall - 2.6, z: at.z - 1.1 }, title: "Gecko", note: "four of them watch the villa's walls at night" });
 		beasts.push((time, delta) => geckos.animate(time, delta));
 	}
 

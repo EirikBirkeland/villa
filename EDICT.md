@@ -36,6 +36,7 @@ Feature request:
 Fix first: the dark panel inside the grey frame on the side of the house flickers. It has been glitchy for a very long time. Picture: `owner-flickering-wall.png`.
 Fix first: the exterior door looks fine from outside, but from inside it looks like a window: a small wooden shuttered panel high up on the wall.
 Fix first: text overflows its sign in the museum. On the koi case the title is cut off at both ends (only "CERY AND GO" shows) and the line under it, "they come to the bank when you stand at it", runs right to the edges of the plate. Make every sign's text fit inside its plate with a margin.
+Fix first: in the museum, the pillars along the west wall are even with the wall itself, and they flicker. They should stick out like the ones on the other side of the room.
 
 Current focus: graphical fidelity, across the board. The Villa is viewed on an RTX 5090, so render for that, not for a weak laptop.
 - First the simple settings, one at a time, checking each in a screenshot: antialiasing on the engine, rendering at the screen's full pixel ratio, anisotropic filtering at 16 on the ground and wall textures, and a `DefaultRenderingPipeline` with 4x MSAA, FXAA, ACES tone mapping and sensible exposure and contrast.
