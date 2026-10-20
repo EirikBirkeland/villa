@@ -661,16 +661,20 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 		});
 		const bars = [];
 		const bar = (name, px, pz, long) => {
+			// Eleven millimetres, eight sides, at fourteen. They were sixteen and FIVE-sided at ten-and-a-half: a
+			// bar with five sides is a pentagon, and a pentagon catching the lamp is a facet, not a bar — and at
+			// 105 mm apart the grille took more of the visitor's sight than the bird did (`pictures/093-museraven.png`).
+			// A songbird cage's bars are thin and round; the cage reads as a cage from the spacing, not the girth.
 			const m = cylinder(scene, name, {
-				diameter: 0.016, height: long, tessellation: 5, px, py: (floorAt + roofAt) / 2, pz, mat: mats.darkMetal,
+				diameter: 0.011, height: long, tessellation: 8, px, py: (floorAt + roofAt) / 2, pz, mat: mats.darkMetal,
 			});
 			bars.push(m);
 		};
-		for (let x = at.x - wide / 2; x <= at.x + wide / 2 + 1e-6; x += 0.105) {
+		for (let x = at.x - wide / 2; x <= at.x + wide / 2 + 1e-6; x += 0.14) {
 			bar(`museumCageBarX${x.toFixed(2)}`, x, at.z - deep / 2, roofAt - floorAt);
 			bar(`museumCageBarX2${x.toFixed(2)}`, x, at.z + deep / 2, roofAt - floorAt);
 		}
-		for (let z = at.z - deep / 2; z <= at.z + deep / 2 + 1e-6; z += 0.105) {
+		for (let z = at.z - deep / 2; z <= at.z + deep / 2 + 1e-6; z += 0.14) {
 			bar(`museumCageBarZ${z.toFixed(2)}`, at.x - wide / 2, z, roofAt - floorAt);
 			bar(`museumCageBarZ2${z.toFixed(2)}`, at.x + wide / 2, z, roofAt - floorAt);
 		}

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.122.0 — 2026-10-20
+- **The cage bars were pentagons, and too many of them.** Sixteen millimetres across, FIVE-sided, at ten-and-a-half
+  centimetres apart: a bar with five sides is a facet that catches the lamp as a stripe, and at that spacing the
+  grille took more of the visitor's sight than the bird behind it. Eleven millimetres, eight sides, at fourteen
+  now — thin and round, like a songbird cage's. The cage still reads as a cage; the spacing does that, not the
+  girth, and the raven is finally the thing you look at.
+
 ## 0.121.0 — 2026-10-20
 - **The raven's perch pointed at the visitor.** It lay east-west, which is along the sightline of anyone standing at
   the card, and a 38 mm dowel seen end-on with perspective is a wooden cone pointing out of the cage from under the

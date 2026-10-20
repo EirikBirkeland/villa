@@ -11484,3 +11484,6 @@ The bird itself stood broadside to the sightline, bill end-on, and end-on the bi
 face, the body an egg, and the tail is hidden. Half a radian aside shows the bill in profile, the body's length and
 the tail; the head still swivels to look at you, which was always the point of a caged bird.
 `pictures/093-museraven.png`.
+The bars were sixteen millimetres and five-sided at 105 mm apart, which made a facetted grille that ate the bird.
+Eleven millimetres, eight sides, at 140 mm: thin and round, the way a songbird cage's bars are. `museumcheck` still
+reports 459 meshes and six lamps on everything, and the plates all still face their reader.
