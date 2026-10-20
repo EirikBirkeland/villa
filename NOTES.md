@@ -66,6 +66,16 @@ the world (measured: the start view ended at y = -45 m). Do not put it back.
   `src/materials.js`, seventeen standing views all black, every exit code clean. Run `node
   tools/standup.js` (a second, and it names the file and the line) before believing any dark picture, and
   check a pixel or two with `tools/pixels.js --at` before believing a whole set.
+- **Three tools exist because of one fault, and they are the ones to reach for when a shadow is in question.**
+  `node tools/shadowfit.js <view> [--url url]` answers one question: for this view, how many pixels differ between
+  `?noshadow=1` and the shadows as shipped — **that is how you find out whether a shadow exists at all**, and the
+  eighty-seventh session found a whole side of the garden answering "nought". `node tools/diffpic.js <a.png> <b.png>
+  <out.png> [threshold]` paints which pixels differ, which turns "I think the shadow moved" into a number and a
+  picture. `node tools/livematch.js '<javascript that returns an object>' <out.png> <url> <view>` patches a
+  running scene from the outside and photographs it without a reload — put `PROBE` in the source and it prints the
+  live scene's numbers and exits without a picture; that is where the lamp's position, its `shadowMinZ` and
+  `shadowMaxZ`, and how far the casters reach through the light were read from. `tools/ask.js` asks the scene a
+  question too, and needs no patch: `node tools/ask.js --url <url> 'return scene.getLightByName("sun").intensity'`.
 - **`node tools/draw.js --out pictures/drawn-home.png [--view "x,y,z,yaw,pitch"] [--pick "x,y;.."]
   [--debug] [--help]` — a picture of the Villa with no browser at all.** It builds the same world
   `feet.js` builds, then draws every triangle on the CPU: sun, a shadow map built here too (Babylon's
