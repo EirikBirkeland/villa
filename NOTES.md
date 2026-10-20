@@ -11640,6 +11640,14 @@ the evening's light. That is not a bug in the shadow work and it is not new: it 
 hazy and the lamps are still lit), and the evening rows are the shipped reference the Villa is judged against. If the
 morning is ever lifted, lift the 6.6 row, do not touch the lamp.
 
+**And why the dawn *pictures* are darker than that difference suggests.** Measured at 6.6: the sun's own number is
+34.2 against the evening's 35.6 at 18.4 — near enough equal — yet the front of the house paints L 44 in the morning
+against L 51 at dusk and L 104 at half past five. The reason is azimuth and not strength: the morning sun stands at
+azimuth 108, due east, so every view that looks north or west is looking at faces the sun is raking off-edge, and
+the garden's own hedges take the light back. Turn the same morning on the east lawn and it is a proper sunrise —
+warm planks of light on the house wall and the paving, the long shadows the row promises (`pictures/s123-dawn-eastlawn.png`,
+L 61). Nobody should pump a lamp to "fix" a dawn whose only fault is that the sun is behind the hedge.
+
 **Next hand.**
 0. One honesty note: the sentence that went into the owner's release menu for **v0.123.0** was written before these
    re-measurements and over-claims — it says the rear view went from three pixels of shadow to twenty-eight per
