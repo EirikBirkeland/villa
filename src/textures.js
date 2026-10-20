@@ -4097,12 +4097,55 @@ export function plateCanvas({ title = "", note = "", width = 512, height = 160 }
 	ctx.textAlign = "center";
 	ctx.fillStyle = "#efe3c6";
 	const spaced = (text, gap) => text.split("").join(gap);
-	ctx.font = `600 ${Math.round(height * 0.3)}px Georgia, serif`;
-	ctx.fillText(spaced(title.toUpperCase(), " "), width / 2, height * 0.44);
+	// WHY THIS FITTING EXISTS. Both lines used to be set at a fixed size and drawn once, and a note longer than
+	// the plate simply ran off the end of the bronze: the hall's own card, "every animal in this garden, kept in a
+	// hall under it", came out reading "...kept in a hall under i" (`pictures/096-museplaque.png`). A card whose
+	// last word is bitten off is a card nobody finishes reading, so the name and the note are now measured and,
+	// if they overflow, shrunk a step and then wrapped, in that order — a plate should keep its type size if it can
+	// and break its line if it must.
+	const margin = width * 0.07;
+	const wrapAt = (text, px) => {
+		ctx.font = px;
+		const maxW = width - margin * 2;
+		const words = text.split(" ");
+		const lines = [];
+		let line = "";
+		for (const word of words) {
+			const tryLine = line ? `${line} ${word}` : word;
+			if (ctx.measureText(tryLine).width > maxW && line) {
+				lines.push(line);
+				line = word;
+			} else {
+				line = tryLine;
+			}
+		}
+		if (line) lines.push(line);
+		return lines;
+	};
+	const titleSpaced = spaced(title.toUpperCase(), " ");
+	let titlePx = Math.round(height * 0.3);
+	ctx.font = `600 ${titlePx}px Georgia, serif`;
+	while (ctx.measureText(titleSpaced).width > width - margin * 2 && titlePx > height * 0.16) {
+		titlePx = Math.round(titlePx * 0.92);
+		ctx.font = `600 ${titlePx}px Georgia, serif`;
+	}
+	ctx.fillText(titleSpaced, width / 2, height * 0.44);
 	if (note) {
 		ctx.fillStyle = "rgba(226,213,183,0.82)";
-		ctx.font = `italic ${Math.round(height * 0.165)}px Georgia, serif`;
-		ctx.fillText(note, width / 2, height * 0.78);
+		let size = Math.round(height * 0.165);
+		let lines = [note];
+		// Shrink first, to eight-tenths of the size the plate was drawn at; wrap when shrinking is spent.
+		for (let guard = 0; guard < 8; guard++) {
+			ctx.font = `italic ${size}px Georgia, serif`;
+			if (ctx.measureText(note).width <= width - margin * 2) break;
+			if (size < height * 0.13) break;
+			size = Math.round(size * 0.92);
+		}
+		ctx.font = `italic ${size}px Georgia, serif`;
+		if (ctx.measureText(note).width > width - margin * 2) lines = wrapAt(note, `italic ${size}px Georgia, serif`);
+		// One line sits where it always did. Two sit a little higher, so the second still clears the bottom arris.
+		const first = lines.length > 1 ? height * 0.68 : height * 0.78;
+		for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], width / 2, first + i * size * 1.22);
 	}
 	return canvas;
 }

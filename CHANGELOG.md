@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.120.0 — 2026-10-20
+- **The cards were not allowed to finish what they said.** `plateCanvas` set its type at a size fixed by the height
+  of the plate and drew the note once, and a note longer than the plate simply ran off the end of the bronze: the
+  hall's own card, "every animal in this garden, kept in a hall under it", came out reading **"…kept in a hall
+  under i"**. The name and the note are now measured and, if they overflow, shrunk a step and then wrapped. The
+  hall's card and the shark's both read complete now (`pictures/s86-museum-sharkcard.png`).
+- A card whose last word is bitten off is a card nobody finishes reading, and these are the only words in the
+  room.
+
 ## 0.119.0 — 2026-10-20
 - **The frog's terrarium had a black floor.** Its deck was the dark slate every case used before the cockroach's
   was lifted, and the case measured a quarter of its pixels under L 40: a green frog on a stone in a hole. The deck

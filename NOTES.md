@@ -11436,3 +11436,16 @@ is `ask.js` projecting a named mesh to screen and reading that pixel, not a scal
 
 `tools/museumcheck.js` holds (`museum meshes: 459`, six lamps on every mesh, torch making no seventh), 
 `tools/mergecheck.txt` is clean, and the garden is byte-identical to `v0.111.0` at the standing day view.
+
+### The cards were biting their own words off
+
+`plateCanvas` set the note at a size fixed by the plate's height and drew it once, centred, with no measure and no
+wrap: a note wider than the bronze ran off the end of it. The hall's own card — "every animal in this garden, kept
+in a hall under it" — came out as "**…kept in a hall under i**". Nothing in the code complained; the texture was the
+size it always was and the mesh was where it always was. The fix measures the name and the note and shrinks each a
+step at a time, then wraps the note onto a second line when shrinking is spent.
+
+To check a card's words, stand at the place the card was made for and use a narrow eye:
+`?fov=0.42&view=17,-4.95,-1.0,3.1416,0.0` reads the shark's card complete. `pictures/s86-museum-sharkcard.png`.
+The `fov` word is already a standing word in `index.html`, and `tools/cameras.txt` carries it in its third column
+for the views that need it.
