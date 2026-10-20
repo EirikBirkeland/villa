@@ -401,7 +401,9 @@ export function buildGeckoBody(scene, mats, { long, tag = 0, parent }) {
 			{ at: u(-0.040), y: u(0.042), hw: u(0.056), hh: u(0.040) },
 		],
 	});
-	const headParts = [headRings];	for (const side of [1, -1]) {
+	const headParts = [headRings];
+	const sockets = []; // the two eye nodes, so the animal can blink: see `creep`
+	for (const side of [1, -1]) {
 		// The jaw: a thin lip of a darker line from the corner of the mouth back to the hinge. A head with no
 		// mouth line is a stone; with one it is a face, and it is wider than a visitor expects.
 		const lip = strut(
@@ -424,6 +426,7 @@ export function buildGeckoBody(scene, mats, { long, tag = 0, parent }) {
 	// dark, and anything that can be lost in a merge should not be one of them.
 	for (const side of [1, -1]) {
 		const socket = new TransformNode(`gecko${tag}Eye${side}`, scene);
+		sockets.push(socket);
 		socket.parent = head;
 		socket.position.set(side * u(0.062), u(0.082), u(0.062));
 		// The ball, no more than half of it showing: a gecko's eye is a bead in a lid, not a fried egg, and
@@ -488,7 +491,7 @@ export function buildGeckoBody(scene, mats, { long, tag = 0, parent }) {
 	});
 	tail.rotation.y = 0.09;
 
-	return { body, head, tailNode, wide, thick, headRest: 0, long: L };
+	return { body, head, tailNode, sockets, wide, thick, headRest: 0, long: L };
 }
 
 /**
@@ -512,7 +515,7 @@ function makeGecko(scene, mats, spot, tag) {
 	mount.position.set(spot.x, spot.y, spot.z);
 	mount.rotation = Vector3.RotationFromAxis(right, face, up);
 
-	const { body, head, tailNode, headRest } = buildGeckoBody(scene, mats, { long, tag, parent: mount });
+	const { body, head, tailNode, sockets, headRest } = buildGeckoBody(scene, mats, { long, tag, parent: mount });
 
 	const g = {
 		tag,
@@ -534,6 +537,13 @@ function makeGecko(scene, mats, spot, tag) {
 		going: 0,
 		called: 0,
 		nod: 0,
+		sockets,
+		// The blink: a gecko licks its own eyeballs, but a blink is what the visitor sees, and a glass eye that
+		// never shuts is a doll's. `blinkIn` counts down to the next one; `blink` is how shut they are now, 0 to 1.
+		blinkIn: 2 + rand() * 6,
+		blink: 0,
+		// The breathing: a slow sine, one phase per animal so a wall of four does not breathe in company.
+		breath: rand() * 6.28,
 		hides: 0,
 		long,
 		// The head's resting height, remembered so the nod below has something to come back to. The head now
@@ -602,6 +612,25 @@ function creep(g, time, delta, night, visitor) {
 	// The nod that goes with the call: the head comes up and a little forward, and comes back down.
 	g.head.rotation.x = -g.nod * 0.55;
 	g.head.position.y = g.headRest + g.nod * g.long * 0.02;
+	// The breath: a flank rising and falling about one per cent and a half, twice a minute's work at this size.
+	// The whole animal is scaled, not the trunk alone — the trunk is one mesh among several sewn into the skin
+	// and scaling one of them would open the seams. At fifteen centimetres a millimetre of movement is a breath.
+	g.breath += delta * 1.5;
+	const breath = 1 + 0.014 * Math.sin(g.breath);
+	g.body.scaling.set(breath, breath, breath);
+	// The blink: the lids and the bead go flat together for about a tenth of a second. Squashing the socket
+	// squashes bead, lid and slit at once, which is what shuts an eye.
+	g.blinkIn -= delta;
+	if (g.blinkIn <= 0) {
+		g.blink = 1;
+		g.blinkIn = 2.5 + g.rand() * 7;
+	}
+	if (g.blink > 0) {
+		g.blink = Math.max(0, g.blink - delta * 7);
+		// Shut at the middle of the blink and open at either end: a down-and-up curve, not a snap.
+		const shut = Math.sin(Math.PI * (1 - g.blink));
+		for (const socket of g.sockets) socket.scaling.y = 1 - 0.85 * shut;
+	}
 	g.called = Math.max(0, g.called - delta);
 	// The sound's place follows the animal, not the spot it started from.
 	g.soundAt.x = g.base.x + g.right.x * g.u + g.up.x * g.v;
