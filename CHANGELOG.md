@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.104.0 — 2026-10-20
+- No banana stands in the watercourse. A hand-placed clump at (-20.4, 8.2) was **0.12 m from the channel's own
+  centre line** — not beside the stream, in it: a trunk in the middle of the water with its leaves hanging over
+  the fall (`pictures/s85-sill-money-crop.png`). The scattered planting asks `inStream` and `inPond` before it
+  sows a thing; the hand-placed spots were written down by an eye and were never asked. All four now go through
+  the same gate, and one that fails it is pushed aside a step at a time until it is on land — this one moved to
+  (-18.4, 10.3) on the bank, where bananas actually grow.
+- The fall has a sill to pass. The mouth's lip was cut five and a half centimetres ABOVE the water, as the bank
+  is everywhere along the course, so the water never reached the edge it was meant to fall over and the veil was
+  a sheet hanging in the air in front of a brown board. The lip at the last station is now cut to a centimetre
+  under the water's own height: a spillway a station long, with the banks standing high either side of it and
+  their bare bands dipping into the cut with it.
+
 ## 0.103.0 — 2026-10-20
 - The watercourse gives up the sky. From the bank at arm's length its surface was painting (70,78,58) — a spill
   of milk in a ditch — and the reason was the sky cube: a smooth sheet seen at a graze takes nearly all of it.

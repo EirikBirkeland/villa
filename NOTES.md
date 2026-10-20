@@ -10781,3 +10781,48 @@ fingers are there (`pictures/s85-crest-near-crop.png`).
   out by a decimetre, not the ±3 cm it has now.
 - The convolved sky is still the big one, and this stretch's `environmentIntensity` finding is another brick in
   that wall: the sky cube is bright at the horizon and everything smooth in this garden pays for it.
+
+## Session eighty-five, seventh stretch: a banana in the stream, and a fall with nothing to fall over
+
+Both found by putting the camera where a visitor's eye would go and then looking, and both were faults no amount
+of reading the code would have caught.
+
+**A banana was standing in the middle of the watercourse.** At 3× on the fall (`pictures/s85-sill-money-crop.png`)
+two pseudostems rose out of the channel with their leaves over the veil. The hand-placed clumps in `garden.js`
+are a short list written down by an eye, and the scatter's gate — `inStream`, `inPond`, `inStreamStone` — is
+asked of scattered plants and was never asked of these. Measured off the live page, the clump at (-20.4, 8.2)
+was **0.12 m from the water's own centre line**: in the water. `bananaOnLand` now puts every hand-placed clump
+through the gate and pushes a failing one a quarter-metre at a time towards the direction it was already
+leaning, for four metres at most, and says in the console where it ended up — that clump is at (-18.4, 10.3), on
+the bank, where bananas belong. The other nine hand-placed plants measured 1.86 m at the nearest and were left
+alone. (`getAbsolutePosition` is no use for this: the merged banana meshes sit at the origin with their geometry
+baked in world coordinates, so it answers (0,0,0) for every one of them and the bounding-box centre is the
+honest question.)
+
+**The veil had nothing to fall over.** Every station along the course has its lip five and a half centimetres
+ABOVE the water, which is right for a bank and ruinous at a mouth: the water never reached the edge, so the veil
+was a sheet of threads hanging in the air with the top of the bank between the eye and the place where the water
+was supposedly going over. The last station's lip is now cut to a centimetre under the water's height — a
+spillway one station long, the banks standing high either side of it and their bare bands dipping into the cut
+with it. The crest still does not read clearly at arm's length, and that is the next thing: see below.
+
+**The edging stones are still cowpats**, and I know now why a material change looked like nothing: the stones are
+grey (pondStone is (0.44,0.44,0.43), deliberately, after a session that found them biscuit-coloured) and the sun
+here is (1,0.71,0.46), so grey rock at a Thai dusk paints brown — (59,47,25) measured. Cooling the albedo to
+(0.46,0.50,0.56) moved the picture not at all, which is worth writing down as much as a success: the fault is
+the stones' SHAPE, squat loaves sunk in brown earth of the same tone, not their colour. Anything that fixes them
+will be a flatter, harder, more slab-like stone with an edge to catch the light, and it should be tried against
+`mats.rock` at the pond's own fall, where the stones read as rock.
+
+**Released v0.104.0.** `pictures/s85-sill-nobanana-crop.png` is the fall with the water clear, and
+`pictures/s85-pondbank-sill.png` is the money view, unchanged and reading well.
+
+**What the next hand should do.**
+- The veil still reads as a bright corrugated panel from the pond's side, and its crest is hidden behind the
+  water's own edge-on thickness. The sheet's albedo (226,236,236) with no alpha is an opaque curtain; giving it
+  a real alpha from the same streak canvas the threads are cut from, and pulling its crest out to the lip's
+  front edge so the notches are seen against the ground behind and not against the channel's own water, are the
+  two moves left there.
+- The channel's water, seen from above at three times, is a grey slab with a hard edge at the fall. That is the
+  alpha film read edge-on; a darker surface at steep angles too — not just at grazes — may be what it wants.
+- Edging stones: see the shape note above.
