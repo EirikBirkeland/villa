@@ -11449,3 +11449,27 @@ To check a card's words, stand at the place the card was made for and use a narr
 `?fov=0.42&view=17,-4.95,-1.0,3.1416,0.0` reads the shark's card complete. `pictures/s86-museum-sharkcard.png`.
 The `fov` word is already a standing word in `index.html`, and `tools/cameras.txt` carries it in its third column
 for the views that need it.
+
+### Where the room stands at the end of the day
+
+Nine releases in one sitting, `v0.112.0` to `v0.120.0`. The standing museum set is now thirteen cameras in
+`tools/cameras.txt` — `museum, musecases, musekoi, museraven, museroach, musedoor, museplaque, museduck,
+musebutterfly, musegecko, mushark, musefrog, musefirefly` — and `pictures/090-…` to `pictures/102-…` are their
+pictures, one each, taken in that order. `tools/montage.js` lays them on one sheet: **the whole room is one look.**
+
+What the day fixed, in one line each: the tanks to waist height and the lamp panels off white (`112`); the bench
+made solid and the contact shadows (`113`); the gecko's specular (`114`); the cockroach's pale deck (`115`); the
+doorway as shut teak doors (`116`); the fireflies' dark lining (`117`); the geckos off the wall and onto a board
+cut to their size (`118`); the frog's floor and the fireflies' case as furniture (`119`); the cards allowed to
+finish their sentences (`120`).
+
+What is left, if anyone wants it:
+1. Nothing in the room casts a real shadow. The contact pads seat the furniture — 12 per cent of the band at a
+   case's feet, darkened 14.3 on average — but they are a hint, not a lighting system, and the six-lamp ceiling is
+   what keeps it that way.
+2. The garden gecko at night is a warm dark shape (54,30,5) on a wall at (126,83,30) with an amber eye glint. That
+   is honest. A lamp set where a gecko actually sits would let the pale animal be seen as pale, and it would cost
+   a garden light, so it wants thinking about rather than doing.
+3. The raven's cage bars are 16 mm at 105 mm spacing: from the aisle the bird is seen through a grille, which is
+   correct for a cage and slightly muffles the bird. Wider bars further apart, or a smaller cage, would let more
+   bird through.
