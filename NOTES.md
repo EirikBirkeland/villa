@@ -613,6 +613,82 @@ this prop.
 
 Released as **v0.83.2**. Nothing WRONG, 81.1% on foot, 60.0 fps at 948 meshes, 2006 of 2048 shader slots free.
 
+## 91st session — the sky got cloud, and the cloud had to be taught what hour it is ☁️🌗🔧
+
+The standing set was photographed first (`pictures/025-059`) and the fault in it was the sky: a clean blue
+bowl, empty from one horizon to the other, with a sun hanging in it like a plate on a shelf. A Thai pool
+villa at half past five has cloud at that hour, and none of it was there. So this session went into
+`src/clouds.js`, a file that did not exist when the session started.
+
+**What is in.** One dome inside the sky box, at 840 m, built by `poly()` and not by the library's sphere —
+see below, under what the pictures said. On it is a 2048 x 1024 map painted in JavaScript before the first
+frame: `cloudField()` throws puffs at angles of compass and elevation, `shadeAndPaint()` decides how deep
+each patch is and writes the result with `createImageData`, `cloudCanvas()` lays it on a canvas. Puff
+width and height are fractions of the cloud's own half-size (`hw * (0.3 + rand() * 0.45)`), never fractions
+of the map: when they were, a puff in a tall cloud came out four pixels wide and eighty tall and drew as a
+vertical needle. The light that fell at noon is written into the picture — deep under the middle
+(`FLOOR` 0.34 of the top), bright at the rim where the sun gets the edge — and the coverage rides in every
+texel's alpha, eased with a smoothstep so a cloud edge filters into sky and not into soot. Over the map:
+low cumulus, 7 to 19° wide, flat-based, weighted 2 to 1 against everything else; above 24°, thin sheets
+stroked along the wind, cut off above 62° so the zenith stays the atmosphere shader's own work.
+
+The dome is painted before the environment cube is baked, so the pool and the varnished work reflect the
+sky that is really overhead, and it drifts east at 0.03° a second (`?still=1` holds it). From the address
+bar: `?clouds=0` takes the whole sky off, `?clouds=0.4` thins it, `?cloudseed=7` cuts a different sky,
+`?cloudlit=0.8` makes it leaden. `tools/cloudmap.js` prints the map on its own and says what it covers:
+this sky is 12.8% cloud, mean alpha 0.74, shading from 128 to 255 (`pictures/cloud-map.png`).
+
+**The hour dresses it, and that was the last third of the session.** The day rig now calls
+`rig.paintClouds(s)` from the same row of the day table as the sun, the hemisphere, the lamps and the fog,
+and the tint colour is the sun mixed with the sky at that hour, scaled by that row's luminance and cut to a
+sixteenth of itself once it is night. Before this the cloud was painted once, at whatever hour the page was
+opened at, and hung there unchanged: at half past nine it measured **L 100** over a moonlit roof at L 25 and
+a sky at L 28 (`pictures/cloud-night-floodlit.png`) — floodlit fog, not a night sky. It now reads L 40 with
+the moon shining through the gaps (`pictures/cloud-night.png`), and at noon it holds L 170 against a sky at
+L 180 (`pictures/cloud-day.png`) — bright enough to be in the sun, not so bright it burns.
+
+**What the pictures said, four times over.** (1) The library's sphere seam. Its texture coordinates jump
+from 0.999 to 0.001 along one meridian, so one triangle in every ring swept backwards across the whole map,
+and a vertical streak of stretched cloud stood over the roof at north (`pictures/cloud-black-sky.png` era
+shots, `c-rearup8.png`). The map itself was clean — `tools/cloudmap.js` proved that — so the fault was the
+shell and not the picture. `poly()` and a doubled seam column: the last ring lies on top of the first and
+wears `u = 1`. (2) The dome's rows are cut by angle and not by fraction, because that is how the map is laid
+out; at 5.69 pixels per degree a 1° row is 5.7 texels, and a fraction row pulled the whole sky up towards
+the zenith. (3) The empty part of the map is WHITE at zero alpha, not black at zero alpha: a filter pulling
+half from a cloud rim and half from a black neighbour painted every edge in charcoal. (4) The shader.
+A library material adds its emissive texture and its emissive colour, so the hour's tint — which is what
+holds the whole day together — did nothing at all to a cloud whose texture was already at full day
+brightness: setting `emissiveColor` to black moved the night frame by -0.2 L, taking the texture off moved
+it by -17.8 L, and hiding the mesh by -13.5 L. It is a hand-written `ShaderMaterial` now, five lines, one
+uniform; and it had to be told out loud that it blends (`needAlphaBlending`), because a hand-written shader
+is otherwise drawn as solid geometry: it wrote depth at 840 m, the sky box failed its own depth test and
+the Villa shipped once with a black sky and white blobs on it (`pictures/cloud-black-sky.png`).
+
+Tried and dropped along the way: radial-gradient blobs off a hidden canvas, which `getImageData` returned as
+a field of exact zeros in this headless browser however they were painted — the field is now built by
+addition in a `Float32Array` and costs nothing to read back; a plain source-over alpha with a single white
+colour, which left every cloud the same flat white; shading from the canvas with a blur filter, which made
+vertical streaks; and a `renderingGroupId` of its own with depth writing off, which painted the cloud in
+front of the house.
+
+Released as **v0.127.0**. `node --check` clean on every source file; `tools/bootcost.js` says 5.7 s with
+cloud against 6.0 s with `?clouds=0`, so the map is free at boot; the museum views are unchanged
+(`pictures/047-museum.png` worst 6 lights) and the sala's lantern is undisturbed.
+
+**What is still wrong with the sky, for the next hand.**
+
+1. The cloud casts no shade. Cover is 13% and the day table does not know it: at noon the lawn is lit as if
+   the sky were empty, so a big cloud overhead is a painted sheet and nothing more. Reading the same field
+   back into `skyAt()` — dip the sun's luminance while a cloud crosses it — is the next thing.
+2. A cloud at sunset does not go orange. The atmosphere shader paints a warm band at the horizon and the
+   cloud only takes the hour's tint as a flat multiplier; the rim that faces the sun should catch that band.
+3. Night cloud is uniformly dim and has no moon in it: where the moon shines through a thin sheet the sheet
+   should glow round it, and the underside should pick up a little city glow. `pictures/cloud-night.png`.
+4. The puffs are flat from the side. They read at 20° and under; tipped up over the head (`039-salaroof.png`)
+   a cumulus is a paper cut-out. A second, higher, slower layer would break the silhouette up.
+5. Coverage is fixed at boot: `?clouds=` thins the sky but a change means reloading, and there is no dial
+   for "overcast" as opposed to "scattered".
+
 ## 90th session — the sala got a ceiling, a lamp, and a roof that stops at its own eave 🪃🏮🌙
 
 The standing list was photographed first (`pictures/3300-3312`) and the sala was the fault in it: from the

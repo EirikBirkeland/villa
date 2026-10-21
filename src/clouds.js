@@ -54,7 +54,7 @@ import { texture } from "./textures.js";
 import { randomGenerator } from "./noise.js";
 import { poly } from "./mesh.js";
 
-const { StandardMaterial, Color3 } = BABYLON;
+const { ShaderMaterial, Color3, Constants } = BABYLON;
 
 // The painted map: the whole sky, flat. Square pixels in DEGREES, which is what lets one soft round puff
 // stand for a round cloud at any height instead of a tall one at the horizon and a flat one overhead.
@@ -283,13 +283,58 @@ export function buildClouds(scene, { seed = 7, cover = 1, light = 1 } = {}) {
 	const tex = texture(scene, cloudCanvas({ seed, cover }), { name: "cloudfield", scale: 1 });
 	tex.hasAlpha = true;
 
-	const mat = new StandardMaterial("cloudsMat", scene);
-	mat.disableLighting = true;
-	mat.diffuseTexture = tex;
-	mat.emissiveTexture = tex;
-	mat.emissiveColor = new Color3(1, 1, 1);
-	mat.diffuseColor = new Color3(0, 0, 0);
-	mat.specularColor = new Color3(0, 0, 0);
+	// Painted by hand rather than with one of the library's materials, and the reason is a measurement. The
+	// first version wore a plain material with its lighting switched off, canvas on the emissive slot and the
+	// hour's colour in `emissiveColor` — and the hour's colour did nothing at all. Setting it to black moved a
+	// night sky by two points of two hundred and fifty-five; taking the canvas away moved it by eighteen. The
+	// library ADDS the emissive colour to the emissive texture, it does not multiply, so the canvas came
+	// through at full daylight whatever the hour was, and the Villa shipped with a moonlit sky that read as
+	// noon: cloud at L 100 over a moonlit roof at L 25 (`pictures/cloud-night-floodlit.png`). A hand-written
+	// shader is the only way to say the one thing needed here — this canvas, times this light — and it is
+	// twenty lines. The canvas holds sRGB bytes and the shader takes them back to light before it multiplies,
+	// because everything from here to the tone curve is linear.
+	if (!BABYLON.Effect.ShadersStore.villaCloudVertexShader) {
+		BABYLON.Effect.ShadersStore.villaCloudVertexShader = `
+precision highp float;
+attribute vec3 position;
+attribute vec2 uv;
+uniform mat4 worldViewProjection;
+varying vec2 vUV;
+void main(void) {
+	gl_Position = worldViewProjection * vec4(position, 1.0);
+	vUV = uv;
+}
+`;
+		BABYLON.Effect.ShadersStore.villaCloudFragmentShader = `
+precision highp float;
+varying vec2 vUV;
+uniform sampler2D cloudMap;
+uniform vec3 tint;
+vec3 toLight(vec3 byte) {
+	return mix(byte / 12.92, pow((byte + vec3(0.055)) / 1.055, vec3(2.4)), step(vec3(0.04045), byte));
+}
+void main(void) {
+	vec4 cloud = texture2D(cloudMap, vUV);
+	gl_FragColor = vec4(toLight(cloud.rgb) * tint, cloud.a);
+}
+`;
+	}
+
+	const mat = new ShaderMaterial(
+		"cloudsMat",
+		scene,
+		{ vertex: "villaCloud", fragment: "villaCloud" },
+		{ attributes: ["position", "uv"], uniforms: ["worldViewProjection", "tint"], samplers: ["cloudMap"] }
+	);
+	mat.setTexture("cloudMap", tex);
+	// Seen from inside, and the canvas has two faces worth of cloud in it anyway.
+	mat.backFaceCulling = false;
+	// The coverage is in every texel's alpha, so the sky has to be blended against it pixel by pixel. The
+	// library asks a material whether it blends, and a hand-written shader answers "no" unless it is told:
+	// without this line the dome is drawn as solid geometry, with a white wall the width of the sky.
+	mat.needAlphaBlending = () => true;
+	mat.alphaMode = Constants.ALPHA_COMBINED;
+	mat.alpha = 1;
 
 	// Built here rather than out of the library's sphere, for one reason: the library welds the barrel of its
 	// sphere shut at one meridian, so a triangle straddles that line with u at 0.999 on one side and 0.001 on
@@ -335,8 +380,11 @@ export function buildClouds(scene, { seed = 7, cover = 1, light = 1 } = {}) {
 	dome.isPickable = false;
 	dome.checkCollisions = false;
 	dome.receiveShadows = false;
-
-	const tint = new Color3(1, 1, 1);
+	// No drawing group and no depth tricks, which is worth saying because both were tried. Left to itself a
+	// hand-written shader is drawn as solid geometry: it wrote depth at 840 m, the sky box behind it failed
+	// its own depth test, and the Villa shipped with a black sky and white blobs on it (`pictures/cloud-black-sky.png`).
+	// The cure is the one line above — that it blends — and once it blends the library puts it back to front
+	// of its own accord, sky first, cloud second, house in front of both.
 
 	return {
 		mesh: dome,
@@ -356,13 +404,19 @@ export function buildClouds(scene, { seed = 7, cover = 1, light = 1 } = {}) {
 				s.sunD[2] * 0.72 + s.hemiD[2] * 0.5,
 			];
 			const peak = Math.max(mix[0], mix[1], mix[2]) || 1;
-			// A moonlit cloud is not four times the sky; a noon cloud very nearly is. Pulled down as the night
-			// comes in, so midnight keeps a dark ceiling with a little shape in it.
-			const bright = CLOUD_LIGHT * light * w * (1 - 0.55 * clamp01(s.night));
-			tint.r = (mix[0] / peak) * bright;
-			tint.g = (mix[1] / peak) * bright;
-			tint.b = (mix[2] / peak) * bright;
-			mat.emissiveColor = tint;
+			// A moonlit cloud is not four times the sky; a noon cloud very nearly is. The cut is steep and it is
+			// measured, not tasted: at half past nine the moonlit roof reads L 25 and the sky L 28, and a cloud
+			// at the old setting read L 100 — a ceiling of floodlit fog. Where it stands now it comes out a little
+			// above the roof it hides, which is the most a moon can be asked to do.
+			const bright = CLOUD_LIGHT * light * w * (1 - 0.9 * clamp01(s.night));
+			const tint = new Color3(
+				(mix[0] / peak) * bright,
+				(mix[1] / peak) * bright,
+				(mix[2] / peak) * bright
+			);
+			// One uniform, multiplied into the canvas in the shader — which is the whole reason the shader is
+			// there. See the note where the material is made.
+			mat.setColor3("tint", tint);
 		},
 		/** The field slides round the sky. `delta` is seconds, and nought stops it (`?still=1`). */
 		step(delta) {
