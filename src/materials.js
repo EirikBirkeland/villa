@@ -2051,9 +2051,21 @@ export function createMaterials(scene) {
 	// The dado: the metre of wall below the rail, painted dark. A hall of pale walls and pale floor is a
 	// hospital, and what a visitor's eye needs against a glass case is a dark band to read the case's edge
 	// against. It is also what every museum of the nineteenth century did, and for that reason.
+	//
+	// It was PAINTED TWICE, which is why it was a hole in the picture rather than a dark paint. The albedo
+	// of a surface here is the pattern multiplied by the colour, and both were brought in dark: a plaster at
+	// (96,88,76) under a colour of (110,100,86) is a product of (41,35,26) — a fortieth of the wall above it.
+	// Photographed from the west cases the band measured rgb 42,29,17 with patches at rgb 16,3,3, and 11.9% of
+	// that frame was pure black: the mottling this folder paints into every surface was there all along, but
+	// nothing lit was left to carry it, so a visitor saw a torn black gutter through the middle of the hall
+	// and the noise read as a ragged edge. Now the pattern is a mid plaster and the COLOUR carries the dark:
+	// a deep umber that multiplies out near (104,68,55) — dark against the pale wall, and about half its
+	// brightness on screen instead of a fortieth, with room left for the grain and the lamp's falloff to show.
+	// The same frame: band rgb 63,47,25 (L49) against the wall over it at L115, darkest patch rgb 50,23,7,
+	// pure black 0.0%, and the frame's colour 79.3% to 93.9%.
 	mats.museDado = pbr(scene, "museDado", { roughness: 0.7, pattern: 1.2, environmentalIntensity: 0.2 });
-	mats.museDado.albedoTexture = texture(scene, plasterCanvas(256, [96, 88, 76], 0.6), { name: "museDado", scale: 1 });
-	mats.museDado.albedoColor = paint([110, 100, 86]);
+	mats.museDado.albedoTexture = texture(scene, plasterCanvas(256, [152, 140, 130], 0.6), { name: "museDado", scale: 1 });
+	mats.museDado.albedoColor = paint([174, 124, 106]);
 
 	// The ceiling: near-black and dull, so the lamps are the only bright thing up there and no light is
 	// thrown back down off a white slab the visitor can never look at directly.

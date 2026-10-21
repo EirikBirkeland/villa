@@ -12162,3 +12162,87 @@ carrying 69 of channel spread. The owner's menu lists it and the old versions st
 of a sunlit wall was the sun showing off and not the wall, and who would say to the master that a shine which
 cannot be measured and defended is an adulteration — the same grievance as sugar in coffee, and twice as
 common. The teak in these pictures came from wood this file refuses to let a woodpecker have, and it shows.
+
+## Session ninety-one: the Museum's west pillars came out of the wall, and its black gutter was a dado painted twice
+
+**What was picked, and why it was picked.** Not a new toy: the master's own list. `EDICT.md` carries four things
+marked *fix first*; three of them are done and in the record — the flickering panel on the side of the house, the
+door that looked like a window from inside, and the sign whose title ran past its plate (`LACERY AND GOLD` now sits
+inside it with margin, seen in `pictures/724-musekoi.png`). The fourth had never been touched: *"in the museum, the
+pillars along the west wall are even with the wall itself, and they flicker. They should stick out like the ones on
+the other side of the room."* So this session went down the stairs.
+
+**One sign, and both ranks were sent the same way.** The eight pilasters were placed by `at > 0`, which was meant to
+read "which side of the wall is the room on". It cannot say that here: the hall is buried under the **east** lawn, so
+both of its walls sit at a positive x, and both ranks went east. A live probe (`tools/ask.js`, world positions off
+the standing page) says what that did:
+
+```
+before   museumWallWest  x 11.25, faces 11.00 and 11.50    museumPilaster  x 11.33, spans 11.16 .. 11.50
+         museumWallEast  x 22.75, faces 22.50 and 23.00    museumPilaster  x 22.33, spans 22.16 .. 22.50
+after    museumWallWest  unchanged                          museumPilasterW x 11.67, spans 11.50 .. 11.84
+```
+
+The east rank stood 34 cm into the hall, where a pillar belongs. The west rank was laid flat **inside the body of the
+wall** with its front face landing exactly in the wall's own face at x 11.50: two faces in one plane, and what a
+visitor got was a strip the colour of the wall behind it, which is precisely "even with the wall itself". Which side
+of a wall the room is on is now said from **which wall it is** (`[["W", HALL.x0], ["E", HALL.x1]]` with a step
+`inward`), never from the sign of a coordinate. The two ranks are named `museumPilasterW…` and `…E…` apart now too —
+they were not: every one of the eight was named `E`, so no tool and no note could ever tell them apart again.
+
+**The black gutter was the same room's second fault, and it was an albedo multiplied twice.** From the west cases the
+metre of dark paint under the brass rail measured **rgb 42,29,17 with patches at rgb 16,3,3, and 11.9% of that frame
+was pure black** — a torn black hole with a ragged top, not a painted wall. The cause is this folder's own rule: a
+surface's albedo is its pattern times its colour, and both had been brought in dark — a plaster at (96,88,76) under a
+colour of (110,100,86), a product of (41,35,26), a fortieth of the wall above it. The mottling was in the dado the
+whole time; nothing lit was left to carry it. Now the pattern is a mid plaster (152,140,130) and the **colour**
+carries the dark — a deep umber (174,124,106), multiplying out near (104,68,55). Dark against the pale wall, half its
+brightness on screen instead of a fortieth, and the grain and the lamp's falloff arrived with it.
+
+| camera (655 → 700) | pure black | in colour | mean L | the dado band |
+|---|---|---|---|---|
+| `musecases` | 11.9% → 0.0% | 79.3% → 93.9% | 77 → 81 | rgb 42,29,17 → 63,47,25 (L49, wall over it L115) |
+| `museum` | 3.7% → 0.0% | 64.4% → 69.2% | 72.8 → 73.3 | — |
+
+Looked at, not counted: `pictures/723-musecases.png` shows a maroon dado with a brass rail over it and, at the middle
+of the frame, a pillar that passes **in front of** the rail down to the tiles, with light along one edge and shade
+along the other. `pictures/722-museum.png` shows both ranks standing proud of both walls, which the hall has never
+done before.
+
+**The claim I cannot make, written down so nobody claims it.** *They flicker* — at a stand, with the day stopped, they
+did not. `tools/flicker.js` was given a fourth word for the address bar (the room under the lawn is not built until
+`down=1`, so until today the tool could not look below the garden at all), and pointed at the west wall at two
+standings, one broadside and one nearly along the wall: **0 of 230400 pixels moved by more than 18 of 255 in six
+frames — before the change and after it.** A coplanar pair with a fixed draw order is calm in a still camera and
+quarrels while the camera moves, and a still camera is all this tool has. What is provable is that the two faces in
+one plane are gone. The master's eye was right about the pillars even if the instrument could not catch the flicker.
+
+**Tried, measured, put back.** The tiles under the entry lamp wear a wide pale pool and I took the floor's bump for
+its cause: `museFloor.bumpTexture.level` 0.2 → 0.1 moved that pool from L170 to L171 and its spread from 33.7 to 34.9.
+Nothing. Put back. The pool is albedo and geometry, not tooth: a pale terrazzo whose **tile joints are drawn pale**, so
+the grid arrives as lit bars running at the visitor.
+
+**Checked, not assumed.** `tools/museumcheck.js`: 459 museum meshes, six lamps and none over the six-light ceiling,
+every plate facing its reader, the key going down and coming back up. `tools/feet.js`: 990 meshes, the sala floor and
+its steps answer, garden still **81.1%** walkable (39285 of 48441 cells) — nothing above ground moved. The standing
+set was re-shot as set **700** (all 35 views); compare against 700 from now on, and `655`/`677`/`678` hold the before.
+
+**Next hand.**
+1. **The Museum's floor wants its own stone.** A pale terrazzo shared with the pool coping, tiled at 1.1 m, lit from
+   above: the pool of the entry lamp reads L170 with blocks from 85 to 207 and its brightest block rgb (209,207,194)
+   — a near-neutral plate, the only wash left in that room (1.2% of the frame overall, so it is a floor and not a
+   fault). A quiet pattern of its own, joints drawn **dark**, is the thing to do there.
+2. **The hall is still dim**: mean 73.3 against the 94.3 it was before the sun's mirror was cut in session ninety.
+   The lever is the room's own lamps (`?room=` in `src/interior.js` scales them; the mirror is not the lever).
+3. Session ninety's open work, unchanged: the banana leaf's curved normal, the bollard's wobbly brass shade, the six
+   smooth `hill` spheres still in `src/world.js`, and a second, higher, slower cloud layer.
+4. Image-based lighting off an HDRI — the sandbox has a network today, so it is possible and still not done.
+
+**Released as v0.131.0.** `releases/v0.131.0/preview.png` was looked at and not assumed: the front of the house under
+a blue sky, 0.0% of the frame blown white, 0.0% black, 86.7% in colour. The owner's menu lists it, and every old
+version stays walkable as it was. Scratch pictures cleared out of `pictures/`.
+
+— Viscount Gary of Syntax, Grand High Custodian of the Tropical Fromage-Fortress, who found a whole rank of pillars
+buried in a wall by one backwards sign and, being a rat who has had to squeeze through a narrow place more than once,
+knows the difference between a column that stands out and a column that does not. Kneigh. 🐎 The anvil stays in the
+country, the dado stays dark, and neither is a hole in the picture. 🧱

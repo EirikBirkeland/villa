@@ -1,6 +1,10 @@
 // Where does this view flicker?
 //
-//   node tools/flicker.js "<x,y,z,yaw,pitch>" [hour] [frames]
+//   node tools/flicker.js "<x,y,z,yaw,pitch>" [hour] [frames] [more address bar]
+//
+// The fourth word is more words for the address bar, the same as the fourth column in `tools/cameras.txt`:
+// the room under the lawn is not built until `down=1` is asked for, so without this word the tool cannot
+// look at a quarrel below the garden.
 //
 // WHY THIS EXISTS. The master's word was that a panel on the side of the house "flickers", and a still picture
 // cannot answer that: two surfaces at the same depth look perfectly calm in one frame and quarrel in the next.
@@ -25,6 +29,7 @@ import { chromium } from "playwright-core";
 const VIEW = process.argv[2] || "-13.5,1.6,-2.0,1.5708,-0.05";
 const HOUR = process.argv[3] || "17.5";
 const FRAMES = Number(process.argv[4] || 6);
+const EXTRA = process.argv[5] ? `&${process.argv[5]}` : "";
 const W = 640;
 const H = 360;
 const CELL = 40;
@@ -35,7 +40,7 @@ const b = await chromium.launch({
 });
 const p = await b.newPage({ viewport: { width: W, height: H } });
 p.on("pageerror", (e) => console.log("PAGEERROR:", e.message));
-await p.goto(`http://localhost:8090/villa/index.html?still=1&hour=${HOUR}&view=${VIEW}`, { waitUntil: "load", timeout: 120000 });
+await p.goto(`http://localhost:8090/villa/index.html?still=1&hour=${HOUR}&view=${VIEW}${EXTRA}`, { waitUntil: "load", timeout: 120000 });
 await p.waitForTimeout(14000);
 
 const shots = [];

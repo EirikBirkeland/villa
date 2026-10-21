@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.131.0 — 2026-10-21
+- **The west pillars of the Museum stand out of the wall.** The master pointed at these long ago: they were
+  even with the wall itself, and they flickered. The cause was one sign. The eight pilasters were placed by
+  `at > 0`, meaning “which side of the wall is the room on?” — but both walls of this hall sit at a positive
+  x, because the hall is under the EAST lawn, so both ranks were sent the same way: the east rank out into
+  the room, where a pillar belongs, and the west rank flat into the body of the wall, its face landing
+  exactly in the wall's own face at x 11.5. Two faces in one plane, and what a visitor got was a painted
+  strip the colour of the wall behind it. Which side a room is on is now said from which wall it is, and all
+  eight stand 34 cm into the hall with their backs flush; the two ranks are named `W` and `E` apart too,
+  which they were not — every one of the eight was named `E`.
+- **The black gutter across the middle of the hall is a painted dado again.** An albedo here is the pattern
+  multiplied by the colour, and the dado brought both in dark: a plaster at (96,88,76) under a colour of
+  (110,100,86) is a product of (41,35,26), a fortieth of the wall over it. Photographed from the west cases
+  the band measured rgb 42,29,17 with patches at rgb 16,3,3 and **11.9% of that frame pure black** — the
+  mottling was in it, with nothing lit left to carry it, so it read as a torn black hole with a ragged top.
+  The pattern is a mid plaster now and the colour carries the dark: a deep umber near (104,68,55). Same
+  frame: band rgb 63,47,25 against the wall over it at L115, darkest patch rgb 50,23,7, **pure black 0.0%**,
+  colour 79.3% → 93.9%. From the door the hall went from 3.7% black to 0.0%.
+- **Checked, and one claim I cannot make.** At a stand with `?still=1` the buried faces did NOT flicker —
+  `tools/flicker.js` moved 0 of 230400 pixels in six frames over the west wall, before the change and after
+  it (the tool takes a fourth word for the address bar now, so it can be pointed under the lawn at all).
+  A still camera cannot catch a quarrel that only shows while walking; the coplanar faces are gone all the
+  same. `tools/museumcheck.js`: 459 meshes, six lamps, every plate facing its reader. `tools/feet.js`: 990
+  meshes, garden still 81.1% walkable. The standing set was re-shot as set **700**; compare against 700.
+- **What is still wrong in that room, said plainly.** The tiles under the entry lamp carry a wide pale pool:
+  L170 across the patch, blocks ranging 85 to 207, the brightest rgb (209,207,194) — a polished floor's own
+  mirror, plus a stone pattern whose tile joints are drawn pale, which is why the grid arrives as lit bars.
+  A museum floor wants its own quiet stone with dark joints. Trying the floor's tooth first (bump 0.2 → 0.1)
+  moved that pool by one point of luminance, so it was put back.
+
 ## 0.130.0 — 2026-10-21
 - **Sunlit surfaces keep their own colour.** Everything the sun struck square on was painted as a flat neutral
   slab: the front fascia read (207,207,206) across 400 pixels with a spread of 3, and a sun-struck banana leaf

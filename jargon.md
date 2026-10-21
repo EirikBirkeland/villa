@@ -18,6 +18,11 @@ sense, so they are set down here:
   feet, and named in the list `tools/feet.js` prints as `(invisible)`.
 - **plinth**: the raised solid base a building stands on. Here it is the terrace: the terrace slab in
   `src/villa.js`, whose long faces are sealed so the deck can only be climbed by its front steps.
+- **pilaster**: a flat column that stands out of a wall instead of standing free of it — a wall with a
+  rhythm to it. The eight in the Museum hall, four a wall, in `src/museum.js`.
+- **dado**: the lower metre of a wall, painted or panelled in a darker colour than the wall above it, so a
+  glass case has something to read its edge against. `museumDado*` in `src/museum.js`, painted in
+  `src/materials.js` as `museDado`.
 - **the court**: the paved ground the pool sits in — the two side decks, the walkway between the terrace
   and the water, and the paving beyond the pool's far end. Laid from the plan in `src/court.js`
   (`pavedGround`, `courtBeds`), built in `src/world.js`, and averaged over by `src/paving.js`.

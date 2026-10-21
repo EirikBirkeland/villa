@@ -161,11 +161,24 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 	// Four pilasters down each long wall, so the span is broken into bays and the room has a rhythm to
 	// walk by. A pillared hall of poured concrete is what every municipal museum in the world looks like,
 	// and it is what makes the wall behind a case stop being one long plane.
-	for (const z of [1.4, -3.6, -8.6, -13.6]) {
-		for (const at of [HALL.x0, HALL.x1]) {
-			box(scene, `museumPilaster${at > 0 ? "E" : "W"}${z}`, {
+	//
+	// A pilaster stands INSIDE the room, its back face flush with the wall's inner face, and the whole of
+	// it is on the room's side of that face. That is what `inward` says: the step from the wall's face
+	// towards the middle of the hall. The old test was `at > 0`, and both walls of this hall sit at a
+	// positive x — the room is under the EAST lawn, twelve metres east of the pool — so both ranks were
+	// sent the same way: the east rank stood out into the room, where a pillar belongs, and the west rank
+	// was buried in the wall with its front face landing exactly in the wall's own face at x 11.5. Two faces
+	// in one plane: the west pillars were even with the wall, as the master said. (The flicker he reported did
+	// not show at a stand — `tools/flicker.js` moved 0 of 230400 pixels over the west wall, with this rank
+	// buried and with it standing, so do not say this file cured a flicker it never caught. But two faces in
+	// one plane is a quarrel a moving camera can settle differently every frame, and the plane is gone.)
+	// Which side of a wall the room is on comes from which wall it is, never from the sign of its coordinate.
+	for (const [side, at] of [["W", HALL.x0], ["E", HALL.x1]]) {
+		const inward = side === "W" ? 1 : -1; // one step from the wall's face into the hall
+		for (const z of [1.4, -3.6, -8.6, -13.6]) {
+			box(scene, `museumPilaster${side}${z}`, {
 				x: 0.34, y: HALL.high, z: 0.62,
-				px: at + (at > 0 ? -0.17 : 0.17), py: F + HALL.high / 2, pz: z,
+				px: at + inward * 0.17, py: F + HALL.high / 2, pz: z,
 				mat: mats.musePlinth, tile: 0.9,
 			});
 		}
