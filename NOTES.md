@@ -688,6 +688,16 @@ cloud against 6.0 s with `?clouds=0`, so the map is free at boot; the museum vie
    a cumulus is a paper cut-out. A second, higher, slower layer would break the silhouette up.
 5. Coverage is fixed at boot: `?clouds=` thins the sky but a change means reloading, and there is no dial
    for "overcast" as opposed to "scattered".
+6. Not the sky, but found while looking at the sky and worth correcting in the record: this session briefly
+   believed the sala had no ceiling. It has one, and the plate, beams and joists the 90th session put in.
+   The pictures that seemed to prove otherwise were taken from `0,1.6,0` — the far end of the pool — because
+   the sala stands at `z = 13.1` and its own standing camera is `3.5,1.6,11`. Live picking from under the
+   roof returns `salaCeiling` and `salaSoffit` everywhere inside the pavilion, and the round patch of blue
+   that looked like a hole in the boards is the central porthole doing its job (`pictures/029-sala.png`).
+   What is true is that the underside is DARK in daylight — L 21 under the roof against L 90 on the terrace —
+   because a down-facing board in an open pavilion is in the roof's shadow and the hemisphere light points
+   its dark ground colour at it. A little bounced sky light on the sala's ceiling and soffit is the real
+   thing to do there, and it wants to come from the day table, not from a fixed emissive.
 
 ## 90th session — the sala got a ceiling, a lamp, and a roof that stops at its own eave 🪃🏮🌙
 
