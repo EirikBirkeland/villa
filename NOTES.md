@@ -12065,3 +12065,7 @@ on.
    is the next thing a wood needs.
 4. Still deferred: image-based lighting off an HDRI, which needs a machine with a network. The crease pass went
    in at v0.128.0.
+
+**Released as v0.129.0.** `releases/v0.129.0/preview.png` was looked at, not assumed: the house under a blue
+sky with a white cloud over it, 0.0% blown white and 0.0% black, 82.3% of the sample in colour. The owner's
+menu lists it, and old versions stay walkable as they were.
