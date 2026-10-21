@@ -613,6 +613,93 @@ this prop.
 
 Released as **v0.83.2**. Nothing WRONG, 81.1% on foot, 60.0 fps at 948 meshes, 2006 of 2048 shader slots free.
 
+## 92nd session — the crease shadows went in, and six things about them were lies 🕯️📐✅
+
+The 89th session wrote `src/occlusion.js` and left it off, on the finding that the vendored library "would
+not feed" it. That finding was wrong, and so was most of what the pass believed. It is ON now, at
+`?ao=0.75`, and the front of the house at noon keeps its brightness (mean luminance 104 either side of it)
+while the colonnade's interior, the ceiling under the eaves and the foot of every column go plainly darker.
+That is `pictures/tmp/noao.png` against `pictures/tmp/h2.png`, and the same pair at the sala, the Museum
+cases and ten at night — all read as pictures, not as numbers.
+
+**What was actually wrong, in the order it was found.**
+
+1. *The library's depth renderer is fine.* `depthRenderer.isReady()` wants a subMesh and throws without
+   one, and `_shadersLoaded` is set at the end of an `await`: the 89th session's probe asked on the wrong
+   frame and read a thrown word for a dead shader. Given a few frames the map is drawn — one float
+   channel, camera-space metres, zero where nothing was drawn. `tools/depthmap.js` now reads that map back
+   off the card, prints the distance of every 40x40 block and photographs it; that is the tool to reach
+   for, not the shader's own display modes.
+2. **`onApply:` in the settings object of a `PostProcess` is read by nothing in this build.** The settings
+   are picked over field by field and that field is not among them. The pass ran every frame, reported
+   itself ready, and sampled whatever texture happened to be on the unit — which produced blotches that
+   looked *nearly* like creases and a live check that said everything was fine. Bind with
+   `onApplyObservable.add(...)` and prove it with `window.__villa.occlusion.frames`, which counts the
+   frames the map was asked for: it sat at nought until this was moved, and it now counts into the hundreds.
+3. **A post-process draws into an 8-bit sheet unless `textureType` says otherwise.** At the head of the
+   colour chain that is not a saving but a fault: the frame there is what the lights left, over 1.0 in
+   the sun and fine-stepped in the shade, and squeezing it through a byte before the bloom and the tone
+   curve see it shifts the whole picture's colour and crushes the dark end. Measured on the back of the
+   house at half past five: rgb 39,40,16 became rgb 30,24,19 with no crease anywhere in it. Float now,
+   like the rest of the chain; `?aohdr=0` for the byte.
+4. **`detachPostProcess` leaves a hole, and a hole stops the chain.** The library takes a pass out of
+   `camera._postProcesses` by writing `null` into its slot rather than closing it up, and the camera then
+   renders nothing after the hole: a flat, near-black frame with the HUD still drawn over it, the pass
+   itself reporting `ready`, `chain()` reporting eight tidy passes because it filtered the nulls out. That
+   it is a real fault and it is now impossible: `takeOut()` and `closeTheGaps()` splice instead of
+   punching holes, `chain()` prints `HOLE` instead of hiding one, and a rebuilt pass leaves no gap behind.
+   Three sessions of flat frames were then found to be something else again — see 7 below — which is the
+   lesson in this: a fault in the harness and a fault in the pass wear the same picture. `takeOut()` and `closeTheGaps()` in the pass now
+   splice instead, and `chain()` prints `HOLE` instead of hiding one. Grep the chain of any picture that
+   looks wrong: `window.__villa.occlusion.chain()`.
+5. The fan of test points is laid out in the surface's own plane, not the frame's (`sideTo`), and a test
+   point that has gone through something only counts as a hit if it came out the far side by a little
+   (`?aogap`, `bite`). Before that, half the samples went through the floor the pixel stood on, and a leaf
+   two metres off a wall painted a leaf-shaped blotch on it — a shadow, and the sun already draws those.
+6. The map's rows and the frame's agree (`mapFlip: 1`, settled by `?aodisplay=3`, which paints the face
+   of every surface: right, the paving is one flat colour; wrong, the frame is vertical stripes).
+
+**Where it sits in the colour chain.** `?aohead` picks: 0 — the shipped place — just ahead of the tone curve,
+1 at the very head, 2 at the very tail. The head is where the pass was written to sit and it works, but the
+first pass in the chain lends its render target to the scene, so whatever `textureType` this file gives the
+pass is what the garden is drawn into; the tail makes the pipeline lose the target it means to present. Ahead
+of the tone curve the creases measure the same (rgb 36,38,14 either way at half past five on the back of the
+house) and nothing is borrowed. Measured chain: `highlights, blur, blur, bloomMerge, villaOcclusion,
+imageProcessing, Grain, fxaa`.
+
+7. **And most of the flat frames were never the Villa at all.** `screenshot` hands Chromium a
+   `--virtual-time-budget` and takes its own picture when that budget runs out, and with a WebGL scene the
+   snapshot often lands on a canvas that has not been composited yet: one flat near-black field, rgb
+   27,21,17 to the unit, with the HUD drawn over it because the HUD is DOM. The heavier a frame is, the more
+   often it happens, and the crease pass doubles what a frame costs — so it inherited the blame. The proof was
+   cheap once it was thought of: `ao=0` never once did it, the same address shot twice in a row gave a good
+   frame and then a flat one at `MS=4000` but not at `MS=2000`, and a browser driven in real time (which is
+   what every probe here does) has never produced a flat frame in three hundred shots. `tools/photo.js` is the
+   cure and is now what `tools/photos.sh` and `release.sh` use: it waits in real time for the page to say it
+   is up, then for a number of animation frames, then it counts the colours in the picture it got and retakes
+   the shot if the picture came back flat. The 35 views taken that way read clean on the first try, every one.
+   If a set is ever flat again, believe `photo.js` and not `screenshot`.
+
+**Dials on the address bar.** `?ao` (0 takes it out), `?aor=0.33` reach, `?aos=16` test points, `?aogap`,
+`?aonear=4`/`?aofar=22` the distance band it may work in, `?aohead` for where it sits (above), `?aohdr=0`
+for an 8-bit sheet, and `?aodisplay=1..5` for the occlusion, the depth, the faces, a one-metre ruler and
+the pass's own vUV. `window.__villa.occlusion` answers `ready`, `mapReady`, `frames`, `swaps`, `projector`
+and `chain()`. `src/occlusion.js` has the whole account at its head.
+
+**Also touched.** `tools/depthmap.js` is new. `tools/crop.js` no longer writes a corrupt file when `--scale`
+is not a number (that NaN wrote 65-byte PNGs and cost time). `tools/photos.sh` takes `MS=` for how long the
+browser is given, because the crease pass runs the whole garden a second time. `src/main.js` gained the
+`?ao` words in its address-bar comment.
+
+**What the pictures showed and what is left.** The creases are right and the stipple is not: 16 test
+points a pixel, turned at random per pixel, leaves a fine noise on big flat walls — visible in the crop of
+the colonnade, and mostly hidden by the grain at a normal look. The next hand should blur the crease in its
+own small pass (a 5-tap separable blur at half width, or a wider blue-noise turn) rather than raising
+`?aos` forever: 16 samples cost about as much again as the walk without it in this software renderer, and
+it is cheap on the master's card — the whole 35-view record set now takes about six minutes. While it is in
+there, look at the big rendered walls in `026-rear` and `039-westwall`: both are lit almost head-on, read
+as one flat tone, and want the crease to do more than it is doing.
+
 ## 91st session — the sky got cloud, and the cloud had to be taught what hour it is ☁️🌗🔧
 
 The standing set was photographed first (`pictures/025-059`) and the fault in it was the sky: a clean blue
@@ -757,6 +844,8 @@ set `3500-3534` (day, standing) plus `3535-sala-night.png`, `3536-salaroof-night
    banana at the sala's west corner leans its leaves across the front steps in `3506-west.png`.
 
 ## 89th session — the crease shadows were written, and the vendored library would not feed them 🕯️📐🚫
+
+*Corrected by the 92nd session below: the library would feed it after all, and the pass went in.*
 
 EDICT's next item was the heavy end of the render list: SSAO2, soft shadows, a bigger shadow map, bloom,
 an HDRI for ambient light. The simple end (pixel ratio, FXAA, MSAA 4, anisotropic 16, tone mapping, bloom,

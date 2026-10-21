@@ -59,7 +59,10 @@ done
 # time after the one before it is not the same picture and cannot be compared with it.
 if command -v screenshot >/dev/null 2>&1; then
   echo "Taking a picture of the release..."
-  screenshot "http://localhost:8090/villa/$destination/index.html?hour=17.5&daylen=0" "$(pwd)/$destination/preview.png" 1280 720 15000 || true
+  # tools/photo.js and not `screenshot`: the plain screenshot hands Chromium a virtual-time budget and
+  # sometimes takes the picture before the WebGL frame has been composited, which would put a flat black
+  # preview on an otherwise good release. This one waits for frames and retakes a flat picture.
+  node tools/photo.js "http://localhost:8090/villa/$destination/index.html?hour=17.5&daylen=0" "$(pwd)/$destination/preview.png" 1280 720 40 || true
   [ -s "$destination/preview.png" ] || echo "WARNING: no picture was taken. Look at the release yourself."
 fi
 

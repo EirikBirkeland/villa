@@ -17,6 +17,12 @@ node tools/headroom.js | grep -q "a browser will start" || {
 	exit 1
 }
 
+# How many animation frames the page is given before the picture is taken. The crease pass runs the whole
+# garden a second time before it can shade a single pixel, so the Villa is slower to settle than it was;
+# FRAMES=60 ./tools/photos.sh if a set comes back thin. tools/photo.js looks at what it got and retakes a
+# flat frame by itself, so a picture in pictures/ is a picture the browser really drew.
+FRAMES=${FRAMES:-30}
+
 FROM=25
 if [ "$1" = "--from" ]; then
 	FROM="$2"
@@ -48,7 +54,7 @@ while read -r name cam fov extra; do
 	# the lawn and need `down=1` before there is anything in the frame to photograph.
 	[ -n "$extra" ] && url="$url&$extra"
 	printf '%s %s ... ' "$num" "$name"
-	screenshot "http://localhost:8090/villa/$url" "pictures/$num-$name.png" 1280 720 14000 >/dev/null 2>&1 || {
+	node tools/photo.js "http://localhost:8090/villa/$url" "pictures/$num-$name.png" 1280 720 $FRAMES || {
 		echo "FAILED (no browser, or the page did not stand up)"
 		continue
 	}

@@ -5,7 +5,13 @@ import fs from "node:fs";
 import { PNG } from "pngjs";
 
 const [inFile, outFile, x, y, w, h, scaleArg] = process.argv.slice(2);
-const scale = Number(scaleArg || 2);
+// The scale may be given bare (7th word) or as --scale N; a word that is not a number would
+// quietly make every size NaN and write a corrupt file, so it is read as 2 and said out loud.
+let scale = Number(scaleArg || 2);
+const flag = process.argv.indexOf("--scale");
+if (flag > 0) scale = Number(process.argv[flag + 1]);
+if (!(scale >= 1)) { console.log("the scale has to be a number of times across; using 2"); scale = 2; }
+scale = Math.round(scale);
 const src = PNG.sync.read(fs.readFileSync(inFile));
 const out = new PNG({ width: w * scale, height: h * scale });
 for (let oy = 0; oy < out.height; oy++) {

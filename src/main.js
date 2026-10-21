@@ -127,13 +127,14 @@ function boot() {
 	//   ?shadowpx=4096              the sun's shadow map, in pixels across
 	//   ?shadowq=high|pcss|poisson  how that map is read: crisp or soft (see src/world.js)
 	//   ?shadowblur=2               blur passes laid over the shadow map, 0 for none
-	//   ?ao=0.8                     put the crease shadows in, and how dark they go (see src/occlusion.js);
-	//                               they are off until asked, because the vendored library cannot yet fill
-	//                               the depth map they read (that file says what is left)
-	//   ?aor=0.9 ?aos=8 ?aofar=60     how wide a crease reaches, how many test points a pixel pays,
-	//                               and how far off the effect is given up as below a pixel
+	//   ?ao=0                       take the crease shadows off; they are on at 0.75 (see
+	//                               src/occlusion.js, which says what every number was measured on)
+	//   ?aor=0.25 ?aos=12 ?aofar=20   how wide a crease reaches, how many test points a pixel pays, and
+	//                               how far off the effect is let go; ?aogap=0.35 how far past a surface a
+	//                               test point may land and still be called a hit
 	//   ?aodisplay=1                the crease shadows on their own, as a grey picture; =2 the depth of
-	//                               the frame, =3 the face of every surface, =4 the raw depth stretched
+	//                               the frame, =3 the face of every surface, =4 one metre of depth per
+	//                               band, =5 the pass's own picture of where it is standing
 	const switches = new URLSearchParams(window.location.search);
 	const dial = (name, value) => (switches.has(name) ? Number(switches.get(name)) : value);
 
@@ -552,28 +553,38 @@ function boot() {
 	// The creases. The sun, the sky lamp and the sky cube each light a surface as though nothing else in
 	// the garden were standing next to it, so a corner and an open field come out the same brightness;
 	// this puts the shadow back where the light cannot reach. It is written in `src/occlusion.js`, inside
-	// the Villa's own colour chain and ahead of the bloom and the tone curve, because the SSAO2 in the
-	// vendored library is a name with no shader behind it (see that file).
-	// It is OFF until the visitor asks (`?ao=0.8` and so on), and that is not shyness: the vendored
-	// library's depth renderer never finishes loading its own shader, so the depth map the pass reads is
-	// an empty sheet and the pass finds no crease at all — while still costing the extra pass over the
-	// scene. The head of `src/occlusion.js` says what was measured and what is left to do.
+	// the Villa's own colour chain and ahead of the tone curve — after the bloom, so the bloom still reads the
+	// frame as the lights left it — because the SSAO2 in the vendored library is a name with no shader behind
+	// it (see that file).
+	// It is ON: the master's card has the money for a second pass over the garden, and the creases are
+	// the difference between a set of painted boards and a building you could walk into. `?ao=0` takes
+	// it off again, and the head of `src/occlusion.js` says what each number was measured on.
 	const occlusion = installOcclusion(scene, camera, {
-		enabled: dial("ao", 0) > 0,
-		strength: dial("ao", 0.8),
-		radius: dial("aor", 0.55),
-		samples: Math.round(dial("aos", 6)),
+		enabled: dial("ao", 0.75) > 0,
+		strength: dial("ao", 0.75),
+		radius: dial("aor", 0.33),
+		samples: Math.max(3, Math.round(dial("aos", 16))),
 		thickness: dial("aot", 0.05),
-		fadeNear: dial("aofar", 45) * 0.36,
-		fadeFar: dial("aofar", 45),
+		bite: dial("aogap", 0.35),
+		fadeNear: dial("aonear", 4),
+		fadeFar: dial("aofar", 22),
 		// `?aodisplay=1` paints the occlusion alone, as a grey picture; `=2` paints the depth of the frame,
-		// `=3` the face of every surface, `=4` the raw depth stretched. These four are how the pass was
-		// checked: a crease shadow you cannot see is impossible to tune, and each of them shows one of the
-		// numbers the shader runs on.
-		display: Math.min(4, Math.round(dial("aodisplay", 0))),
+		// `=3` the face of every surface, `=4` one metre of depth per band, `=5` the picture the pass has of
+		// where it is standing. These are how the pass was checked: a crease shadow you cannot see is
+		// impossible to tune, and each of them shows one of the numbers the shader runs on.
+		display: Math.min(6, Math.round(dial("aodisplay", 0))),
 		// Which way the depth of the frame is lying: -1 or 1. Get it wrong and the shadows come from the
 		// other half of the picture, which shows as a smear rather than a crease.
-		flipY: dial("aoflip", -1),
+		flipY: dial("aoflip", 1),
+		// Which way the depth map's rows run against the frame the pass is painting: -1 turns the map
+		// over. Measured with `tools/depthmap.js`, which draws the map on its own.
+		mapFlip: dial("aomap", 1),
+		// 1 puts the crease pass at the head of the colour chain, before the bloom and the tone curve.
+		// Where in the colour chain: 0 ahead of the tone curve (the shipped place), 1 the very head,
+		// 2 the very tail. src/occlusion.js says why 0 is the one.
+		head: Math.round(dial("aohead", 0)),
+		// 0 hands the pass an 8-bit sheet to draw on instead of a float one; see src/occlusion.js.
+		hdr: dial("aohdr", 1) > 0,
 	});
 	if (!occlusion.ok) console.error(`the crease shadows did not go in: ${occlusion.why}`);
 

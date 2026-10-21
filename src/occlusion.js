@@ -1,56 +1,109 @@
 /* Ambient occlusion: darkening in the creases, out of the depth of the frame.
 
-PARKED, AND WHY. The Villa does not install this pass unless the visitor asks for it (`?ao=1`), because
-the vendored library cannot yet feed it. Everything below was measured in the browser, not guessed.
+ON by default at `?ao=0.75`; `?ao=0` takes it out. It costs a second pass over every mesh in the garden,
+and the master's card is the only one that has that to spare. Everything here was measured in the browser
+and not guessed — which matters, because the pass was first written in an earlier session, judged on
+numbers alone, and nearly every one of those numbers was wrong. The pictures are in `pictures/`; the
+`?aodisplay=` words below are how they were taken.
 
 - The SSAO2 in `vendor/babylon/babylon.js` is a name with no shader behind it: the class is there, its
   shader internals (`sampleRadius`, `minZExponent` and the rest) are not, and bolting it on blackens the
   sky and darkens the frame for no reason. This file is the hand-written substitute.
-- The hand-written pass builds now and runs every frame. But `scene.enableDepthRenderer(...)` hands back
-  a component that never becomes ready in this build: `enabled` is true and `_shadersLoaded` is false,
-  `isReady()` says false, and asking it to load its own shader source answers `Cannot read properties of
-  undefined (reading 'getMesh')`. So the depth map it gives out is never drawn: with `?aodisplay=2` the
-  depth of the frame is one flat sheet — no house, no palms, no pool — and `?aodisplay=1` therefore finds
-  no crease anywhere. Nothing else in the Villa needs that map, so nothing else notices.
-- What is left for the next hand is the depth map, not this shader: draw the depth into a render target
-  of the Villa's own (a depth-only pass over the scene's meshes, or a second camera whose far plane is
-  60 m rather than the 1 200 m the sky dome wants) and bind that instead. Everything after that — the
-  fan of sight lines, the face of each surface, the fade with distance — is written and ready to be
-  looked at with `?aodisplay=1`.
-
-Four things about a custom post-process in this build cost a lot of finding, so they are written here.
-
-1. How the constructor is spelled. This build reads
-	   new PostProcess(name, fragment shader key, settings, index, on-apply, ...)
-   and when the third word is not an array it is taken as the whole set of settings — `uniforms`,
-   `samplers`, `camera`, `engine`, `samplingMode`, `reusable`. Spelled the older way, with the camera
-   third, the library reads the camera as the list of uniforms and answers `getScene is not a function`;
-   with the settings in the fifth place it finds no camera and no engine, and answers
-   `createDrawContext` of undefined instead of a shader error.
-2. The dialect of the shader text is the library's own old one — `varying vec2 vUV;` and a colour
-   sampler called `textureSampler`, the same words its black-and-white pass is written in. A shader that
-   says `in vec2 vUV` and names its colour sampler `colorTexture` never becomes ready, and the
-   constructor fails with `createDrawContext` of undefined rather than with the driver's shader error.
-   The vertex shader is the library's: hand it nothing of your own, or ANGLE answers that `out` is
-   reserved, because the preamble already declares the pair.
-3. Uniforms set from `onApply` never arrive — the pass read zeros for every one of them while the same
-   shader painted correctly the moment the same numbers were written into its text. So the numbers are
-   compiled in, and the pass is rebuilt when the frame changes size. The depth texture is still bound
-   through `setTexture` in `onApply`, which is the one binding that does come through.
-4. The pass has to be marked `reusable` before the library will let it come off the camera, and it has to
-   come off to be put at the head of the chain, where it reads the frame as the lights left it rather
-   than after the bloom has smeared it.
+- An earlier hand wrote that the library's own depth renderer never loads its shader. It does. Two traps
+  in the probe made it look dead: `depthRenderer.isReady()` wants a subMesh, and called without one the
+  library answers `Cannot read properties of undefined (reading 'getMesh')`; and `_shadersLoaded` is set
+  at the end of an `await`, so it reads false on the frame you ask on and true a tick later. Give it a
+  few frames and the map is drawn. `tools/depthmap.js` reads the map back off the card, prints the
+  distances block by block, and photographs it — that is how it was settled that the map holds the metre
+  itself, positive in front of the eye, with zero where nothing was drawn (the sky), one float channel
+  per pixel. `depthInMetres` is a plain read of it and not a decode: no near or far anywhere in it.
+- The depth renderer is asked for in one call and the spelling matters more than its name suggests:
+  `scene.enableDepthRenderer(camera, false, true, false, true)`. Asked without the last word the map
+  comes back packed into four bytes of a much shallower range, which at the 0.06 to 1 200 m frustum this
+  camera needs — a frustum the sky dome forces on it — is a step of decimetres.
+- Seven things about a custom post-process in this build cost a lot of finding. They are all in this file
+  because a later hand will otherwise pay for them again.
+  1. How the constructor is spelled. This build reads
+     `new PostProcess(name, fragment shader key, settings, index, on-apply, ...)` and when the third word
+     is not an array it is taken as the whole set of settings — `uniforms`, `samplers`, `camera`,
+     `engine`, `samplingMode`, `reusable`. Spelled the older way, with the camera third, the library reads
+     the camera as the list of uniforms and answers `getScene is not a function`; with the settings in the
+     fifth place it finds no camera and no engine, and answers `createDrawContext` of undefined instead
+     of a shader error.
+  2. The dialect of the shader text is the library's own old one — `varying vec2 vUV;` and a colour
+     sampler called `textureSampler`, the same words its black-and-white pass is written in. A shader
+     that says `in vec2 vUV` and names its colour sampler `colorTexture` never becomes ready, and the
+     constructor fails with `createDrawContext` of undefined rather than with the driver's shader error.
+     The vertex shader is the library's: hand it nothing of your own, or ANGLE answers that `out` is
+     reserved, because the preamble already declares the pair.
+  3. Uniforms set from the apply step were found never to arrive - the pass read zeros for every one of them
+     while the same shader painted correctly the moment the same numbers were written into its text. So the
+     numbers are compiled in, and the pass is rebuilt when the frame changes size. The depth texture is still
+     bound every frame, which is the one binding that does come through. Take the uniform finding with a
+     hand's width of salt: it was measured before trap 4 was known, and so while the apply step was not
+     running at all - which is one good reason why every uniform would read zero. Re-run it once the observable
+     is wired: if uniforms do come through, the baked numbers and the rebuild-on-resize can both go, and the
+     dials can be turned without a reload.
+  4. `onApply:` in the settings object is read by nothing. The settings are picked over field by field
+     and that field is not among them; the only `onApply` setter in the library belongs to the effect
+     wrapper underneath. A pass built that way runs every frame, reports itself ready, and samples
+     whatever texture happens to be on the unit — blotches that look almost like shadows, and a live
+     check that says everything is fine. Bind through `onApplyObservable.add(...)`, and prove the binding
+     with `window.__villa.occlusion.frames`, which counts the frames the map was asked for.
+  5. The sheet a post-process draws into is 8-bit unless `textureType` says otherwise, and at the head of
+     the colour chain that is a fault and not a saving: the frame there is what the lights left, values
+     over 1.0 in the sun and fine steps in the shade, and squeezing it through 8 bits before the bloom
+     and the tone curve have seen it shifts the colour of the whole picture and crushes the dark end.
+     On the back of the house at half past five that was rgb 39,40,16 becoming rgb 30,24,19 — no crease
+     at all, just the tone curve starved. So: float, like the rest of the chain. `?aohdr=0` for the bit.
+  6. Moving the pass about the chain has to be done with `splice`, not with `detachPostProcess`. The
+     detach leaves a hole — a null slot in `camera._postProcesses` — and the chain stops there: the scene
+     never reaches the screen and the frame comes back flat and near-black with the HUD drawn over it.
+     `place()` below splices the pass out and back in, and a rebuilt pass is taken out of the list before it is
+     disposed, for the same reason. Most of the flat frames this chase met turned out to be the screenshot tool
+     itself and not the Villa at all - see NOTES 92nd session, point 7, and `tools/photo.js`, which is what takes
+     the record pictures now.
+  7. Where it is spliced to matters, and the middle is the place. `?aohead` picks: **0 (shipped) puts it
+     just ahead of the tone curve**, 1 at the very head, 2 at the very tail. The very head was where it was
+     written to sit — the creases multiply the frame as the lights left it, before the bloom smears them —
+     and it works, with one catch worth knowing: the first pass in the chain lends its own render target to
+     the scene, so at the head this file's `textureType` decides what the garden is drawn into. At the very
+     tail the pass reads the finished picture and the pipeline loses the target it meant to present, which
+     comes back flat. Ahead of the tone curve the creases are the same, the scene keeps the sheet the
+     pipeline built for it, and nothing is borrowed. Measured at half past five on the back of the house,
+     1280 x 720: head rgb 36,38,14, before the tone curve rgb 36,38,14, tail flat.
+- What the shader does was wrong twice over, and neither fault showed in any number, only in pictures.
+  The first fan of test points was laid out in the frame's axes and not in the surface's own, so half of
+  them ran along the floor or wall the pixel stood on, came out behind it, and were counted as blocking
+  it: a flat sunlit paving came back at shade 1.6, which is a black frame and not a shadow. See `sideTo`
+  and `fan`. The second was that a test point which had gone through something was called a hit from far
+  too far behind it, so a leaf two metres off a wall painted a soft leaf-shaped blotch on the wall — a
+  shadow, and the sun already draws shadows; a crease is a crease. Hence `bite`, and a reach of half a
+  metre brought down to a third.
+- Measured with all of that in place, noon on the front of the house, 640 x 360: the frame's mean
+  brightness does not move (104 either way) while the colonnade's interior and the ceiling under the eaves
+  go plainly darker, which is the whole of the point — creases you can see in a picture whose overall
+  brightness you cannot miss. That is `pictures/tmp/noao.png` against `pictures/tmp/h2.png`.
 
 The address bar drives it, because the numbers want turning while a picture is looked at:
-	?ao=1      put the pass in at all (off until asked, see PARKED above); the number is how dark
-	?aor       how far a surface reaches to find what shadows it, in metres
-	?aos       how many directions are tried at each pixel, times four
-	?aot       how far past a surface a sample has to land to count as real geometry, in metres
-	?aofar     how soon distance stops being occluded, in metres
-	?aoflip    whether the depth runs up or down the frame (1 or -1)
+	?ao=0.75   put the pass in at all (it is in by default); the number is how dark the creases go
+	?aor=0.33  how far a surface reaches to find what shadows it, in metres
+	?aos=16    how many directions are tried at each pixel
+	?aot       how far in front of a surface a sample may be and still be missed, in metres
+	?aogap=0.35 how far past a surface a sample may land and still be a hit, times the reach
+	aonear=4 ?aofar=22   the distance band the effect is let work in, in metres: nearer than
+	           `aonear` it is at full weight, beyond `aofar` it is gone, because a crease that
+	           is smaller than a pixel is only dirt
+	?aohead    where in the colour chain: 0 (shipped) just ahead of the tone curve, 1 the very head,
+	           2 the very tail, which comes back flat — see point 7 above
+	?aohdr=0   hand the pass an 8-bit sheet to draw on instead of a float one (see above)
+	?aoflip    which way the frame's own up runs in the maths (1 or -1)
+	?aomap     which way the depth map's rows run against the frame (1 or -1)
 	?aodisplay 1 for the occlusion alone as a grey picture, 2 for the depth of the frame,
-	           3 for the face of every surface, 4 for the raw depth stretched
-The picture of a frame with `?aodisplay=1` is the honest way to see what it catches.
+	           3 for the face of every surface, 4 for a one-metre ruler of the distance,
+	           5 for the pass's own vUV (red across, green up)
+Those four pictures are the honest way to see what the pass catches, and `tools/depthmap.js` reads the
+map itself.
 */
 
 // The library is a global here: `index.html` loads it with a script tag and every module of the Villa
@@ -68,9 +121,6 @@ function fragmentSource(numbers) {
 	const int = (v) => String(Math.round(Number(v)));
 	const texelX = n(1 / numbers.width);
 	const texelY = n(1 / numbers.height);
-	const nearFar = n((2 * numbers.near * numbers.far) / (numbers.far + numbers.near));
-	const nearPlusFar = n(numbers.far + numbers.near);
-	const farMinusNear = n(numbers.far - numbers.near);
 
 	const lines = [
 	// The dialect is the library's own: `varying vec2 vUV` and `textureSampler`, the same words every
@@ -84,29 +134,39 @@ function fragmentSource(numbers) {
 	"",
 	"const float projX = " + n(numbers.projX) + ";",
 	"const float projY = " + n(numbers.projY) + ";",
-	"const float nearFar = " + nearFar + ";",
-	"const float nearPlusFar = " + nearPlusFar + ";",
-	"const float farMinusNear = " + farMinusNear + ";",
 	"const vec2 texel = vec2(" + texelX + ", " + texelY + ");",
 	"const float radius = " + n(numbers.radius) + ";",
 	"const float strength = " + n(numbers.strength) + ";",
 	"const float thickness = " + n(numbers.thickness) + ";",
+	"const float bite = " + n(numbers.bite) + ";",
 	"const float fadeNear = " + n(numbers.fadeNear) + ";",
 	"const float fadeFar = " + n(numbers.fadeFar) + ";",
 	"const float flipY = " + n(numbers.flipY) + ";",
+	"const float mapFlip = " + n(numbers.mapFlip) + ";",
 	"const int samples = " + int(numbers.samples) + ";",
 	"const int display = " + int(numbers.display) + ";"
 	];
 
 	// Small helpers and the loop, written by hand at four steps at a time.
+	lines.push(
+		"",
+		"// The map and the frame do not have to run the same way up: a render target is drawn with the",
+		"// projection turned over, so this turns the row around when it has to be. mapFlip is 1 when",
+		"// the map's first row is the bottom of the frame, like the frame's own, and -1 when not.",
+	);
+	lines.push("vec2 mapRow(vec2 uv) {");
+	lines.push("\treturn vec2(uv.x, uv.y * (0.5 + 0.5 * mapFlip) + (0.5 - 0.5 * mapFlip));");
+	lines.push("}");
 	lines.push("", "// How far away a pixel of the frame is, in metres.");
+	lines.push("// The map is camera-space Z: the library writes the metre itself, positive in front");
+	lines.push("// of the eye, and zero where it drew nothing, which is the sky. A plain read and not a");
+	lines.push("// decode, with no near and far anywhere in it - see the head of this file.");
 	lines.push("float depthInMetres(vec2 uv) {");
-	lines.push("\tfloat d = texture2D(" + DEPTH_SAMPLER + ", uv).x;");
-	lines.push("\treturn nearFar / (nearPlusFar - (2.0 * d - 1.0) * farMinusNear);");
+	lines.push("\treturn texture2D(" + DEPTH_SAMPLER + ", mapRow(uv)).x;");
 	lines.push("}");
 	lines.push("// Reading the raw depth, for the picture that shows it.");
 	lines.push("float rawDepth(vec2 uv) {");
-	lines.push("\treturn texture2D(" + DEPTH_SAMPLER + ", uv).x;");
+	lines.push("\treturn depthInMetres(uv);");
 	lines.push("}");
 	lines.push("// The point of the frame a pixel stands for, in the camera's own measure.");
 	lines.push("vec3 surfaceAt(vec2 uv) {");
@@ -129,41 +189,70 @@ function fragmentSource(numbers) {
 	lines.push("// Where a point of the camera's space lands in the frame.");
 	lines.push("vec3 screenOf(vec3 p) {");
 	lines.push("\tfloat z = max(p.z, 1e-4);");
-	lines.push("\treturn vec3(0.5 + p.x / (2.0 * projX * z), 0.5 - p.y / (2.0 * projY * z * flipY), z);");
+	lines.push("\treturn vec3(0.5 + p.x / (2.0 * projX * z), 0.5 + p.y / (2.0 * projY * z * flipY), z);");
 	lines.push("}");
-	// The four fans, unrolled. One is always straight up the face of the surface, so the fan reads the
-	// crease rather than the flat of it; the other three lean off it, and none lies so flat as to be all
-	// surface and no geometry.
+	// The fan of sight lines about a surface.
+	//
+	// The directions are laid out in the face's own plane and not in the frame's. They were: the old
+	// fan spread cos and sin over the frame's x and y, so for a floor, whose face points near enough
+	// up, half the directions went THROUGH the floor, came out behind it, and were counted as
+	// occlusion. That is why a flat sunlit paving came out of the pass at shade 1.6, which is a black
+	// frame and not a shadow. Here every direction has a positive dot with the face it stands on.
+	lines.push("// Two axes at right angles to a face, for laying the fan out in its plane.");
+	lines.push("void sideTo(vec3 face, out vec3 side, out vec3 bend) {");
+	lines.push("\tvec3 up = abs(face.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);");
+	lines.push("\tside = normalize(cross(up, face));");
+	lines.push("\tbend = cross(face, side);");
+	lines.push("}");
+	// One number per pixel, to turn the fan. Twelve samples land on a twelve-spoke star, and if every
+	// pixel's star points the same way, the star is drawn across the whole frame in bands of one
+	// twelfth. Measured on the front view: the lattice was the first thing in the picture.
+	lines.push("// A turn, in radians, that differs from pixel to pixel.");
+	lines.push("float turnAt(vec2 uv) {");
+	lines.push("\tvec2 cell = floor(uv * vec2(" + n(numbers.width) + ", " + n(numbers.height) + "));");
+	lines.push("\treturn fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453) * 6.2831853;");
+	lines.push("}");
 	lines.push("// How many of the directions about a surface are blocked.");
-	lines.push("float shadowAt(vec3 p, vec3 face, vec2 uv, float reach, float here) {");
-	lines.push("\tfloat lean = 0.0;");
+	lines.push("float shadowAt(vec3 p, vec3 face, vec2 uv, float reach) {");
+	lines.push("\tvec3 side; vec3 bend;");
+	lines.push("\tsideTo(face, side, bend);");
+	lines.push("\tfloat turn = turnAt(uv);");
 	lines.push("\tfloat blocked = 0.0;");
-	for (let step = 0; step < 12; step += 4) {
-		const stride = "radius * (0.2 + 0.8 * float(i) / 5.0)";
-		lines.push(
-			`for (int i = ${step}; i < ${step + 4}; i++) {
-		lean = float(i) * 0.3333333;
-		vec3 dir = normalize(face + vec3(cos(lean) * 0.85, sin(lean) * 0.85, 0.25 + float(i % 3) * 0.12));
-		vec3 q = p + dir * ${stride} + face * thickness;
-		vec3 s = screenOf(q);
-		if (s.x < 0.0 || s.x > 1.0 || s.y < 0.0 || s.y > 1.0) continue;
-		float there = depthInMetres(s.xy);
-		if (there >= 0.9999 || there <= 0.0) continue;
-		float gap = s.z - there;
-		if (gap < thickness) continue;
-		if (gap > radius * 2.2 + 0.05) continue;
-		blocked += 1.0;
-	}`
-		);
-	}
+	lines.push("\tfor (int i = 0; i < samples; i++) {");
+	// The golden angle from one spoke to the next, so the spokes do not fall into rows, and a radius
+	// that grows by the square root, so the samples cover the disc of the reach and not just its rim.
+	lines.push("\t\tfloat part = (float(i) + 0.5) / float(samples);");
+	lines.push("\t\tfloat angle = turn + float(i) * 2.3999632;");
+	lines.push("\t\tfloat swing = sqrt(part);");
+	lines.push("\t\tvec3 dir = normalize(face * 0.75 + (side * cos(angle) + bend * sin(angle)) * swing);");
+	lines.push("\t\tvec3 q = p + dir * (reach * (0.3 + 0.7 * part)) + face * thickness;");
+	lines.push("\t\tvec3 s = screenOf(q);");
+	lines.push("\t\tif (s.x < 0.0 || s.x > 1.0 || s.y < 0.0 || s.y > 1.0) continue;");
+	lines.push("\t\tfloat there = depthInMetres(s.xy);");
+	lines.push("\t\tif (there <= 0.0) continue;");
+	lines.push("\t\tfloat gap = s.z - there;");
+	lines.push("\t\tif (gap < thickness) continue;");
+	lines.push("\t\t// A sample that has gone through something only counts as a hit if it came out the");
+	lines.push("\t\t// far side by a little: bite is how far past a surface that may be, as a part of the");
+	lines.push("\t\t// reach. Twice the reach, which is what this was, let a leaf two metres off a wall");
+	lines.push("\t\t// paint a soft leaf-shaped blotch on it - a shadow, and not a crease.");
+	lines.push("\t\tif (gap > reach * bite + 0.02) continue;");
+	lines.push("\t\tblocked += 1.0;");
+	lines.push("\t}");
 	lines.push("\treturn blocked / float(samples);");
 	lines.push("}");
 
 	lines.push("void main(void) {");
 	lines.push("\tvec4 colour = texture2D(textureSampler, vUV);");
 	lines.push("\tfloat here = depthInMetres(vUV);");
-	lines.push("\tif (here >= 0.9999) {");
+	lines.push("\tif (here <= 0.0) {");
 	lines.push("\t\tgl_FragColor = colour;");
+	lines.push("\t\treturn;");
+	lines.push("\t}");
+	lines.push("\tif (display == 5) {");
+	// Where the pass thinks it is looking: red runs left to right, green bottom to top. This is how the
+	// two flips below were settled - a picture of vUV cannot be argued with.
+	lines.push("\t\tgl_FragColor = vec4(vUV, 0.0, 1.0);");
 	lines.push("\t\treturn;");
 	lines.push("\t}");
 	lines.push("\tif (display == 2) {");
@@ -177,14 +266,16 @@ function fragmentSource(numbers) {
 	lines.push("\t\treturn;");
 	lines.push("\t}");
 	lines.push("\tif (display == 4) {");
-	lines.push("\t\tgl_FragColor = vec4(vec3(fract((1.0 - rawDepth(vUV)) * 500.0)), 1.0);");
+	// A ruler of one-metre bands laid over the frame: each band is a metre of distance, so this picture
+	// is the proof that the map holds metres and not a fraction stretched to the sky dome.
+	lines.push("\t\tgl_FragColor = vec4(vec3(fract(rawDepth(vUV))), 1.0);");
 	lines.push("\t\treturn;");
 	lines.push("\t}");
 	lines.push("\tfloat fade = clamp((fadeFar - here) / max(fadeFar - fadeNear, 0.001), 0.0, 1.0);");
 	lines.push("\tfloat shade = 0.0;");
 	lines.push("\tif (fade > 0.0) {");
 	lines.push("\t\tvec3 p = surfaceAt(vUV);");
-	lines.push("\t\tshade = shadowAt(p, faceOf(p, vUV), vUV, radius * fade, here);");
+	lines.push("\t\tshade = shadowAt(p, faceOf(p, vUV), vUV, radius * fade);");
 	lines.push("\t}");
 	lines.push("\tif (display == 1) {");
 	lines.push("\t\tgl_FragColor = vec4(vec3(1.0 - shade), 1.0);");
@@ -198,33 +289,117 @@ function fragmentSource(numbers) {
 export function installOcclusion(scene, camera, settings = {}) {
 	const s = {
 		enabled: true,
-		strength: 0.8,
-		radius: 0.55,
-		samples: 6,
+		strength: 0.75,
+		radius: 0.33,
+		samples: 16,
 		thickness: 0.05,
-		fadeNear: 16,
-		fadeFar: 45,
-		flipY: -1,
+		bite: 0.35,
+		fadeNear: 4,
+		fadeFar: 22,
+		flipY: 1,
+		mapFlip: 1,
+		hdr: true,
+		head: true,
 		display: 0,
+		hdr: true,
 		...settings,
 	};
 	if (!s.enabled) return { ok: true, enabled: false, chain: () => [], dispose() {} };
 
 	const engine = scene.getEngine();
-	// The depth map is borrowed on the first frame the pass runs, not here at boot. Two things were
-	// measured on the way to this line: a renderer built before the camera has ever drawn a frame
-	// hands back a map that never fills, and the library's own default for the map is a half float,
-	// which at the depth everything between 4 m and 40 m sits at (about 0.99, once the far plane is the
-	// 1 200 m the sky dome needs) moves a whole step per seven centimetres of ground. Either fault on
-	// its own left every flat face in the garden painting the fallback colour under ?aodisplay=3. The
-	// third word is the library's `useFloatTextures`, which its own capability check reads before it
-	// picks a texture type.
-	let depthMap = null;
-	const takeDepthMap = () => scene.enableDepthRenderer(camera, false, true).getDepthMap();
+	// The depth map is borrowed on the first frame the pass runs, not here at boot, because a renderer
+	// taken before the camera has ever drawn a frame hands back a map that never fills. The third word
+	// is the library's `storeDepthStencil` and the fifth its `storeCameraSpaceZ`: with the fifth said,
+	// the map holds the metre itself, positive in front of the eye, zero where nothing was drawn.
+	//
+	// It is asked for again every frame, not once. The map at rest is not the map at boot — the frame
+	// finds its size over the first frames and the render target underneath is laid out again — and a
+	// texture kept from the first of those is a texture that has been thrown away. Sampling one of those
+	// is what produced a flat, near-black frame in whichever cameras booted slowly enough to catch it:
+	// five of the thirty-five standing cameras, and never quite the same five twice. Ask the live page:
+	// `window.__villa.occlusion.swaps` counts how many times the map was found to have changed.
+	const sheet = { map: null, texture: null, ready: false, frames: 0, swaps: 0 };
+	const depthRenderer = () => scene.enableDepthRenderer(camera, false, true, false, true);
+	function takeDepthMap() {
+		sheet.frames++;
+		const map = depthRenderer().getDepthMap();
+		if (!map || map === sheet.map) return sheet.ready;
+		sheet.map = map;
+		sheet.swaps++;
+		sheet.ready = false;
+		sheet.texture = null;
+		if (!map.isReady?.()) return false;
+		// In this build `getDepthMap()` hands back the render target itself, which is what the library
+		// does with it everywhere else - and the readiness of the whole pass turns on it.
+		sheet.texture = map;
+		sheet.ready = true;
+		return true;
+	}
+	const caps = engine.getCaps();
+	const hdrType = caps.textureFloat
+		? BABYLON.TEXTURETYPE_FLOAT
+		: caps.textureHalfFloat
+			? BABYLON.TEXTURETYPE_HALF_FLOAT
+			: BABYLON.TEXTURETYPE_UNSIGNED_BYTE;
 
 	// The projector's two numbers: how much a metre across, and a metre up, is worth at one metre out.
 	// The walking camera has no oblique frustum, so these two are the whole of it (see `screenOf`).
-	const projection = camera.getProjectionMatrix().m;
+	// Read again for every build and not once at install, because the frame is still settling its size over
+	// the first frames and a projector read too early is a projector that is quietly wrong. Wrong in a way
+	// no number about the pass can show: `surfaceAt` and `screenOf` use the same two numbers, so they agree
+	// with each other either way. But the surfaces it rebuilds are tilted, the fan tilts with them, and
+	// every test point lands on the surface it started from - a whole frame of crease, flat and near-black
+	// with the HUD still drawn over it. Five cameras in the standing set went flat this way, and never quite
+	// the same five twice, because it turned on how long the load took.
+	function projector() {
+		const m = camera.getProjectionMatrix().m;
+		return { x: m[0], y: m[5] };
+	}
+
+	// Take a pass out of the camera's list without leaving a hole in it.
+	//
+	// The library's own `detachPostProcess` writes `null` into the slot instead of closing it up, and a
+	// hole in `camera._postProcesses` stops the chain: everything after it is skipped, the scene stops
+	// reaching the screen, and the frame comes back one flat colour with the HUD drawn over it. Every
+	// flat frame in this folder came from a hole — first from moving the pass to the head with
+	// `detachPostProcess`, then from `dispose()` on a pass being replaced after a frame-size change.
+	// Nothing else in the picture changes, which is why each of them took a session.
+	function takeOut(entry) {
+		if (!entry || !camera._postProcesses) return;
+		const where = camera._postProcesses.indexOf(entry);
+		if (where >= 0) camera._postProcesses.splice(where, 1);
+	}
+
+	// Close any hole the library left behind, whatever put it there.
+	function closeTheGaps() {
+		if (!camera._postProcesses) return;
+		for (let i = camera._postProcesses.length - 1; i >= 0; i--) {
+			if (!camera._postProcesses[i]) camera._postProcesses.splice(i, 1);
+		}
+	}
+
+	// Where in the colour chain the pass sits. `?aohead` picks: 0 (shipped) puts it just ahead of the tone
+	// curve, 1 at the very head of the chain, 2 at the very tail. The very head is where the pass was first
+	// written to sit — the creases multiply the frame as the lights left it, before the bloom smears them —
+	// and it does work, with one catch: the first pass in the chain lends its own render target to the
+	// scene, so at the head whatever this file says about `textureType` decides what the garden is drawn
+	// into. Ahead of the tone curve is the same HDR frame, unmuddied by bloom, in the sheet the pipeline
+	// built for the scene, and nothing is borrowed: measure both and the creases are the same. At the very
+	// tail the pipeline loses the target it meant to present and the frame comes back flat. See point 7 at
+	// the head of this file for the numbers.
+	function place(fresh) {
+		if (!camera._postProcesses) return;
+		takeOut(fresh);
+		closeTheGaps();
+		let at = camera._postProcesses.length;
+		if (s.head === 1) {
+			at = 0;
+		} else if (s.head !== 2) {
+			const tone = camera._postProcesses.findIndex((entry) => /image ?processing|tone/i.test(entry?.name || ""));
+			at = tone >= 0 ? tone : camera._postProcesses.length;
+		}
+		camera.attachPostProcess(fresh, at);
+	}
 
 	// The pass is built once per size of the frame, because that is when its numbers change: the pixel
 	// it measures with, and the projector's aspect, are both in the text.
@@ -232,19 +407,23 @@ export function installOcclusion(scene, camera, settings = {}) {
 	function build() {
 		const width = engine.getRenderWidth();
 		const height = engine.getRenderHeight();
+		const projection = projector();
 		BABYLON.Effect.ShadersStore.villaOcclusionFragmentShader = fragmentSource({
 			width,
 			height,
 			near: camera.minZ,
 			far: camera.maxZ,
-			projX: projection[0],
-			projY: projection[5],
+			projX: projection.x,
+			projY: projection.y,
 			radius: s.radius,
 			strength: s.strength,
 			thickness: s.thickness,
+			bite: s.bite,
 			fadeNear: s.fadeNear,
 			fadeFar: s.fadeFar,
 			flipY: s.flipY,
+			mapFlip: s.mapFlip,
+			head: s.head,
 			samples: s.samples,
 			display: s.display,
 		});
@@ -262,49 +441,115 @@ export function installOcclusion(scene, camera, settings = {}) {
 				engine,
 				// The point must be drawn where it is, unfiltered.
 				samplingMode: BABYLON.Texture.NEAREST_SAMPLINGMODE,
+				// The sheet this pass draws into. Left unset the library makes it 8-bit, and at the head of
+				// the colour chain that is a fault and not a saving: what the pass is handed is the frame as
+				// the lights left it — values over 1.0 in the sun, fine steps in the shade — and squeezing
+				// that through 8 bits before the bloom and the tone curve have seen it shifts the whole
+				// picture's colour and crushes the dark end. Measured on the back of the house at half past
+				// five: on an 8-bit sheet the frame went from rgb 39,40,16 to rgb 30,24,19, which is no
+				// crease shadow but the tone curve starved of the values it needs. So: float, like the rest
+				// of the chain. `?aohdr=0` puts the 8-bit sheet back for the comparison.
+				textureType: s.hdr ? hdrType : BABYLON.TEXTURETYPE_UNSIGNED_BYTE,
 				// Without this the library refuses to take the pass back off the camera, and it has to
 				// come off to be put at the head of the chain: occlusion belongs before the blurs.
 				reusable: true,
-				// The depth map is taken on the first frame the pass runs — see `takeDepthMap`.
-				onApply: (effect) => {
-					if (!depthMap) depthMap = takeDepthMap();
-					effect.setTexture(DEPTH_SAMPLER, depthMap);
-				},
 			});
-			// Set the pass at the head of the chain, so the sky and the tone mapping neither of them
-			// smears the creases it is reading, and it reads the frame as the lights left it.
-			camera.detachPostProcess(fresh);
-			camera.attachPostProcess(fresh, 0);
+			// The depth map is bound through the observable, not through an `onApply` key in the settings
+			// above. That key is read by nothing in this build — the settings are picked over field by
+			// field (size, camera, samplingMode, engine, reusable, defines, textureType, textureFormat,
+			// vertexUrl, indexParameters, shaderLanguage) and `onApply` is not among them, and the only
+			// `onApply` setter in the library belongs to the effect wrapper underneath. A pass built that
+			// way runs every frame, reports itself ready, and samples whatever texture happens to be
+			// sitting on the unit — which is worse than not running: it throws whatever the bloom left
+			// there at the crease shader, and the picture comes back with blotches that look almost like
+			// shadows. Ask the live page: `window.__villa.occlusion.frames` counts the frames the map was
+			// asked for, and it stayed at nought until this was moved.
+			fresh.onApplyObservable.add((effect) => {
+				takeDepthMap();
+				if (sheet.texture) effect.setTexture(DEPTH_SAMPLER, sheet.texture);
+			});
+			place(fresh);
 			return fresh;
 		} catch (error) {
 			console.warn("[ao] the pass would not build:", error?.message || error);
 			return null;
 		}
 	}
+	// The pass goes in at boot, in the frame it is installed — not later, when the depth map happens to
+	// be ready. That was tried, and it was worse: a post-process attached in the middle of a running
+	// frame leaves the library's own bookkeeping about which pass is first holding the old answer, and
+	// the scene stops reaching the chain at all — a flat, near-black picture with the HUD still drawn
+	// over it, in whichever cameras booted slow enough to hit it. Installing at boot is safe, and the
+	// empty map for the first frame or two is met in the shader, which hands the frame back untouched
+	// when it reads nothing (`here <= 0.0`).
 	pass = build();
-	if (!pass) return { ok: false, why: "the pass would not build", enabled: true, chain: () => [], dispose() {} };
+	if (!pass) {
+		return {
+			ok: false,
+			enabled: true,
+			why: "the pass would not build",
+			chain: () => (camera._postProcesses || []).filter(Boolean).map((entry) => `${entry.name}:${entry.isReady() ? "ready" : "NOT READY"}`),
+			dispose() {},
+		};
+	}
 
+	const result = {
+		ok: true,
+		enabled: true,
+		// For the console and for `tools/ask.js`. A crease pass that never went in looks exactly like a
+		// Villa with no creases, which is the worst kind of fault to have to notice by eye.
+		get ready() {
+			return Boolean(pass?.isReady?.());
+		},
+		// Whether the depth map has been drawn yet: for the first frames of a boot it has not, and the
+		// pass is a no-op until it has.
+		get mapReady() {
+			return sheet.ready;
+		},
+		get frames() {
+			return sheet.frames;
+		},
+		get swaps() {
+			return sheet.swaps;
+		},
+		// The projector the shader was built with, for tools/ask.js to hold against the camera's own.
+		// A crease pass whose projector has gone stale draws creases half a metre adrift and says
+		// nothing about itself.
+		get projector() {
+			return projector();
+		},
+		why: null,
+		// This build keeps the list on `_postProcesses` and leaves holes where a slot is empty;
+		// `camera.postProcesses` is not a name it answers to.
+		chain: () => (camera._postProcesses || []).map((entry) => (entry ? `${entry.name}:${entry.isReady() ? "ready" : "NOT READY"}` : "HOLE")),
+		dispose() {
+			engine.onResizeObservable.remove(onSize);
+			takeOut(pass);
+			pass?.dispose();
+			closeTheGaps();
+			pass = null;
+		},
+	};
+
+	// The numbers live in the shader text, so a new size of frame means a new pass. This is rare here —
+	// the visitor's window does not often change while they walk — but the pixel the pass measures with
+	// is baked in, and a stale one draws creases half a metre from where they belong.
 	const size = { width: engine.getRenderWidth(), height: engine.getRenderHeight() };
 	const onSize = engine.onResizeObservable.add(() => {
 		if (engine.getRenderWidth() === size.width && engine.getRenderHeight() === size.height) return;
 		size.width = engine.getRenderWidth();
 		size.height = engine.getRenderHeight();
-		const rebuilt = build();
-		if (rebuilt) pass = rebuilt;
+		const fresh = build();
+		if (fresh) {
+			const old = pass;
+			pass = fresh;
+			// Out of the list first: `dispose()` detaches by writing null into the slot, and a hole in the
+			// list is a broken chain. See `takeOut`.
+			takeOut(old);
+			old.dispose();
+			closeTheGaps();
+		}
 	});
 
-	return {
-		ok: true,
-		enabled: true,
-		chain: () => (camera.postProcesses || []).map((entry) => entry.name),
-		dispose() {
-			engine.onResizeObservable.remove(onSize);
-			try {
-				camera.detachPostProcess(pass);
-			} catch (error) {
-				/* already gone */
-			}
-			pass?.dispose();
-		},
-	};
+	return result;
 }
