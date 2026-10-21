@@ -826,19 +826,32 @@ export function buildDistance(scene, mats) {
 	// So the far rank is built the way the far tree line is built — one mass with an edge (`skylineBand`
 	// below) — at three times the nearness, which sets every number on it: the edge steps at the size of a
 	// stand, a clump and one crown (three wavelengths, and no finer, because a wave shorter than three
-	// samples of the step comes out a saw and not a crest), the mass stands 13-27 m up so its head shows
-	// over the near rank and under the far line, and it wears `farCanopyCanvas` at twelve metres to a
-	// repeat — crowns six to twelve metres across, which is the size a head of a far tree actually IS at
-	// that distance, and the thing the leaf canvas could not say. This also takes twenty-nine thousand
-	// alpha-tested triangles out of every frame and puts two thousand back in, which at the frame rate this
-	// sandbox has is worth having in its own right.
+	// samples of the step comes out a saw and not a crest), the mass stands 7-15 m up, and it wears
+	// `farCanopyCanvas` at twelve metres to a repeat — crowns six to twelve metres across, which is the size
+	// a head of a far tree actually IS at that distance, and the thing the leaf canvas could not say. This
+	// also takes twenty-nine thousand alpha-tested triangles out of every frame and puts two thousand back
+	// in, which at the frame rate this sandbox has is worth having in its own right.
+	//
+	// The height came DOWN from 13-27 m, and it stands thirty-odd metres further out than it did, and both
+	// are a picture and not a preference. Measured off the live scene, the rank used to top out at 23 m on a
+	// ring sixty metres from the middle of the garden: twenty-one degrees of sky from the pool edge, which is
+	// above the top of a standing frame. `tools/cover.js` on the pool view said what that did: the rank took
+	// 21.8% of the frame, painted (31,48,17) — the darkest large thing in the top of the picture — and the
+	// pale, hazy far ridge behind it (`farBelt`, tops at 41 m, painted (77,101,72) once the fog has hold of
+	// it) took NONE of it. The four-step depth ladder this file promises in its header was being drawn as two
+	// steps and a dark ceiling: the third and fourth steps were hidden BEHIND the second, because the second
+	// was the tallest thing out there. Aerial perspective was upside down.
+	//
+	// So: 7-15 m on a ring sixty-eight metres out is nine to twelve degrees of sky, the ridge behind it
+	// keeps its head at seventeen to nineteen, and the ladder reads near-dark crown, mid wood, pale ridge,
+	// sky — which is what a photograph of a walled garden actually shows.
 	const beltHigh = skylineBand(scene, mats.jungleFar, "jungleHighBelt", {
 		centre: hedgeCentre,
-		half: [hedgeHalf[0] + 26, hedgeHalf[1] + 26],
+		half: [hedgeHalf[0] + 34, hedgeHalf[1] + 32],
 		step: 1,
 		spread: 11,
-		low: 13,
-		high: 27,
+		low: 7,
+		high: 15,
 		tile: 12,
 		base: -2,
 		seed: 1103,
@@ -908,16 +921,18 @@ export function buildDistance(scene, mats) {
 	// one shades as one clean ball and leaves sky in the gaps.
 	//
 	// So this is a curtain of stone-cold quads laid along the ring — see `skylineBand` below — and the
-	// hills behind it are the same trick at a bigger scale. It has to stand 24-44 m up to show its head
-	// over the belt in front of it, which is what a ridge of jungle does and what a tree line 110 m out
-	// never managed to look like while it was made of trees.
+	// hills behind it are the same trick at a bigger scale. It stands 24-44 m up, which is seventeen to
+	// nineteen degrees of sky from the middle of the garden: above the belt in front of it now that the belt
+	// has been laid down to nine to twelve degrees. This pale step is meant to BE the skyline; the dark wood
+	// in front of it is meant to stop being one. That is also what a ridge of jungle does, and what a tree
+	// line 110 m out never managed to look like while it was made of trees.
 	const far = skylineBand(scene, mats.farTree, "farBelt", {
 		centre: hedgeCentre,
 		half: [116, 106],
 		step: 3,
 		spread: 16,
-		low: 24,
-		high: 44,
+		low: 17,
+		high: 31,
 		tile: 30,
 		seed: 61,
 	});

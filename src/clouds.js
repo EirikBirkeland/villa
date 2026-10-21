@@ -232,17 +232,29 @@ export function cloudField({ seed = 7, cover = 1 } = {}) {
 }
 
 /**
- * The whole sky's worth of cloud on one canvas: shading in the colour and coverage in the alpha.
+ * The whole sky's worth of cloud, as bytes: shading in the colour and coverage in the alpha.
+ *
+ * These bytes go straight to the card and do NOT pass through a 2D canvas, and that is a fix and not a
+ * preference. A canvas holds its pixels PREMULTIPLIED, so a texel that is white at zero alpha is stored as
+ * black at zero alpha and reads back black: write (255,255,255,0) with `putImageData`, ask `getImageData`
+ * for it, and what comes back is (0,0,0,0) — measured in this browser with `tools/live.js`, and it is also
+ * what gets uploaded. Most of this map is empty sky, so the card was handed a field of black with a few
+ * bright puffs in it, and it then builds a mip chain by averaging neighbours WITHOUT weighting by alpha:
+ * every level above the first is darker than the one below, and by the mip a distant cloud actually samples
+ * from the white is gone and what is left is soot. The bigger the empty sky round a cloud, the blacker the
+ * cloud came out — which is why a cloud at the top of a frame read rgb(26,20,16) against a sky at
+ * rgb(190,175,168), why `FLOOR` moved nothing, and why setting the hour's tint to pure white moved nothing
+ * either: the colour was being decided by the empty sky all round the cloud and not by the shading at all.
+ * Giving the card the bytes with `RawTexture` skips the canvas and the premultiply: an empty texel keeps its
+ * white, the mip averages stay the colour of cloud, and the rim a cloud edge filters into is the white this
+ * file always meant it to be.
+ *
+ * `tools/cloudmap.js` and `tools/cloudbytes.js` both read this function for the same reason.
  */
-export function cloudCanvas({ seed = 7, cover = 1 } = {}) {
+export function cloudBytes({ seed = 7, cover = 1 } = {}) {
 	const { cov, depth } = cloudField({ seed, cover });
 
-	const canvas = document.createElement("canvas");
-	canvas.width = MAP_W;
-	canvas.height = MAP_H;
-	const ctx = canvas.getContext("2d", { willReadFrequently: true });
-	const image = ctx.createImageData(MAP_W, MAP_H);
-	const data = image.data;
+	const data = new Uint8Array(MAP_W * MAP_H * 4);
 
 	for (let i = 0, p = 0; i < cov.length; i++, p += 4) {
 		const c = cov[i];
@@ -267,6 +279,22 @@ export function cloudCanvas({ seed = 7, cover = 1 } = {}) {
 		const a = clamp01((c - 0.03) / 0.3);
 		data[p + 3] = Math.round(255 * a * a * (3 - 2 * a));
 	}
+	return { width: MAP_W, height: MAP_H, data };
+}
+
+/**
+ * The map laid on a canvas, which is only ever wanted in one direction: a canvas can be shrunk, laid over a
+ * grey ground and written out as a picture, and a byte array cannot. Nothing in the Villa draws it — the sky
+ * is painted from `cloudBytes`, which is the same picture without the premultiply that eats it.
+ */
+export function cloudCanvas({ seed = 7, cover = 1 } = {}) {
+	const map = cloudBytes({ seed, cover });
+	const canvas = document.createElement("canvas");
+	canvas.width = map.width;
+	canvas.height = map.height;
+	const ctx = canvas.getContext("2d", { willReadFrequently: true });
+	const image = ctx.createImageData(map.width, map.height);
+	image.data.set(map.data);
 	ctx.putImageData(image, 0, 0);
 	return canvas;
 }
@@ -280,8 +308,31 @@ export function cloudCanvas({ seed = 7, cover = 1 } = {}) {
 export function buildClouds(scene, { seed = 7, cover = 1, light = 1 } = {}) {
 	if (!(cover > 0)) return null;
 
-	const tex = texture(scene, cloudCanvas({ seed, cover }), { name: "cloudfield", scale: 1 });
+	// What the card is handed: the bytes, and not a canvas. See `cloudBytes` and `cloudCanvas` above — a canvas
+	// premultiplies, so every empty (white, zero-alpha) texel arrives black, and the mip chain then paints the
+	// cloud with that black. `gammaSpace = false` because the fragment shader takes these bytes back to light
+	// itself; leaving it true decodes them twice and halves the cloud on the way past.
+	const map = cloudBytes({ seed, cover });
+	const tex = new BABYLON.RawTexture(
+		map.data,
+		map.width,
+		map.height,
+		BABYLON.Engine.TEXTUREFORMAT_RGBA,
+		scene,
+		true,
+		true,
+		BABYLON.Texture.TRILINEAR_SAMPLINGMODE
+	);
+	tex.name = "cloudfield";
+	tex.gammaSpace = false;
+	tex.wrapU = BABYLON.Texture.WRAP_ADDRESSMODE;
+	tex.wrapV = BABYLON.Texture.WRAP_ADDRESSMODE;
 	tex.hasAlpha = true;
+	// Sixteen times anisotropic, the same as every other surface in the Villa (`texture` in src/textures.js sets
+	// it on all of them and this texture now bypasses that helper). Without it the map is minified four or five
+	// to one at the horizon — 5.7 texels to a degree of sky against 26 pixels to a degree of frame — and the
+	// stair-step of a cloud's edge shows, worst of all looking up along the dome (`pictures/565-sala.png`).
+	tex.anisotropicFilteringLevel = 16;
 
 	// Painted by hand rather than with one of the library's materials, and the reason is a measurement. The
 	// first version wore a plain material with its lighting switched off, canvas on the emissive slot and the

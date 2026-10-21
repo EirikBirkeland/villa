@@ -36,16 +36,33 @@ page.on("pageerror", (e) => console.log("PAGEERROR", String(e).split("\n")[0]));
 await page.goto(`http://localhost:8090/villa/index.html?daylen=0${argDials}`, { waitUntil: "load", timeout: 120000 });
 await page.waitForTimeout(9000);
 
-const got = await page.evaluate((small) => {
+const got = await page.evaluate(async (small) => {
 	const scene = window.__villa && window.__villa.scene;
 	const m = scene && scene.getMeshByName("clouds");
 	if (!m) return { error: "no cloud dome in the scene" };
-	const tex = m.material.diffuseTexture;
-	const src = tex.getContext();
-	const w = src.canvas.width;
-	const h = src.canvas.height;
-	const img = src.getImageData(0, 0, w, h);
-	const d = img.data;
+	// The map is built from bytes and handed to the card as bytes, because a 2D canvas premultiplies and turns
+	// every empty (white, zero-alpha) texel black — and the mip chain then paints the clouds with that black.
+	// So this asks `src/clouds.js` for the bytes it painted and puts them on a canvas here, rather than
+	// prising a canvas out of the material (there isn't one).
+	const q = new URLSearchParams(location.search);
+	const map = await (import("/villa/src/clouds.js")).then((c) =>
+		c.cloudBytes({
+			seed: Number(q.get("cloudseed") ?? 7),
+			cover: q.get("clouds") === null ? 1 : Number(q.get("clouds")),
+		})
+	);
+	const w = map.width;
+	const h = map.height;
+	const d = map.data;
+	const srcCanvas = document.createElement("canvas");
+	srcCanvas.width = w;
+	srcCanvas.height = h;
+	{
+		const c2 = srcCanvas.getContext("2d", { willReadFrequently: true });
+		const img = c2.createImageData(w, h);
+		img.data.set(d);
+		c2.putImageData(img, 0, 0);
+	}
 	// Statistics over the whole map: how much is cloud, and what the two channels say where there is.
 	let cloud = 0;
 	let alphaSum = 0;
@@ -72,7 +89,7 @@ const got = await page.evaluate((small) => {
 	canvas.height = outH;
 	const ctx = canvas.getContext("2d");
 	ctx.clearRect(0, 0, outW, outH);
-	ctx.drawImage(src.canvas, 0, 0, outW, outH);
+	ctx.drawImage(srcCanvas, 0, 0, outW, outH);
 	return {
 		w,
 		h,
