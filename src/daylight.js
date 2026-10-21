@@ -351,6 +351,10 @@ export function buildDayCycle(scene, rig) {
 		sky.turbidity = lock.turb ? sky.turbidity : s.turb;
 		sky.sunPosition.set(dir.x * sky.distance, dir.y * sky.distance, dir.z * sky.distance);
 
+		// The clouds, if the sky is wearing any. They are dressed out of this row of the table and nowhere
+		// else, so a cloud cannot be bright at an hour the ground is dark (`src/clouds.js`).
+		if (rig.paintClouds) rig.paintClouds(s);
+
 		if (!rig.noFog) {
 			scene.fogColor = new Color3(...s.fog);
 			scene.fogDensity = s.fogD;

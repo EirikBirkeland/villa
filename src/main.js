@@ -3,6 +3,7 @@
 
 import { createMaterials } from "./materials.js";
 import { sunDirection, buildSky, buildLights, buildFog, buildGround, buildBoundary, buildDistance } from "./world.js";
+import { buildClouds } from "./clouds.js";
 import { buildVilla } from "./villa.js";
 import { buildPool } from "./pool.js";
 import { buildPond } from "./pond.js";
@@ -12,7 +13,7 @@ import { buildProps } from "./props.js";
 import { makeGround } from "./ground.js";
 import { buildDuck } from "./duck.js";
 import { buildFireflies } from "./fireflies.js";
-import { buildDayCycle, hourWords } from "./daylight.js";
+import { buildDayCycle, hourWords, skyAt } from "./daylight.js";
 import { buildSound, LEVEL } from "./sound.js";
 import { buildGeckos } from "./gecko.js";
 import { buildRaven } from "./raven.js";
@@ -159,6 +160,18 @@ function boot() {
 	sky.luminance = dial("sky", sky.luminance);
 	sky.turbidity = dial("turb", sky.turbidity);
 	sky.rayleigh = dial("rayl", sky.rayleigh);
+	// The clouds, hung inside the sky. `?clouds=0` takes the dome out altogether — that is the control this
+	// feature was weighed against — and a fraction of one thins the field out (`src/clouds.js`).
+	const clouds = buildClouds(scene, {
+		cover: dial("clouds", 1),
+		seed: dial("cloudseed", 7),
+		light: dial("cloudlit", 1),
+	});
+	// Dressed in the hour before anything is allowed to look at it. The reflected sky a few lines below is
+	// baked once, here, and the day cycle does not redraw it when it is stood at the hour it was already
+	// baked under — so a cloud dome that was still wearing its boot colour would be painted into every
+	// glossy surface in the Villa for the whole visit.
+	if (clouds) clouds.paint(skyAt(dial("hour", 17.5)));
 	const { light, hemi, bounce, shadows } = buildLights(scene, sun, {
 		// The sun's shadow map: how big, how read, and whether a blur is laid over it. All three ride on the
 		// address bar (`?shadowpx=2048`, `?shadowq=high`, `?shadowblur=2`) so the question can be put to the
@@ -240,7 +253,10 @@ function boot() {
 	// That is the whole question about the comb of marks on the store's panel — see NOTES.md, session eighty-four.
 	const ENV_PX = dial("envpx", 256);
 	const envCube = new RenderTargetTexture("skyCube", { width: ENV_PX, height: ENV_PX }, scene, true, true, engine.TEXTUREFORMAT_FLOAT, true);
-	envCube.renderList = [dome];
+	// What the water and every glossy face mirror is the sky the visitor is under, clouds and all: one sky,
+	// seen one way by the eye and another by the mirror. `?clouds=0` leaves the dome out of the list, so the
+	// control picture mirrors the bare atmosphere shader it is really standing under.
+	envCube.renderList = clouds ? [dome, clouds.mesh] : [dome];
 	// The cube gets its own camera, standing in the middle of the garden, and it is rendered once.
 	//
 	// It used to render with the walking camera, which meant the sky that every reflective and every
@@ -842,6 +858,7 @@ function boot() {
 		// The two cubemaps, redrawn when the light has moved enough to matter, and how the sky cube is
 		// softened for rough surfaces afterwards (`prefilter` is what makes a glossy surface blur its own
 		// reflection instead of mirroring it in focus).
+		paintClouds: clouds ? (s) => clouds.paint(s) : null,
 		refreshSky: () => envCube.render(),
 		refreshView: () => { if (poolCube) poolCube.render(); },
 		prefilter: () => hdrFilter.prefilter(envCube).catch(() => {}),
@@ -887,6 +904,9 @@ function boot() {
 		// why every frame mean ever taken across the water was noisier than it looked, and why a still postcard
 		// from the pond was not quite a postcard.
 		pool.animate(still ? 0 : time, still ? 0 : delta);
+		// The cloud field slides round the sky, and stands still with everything else under `?still=1`, so a
+		// standing picture is the same picture twice.
+		if (clouds) clouds.step(still ? 0 : delta);
 		// The pond wants the delta as well as the clock: its ripple rings are spent over a span of seconds,
 		// and a ring that is never given a delta is a ring that sits on the water for the rest of the day.
 		pond.animate(still ? 0 : time, still ? 0 : delta);
