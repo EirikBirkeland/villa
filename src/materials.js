@@ -6,6 +6,49 @@ import { texture, grassCanvas, paverCanvas, poolTileCanvas, plasterCanvas, teakC
 
 const { PBRMaterial, StandardMaterial, Color3, Color4, Constants, Texture, ImageProcessingConfiguration } = BABYLON;
 
+/**
+ * The mirror a dry surface is allowed to keep, and what it is paid back by.
+ *
+ * A lit surface is two lights laid together: its own colour, and a small mirror of what is lighting it. Lime,
+ * teak, clay and leaf hold most of the first and about four parts in a hundred of the second, which is why a
+ * sunlit wall reads as lime and not as a photograph of the sky. In this Villa the mirror was carrying more than
+ * the colour. Measured on the front fascia at the shipped hour with tools/tint.js: the lit plaster stood at
+ * (196,189,156) L188, and taking specularIntensity to nought on that one material brought it to (76,55,29) L58 -
+ * so two thirds of a sunlit lime wall was the sun and not the lime. The proof that it is a fault and not a style
+ * is the colour left behind: across 400 pixels of that fascia the picture read (207,207,206) with a spread of 3,
+ * and a sun-struck banana leaf painted a flat 211,211,211 slab over a whole leaf. tools/wash.js counts those
+ * pixels - bright and without hue, the only two promises a mirror of a bright lamp can keep - and found 5.2% of
+ * the colonnade frame and 7.3% of the pool frame in them. A mirror has no grain, no hue and no crease, so what is
+ * painted under it - the plaster trowelling, the leaf veins, the joint between two boards - never arrives.
+ *
+ * WHY ONE NUMBER AND NOT FORTY. Every material here already carries a hand-cut share of shine: matte, below, cut
+ * the garden greens and the house boards down from the library default, and the tables under it are the record
+ * of that campaign. Those cuts were weighed against one another with the mirror at full strength, and they were
+ * never finished - the sala beams and soffits, the room plaster and the ceiling timber are still at the library 1,
+ * which is part of why the inside of the house goes chalk. Scaling every dry surface by one number keeps every
+ * ratio already measured (brass against grass, glazed tile against dry clay) and moves only the standing
+ * question: how much of the sun does this Villa's stuff return.
+ *
+ * WHY ONLY THE DRY ONES. A metal's mirror is its colour, and a wet or glazed surface - the pool at 0.06 rough, a
+ * tile at 0.32, a lamp's glass, a koi's eye - is a mirror on purpose. The sun glint on the water and the sheen on
+ * brass are not touched here, and were photographed to prove they did not move.
+ *
+ * PAYING THE LIGHT BACK. Taking the mirror off is not free: at a fifth of the shine the lit fascia fell from L188
+ * to L136, and a sunlit wall that dark is a shaded one. What the mirror was carrying comes back on the albedo, as
+ * the surface's own colour, which is the whole point - the same payment matte has always made, at the same place.
+ * The exposure was weighed instead of the albedo and refused: a multiplier on the whole picture lifts the shade
+ * along with the sunlit half, and the shade is where this Villa's colour lives.
+ *
+ * WHAT IT CAME OUT AS is written at the foot of this file: tools/wash.js over the standing set, before and after.
+ * The levers stay on the address bar as ?dryshine= and ?drylift=, so any of it can be weighed and not believed.
+ */
+export const DRY_ROUGH = 0.5;
+export const DRY_SHINE = 0.22;
+export const DRY_LIFT = 1.8;
+/** What the two go back to when the night is up: the night of the standing pictures, untouched. */
+export const DRY_SHINE_NIGHT = 1;
+export const DRY_LIFT_NIGHT = 1;
+
 function pbr(scene, name, { color = [255, 255, 255], roughness = 0.8, metalness = 0, alpha = 1, environmentalIntensity = 1, pattern = 0 } = {}) {
 	const mat = new PBRMaterial(name, scene);
 	// How big one repeat of this material's pattern is, in metres of the surface it lies on. See
@@ -2097,7 +2140,103 @@ export function createMaterials(scene) {
 	// colour of its own; a plate is lit like everything else so it goes dim at the far end of the hall,
 	// which is what a plate does.
 	mats.musePlate = pbr(scene, "musePlate", { roughness: 0.4, metalness: 0.6, environmentalIntensity: 0.5 });
+
+	// Every hand-cut shine in this file, scaled for the dry ones. See the head of this file for what the two
+	// numbers are for and what they were measured on; `?dryshine=` and `?drylift=` put other values in a browser.
+	const query = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
+	const shine = query.has("dryshine") ? Number(query.get("dryshine")) : DRY_SHINE;
+	const lift = query.has("drylift") ? Number(query.get("drylift")) : DRY_LIFT;
+	for (const mat of Object.values(mats)) {
+		if (!mat || typeof mat.specularIntensity !== "number" || !mat.albedoColor) continue;
+		// Dry only. A metal's mirror is its colour, and a wet or glazed surface — the pool's water, a pool tile, a
+		// lamp's glass, a koi's eye, a leaf's wet cuticle — is a mirror on purpose; none of them are touched here.
+		if (mat.metallic || mat.roughness < DRY_ROUGH) continue;
+		// What this material was before anything was taken off it, kept on the material itself, so the day can
+		// put it back at night and so no other file has to remember a list. (`userData` is not there until asked
+		// for on every material in this build, so it is made when it is missing.)
+		const store = mat.userData || (mat.userData = {});
+		store.dry = { shine: mat.specularIntensity, paint: mat.albedoColor.clone() };
+		if (Number.isFinite(shine) && shine !== 1) mat.specularIntensity *= shine;
+		if (Number.isFinite(lift) && lift !== 1) mat.albedoColor.scaleToRef(lift, mat.albedoColor);
+	}
 	return mats;
 }
 
+/**
+ * Put the dry surfaces' mirror back as the lamps take over from the sun.
+ *
+ * The mirror being cut is a DAYLIGHT fault: it is the sun's disc, six times brighter than everything else out
+ * there, being thrown back at the eye off a board turned square to it. At night the only lamps are a moon that
+ * is a rumour and bulbs a metre from the thing they light, and the night of this Villa was measured and argued
+ * into shape with the mirror at full strength — see the night rows of `src/daylight.js`, where the rear face at
+ * midnight is already down to 7.9% black. So the cut fades out as the night comes up, and the paint paid back
+ * with it fades out too, and the Villa gets to keep both measurements.
+ *
+ * `night` is the day's own night number, 0 in full day and 1 at night; everything between is mixed.
+ */
+export function paintDry(mats, night, over = {}) {
+	const shineDay = Number.isFinite(over.shine) ? over.shine : DRY_SHINE;
+	const liftDay = Number.isFinite(over.lift) ? over.lift : DRY_LIFT;
+	const n = Math.min(1, Math.max(0, Number(night) || 0));
+	const shine = shineDay + (DRY_SHINE_NIGHT - shineDay) * n;
+	const lift = liftDay + (DRY_LIFT_NIGHT - liftDay) * n;
+	let touched = 0;
+	for (const mat of Object.values(mats)) {
+		const base = mat && mat.userData && mat.userData.dry;
+		if (!base) continue;
+		mat.specularIntensity = base.shine * shine;
+		base.paint.scaleToRef(lift, mat.albedoColor);
+		touched++;
+	}
+	return touched;
+}
+
 export { PBRMaterial, Color3, Color4, ImageProcessingConfiguration, Texture };
+
+// WHAT IT CAME OUT AS — the promise made at the head of this file.
+//
+// `tools/wash.js` over the standing cameras, the Villa as it stood (dryshine 1, drylift 1) against what ships
+// (0.22 and 1.8), every picture taken at the shipped hour in the same browser at the same size:
+//
+//   camera         wash                 top tenth spread      mean L
+//   home         2.1% -> 0.6%           49  -> 48           109.2 -> 102.7
+//   rear         0.0% -> 0.0%           58  -> 71            46.0 ->  64.8
+//   west         3.8% -> 3.4%           29  -> 28           106.3 -> 104.7
+//   westlawn     2.1% -> 2.0%           34  -> 33           101.9 -> 100.5
+//   southborder  1.6% -> 1.5%           23  -> 19            94.0 ->  90.8
+//   sala         3.8% -> 2.2%           27  -> 33            89.6 ->  85.8
+//   colonnade    5.2% -> 0.1%           34  -> 39            97.0 ->  86.7
+//   pool         7.3% -> 3.4%           17  -> 35           107.9 -> 105.6
+//   room         0.0% -> 0.0%          101  -> 91            65.9 ->  60.6
+//   museum       1.7% -> 1.2%           39  -> 42            94.3 ->  72.8
+//   musecases    1.5% -> 0.0%           35  -> 65           104.9 ->  77.4
+//
+// Where the wash was, it went: the front of the house (the fascia and the colonnade boards) and the pool's
+// paving and coping, which are the two places a south-facing wall and a wide flat capstone catch the sun square
+// on. The top tenth of the picture went UP where the wash went down — the pool 17 to 35, the Museum's cases 35 to
+// 65, the back of the house 58 to 71 — which is the whole point: the same light, now arriving as the surface's
+// colour and not as the lamp's.
+//
+// Three things this cost, said plainly rather than glossed.
+//
+// 1. The sunlit half sits about 4 to 10 points of luminance under where it did, even after the paint was paid
+//    back at 1.8. That is the tone curve, not a mistake: what the mirror was carrying cannot all come back as
+//    colour without pushing the colour through the top of the curve and flat again, which is the fault being
+//    cured. A brighter number and a hue-keeping number are on a trade here and the hue was bought.
+// 2. The Museum went down 21 points of mean and the room 5. Looking at the pictures: what left the Museum was
+//    the four white blooms the ceiling lamps used to throw on the walls and the wash off the tile floor, and the
+//    cases and plates read better for their going. But the hall is dimmer than it was, and if the master wants
+//    it back the lever is the Museum's own lamps (`?room=` in src/interior.js), not the mirror.
+// 3. South border: the top tenth's spread fell 23 to 19. The lawn there was already near the top of the curve, so
+//    the payback pushed part of it back over; the greens still read greener (the sward went mint to grass) and
+//    the number moved the wrong way. Noted, not hidden.
+//
+// THE NIGHT IS UNTOUCHED, which was the condition. `paintDry` rides on the day's own night number, so at half
+// past nine the rear face measures mean L 26.1 and the sala 19.8 with the rule on and with it off — the same
+// bytes, on two cameras, because the night of this Villa was measured with the mirror whole and stays so.
+//
+// ONE LEVER THAT DOES NOT WORK, so that nobody spends an hour on it again: scaling a light's `specular` colour.
+// A scale was put on the sun's (`sun.specular`, from 1 down to 0.15, confirmed set on the live light) and two
+// pictures of the colonnade came back differing by at most 4 of 765 in any pixel — film grain. This build does
+// not read a light's specular for PBR shading; the sun's mirror is scaled only by each material's own
+// `specularIntensity`, which is why the cure is in this file and not in the day's table.

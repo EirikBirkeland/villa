@@ -12069,3 +12069,87 @@ on.
 **Released as v0.129.0.** `releases/v0.129.0/preview.png` was looked at, not assumed: the house under a blue
 sky with a white cloud over it, 0.0% blown white and 0.0% black, 82.3% of the sample in colour. The owner's
 menu lists it, and old versions stay walkable as they were.
+
+## Session ninety: the sun's mirror was carrying most of the light, so the sunlit half arrived grey
+
+**One fault, and it was the whole sunlit half of the Villa.** Every face the sun strikes square on was painted as
+a flat neutral slab: the front fascia measured **(207,207,206) across 400 pixels with a spread of 3**, and a
+sun-struck banana leaf carried a **211,211,211** plate over a whole leaf, veins and pattern gone under it. A
+mirror of a bright lamp has no grain, no hue and no crease, so everything this folder paints onto its surfaces —
+the plaster's trowelling, the leaf's veins, the joint between two boards — never arrived where the sun was
+strongest. `tools/wash.js` was written to count it: pixels that are both bright (L over 170) and without hue
+(under 12 of channel spread), which is all a mirror can promise. Before: **5.2%** of the colonnade frame,
+**7.3%** of the pool frame, 3.8% of the sala, 1.5% of the Museum's cases.
+
+**How it was pinned, since the obvious lever was a lie.** The first guess was the light's own specular, and a
+scale was built onto the sun and confirmed set on the live lamp (`sun.specular` 1 → 0.15, read back off the
+page). Two pictures of the front of the house came back **differing by at most 4 of 765 in any pixel** — film
+grain. This build does not read a light's `specular` for PBR shading. Then the sky cube: `?env=0` and
+`mats.plaster.environmentIntensity=0` moved the fascia 6 points, and `reflectivity=0` moved it nothing. What
+moved it was the material: `specularIntensity=0` on plaster alone took the fascia from (196,189,156) L188 to
+(76,55,29) L58 — **two thirds of a sunlit lime wall was the sun, not the lime**. On the leaf the same cut took
+the brightest pixel from 211,211,211 to 48,99,14. That is where the cure went, and the dead lever is written at
+the foot of `src/materials.js` so nobody buys an hour of it again. (`?sun=0` was the one dial that moved the
+plate: 206 → 106. It is the sun's mirror; the lever is per-material.)
+
+**The cure: one number on the dry surfaces, and the light paid back as colour.** `DRY_SHINE` takes every dry
+surface's hand-cut share of shine down to **0.22** of itself, and `DRY_LIFT` pays **1.8** back on the albedo —
+the same payment `matte` has always made, one level up. Dry means **no metal and roughness 0.5 or more**, which
+is what keeps the trade honest: a metal's mirror is its colour, and the pool at 0.06 rough, a tile at 0.32, a
+lamp's glass and a koi's eye are mirrors on purpose and were not touched — the sun glint on the water is the
+same glint it was. It also catches what `matte` never reached: the sala's beams and soffits, the room's plaster
+and the ceiling timber were all still at the library's 1, which is part of why the inside of the house goes
+chalk.
+
+**What the pictures said** (`tools/wash.js`, the standing cameras, the shipped hour, before against after; the
+whole table is at the foot of `src/materials.js`):
+
+| camera | wash | top tenth spread | mean L |
+|---|---|---|---|
+| colonnade | 5.2% → 0.1% | 34 → 39 | 97.0 → 86.7 |
+| pool | 7.3% → 3.4% | 17 → 35 | 107.9 → 105.6 |
+| sala | 3.8% → 2.2% | 27 → 33 | 89.6 → 85.8 |
+| musecases | 1.5% → 0.0% | 35 → 65 | 104.9 → 77.4 |
+| rear | 0.0% → 0.0% | 58 → 71 | 46.0 → 64.8 |
+| home | 2.1% → 0.6% | 49 → 48 | 109.2 → 102.7 |
+
+Where the wash was, it went, and the top tenth's own spread — the brightest tenth of the frame, weighed for
+hue — went **up** everywhere the wash came down: the pool's paving from 17 to 35, the Museum's cases from 35 to
+65, the back of the house from 58 to 71. The same light, arriving as the surface's colour instead of as the
+lamp's. Looked at, not counted: `pictures/667-colonnade.png` against the old front view is a red tile roof with
+courses in it and a cream fascia where the old one was a grey bar, and `pictures/662-pool.png` has terracotta
+pots and warm paving instead of pale sand.
+
+**What it cost, and where it is worse.** (1) The sunlit half sits 4 to 10 points of luminance under where it
+did, even after the payback: the tone curve cannot take the mirror's light back as colour without pushing colour
+through the top of the curve and flat again, which is the fault being cured. Hue was bought with brightness and
+the price is written down. (2) **The Museum is 21 points dimmer** and the room 5: gone are the four white blooms
+the ceiling lamps threw on the walls and the wash off the tile floor — the cases read better for it — but if the
+master finds the hall too dark the lever is the Museum's own lamps (`?room=`), not the mirror. (3) South border:
+the top tenth's spread fell 23 → 19 because that lawn already lived near the top of the curve; the sward still
+went from mint to grass but that one number moved the wrong way.
+
+**The night was left alone, on purpose.** The mirror being cut is a daylight fault — it is the sun's disc off a
+board turned square to it — and the night of this Villa was measured with the mirror whole. So `paintDry` rides
+on the day's own night number: full day the cut, full night every material back at the share its own file chose.
+At half past nine the rear face measures **mean L 26.1 and the sala 19.8 with the rule on and with it off** — the
+same bytes. Dusk is a lerp, so there is no step to watch for. `?dryshine=` and `?drylift=` weigh other numbers in
+one browser.
+
+**Checked, not assumed.** `tools/museumcheck.js`: 459 museum meshes, six lamps, every plate facing its reader.
+`tools/feet.js`: 990 meshes, the sala floor and steps answer, garden still **81.1%** walkable (39285 of 48441
+cells). The standing set was re-shot as set **655** (all 35 views, `home` through `musefirefly`); compare against
+655 from now on, and `pictures/tmp/before/` holds eleven of the same cameras with the rule switched off.
+
+**Next hand.**
+1. The Museum at 72.8 mean against the 94.3 it was. Look at `pictures/677-museum.png` and decide whether the
+   hall wants its lamps up (`?room=` in `src/interior.js` now scales them; the mirror is not the lever).
+2. The banana's sunlit leaf still holds a pale plate at `dryshine=0.22`; at 0.10 it goes warm and shows its
+   veins (`pictures/tmp/` has both). A leaf card is a wide flat facet, so the mirror's peak sits over a whole
+   leaf at once — either the leaf's own share goes under the general rule, or the blade is given a curved
+   normal so the shine spreads into a gradient. The second is the true answer.
+3. The bollard lamp heads: the brass shade is a squashed 8-segment sphere and reads as a wobbly gold
+   mushroom with two white hot spots in close (`pictures/593-frontcorner.png` cropped). Tessellation and a
+   rougher brass, not the mirror rule, which does not reach metal.
+4. Still the two deferred: image-based lighting off an HDRI — the sandbox has a network today, so this is now
+   possible — and a second, higher, slower cloud layer.

@@ -642,3 +642,14 @@ sense, so they are set down here:
   canvas texture with empty space in it arrives at the card speckled with black for that reason, and a mip
   chain built from it darkens at every level. Used in `src/clouds.js`, where the sky map is therefore handed
   over as bytes and not as a canvas, and in `tools/cloudbytes.js`, which reads those bytes back.
+- **the wash**: the part of a picture that is both bright and without hue — the only two promises a mirror of a
+  bright lamp can keep — counted as a share of the frame. A sunlit lime wall should be lime; if it is neutral
+  grey it is the sun's mirror and not the wall. Measured by `tools/wash.js`, and the fault that took the shine
+  off every dry surface in `src/materials.js`.
+- **dry surface**, of a material: one with no metal in it and a roughness of 0.5 or more — lime, teak, clay,
+  grass, stone. The word is doing work here because a metal's mirror is its own colour and a wet or glazed
+  surface (the pool, a tile, a lamp's glass, a koi's eye) is a mirror on purpose: only the dry ones had too much
+  shine. `DRY_ROUGH` and the loop at the foot of `src/materials.js`.
+- **top tenth**: the brightest tenth of a picture's pixels, weighed on its own for mean colour and hue spread.
+  Different from the **lit band** above, which is a fixed height (L200 and above) and so is empty in a night
+  picture; the top tenth always has something in it. Printed by `tools/wash.js`.

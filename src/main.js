@@ -1,7 +1,7 @@
 // The Villa, assembled: engine, scene, sky, house, pool, garden, and the visitor's own two feet.
 // Everything the browser loads is in this folder. Nothing is fetched from anywhere else.
 
-import { createMaterials } from "./materials.js";
+import { createMaterials, DRY_SHINE, DRY_LIFT } from "./materials.js";
 import { sunDirection, buildSky, buildLights, buildFog, buildGround, buildBoundary, buildDistance } from "./world.js";
 import { buildClouds } from "./clouds.js";
 import { buildVilla } from "./villa.js";
@@ -114,6 +114,8 @@ function boot() {
 	//   ?wrib=1.1                   how hard the water's chop bites (its ripple bump level)
 	//   ?net=0.45                   how loud the net of light on the pool's four walls is; 0 takes it off
 	//   ?hour=21                    where the day starts, on a 24 clock (see src/daylight.js)
+	//   ?dryshine=0.22              the mirror a dry surface keeps, and ?drylift=1.8 the paint paid back for it
+	//                               (see the head of src/materials.js; both fade out as the night comes up)
 	//   ?museum=0                   leave the Museum out of the build (see src/museum.js); `B` is the key that
 	//   ?down=1                       goes down into it and back, and this starts the visitor standing there
 	//   ?daylen=360                 seconds of real time for a whole day; 0 pins the sun and the lamps, and
@@ -829,6 +831,10 @@ function boot() {
 	let lastHour = dial("hour", 17.5);
 	const day = buildDayCycle(scene, {
 		sky, light, hemi, bounce, mats,
+		// The dry surfaces' mirror and the paint paid back for it, handed to the day so they can fade out at
+		// night. `src/materials.js` says what the two numbers are for; `?dryshine=` and `?drylift=` weigh others.
+		dryShine: dial("dryshine", DRY_SHINE),
+		dryLift: dial("drylift", DRY_LIFT),
 		water: mats.water,
 		// Materials whose emissive colour stands for daylight — on the water, in the damp earth of the
 		// watercourse's banks, and coming through the garden's leaves. None of them has a lamp of its own, so the

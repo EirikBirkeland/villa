@@ -39,6 +39,8 @@
 
 const { Color3 } = BABYLON;
 
+import { paintDry } from "./materials.js";
+
 /** A row of the table. `h` is the hour on a 24 clock; everything else is what the light does at that hour. */
 const DAY = [
 	// Midnight: the moon high in the south-west, a deep blue everything, and the lamps the only warm things.
@@ -322,6 +324,12 @@ export function buildDayCycle(scene, rig) {
 		// All three factors ease back to one as `night` rises: the moon's fill was tuned on its own numbers and
 		// the night is left exactly as it was measured. Address-bar dials `?hemi=`, `?bounce=`, `?env=` and `?sun=`
 		// still override the whole business for anyone who wants to argue.
+		// The dry surfaces' mirror, put back as the lamps take over from the sun. The mirror being cut is a
+		// daylight fault — it is the sun's disc thrown off a board turned square to it — and the night of this
+		// Villa was measured and argued into shape with the mirror whole, so the whole correction rides on the
+		// day's own night number. `paintDry` in `src/materials.js` has the rule and the numbers.
+		paintDry(mats, s.night, { shine: rig.dryShine, lift: rig.dryLift });
+
 		const w = 1 - Math.min(1, Math.max(0, s.night));
 		const fillNow = 1 - 0.5 * w;
 		const envNow = 1 - 0.5 * w;
