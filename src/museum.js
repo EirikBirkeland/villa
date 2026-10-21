@@ -243,7 +243,11 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 	//           the great tank, the east wall, and the row of koi at the end.
 	//
 	const wash = new HemisphericLight("museumWash", new Vector3(0, -1, 0), scene);
-	wash.intensity = 6.6;
+	// Raised from 6.6 when the floor and the ceiling got their own surfaces back (session ninety-two): with the
+	// tiles' mirror cut the hall came down to mean L 70 on the standing camera against the 94 it once made, and
+	// the near tiles — a metre in front of the visitor's boots — sat at L57, mud under a lit room. The dial was
+	// weighed with `?hall=`: at 1.12 the hall reads 74, the west cases 84, and no pixel in either frame is blown.
+	wash.intensity = 7.4;
 	wash.diffuse = new Color3(1.0, 0.94, 0.84);
 	// The floor's own answer, told here rather than with a second hemisphere: a hemisphere lights downward
 	// with `diffuse` and upward — what it thinks is under it — with `groundColor`, so the bounce off the
@@ -252,12 +256,13 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 	wash.groundColor = new Color3(0.62, 0.58, 0.5);
 	wash.specular = new Color3(0.3, 0.28, 0.25);
 
+	// The five are the wash's juniors and went up with it, each by about a ninth, for the same reason.
 	const LAMPS = [
-		{ x: cx, z: 2.4, at: 3.6, strength: 50, name: "entry" },
-		{ x: 13.0, z: -1.6, at: 3.6, strength: 47, name: "west" },
-		{ x: cx, z: -6.9, at: 3.7, strength: 60, name: "tank" },
-		{ x: 20.6, z: -9.4, at: 3.6, strength: 47, name: "east" },
-		{ x: cx, z: -15.8, at: 3.6, strength: 53, name: "koi" },
+		{ x: cx, z: 2.4, at: 3.6, strength: 56, name: "entry" },
+		{ x: 13.0, z: -1.6, at: 3.6, strength: 52, name: "west" },
+		{ x: cx, z: -6.9, at: 3.7, strength: 67, name: "tank" },
+		{ x: 20.6, z: -9.4, at: 3.6, strength: 52, name: "east" },
+		{ x: cx, z: -15.8, at: 3.6, strength: 59, name: "koi" },
 	];
 	const lamps = LAMPS.map((spot) => {
 		const lamp = new PointLight(`museumLamp${spot.name}`, new Vector3(spot.x, F + spot.at, spot.z), scene);
@@ -268,6 +273,18 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 		return lamp;
 	});
 	const own = new Set([wash, ...lamps]); // the six that belong to this room, for the lamp ledger below
+
+	// A dial for the hall, so the room can be weighed in a picture and not guessed at — the same service
+	// `?room=` does for the lamps in the house (`src/interior.js`). One number scales the six together and each
+	// keeps its own ratio, so the dial cannot make the entry lamp shout over the koi. 1 is what ships.
+	const hallDial = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
+	if (hallDial.has("hall")) {
+		const asked = Number(hallDial.get("hall"));
+		if (Number.isFinite(asked)) {
+			wash.intensity *= asked;
+			for (const lamp of lamps) lamp.intensity *= asked;
+		}
+	}
 
 	// The panels in the ceiling that the five lamps are supposed to be. They are `museLamp` — lit paper,
 	// just under the bloom's threshold — and they are laid either side of the centre line so the light
@@ -491,6 +508,14 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 		});
 		cylinder(scene, "museumBasinWater", {
 			diameter: 0.9, height: 0.2, tessellation: 28, px: at.x, py: waterY - 0.1, pz: at.z, mat: mats.museWater, tile: 0.4,
+		});
+		// A slate bottom for the bowl. Without one the water stood in a drum of glass with nothing under it but the
+		// plinth two feet below, and looking down through the water you looked straight through to the dark: the
+		// disc of it measured L19 with 1.7% of the frame pure black (`pictures/758-museduck.png`). A bowl of water
+		// has a bottom, and this one is the same slate the tanks stand on, so the water now has something to be
+		// the colour it is.
+		cylinder(scene, "museumBasinFloor", {
+			diameter: 0.98, height: 0.06, tessellation: 28, px: at.x, py: F + 0.81, pz: at.z, mat: mats.museSlate, tile: 0.5,
 		});
 		revolve(scene, "museumBasinBrass", {
 			profile: [[0.5, 0], [0.55, 0.015], [0.55, 0.075], [0.5, 0.06], [0.5, 0]],

@@ -2,7 +2,7 @@
 // Each one is a physically based material built from a painted canvas pattern, so no surface
 // in the Villa is a single flat colour.
 
-import { texture, grassCanvas, paverCanvas, poolTileCanvas, plasterCanvas, teakCanvas, roofTileCanvas, palmBarkCanvas, palmBladeCanvas, bananaBladeCanvas, stalkCanvas, bushCanvas, bushEdgeCanvas, bushClusterCanvas, tuftAtlasCanvas, clothCanvas, cushionCanvas, copingCanvas, poolWaterCanvas, causticsCanvas, rippleCanvas, hedgeCanvas, canopyClusterCanvas, canopyAtlas, farCanopyCanvas, distanceCanvas, greyNoiseCanvas, bumpFromCanvas, timberCanvas, terracottaCanvas, rockCanvas, soilCanvas, rugCanvas, butterflyWingCanvas, cockroachCanvas, frogSkinCanvas, lilyPadCanvas, rippleRingCanvas, koiCanvas, sharkSkinCanvas, bloodCanvas, geckoSkinCanvas, royalCoinCanvas, puffCanvas, flashCanvas, smokeCanvas, ringCanvas, streakCanvas } from "./textures.js";
+import { texture, grassCanvas, paverCanvas, poolTileCanvas, plasterCanvas, teakCanvas, roofTileCanvas, palmBarkCanvas, palmBladeCanvas, bananaBladeCanvas, stalkCanvas, bushCanvas, bushEdgeCanvas, bushClusterCanvas, tuftAtlasCanvas, clothCanvas, cushionCanvas, copingCanvas, museumStoneCanvas, poolWaterCanvas, causticsCanvas, rippleCanvas, hedgeCanvas, canopyClusterCanvas, canopyAtlas, farCanopyCanvas, distanceCanvas, greyNoiseCanvas, bumpFromCanvas, timberCanvas, terracottaCanvas, rockCanvas, soilCanvas, rugCanvas, butterflyWingCanvas, cockroachCanvas, frogSkinCanvas, lilyPadCanvas, rippleRingCanvas, koiCanvas, sharkSkinCanvas, bloodCanvas, geckoSkinCanvas, royalCoinCanvas, puffCanvas, flashCanvas, smokeCanvas, ringCanvas, streakCanvas } from "./textures.js";
 
 const { PBRMaterial, StandardMaterial, Color3, Color4, Constants, Texture, ImageProcessingConfiguration } = BABYLON;
 
@@ -2035,12 +2035,18 @@ export function createMaterials(scene) {
 	// The floor: pale cast stone, polished enough to take a lamp's smear and not enough to mirror a wall.
 	// It is the one surface in the Villa that is deliberately a little bright, because the room has no sun
 	// and everything in a case has to stand off its own background.
-	mats.museFloor = pbr(scene, "museFloor", { roughness: 0.42, pattern: 1.1, environmentalIntensity: 0.35 });
-	mats.museFloor.albedoTexture = texture(scene, copingCanvas(256), { name: "museFloor", scale: 1 });
-	mats.museFloor.albedoColor = paint([214, 209, 196]);
-	mats.museFloor.bumpTexture = texture(scene, bumpFromCanvas(copingCanvas(128), 10), { name: "museFloorBump", scale: 1, gamma: false });
-	mats.museFloor.bumpTexture.level = 0.2;
-	mats.museFloor.specularIntensity = 0.8;
+	// It used to wear the POOL'S COPING, and that is why the tiles under the entry lamp came out as a white
+	// smear with a glowing grid in it: the coping draws its joints lighter than its stone, which is right for a
+	// capstone in the sun and wrong under six lamps with no sun in the room. The floor now has its own terrazzo
+	// (`museumStoneCanvas` in textures.js) with the joints drawn DARK, and its mirror was cut from 0.8 to 0.45 —
+	// the near block of that pool measured L169 with its brightest patch rgb (209,208,201), a neutral plate, on
+	// a floor whose own colour is warm. See the same camera after: `pictures/1002-museum.png`.
+	mats.museFloor = pbr(scene, "museFloor", { roughness: 0.42, pattern: 1.1, environmentalIntensity: 0.2 });
+	mats.museFloor.albedoTexture = texture(scene, museumStoneCanvas(512, 4), { name: "museFloor", scale: 1 });
+	mats.museFloor.albedoColor = paint([226, 220, 206]);
+	mats.museFloor.bumpTexture = texture(scene, bumpFromCanvas(museumStoneCanvas(256, 4), 12), { name: "museFloorBump", scale: 1, gamma: false });
+	mats.museFloor.bumpTexture.level = 0.25;
+	mats.museFloor.specularIntensity = 0.45;
 
 	// The walls: the villa's own plaster, taken down a shade and given a cooler, whiter light to expect —
 	// a gallery's paint is mixed to look plain under lamps, not golden under a 24 degree sun.
@@ -2067,10 +2073,16 @@ export function createMaterials(scene) {
 	mats.museDado.albedoTexture = texture(scene, plasterCanvas(256, [152, 140, 130], 0.6), { name: "museDado", scale: 1 });
 	mats.museDado.albedoColor = paint([174, 124, 106]);
 
-	// The ceiling: near-black and dull, so the lamps are the only bright thing up there and no light is
-	// thrown back down off a white slab the visitor can never look at directly.
-	mats.museCeiling = pbr(scene, "museCeiling", { roughness: 0.95, environmentalIntensity: 0.1 });
-	mats.museCeiling.albedoColor = paint([96, 92, 86]);
+	// The ceiling: dull, so the lamps are the brighter thing up there and no light is thrown back down off a
+	// white slab the visitor can never look at directly. It was NEAR-BLACK, though — one flat (96,92,86) with
+	// no pattern at all — and what that made in the wide view was a cave: the top of `722-museum.png` measured
+	// L57 with its darkest patch at rgb (30,24,13), a black slab with five bright cards in it and nothing
+	// between. A hall this deep wants a soffit with a plaster of its own: a warm mid concrete, grey-warm and
+	// unpolished, bright enough that the flat of it reads as a surface with lamps in it instead of a hole in the
+	// dark. The ceiling keeps LESS light than the walls do, which is the rule the note above was reaching for.
+	mats.museCeiling = pbr(scene, "museCeiling", { roughness: 0.95, pattern: 1.8, environmentalIntensity: 0.1 });
+	mats.museCeiling.albedoTexture = texture(scene, plasterCanvas(256, [168, 162, 152], 0.55), { name: "museCeiling", scale: 1 });
+	mats.museCeiling.albedoColor = paint([196, 190, 180]);
 
 	// The plinths and the tank plinths: a paler, finer stone than the floor, so a case standing on the
 	// floor has a line where it stops and the floor starts.
@@ -2103,8 +2115,14 @@ export function createMaterials(scene) {
 	// mirror's 0.06: with five lamps in the ceiling over a box of still water, a mirror paints nine white burns
 	// on the surface — measured at 253 of 255, bigger in the picture than the shark they were sitting on. A
 	// tank's surface has a sheen and one long broken highlight, not a set of lamps pasted on it.
-	mats.museWater = pbr(scene, "museWater", { roughness: 0.22, alpha: 0.4, environmentalIntensity: 0.4 });
-	mats.museWater.albedoColor = paint([84, 128, 120]);
+	//
+	// It was too THIN, though: at alpha 0.4 the water was a skin over a hollow box, and looking through the glass
+	// and the two faces of the water you saw the far side of the box and the slate under it, twice darkened — a
+	// band of rgb (22,19,13) along each tank in `pictures/737-musekoi.png`, 1.4% of that frame pure black. A tank
+	// full of water is not a skin, so the alpha went to 0.62 and the colour up a step: still the dark window the
+	// fish swim behind, but a window with something behind the glass.
+	mats.museWater = pbr(scene, "museWater", { roughness: 0.22, alpha: 0.62, environmentalIntensity: 0.4 });
+	mats.museWater.albedoColor = paint([94, 140, 130]);
 	mats.museWater.bumpTexture = mats.pondWater.bumpTexture;
 	if (mats.museWater.bumpTexture) mats.museWater.bumpTexture.level = 0.35;
 	mats.museWater.backFaceCulling = false;
@@ -2113,7 +2131,10 @@ export function createMaterials(scene) {
 	// not against a white box. A white-walled tank is an aquarium at a pet shop.
 	mats.museSlate = pbr(scene, "museSlate", { roughness: 0.5, pattern: 0.6, environmentalIntensity: 0.2 });
 	mats.museSlate.albedoTexture = texture(scene, copingCanvas(256), { name: "museSlate", scale: 1 });
-	mats.museSlate.albedoColor = paint([80, 86, 82]);
+	// A slate dark enough to be a proper slate, but not so dark that a case with a slate bottom became a hole:
+	// with the water over it at two fifths of its alpha the inside of the koi tanks measured L19 — a black band on
+	// both sides of the middle tank in `pictures/737-musekoi.png`. The black came up with the water (see above).
+	mats.museSlate.albedoColor = paint([116, 122, 116]);
 	// The lining of the fireflies' case: a dark matte, the black of a display box with the lid shut.
 	// A firefly is a few millimetres of glowing kit; against the pale hall wall (L 105) its flash lifted the
 	// pixel only from 105 to 142, which is a smudge, not a light. Over the lawn the same flash lifts a pixel
@@ -2145,8 +2166,12 @@ export function createMaterials(scene) {
 	mats.museShadow = pbr(scene, "museShadow", { roughness: 1, environmentalIntensity: 0 });
 	mats.museShadow.disableLighting = true;
 	mats.museShadow.albedoColor = new Color3(0.02, 0.02, 0.02);
-	mats.museShadow.emissiveColor = new Color3(0.03, 0.03, 0.03);
-	mats.museShadow.alpha = 0.22;
+	// The dark of a contact shadow is not nothing. Three of these lie over the tiles where a case stands, and the
+	// hall's lamps are overhead, so the floor under a basin still catches the pale of the room back: the emissive
+	// is that bounce, and without it the tiles in the corner of `pictures/758-museduck.png` — a corner that no
+	// lamp reaches and three shadow quads cover — came out pure black.
+	mats.museShadow.emissiveColor = new Color3(0.05, 0.045, 0.038);
+	mats.museShadow.alpha = 0.2;
 
 	// A plate's bronze is painted by `plateCanvas`, which puts its own bronze on the card and needs no
 	// colour of its own; a plate is lit like everything else so it goes dim at the far end of the hall,

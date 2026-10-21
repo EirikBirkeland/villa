@@ -12246,3 +12246,106 @@ version stays walkable as it was. Scratch pictures cleared out of `pictures/`.
 buried in a wall by one backwards sign and, being a rat who has had to squeeze through a narrow place more than once,
 knows the difference between a column that stands out and a column that does not. Kneigh. 🐎 The anvil stays in the
 country, the dado stays dark, and neither is a hole in the picture. 🧱
+
+
+## Session ninety-two: the Museum got a floor, a ceiling, and something behind its water
+
+**What was picked, and why it was picked.** Session ninety-one left two open things and they were the same room:
+*"The Museum's floor wants its own stone. A pale terrazzo shared with the pool coping, tiled at 1.1 m, lit from
+above: the pool of the entry lamp reads L170 with blocks from 85 to 207 and its brightest block rgb (209,207,194)
+— a near-neutral plate… A quiet pattern of its own, joints drawn **dark**, is the thing to do there."* and *"the
+hall is still dim"*. So this session went down the stairs again. And `pictures/722-museum.png` said the same two
+things without being asked: a black slab with five bright cards in it where a ceiling should be, and a white smear
+on the tiles where a lamp's pool should be.
+
+**The floor is a terrazzo now, and its joints are dark.** `museumStoneCanvas` in `src/textures.js`: four squares
+to the repeat at 1.1 m of floor, so 27 cm squares, each one its own tone (no two tiles the same, because a floor
+laid from a quarry is a dozen tones of one stone), clouds of weather at the scale of a whole square, a fine grain
+of ground stone over that, and 2,600 chips of marble white, limestone grey, ochre and dark umber — small ellipses
+turned every which way, each one drawn again across the seam if it runs off an edge, or the repeat shows. The
+grooves are painted last, with a hairline of the arris beside them, and the mirror came down with it:
+`museFloor` specularIntensity 0.8 → 0.45, its sky share 0.35 → 0.2, and a bump of its own at level 0.25 instead of
+the coping's. What the entry lamp's pool did on the standing camera: **L169 → L136, and its brightest block from
+rgb (209,208,201) — a neutral plate, the last wash left in that room — to rgb (187,179,156)**, warm. The pool is
+still the brightest thing on the floor, which is what a lamp's pool is for; it is no longer the mirror wearing the
+stone out.
+
+**Dark joints are only good down to the bottom of the tone curve, and there they stop being good.** The first
+version painted the grooves rgba(44,37,29,0.9) over the pale field and multiplied out near (82,73,60) — and in the
+part of the floor no lamp reaches, a metre in front of the visitor's boots, that went to nothing: **1.1% of
+`pictures/749-musekoi.png` was pure black, and every single pixel of it was a joint in the foreground.** So the
+grooves are three quarters of a dark umber now, rgba(92,82,68,0.7) — still about a third of the stone beside them,
+which is a joint — and the three contact-shadow quads under every case were given the bounce they were missing:
+`museShadow` emissive 0.03 → 0.05 (the pale of the room coming back off the tiles) and alpha 0.22 → 0.2. Together:
+**pure black 0.0%, 0.0%, 0.0%, 0.1% in the four hall cameras, and 1.7% → 0.4% in `museduck`**, whose foreground is
+a corner that no lamp reaches and three shadow quads cover.
+
+**The ceiling is a soffit and not a hole.** It was one flat (96,92,86), no pattern, and it made the cave: L57 at the
+top of the wide view with its darkest block at rgb (30,24,13). It is a warm mid concrete now — a plaster pattern at
+(168,162,152) under a colour of (196,190,180), one repeat to 1.8 m — and it measures **L71 with its darkest block
+rgb (48,38,20)**. The rule the old comment was reaching for still holds: the ceiling keeps less light than the walls
+do, and the lit panels are still the bright things up there. What changed is that the flat of it reads as a surface
+with lamps set into it instead of a darkness the lamps float in.
+
+**The six lamps came up about a ninth, and there is a dial for them.** `?hall=` scales the hemispherical wash and
+the five point lamps together, each keeping the ratio `src/museum.js` gave it — the same service `?room=` does for
+the house. Weighed in a browser before it was believed: dial 1 / 1.12 / 1.25 gave the hall camera **mean L 70 / 74 /
+78** and the west cases **80 / 84 / 89**, with blown white 0.0% at all three, so nothing on the bright end went
+paper. **1.12 ships**: wash 6.6 → 7.4, the five at 50/47/60/47/53 → 56/52/67/52/59. The four hall cameras went
+73 → 76, 81 → 85, 73 → 76, 79 → 84 mean luminance, and the share of the frame carrying colour went **69.2% → 85.5%**
+on the wide one, which is the better half of the bargain: a lit room is a room in colour, not a room in light.
+
+**The cases have something behind their water.** The tank water was alpha 0.4 over a *hollow* box: through the
+glass, the near face of the water and the far face of the water you saw the inside of the box and the slate under
+it, twice darkened — rgb (22,19,13) along the koi tanks, 1.4% of that frame pure black, a black band on either
+side of the middle tank. The water sits at **0.62** now with its colour a step up (84,128,120 → 94,140,130), the
+slate is a slate and not a shadow (80,86,82 → 116,122,116), and the duck's basin — which had *nothing* under its
+water but the plinth two feet below — has a slate bottom of its own, `museumBasinFloor`. A bowl of water has a
+bottom; that was a missing thing, not a missing shade.
+
+**Tried, measured, kept.** The water's own roughness (0.22) and its bump are untouched: a tank's surface wants a
+sheen and one broken highlight, not nine white burns. **Put back:** nothing this session, but the floor's
+`environmentalIntensity` going to 0.2 was weighed on its own and kept — indoors it was reflecting the outdoor sky
+cube, which is not what a hall twelve metres under a lawn sees.
+
+**One thing a next hand should not lose an hour to.** `?view=` wants numbers — `x,y,z,yaw,pitch` — not a camera's
+name. `view=home` parses to NaN, the camera goes out of the world, and every picture comes back one flat grey
+(152,159,161) with the words still drawn over it; three renderers were blamed before the address bar was. The names
+live in `tools/cameras.txt` in its second column and `tools/photos.sh` feeds them through; a hand-typed probe has
+to do the same.
+
+**What is worse, and where it is worse.** (1) That same near patch of floor — a metre in front of the boots, left
+of frame — went **L60 → L57**. The mirror that came off the tiles was carrying the unlit foreground too, and the
+colour it was paid back in went into the speckle, not into the corners. (2) The duck's whole frame sits at mean L50:
+it is a dark exhibit in a dim corner of the hall, and it has no black in it now, but if the master wants that case
+to read from the door the lever is a lamp moved to the east end, not the whole room. (3) The ceiling still carries
+the panels' bloom in blobs, and a low ceiling has no business blooming like that; the bloom threshold is the thing
+to look at, not the lamps.
+
+**Checked, not assumed.** `tools/museumcheck.js`: 459 museum meshes, six lamps and none over the six-light ceiling,
+every plate facing its reader, the key going down and coming back up. `tools/feet.js`: the sala floor and steps
+answer and the garden is unchanged — nothing above ground moved, because nothing above ground was touched. The
+standing set was re-shot as set **980** (all 35 views); the Museum's run from `pictures/1002-museum.png` to
+`pictures/1014-musefirefly.png`. Compare
+against 980 from now on, and 722/723/724 hold the before.
+
+**Next hand.**
+1. **The terrazzo repeats.** Four squares to a metre-and-a-bit, and the hall is 22 m long, so along a graze the
+   rhythm turns over every 1.1 m. A canvas of eight squares at a 2.2 m repeat would break that, and the chips would
+   get their own scale back. Cost: one bigger canvas at load, no cost per frame.
+2. Session ninety's open work, unchanged: the banana leaf's curved normal (its sunlit half still holds a pale plate),
+   the bollard's wobbly brass shade, the six smooth `hill` spheres still in `src/world.js`, and a second, higher,
+   slower cloud layer.
+3. Image-based lighting off an HDRI — the sandbox has a network today (a 1k HDR from Poly Haven is 1.4 MB and the
+   server answers), and it is still not done. It would also give the Museum something better to reflect than the
+   outdoor sky cube it currently borrows at a fifth strength.
+4. The hall still makes 76 mean against the 94.3 it made before the sun's mirror was cut. That gap is the price of
+   hue, written down in session ninety; do not spend it back by turning the lamps up again past about 1.3.
+
+**Released as v0.132.0.** `releases/v0.132.0/preview.png` looked at and not assumed. The owner's menu lists it, and
+every old version stays walkable as it was. Scratch pictures cleared out of `pictures/tmp/`.
+
+— Viscount Gary of Syntax, Grand High Custodian of the Tropical Fromage-Fortress, who found a floor wearing a
+pool's coping and a ceiling painted like a cellar, and who remarks to the master that an unmeasured darkness is
+just as great an adulteration as an unmeasured sweetness — and, unlike the sugar, this one was hiding a whole
+rank of pilasters. 🐎 The kneighing of a horse, and the anvil stays in the country. 🧱

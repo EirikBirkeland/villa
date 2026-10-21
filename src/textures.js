@@ -2231,6 +2231,96 @@ export function copingCanvas(size = 256, cells = 1) {
 }
 
 /**
+ * The floor of the hall under the garden: a terrazzo laid in squares.
+ *
+ * WHY IT IS ITS OWN STONE. The hall used to wear the pool's coping, which is one big pale flag to a
+ * repeat with its joints drawn LIGHTER than the stone — a coping wants to catch the sun along its arris.
+ * Underground there is no sun to catch: what the ceiling lamps throw down runs along those pale grooves
+ * and the grid arrives at the visitor as lit bars, which is a fault no bump can be blamed for (the bump
+ * was taken to a tenth and the pool of light did not move). So this stone draws its joints DARK, the way
+ * a terrazzo floor does: the groove is shadow, the field beside it is the lit part of the stone.
+ *
+ * `cells` is how many squares to a repeat, and the repeat is the metres the mesh gives it (`tile` in
+ * `mesh.js`): four squares to a repeat of 1.1 m makes them 27 cm wide, which is what a hall floor is
+ * laid in.
+ */
+export function museumStoneCanvas(size = 512, cells = 4) {
+	const canvas = canvasOfSize(size);
+	const ctx = context2d(canvas);
+	const rand = randomGenerator(6113);
+	const step = size / cells;
+	const groove = Math.max(2, Math.round(size * 0.011));
+
+	// The field first, one square at a time: no two squares the same tone, because a floor laid from a
+	// quarry is a dozen tones of one stone and a floor of one tone is a painted board.
+	for (let gy = 0; gy < cells; gy++) {
+		for (let gx = 0; gx < cells; gx++) {
+			const tone = 0.95 + rand() * 0.12;
+			ctx.fillStyle = `rgb(${Math.round(236 * tone)},${Math.round(229 * tone)},${Math.round(213 * tone)})`;
+			ctx.fillRect(gx * step, gy * step, step + 1, step + 1);
+		}
+	}
+
+	// Weather first at the scale of a whole square — a pale cloud here, a dull one there — then the fine
+	// grain of the ground stone, then the chips themselves.
+	wash(canvas, ridgeField(size, 4, 3, 811), [178, 170, 154], [238, 232, 216], 0.22);
+	wash(canvas, noiseField(size, 44, 4, 823), [184, 175, 157], [240, 234, 220], 0.3);
+
+	// The chips: marble white, limestone grey, ochre, and a dark umber or two, each one a small ellipse
+	// turned its own way. A terrazzo is read as speckle at arm's length and as nothing at all from the far
+	// end of the hall, so they are small and there are many.
+	const chipColours = [[238, 234, 224], [214, 208, 194], [186, 176, 158], [150, 136, 116], [120, 104, 86], [176, 150, 112]];
+	const chip = (x, y, rx, ry, angle, fill) => {
+		ctx.save();
+		ctx.translate(x, y);
+		ctx.rotate(angle);
+		ctx.fillStyle = fill;
+		ctx.beginPath();
+		ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.restore();
+	};
+	for (let i = 0; i < 2600; i++) {
+		const c = chipColours[Math.floor(rand() * chipColours.length)];
+		const fill = `rgba(${c[0]},${c[1]},${c[2]},${0.3 + rand() * 0.5})`;
+		const rx = 1.2 + rand() * 3.4;
+		const ry = rx * (0.45 + rand() * 0.5);
+		const angle = rand() * Math.PI;
+		const x = rand() * size;
+		const y = rand() * size;
+		chip(x, y, rx, ry, angle, fill);
+		// A chip that runs off an edge must come back on the other side, or the repeat shows a seam.
+		if (x < rx * 2) chip(x + size, y, rx, ry, angle, fill);
+		if (x > size - rx * 2) chip(x - size, y, rx, ry, angle, fill);
+		if (y < ry * 2) chip(x, y + size, rx, ry, angle, fill);
+		if (y > size - ry * 2) chip(x, y - size, rx, ry, angle, fill);
+	}
+
+	// The grooves last, so nothing above fills them: the dark of the joint, and one hairline of the
+	// stone's own arris beside it where the edge of the square catches the lamp.
+	//
+	// The dark is DARK and not black, and that is a measurement and not a taste: at (44,37,29) over the pale
+	// field, multiplied by the material's own colour and then by what a lamp three metres overhead leaves the
+	// floor a metre in front of the visitor's boots, the grooves fell off the bottom of the tone curve — 1.1% of
+	// `pictures/749-musekoi.png` was pure black and every one of those pixels was a joint in the foreground.
+	// Three quarters of a dark umber leaves the joint about a third of the stone beside it, which reads for a
+	// joint, and the frame stays out of the pit.
+	ctx.fillStyle = "rgba(92,82,68,0.7)";
+	for (let i = 0; i <= cells; i++) {
+		const at = Math.round(i * step) - groove;
+		if (at < size) ctx.fillRect(at, 0, groove * 2, size);
+		ctx.fillRect(0, at, size, groove * 2);
+	}
+	ctx.fillStyle = "rgba(246,240,226,0.35)";
+	for (let i = 0; i <= cells; i++) {
+		const at = Math.round(i * step) + groove;
+		if (at < size) ctx.fillRect(at, 0, 1, size);
+		ctx.fillRect(0, at, size, 1);
+	}
+	return canvas;
+}
+
+/**
  * The water's own skin. A pool is remembered as turquoise, and a pool that only mirrors the sky
  * turns the colour of the sunset and stops looking like somewhere you could swim. So the water
  * is given colour of its own: deep turquoise with a net of pale moving light across it.

@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.132.0 — 2026-10-21
+- **The Museum floor is a terrazzo of its own, with the joints drawn DARK.** It had been wearing the pool's
+  coping, which draws its joints *lighter* than its stone — right for a capstone in the sun, wrong in a room
+  with no sun: the ceiling lamps ran their light along those pale grooves and the grid came at the visitor as
+  lit bars. A pale terrazzo it is now — chips of marble, limestone, ochre and umber in squares 27 cm across,
+  each square its own tone, clouds of weather over them and a hairline of arris beside every groove
+  (`museumStoneCanvas` in `src/textures.js`). Its mirror came down from 0.8 to 0.45 with it, and the pool of
+  the entry lamp changed from a neutral plate — brightest block rgb (209,208,201), L169 — to a warm one,
+  rgb (187,179,156) at L136. That is still a lamp's pool and still the brightest thing on the floor, which is
+  what it should be; what it is not any more is the sun's mirror wearing the floor out.
+- **The ceiling is a plaster soffit and not a black slab.** It was one flat (96,92,86) with no pattern at all,
+  and in the wide view the top of the frame was a cave: L57, its darkest block rgb (30,24,13). It is a warm
+  mid concrete now, with a plaster in it, and it still keeps less light than the walls: that band measures
+  **L71** with its darkest block at rgb (48,38,20). The lamps are still the bright things up there.
+- **The hall's six lamps came up about a ninth**, and there is a dial for them: `?hall=1.15` scales the wash
+  and the five point lamps together, each keeping its own ratio, the same service `?room=` does upstairs.
+  The hall went 73 → **76** mean luminance, the west cases 81 → 85, the koi end 73 → 76, the door 79 → 84, and
+  not one pixel in any of those frames is blown.
+- **The cases have something behind their water.** At alpha 0.4 the tank water was a skin over a hollow box:
+  through the glass and both faces of the water you saw the far side of the box and the slate under it, twice
+  darkened — rgb (22,19,13) along the koi tanks, 1.4% of that frame pure black. The water sits at 0.62 now
+  with its colour a step up, the slate is a slate instead of a shadow, and the duck's basin, which had
+  nothing under its water at all, has a slate bottom of its own. The contact shadows under the cases were
+  given a little bounce back off the pale tiles, which is what was crushing the foreground of
+  `museduck` to nothing: that frame went 1.7% pure black to 0.4%.
+- **Checked by eye.** The standing set was re-shot as set 980 — `pictures/980-home.png` and the thirty-four
+  after it, the Museum's own views running from `pictures/1002-museum.png` to `pictures/1014-musefirefly.png`.
+  A floor you can read as stone, a ceiling you can read as a ceiling, both ranks of pillars standing proud, the
+  dado a maroon and not a hole. `tools/museumcheck.js` — 459 meshes, six lamps, every plate facing its reader;
+  `tools/feet.js` — the garden still walkable, nothing above ground moved.
+
 ## 0.131.0 — 2026-10-21
 - **The west pillars of the Museum stand out of the wall.** The master pointed at these long ago: they were
   even with the wall itself, and they flickered. The cause was one sign. The eight pilasters were placed by

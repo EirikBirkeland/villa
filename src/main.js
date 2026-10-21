@@ -100,6 +100,7 @@ function boot() {
 	//                          of these that is written wins over the day's table (see `locks` below), or a
 	//                          tool that weighs a lamp by switching it off would be weighing the table
 	//   ?room=20                 the lamps inside the house, seen through the front glass
+	//   ?hall=1.15               the six lamps of the Museum, all together (see src/museum.js); 1 is what ships
 	//   ?lantern=60              the lamp hanging in the sala (see src/villa.js); 0 puts it out
 	//   ?tonemap=aces  ?shoulder=-40   the tone curve, and a pull on the bright end
 	//   ?tonemap=villa|khronos|lin ?knee= ?white= ?desat=   the Villa's own curve and its three numbers

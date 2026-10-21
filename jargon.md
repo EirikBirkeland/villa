@@ -23,6 +23,12 @@ sense, so they are set down here:
 - **dado**: the lower metre of a wall, painted or panelled in a darker colour than the wall above it, so a
   glass case has something to read its edge against. `museumDado*` in `src/museum.js`, painted in
   `src/materials.js` as `museDado`.
+- **terrazzo**: a floor made of chips of marble and stone mixed into cement and ground flat, so the surface
+  is a field of small speckles in squares laid with narrow grooves between them. It is the floor of the
+  Museum hall: `museumStoneCanvas` in `src/textures.js`, worn by `mats.museFloor`.
+- **arris**: the sharp edge left where two faces of a cut stone meet. In the Museum floor's pattern the
+  arris is the hairline of lit stone beside each dark groove, drawn in `museumStoneCanvas` in
+  `src/textures.js`; the pool's coping uses the same trick on its capstones.
 - **the court**: the paved ground the pool sits in — the two side decks, the walkway between the terrace
   and the water, and the paving beyond the pool's far end. Laid from the plan in `src/court.js`
   (`pavedGround`, `courtBeds`), built in `src/world.js`, and averaged over by `src/paving.js`.
