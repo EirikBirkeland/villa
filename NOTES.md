@@ -613,6 +613,95 @@ this prop.
 
 Released as **v0.83.2**. Nothing WRONG, 81.1% on foot, 60.0 fps at 948 meshes, 2006 of 2048 shader slots free.
 
+## 93rd session — the far ridge was a board wearing a wig, so it got light before it got paint 🛰️⛰️🌫️
+
+The standing complaint was the pale green band behind the wood: nine sessions called it a board wearing a
+wig, a range of boulders, a plate with a fringe. Four of them painted it (a `distanceCanvas`, then
+bytes, then a far canopy, then `farRidgeCanvas`) and a browser measured the same flat green every time.
+This session stopped painting and asked the frame what it was made of.
+
+### The fault, and it was not the paint
+
+Asked straight in a live page, on the standing `west` camera at half past five, 150 m to the band:
+
+- material colour, pattern and self-glow all set to black → the band still painted **rgb(72,93,66)**. That
+  is the scene's haze on its own, and it was **eighty-five per cent of the pixel**.
+- the material's own colour doubled → **not one byte moved** on the shade side. The band is wound to face
+  the garden, so every face a visitor ever sees is turned away from the sun: the surface was worth about
+  six bytes of the screen, and every pattern ever painted for it arrived at a thirtieth of its size.
+
+So the light went first, and then the paint could be seen to work:
+
+1. **`farBelt.applyFog = false`** (`world.js`, `buildDistance`). The band stands outside the scene's fog and
+   carries its haze painted into its colour instead. The reason it is allowed: the fog could not do the one
+   job the haze has here — foot of the ridge paler than its crest — because foot and crest are a metre apart
+   in distance and a world apart in haze. What it costs, written where the line is: the band no longer takes
+   the hour's haze colour; it darkens with the hour all the same, because its light does.
+2. **`mats.farTree.environmentIntensity = 3.6`** — the sky is the light for a shade-side ridge, asked of one
+   material so no other surface in the Villa moves by a byte. The faces are tipped up into that dome by (3).
+3. **`slopes` in `skylineBand`**: the normals of the far band are swung up to half a radian off the vertical
+   and biased upward, so a curtain of flat quads shades as flanks, coombs and shoulders. Geometry untouched.
+4. **`haze` in `skylineBand`**: a vertex ramp down the face of the band — pale where the wood meets the
+   ground, its own colour at the crest. This is what aerial perspective actually looks like at 130 m, and
+   the fog could not paint it.
+5. **`tone` in `skylineBand`** (a parameter now, narrow for the rank in front, wide for the ridge): broad
+   patches of light and shade, 0.62 to 1.42 of light, middle kept at one so the mean does not move when the
+   spread does.
+6. **`farRidgeCanvas`** (`textures.js`), the ridge's own painter: stands at 30 m, clumps at 10 m, crowns at
+   2.5 m and a hard dark gap between crowns, relief embossing every head, and the whole tile stretched off
+   its own measured mean at the end. Its mean light sits near white on purpose — a canvas that means 147
+   bytes eats a third of the little light there is. `node tools/canvasstats.js farRidgeCanvas` reads mean
+   181-193, std 43, and **31 still standing after 32x32 block-averaging**, against the nine bytes
+   `distanceCanvas` kept. (`distanceCanvas` is now used by nothing; it is left in place, and its note is
+   the reason this one exists.)
+7. **The six hill spheres are gone**, and `mats.hill` with them. They were switched off in a live page and
+   the frame did not change by a byte in the 270 pixels of skyline they were meant to fill — they stand
+   under the ridge now, not behind it. `sphere` is out of `world.js`'s imports with them.
+
+The geometry went with it, because a dome is not a wood: the band now stands 22-40 m up instead of 17-31, is
+walked at three-quarters of a metre instead of three, and its crest carries five wavelengths down to two and
+a half metres, so the skyline is ragged everywhere and never runs straight. Ninety metres of ridge to a
+texture repeat instead of thirty, which is what stopped the same soft blob appearing four times in one frame.
+
+### What the pictures say
+
+One window, chosen to be pure band in both pictures — `pictures/986-west.png` against
+`pictures/1021-west.png`, x 150-420, y 250-268: 270 pixels of ridge at 150 m.
+
+| | mean | luminance | spread | darkest → brightest |
+|---|---|---|---|---|
+| set 986, before | rgb(74,98,69) | 91.1 | 9.3 | a flat walk from 75,99,69 to 78,102,73 |
+| set 1015, now | rgb(68,96,68) | 88.1 | **35.5** | 21 → 188 |
+
+Three points off the mean and four times the spread, which is the whole point — the same green at the same
+distance, and now with flanks, coombs, hazier feet and a ragged wooded edge in it. Green still has the better
+of blue, 0.71 to 0.71, where slate would have them level — and this time the black-and-white test says so
+rather than the painting merely meaning to: with the band outside the fog, the surface IS the pixel. The hour
+ladder holds at the same window:
+rgb(35,50,29) at 06:30, rgb(102,139,107) at noon, rgb(5,21,18) at nine at night — pale in haze by day, a
+black edge after dark. The standing set is **1015** (35 views, `pictures/1015-home.png` …
+`pictures/1049-musefirefly.png`); the last complete one was 980.
+
+### What is still wrong, in the order the pictures put it
+
+- **The ridge is brighter on the sun side than on the shade side**: rgb(79,109,80) over the south band in
+  `1022-pool` against rgb(68,96,68) over the east in `1021-west`, same hour. Some of that is true — the
+  `slopes` give shoulders for a low sun to light — but twelve points of compass inequality is more than the
+  truth needs, and it is the same fault `lights.js` argued about for the grass.
+- **The rank in front is now nearly the same apparent size as the ridge.** The belt's bumps and the ridge's
+  hills both come out at a few degrees, so the middle distance is busy and the depth between them is thin.
+  Laying the belt flatter and lower — or its texture at a bigger scale — is the next real gain in depth.
+- **A faint vertical crease in the band**, about a third of the way across `1021-west`. Not chased. Candidates:
+  the UV wrap of the 90 m tile (the fields in `noiseField` do wrap, so the canvas is not it), or the line
+  where two of the ring's four straight sides meet.
+- The middle stretch of the ridge is much darker than its neighbours at 17:30 (the tone's low end). One
+  hill in shade is weather; two more would be a fault.
+- The band's haze is a fixed pale green and does not go mauve with a dawn fog. If a later hand wants it to,
+  the place is `daylight.js`, where the hour's `fogColor` is set: mix `mats.farTree.albedoColor` toward it
+  by the same share the old fog took. Do it with the `?hour=` dial and a picture, not by reasoning.
+
+
+
 ## 92nd session — the crease shadows went in, and six things about them were lies 🕯️📐✅
 
 Released as **v0.128.0** — "Crease shadows in every corner, on by default — and pictures that wait for the

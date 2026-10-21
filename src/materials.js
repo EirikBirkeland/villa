@@ -2,7 +2,7 @@
 // Each one is a physically based material built from a painted canvas pattern, so no surface
 // in the Villa is a single flat colour.
 
-import { texture, grassCanvas, paverCanvas, poolTileCanvas, plasterCanvas, teakCanvas, roofTileCanvas, palmBarkCanvas, palmBladeCanvas, bananaBladeCanvas, stalkCanvas, bushCanvas, bushEdgeCanvas, bushClusterCanvas, tuftAtlasCanvas, clothCanvas, cushionCanvas, copingCanvas, museumStoneCanvas, poolWaterCanvas, causticsCanvas, rippleCanvas, hedgeCanvas, canopyClusterCanvas, canopyAtlas, farCanopyCanvas, farRidgeCanvas, distanceCanvas, greyNoiseCanvas, bumpFromCanvas, timberCanvas, terracottaCanvas, rockCanvas, soilCanvas, rugCanvas, butterflyWingCanvas, cockroachCanvas, frogSkinCanvas, lilyPadCanvas, rippleRingCanvas, koiCanvas, sharkSkinCanvas, bloodCanvas, geckoSkinCanvas, royalCoinCanvas, puffCanvas, flashCanvas, smokeCanvas, ringCanvas, streakCanvas } from "./textures.js";
+import { texture, grassCanvas, paverCanvas, poolTileCanvas, plasterCanvas, teakCanvas, roofTileCanvas, palmBarkCanvas, palmBladeCanvas, bananaBladeCanvas, stalkCanvas, bushCanvas, bushEdgeCanvas, bushClusterCanvas, tuftAtlasCanvas, clothCanvas, cushionCanvas, copingCanvas, museumStoneCanvas, poolWaterCanvas, causticsCanvas, rippleCanvas, hedgeCanvas, canopyClusterCanvas, canopyAtlas, farCanopyCanvas, farRidgeCanvas, greyNoiseCanvas, bumpFromCanvas, timberCanvas, terracottaCanvas, rockCanvas, soilCanvas, rugCanvas, butterflyWingCanvas, cockroachCanvas, frogSkinCanvas, lilyPadCanvas, rippleRingCanvas, koiCanvas, sharkSkinCanvas, bloodCanvas, geckoSkinCanvas, royalCoinCanvas, puffCanvas, flashCanvas, smokeCanvas, ringCanvas, streakCanvas } from "./textures.js";
 
 const { PBRMaterial, StandardMaterial, Color3, Color4, Constants, Texture, ImageProcessingConfiguration } = BABYLON;
 
@@ -920,37 +920,41 @@ export function createMaterials(scene) {
 	// seen through gaps in leaf instead of over the top of them: out of (83,93,93) at 110 m the blue and
 	// the green are level, which is slate, and the ridge has to come out with green the better of blue.
 	//
-	// And the pattern behind them was too plain to be a wood. `distanceCanvas` is laid ONCE over a crown
-	// of twenty-six to forty-two metres, so its seven masses are five-metre blotches and its forty-four
-	// speckles are eighty-centimetre ones: at a hundred metres neither is worth a pixel, and the mass came
-	// out flat (11 points of spread across 77 points of the frame, `tools/cover.js` on the east lawn) — a
-	// boulder again, in a different colour. Nine masses and twenty-six speckles, with the range opened
-	// from 105 bytes to 132: three-metre clumps of trees and a metre-and-a-half of leaf glitter, which are
-	// the two sizes that still reach the screen out there. The bytes go up with the darker canvas the same
-	// way the far rank's did, so the mean light does not move.
-	mats.farTree = pbr(scene, "farTree", { roughness: 1 });
-	mats.farTree = pbr(scene, "farTree", { roughness: 1 });
-	// Three numbers moved together here, and the reason is one measurement: the far ridge was not lit.
+	// The far ridge: a wood-covered hillside a hundred and ten to a hundred and fifty metres out. It is the
+	// one green in the Villa that is lit by the sky instead of the sun, and the one that stands outside the
+	// scene's haze, and both of those are measurements and not taste.
 	//
-	// Asked straight, in the browser, with the material's own colour set to pure white and then to pure
-	// black with everything else left alone, the whole of the difference the surface could make on the
-	// screen was thirty bytes of red (71 to 101 at 124 m, `pictures/tmp/rt-black.png` and
-	// `pictures/tmp/rt-fog-white.png`). Everything else in those pixels was the haze and the material's own
-	// self-glow — two flat washes that no pattern can touch. So for nine sessions every pattern painted for
-	// this band went onto the screen at a twentieth of its strength, and the ridge stayed a board: not
-	// because the pattern was weak (the last one measured 41 bytes of spread) but because the light to show
-	// it with was nowhere.
+	// Asked straight in the browser, with this material's own colour set to pure white and then to pure black
+	// and everything else left alone, the whole of the difference the surface could make on the screen was
+	// thirty bytes of red (71 to 101 at 124 m, `pictures/tmp/rt-black.png` and `rt-fog-white.png`); and with
+	// the colour, the pattern AND the self-glow all set to black the ridge still painted rgb(72,93,66),
+	// because that is what the haze alone is worth at 150 m. So nine sessions of patterns for this band went
+	// to the screen at a twentieth of their strength — the pattern was never the fault, the light was. A
+	// ridge whose every face is turned away from the sun, because the band is wound to face the garden, has
+	// only the dome over it to light it.
 	//
-	// The sky is the light. A ridge on the shade side of the garden at half past five is lit by the dome
-	// over it, which is what the environment cube holds, and the cube's share of this one material was
-	// going in at the library's own 1. Raised to 2.6 — asked of ONE material, so no other surface in the
-	// Villa moves by a byte — and the ceiling the surface can reach went from thirty bytes to sixty, which
-	// is where a wood with flanks and coombs in it can actually be drawn. The albedo went up with it and the
-	// self-glow came down out from under the haze, so the mean lands where it was measured before (about
-	// rgb 80,104,74 at 130 m, which is the rung the ladder of greens has always kept between the near wood
-	// and the sky).
+	// Three numbers, and they stand or fall together:
+	//
+	//   environmentIntensity 3.6 — the sky is the light, asked of ONE material so that no other surface in
+	//     the Villa moves by a byte. The dome over the garden at half past five is what the environment cube
+	//     holds, and the band's faces are tipped up into it by `slopes` in `world.js`, so the share of sky
+	//     they are given is a share they really have and not one borrowed.
+	//   albedoColor — a pale, greyed, slightly cool green, which IS the haze: it used to arrive as fog sprayed
+	//     over the wood, and now it is painted into the wood, because fog sprayed over a wood spends the
+	//     picture along with the pigment. See `farBelt`, where the band stands outside the fog.
+	//   farRidgeCanvas — the hillside: stands, clumps and crown grain at the sizes that survive the distance,
+	//     with its own mean light near white so that it does not eat the little light there is to have.
+	//
+	// The net, measured on the standing west camera across 270 pixels of skyline: rgb(68,96,68), against
+	// rgb(74,98,69) before any of this, so the rung the ladder of greens has always kept between the near
+	// wood and the sky is the same rung it was; and the spread across those same pixels went from 9.3 points
+	// to 35.5, which is the entire point — flanks, coombs and a wood on them, at the same distance, in the
+	// same hour. Green still has the best of blue (0.71 of it, where slate would have them level), and the
+	// hour ladder holds: rgb(35,50,29) at 06:30, rgb(102,139,107) at noon, rgb(5,21,18) at nine at night —
+	// pale in haze at midday and a black edge after dark, as a far ridge is.
+	mats.farTree = pbr(scene, "farTree", { roughness: 1 });
 	mats.farTree.environmentIntensity = 3.6;
-	mats.farTree.albedoColor = paint([150, 182, 152]);
+	mats.farTree.albedoColor = paint([176, 194, 178]);
 	mats.farTree.albedoTexture = texture(scene, farRidgeCanvas(512), { name: "farRidge", scale: 1 });
 	mats.farTree.emissiveColor = new Color3(0.004, 0.006, 0.005);
 	// The band is wound to face the garden, which is the only side a visitor is ever on, but it is not
@@ -1156,12 +1160,6 @@ export function createMaterials(scene) {
 	mats.interiorGlow.disableLighting = true;
 	mats.interiorGlow.emissiveColor = new Color3(0.62, 0.39, 0.2);
 
-	// The hills wear the same distance pattern at a coarser scale, and the same honest bytes: 84,100,84
-	// through `paint`, times a pattern whose own mean light is 0.79, which is the measured hill green of
-	// 74,88,72 again — and that is also what `tools/draw.js` has always drawn for them.
-	mats.hill = pbr(scene, "hill", { roughness: 1 });
-	mats.hill.albedoColor = paint([84, 100, 84]);
-	mats.hill.albedoTexture = texture(scene, distanceCanvas(256, { masses: 4, speckle: 18, seed: 613, low: 176 }), { name: "hillMottle", scale: 1 });
 	mats.stone = pbr(scene, "stone", { roughness: 0.78, pattern: 0.9 });
 	mats.stone.albedoTexture = texture(scene, rockCanvas(256), { name: "rock", scale: 1 });
 	mats.stone.bumpTexture = texture(scene, bumpFromCanvas(rockCanvas(128), 24), { name: "rockBump", scale: 1, gamma: false });

@@ -2558,7 +2558,7 @@ export function greyNoiseCanvas(size = 256, cells = 24, seed = 301, low = 0.55, 
  *            patches instead of a mist.
  *   clumps   cells 9: ten metres and five. A group of crowns, and the shade where one group hangs over
  *            the next.
- *   crowns   cells 24: three and three-quarter metres, and under two. One head of one tree, which at
+ *   crowns   cells 34: two and a half metres, and under one. One head of one tree, which at
  *            eleven pixels to a metre at the ridge is the last thing worth drawing.
  *   hollows  the high tenth of a rough field, stained dark: the gully where the wood is not lit, and the
  *            gap where a stand has come off the hill.
@@ -2576,7 +2576,7 @@ export function greyNoiseCanvas(size = 256, cells = 24, seed = 301, low = 0.55, 
  * the far ridge's pattern; at a smaller tile the biggest masses in it repeat four times across one side
  * of the frame (`pictures/tmp/l-c-crop.png`), and the eye was built to find a repeat.
  */
-export function farRidgeCanvas(size = 512, { seed = 2203, stands = 3, clumps = 9, crowns = 24, hollows = 4, relief = 0.45, stretch = 2.2 } = {}) {
+export function farRidgeCanvas(size = 512, { seed = 2203, stands = 3, clumps = 9, crowns = 34, hollows = 4, relief = 0.35, stretch = 2.2 } = {}) {
 	const canvas = canvasOfSize(size);
 	const ctx = context2d(canvas);
 	// The middle of the ridge: what every layer below is mixed into, and what sets the canvas's mean.
@@ -2621,19 +2621,27 @@ export function farRidgeCanvas(size = 512, { seed = 2203, stands = 3, clumps = 9
 
 	const wide = spread(noiseField(size, stands, 2, seed), 2.1);
 	const lumped = spread(noiseField(size, clumps, 2, seed + 31), 1.6);
-	const grain = spread(noiseField(size, crowns, 2, seed + 77), 1.5);
+	const heads = spread(noiseField(size, crowns, 2, seed + 77), 1.5);
+	// The gaps are the crown field turned over and then crested hard: a canopy is read for its gaps and not
+	// for its crowns, because it is the gap that puts one tree against the next. A soft wash all over, which
+	// is what this layer was, gives a sponge and not a wood.
+	const hollow = new Float32Array(heads.length);
+	for (let i = 0; i < heads.length; i++) hollow[i] = 1 - heads[i];
 
 	// 1. The stands, and the only wash that is allowed to be strong: two hundred and ten bytes of ramp,
 	//    cool in the shade of a hillside, warm where it leans to the light.
-	wash(canvas, wide, [104, 124, 148], [255, 250, 236], 0.9);
+	wash(canvas, wide, [116, 128, 132], [255, 250, 234], 0.9);
 	// 2. The clumps: half the strength of the stands, because a wash wipes the one under it away in
 	//    proportion to its own, and the lesson the far rank learnt is that a stronger second layer came
 	//    back a flat blur.
 	wash(canvas, lumped, [116, 130, 122], [252, 252, 242], 0.42);
-	// 3. The crowns, weaker again and narrower: this is grain, and grain may not be the loudest thing.
-	wash(canvas, grain, [148, 158, 150], [250, 252, 244], 0.3);
+	// 3. The crowns: level with the rest at the middle of their range and brighter at the top of it, so a
+	//    big leafy head has some height and the wood has some grain.
+	wash(canvas, heads, [132, 142, 136], [246, 248, 240], 0.42);
+	// 3b. The gaps between the crowns, darker and harder than the crowns are soft.
+	stain(crest(hollow, 0.72), [80, 88, 84], 0.24);
 	// 4. The hollows.
-	stain(crest(noiseField(size, hollows, 3, seed + 5), 0.66), [66, 78, 90], 0.5);
+	stain(crest(noiseField(size, hollows, 3, seed + 5), 0.66), [80, 88, 88], 0.5);
 	// 5. The relief. The crown field's slope across the canvas, one byte each side, painted light up the
 	//    hill and dark down it: embossing, which is the cheapest way to make a grain read as shapes.
 	//    Which way up the canvas runs against the sky is settled by a picture and not by the manual, so

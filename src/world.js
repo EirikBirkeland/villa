@@ -1,6 +1,6 @@
 // The sky, the sun, the ground and the far horizon.
 
-import { box, sphere, cylinder, plane, poly, groundPlane, slab, groundUVs, tintFromGround, patternMetres } from "./mesh.js";
+import { box, cylinder, plane, poly, groundPlane, slab, groundUVs, tintFromGround, patternMetres } from "./mesh.js";
 import { groundNoise, randomGenerator } from "./noise.js";
 import { lawnTone, lawnBend, lawnVertexSpacing } from "./lawn.js";
 import { paverTone, pavingBend, pavingVertexSpacing } from "./paving.js";
@@ -567,35 +567,16 @@ export function buildDistance(scene, mats) {
 	const rand = seededRandom(4242);
 	const meshes = [];
 
-	// NOTE for the next session, from the fortieth-second: **these six spheres are not in the picture.**
-	// They were painted red in a live page and asked what the browser used to paint the frame
-	// (`tools/cover.js`, 880 grid points, `--view "-11,1.7,6.8,1.57,-0.02"`): the answer was 0.1% of the
-	// frame, one grid point, and with the far band switched off (`farBelt.isVisible = false`) the whole of
-	// them was still behind it. The smooth green "hills" that fill the top of every standing view are
-	// `farBelt` — the far tree line — which reads (77,101,72) at 160 m and is the last green step the eye
-	// actually gets. Pushing these back to 300-380 m and raising their tops to 70-110 m so they cleared the
-	// band was tried and weighed: they came out (100,125,93), which is a hazy pale green and exactly the
-	// step the ladder wants, but they covered 0.4% of the frame, because six smooth domes peeking through a
-	// ragged band is not a ridge. Either build the ridge the way `skylineBand()` builds the tree line — one
-	// long mass with a ragged top, its own pale bytes, 300 m out — or delete these and stop saying the Villa
-	// has hills.
-
-	for (let i = 0; i < 6; i++) {
-		const angle = (i / 6) * Math.PI * 2 + 0.6;
-		const dist = 170 + rand() * 70;
-		meshes.push(
-			sphere(scene, `hill${i}`, {
-				diameterX: 200 + rand() * 130,
-				diameterY: 48 + rand() * 34,
-				diameterZ: 160 + rand() * 100,
-				segments: 10,
-				px: Math.sin(angle) * dist,
-				py: -16 - rand() * 8,
-				pz: Math.cos(angle) * dist,
-				mat: mats.hill,
-			}),
-		);
-	}
+	// There are no hills out there, and this is where the six smooth spheres that claimed there were used
+	// to stand. They were painted red in a live page and asked what the browser used to paint the frame
+	// (`tools/cover.js`, 880 grid points, `--view "-11,1.7,6.8,1.57,-0.02"`): 0.1% of the frame, one grid
+	// point — and this session, with the far tree line rebuilt as a ridge of its own, they were switched off
+	// in a live page and the frame did not change by a single byte in the 270 pixels of skyline they were
+	// supposed to fill (`pictures/tmp/R-west.png` against `pictures/tmp/T-nohills.js.png`, means
+	// rgb(131,171,162) and rgb(132,170,161)). Six smooth domes a hundred and seventy metres out cannot peek
+	// over a ragged band that stands forty metres up at a hundred and sixteen: they are not behind the ridge,
+	// they are under it. So they are gone, and `mats.hill` with them, and the Villa no longer says it has
+	// hills while painting none of them.
 
 	// ---- the jungle behind the hedge: a canopy, so nothing ends at a hedge top
 	//
@@ -920,16 +901,17 @@ export function buildDistance(scene, mats) {
 	// at the size of a tree and no bigger. Domes of one size cannot do either, however many you lay: each
 	// one shades as one clean ball and leaves sky in the gaps.
 	//
-	// So this is a curtain of stone-cold quads laid along the ring — see `skylineBand` below — and the
-	// hills behind it are the same trick at a bigger scale. It stands 24-44 m up, which is seventeen to
-	// nineteen degrees of sky from the middle of the garden: above the belt in front of it now that the belt
-	// has been laid down to nine to twelve degrees. This pale step is meant to BE the skyline; the dark wood
-	// in front of it is meant to stop being one. That is also what a ridge of jungle does, and what a tree
-	// line 110 m out never managed to look like while it was made of trees.
+	// So this is a curtain of stone-cold quads laid along the ring — see `skylineBand` below — and it is now
+	// the only thing out there: the six spheres that called themselves hills are gone, and their note is
+	// above. It stands 22-40 m up, which is seventeen to nineteen degrees of sky from the middle of the
+	// garden: above the belt in front of it now that the belt has been laid down to nine to twelve degrees.
+	// This pale step is meant to BE the skyline; the dark wood in front of it is meant to stop being one.
+	// That is also what a ridge of jungle does, and what a tree line 110 m out never managed to look like
+	// while it was made of trees.
 	const far = skylineBand(scene, mats.farTree, "farBelt", {
 		centre: hedgeCentre,
 		half: [116, 106],
-		step: 1.5,
+		step: 0.75,
 		spread: 16,
 		low: 22,
 		high: 40,
@@ -941,26 +923,48 @@ export function buildDistance(scene, mats) {
 		tile: 90,
 		vTile: 30,
 		seed: 61,
-		// Four wavelengths, walked at a metre and a half so the shortest of them gets its three samples.
-		// The long one used to carry the half of the height between it and the crown, and a browser drew the
-		// result as four smooth domes along the sky: no wood has ever been a dome. Now the stand and the
-		// clump together carry more than the slow rise of the whole wood, so the edge has heads in it.
+		// Five wavelengths, walked at three-quarters of a metre so the shortest of them gets its three
+		// samples. The long one used to carry the half of the height between it and the crown, and a browser
+		// drew the result as four smooth domes along the sky: no wood has ever been a dome. Now the stand and
+		// the clump together carry more than the slow rise of the whole wood, and the two short ones put the
+		// heads on the edge — which is what a skyline of wood IS, a line that is never straight for a moment.
+		// The step had to come down with the last wave: at a metre and a half a two-and-a-half metre wave gets
+		// one and a half samples, and that is an alias, and an alias is regular by construction.
 		waves: [
-			[46, 0.3, 0], // a whole wood: the slow rise and fall of it
-			[17, 0.26, 11], // a stand of trees
-			[8, 0.26, 23], // a clump of crowns, where most of the edge's work is done
-			[4.5, 0.18, 37], // one head, which at eleven pixels to a metre is a step in the skyline
+			[46, 0.28, 0], // a whole wood: the slow rise and fall of it
+			[17, 0.24, 11], // a stand of trees
+			[8, 0.24, 23], // a clump of crowns, where most of the edge's work is done
+			[4.5, 0.16, 37], // one head
+			[2.5, 0.08, 45], // and the tops of the tallest, which keep the line from running straight anywhere
 		],
 		// The slopes are why this session was started: see `slopes` above. Half a radian either side, which
 		// keeps every face turned at the garden (nothing gets round to the far side of its own quad) while
 		// giving the low sun shoulders to light.
 		slopes: 0.9,
 		haze: 1,
-		// 0.45 to about 1.5 of light across the ridge: see the note over the tint inside `skylineBand`. The
+		// 0.62 to 1.42 of light across the ridge: see the note over the tint inside `skylineBand`. The
 		// rank in front keeps the narrower range it was measured with, because that one is lit and wears a
 		// canopy of its own — wide tone on top of a wide canopy is blotches.
-		tone: [0.45, 1.1],
+		tone: [0.62, 0.8],
 	});
+	// The haze on this band is painted into it and not sprayed over it, and that is the last half of the
+	// fault this session went to the root of. Measured: with the material's colour, pattern and self-glow
+	// all set to black, the far ridge still painted rgb(72,93,66) at 150 m — the scene's haze on its own,
+	// and that was eighty-five per cent of the pixel. Everything the band wears — the canopy, the slopes,
+	// the ramp of haze at its foot, the difference between one wood and the next — has to live in the
+	// remaining fifteen per cent, which is why nine sessions of painting it came back flat.
+	//
+	// So the band stands outside the scene's fog and carries its own haze in its colour: a pale, greyed,
+	// slightly cool green (`farTree` in materials.js), lit by the sky it can see. The difference a picture can
+	// make out went from 9.3 points of spread across 270 pixels of frame to 35.5, the mean came back to within
+	// three points of where the ladder of greens wants it, and the foot of the ridge still goes paler than its
+	// crest — which the scene's fog could never do, because the foot and the crest are a metre apart in
+	// distance and a world apart in haze.
+	//
+	// What it costs: the band no longer takes the colour of the hour's haze, because the sky it reflects is
+	// the cube drawn at the start and the fog is the number of the hour. It darkens with the hour all the
+	// same, since the light goes with it, and at night a far ridge SHOULD be a black edge on a black sky.
+	far.applyFog = false;
 	meshes.push(far);
 
 	// Fold the palms into two meshes. The browser draws a handful of things out there instead of a
@@ -1103,12 +1107,13 @@ function skylineBand(scene, mat, name, { centre, half, step = 3, spread = 16, lo
 	// lever the lawn and the deck use for their broad patches (`tintFromGround`), asked here in metres of
 	// ridge instead of metres of garden.
 	tintFromGround(mesh, (x, z) => {
-		// 0.45 to 1.55 of light, and not the 0.62 to 1.34 this stood at. The reason for widening it is in the
-		// note by `slopes` below: for most of the Villa's life the far ridge was lit by nothing, so a tint
-		// of any width arrived on the screen at a twentieth of its size. Now the sky lights it, a browser
-		// measured the band flat to 5 points of spread across 270 pixels of frame, and a ridge whose flanks
-		// do not differ in light is a board however good its edge is. The middle of the range is kept at one,
-		// so the mean of the band does not move when its spread does.
+		// A patch of ridge gets between `tone[0]` and `tone[0]+tone[1]` of the light its neighbours get, and
+		// the far band now asks for 0.62 to 1.42 where the rank in front keeps 0.62 to 1.34. The reason the
+		// far band's range was widened is in the note by `slopes` below: for most of the Villa's life the far
+		// ridge was lit by nothing, so a tint of any width arrived on the screen at a twentieth of its size.
+		// Now the sky lights it, a browser measured the band flat to 5 points of spread across 270 pixels of
+		// frame, and a ridge whose flanks do not differ in light is a board however good its edge is. The
+		// middle of the range is kept at one, so the mean of the band does not move when its spread does.
 		//
 		// The warmth rides on it: a bright patch is a slope leaned to the light, and light is warm, so the
 		// red goes up with the tone and the blue comes down. Blue over green on a far ridge is the old fault

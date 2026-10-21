@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.133.0 — 2026-10-21
+- **The far ridge is a hillside now, and not a board wearing a wig.** Nine sessions painted that pale green
+  band behind the wood and a browser measured the same flat colour every time, because the fault was not the
+  paint: asked in a live page, the whole difference the band's surface could make on the screen was a handful
+  of bytes — every face of it is turned away from the sun, and the scene's haze took eighty-five per cent of
+  the pixel besides. So the light went first. The band stands outside the scene's fog and carries its haze
+  painted into its colour; the sky is its light (`environmentIntensity` 3.6, asked of this one material);
+  the normals of its faces are swung into a thousand slopes and shoulders, so a curtain of flat quads shades
+  as a hillside; and a ramp of haze runs down each face, so the foot of the ridge goes paler than its crest,
+  which is what aerial perspective looks like at 130 m and what a distance-fog could never paint.
+  Measured over 270 pixels of skyline (`986-west` against `1021-west`): mean rgb(74,98,69) → rgb(68,96,68)
+  — the same rung of the ladder of greens — and the spread across those pixels **9.3 → 35.5**. Dawn, noon and
+  night all still hold their rung: rgb(35,50,29), rgb(102,139,107), rgb(5,21,18).
+- **A painter of its own, `farRidgeCanvas`.** Stands of thirty metres, clumps of ten, crowns of two and a half
+  and a hard dark gap between every crown — because a canopy is read for its gaps, and a wash laid soft all
+  over is a sponge and not a wood — with relief embossing each head and the whole tile stretched off its own
+  measured mean at the end. It keeps 31 points of spread after 32x32 block-averaging against the 9 that
+  `distanceCanvas` kept, and its mean light sits near white so that it does not eat the little light out there.
+- **The ridge got a skyline.** It stands 22-40 m up instead of 17-31, is walked at three-quarters of a metre
+  instead of three, and its crest carries five wavelengths down to two and a half metres, so the edge is
+  ragged everywhere and never runs straight for a stretch. Ninety metres of ridge to a texture repeat instead
+  of thirty, which is what stopped the same soft blob from appearing four times in one frame.
+- **The six hill spheres are gone**, and `mats.hill` with them. They had been measured at 0.1% of the frame
+  years ago and never left; this session switched them off in a live page and the skyline did not change by a
+  byte. They are under the ridge now, not behind it, and the Villa no longer says it has hills while painting
+  none of them.
+- **Checked by eye.** The standing set is **1015** — `pictures/1015-home.png` and the thirty-four after it.
+  What is still wrong, in order: the ridge is twelve points brighter on the sun side than on the shade side;
+  the rank of wood in front of it is nearly the same apparent size as the ridge, so the depth between them is
+  thin; and there is a faint vertical crease in the band about a third of the way across `1021-west`.
+
 ## 0.132.0 — 2026-10-21
 - **The Museum floor is a terrazzo of its own, with the joints drawn DARK.** It had been wearing the pool's
   coping, which draws its joints *lighter* than its stone — right for a capstone in the sun, wrong in a room
