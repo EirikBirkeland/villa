@@ -2533,6 +2533,160 @@ export function greyNoiseCanvas(size = 256, cells = 24, seed = 301, low = 0.55, 
 }
 
 /** A clipped hedge: a mass of small leaves, most of them in the mass's own shade. */
+
+/**
+ * The skin of the FAR RIDGE: the wood that tops the skyline a hundred and fifty metres off.
+ *
+ * This is not leaves and not crowns. Out there the whole of a tree is two or three pixels of the
+ * screen, so what a visitor sees is a MASS with a TONE: stretches of hillside where the wood is a
+ * different species, or leans the other way to the sun, or has a hollow in it — and a fine grain over
+ * the top of all that, which is the only place a crown is still worth drawing.
+ *
+ * Why a canvas of its own, when `distanceCanvas` was already hung on the band? Because the band's own
+ * pattern was never there. Measured in the browser that paints it, that canvas came back with nine
+ * bytes of spread on a mean of two hundred and five (`tools/canvasstats.js distanceCanvas 256
+ * masses=9 speckle=26 low=118 high=250`), and eight of those bytes survive block-averaging. The reason
+ * is in `noiseField`: a value-noise field only runs over 0.14 of a standard deviation, so nine masses
+ * across a hundred and thirty-two bytes of range is twelve bytes of paint — and the ridge it went on
+ * measured flat to two bytes of luminance along three hundred pixels of frame (`pictures/986-west.png`,
+ * row 255: rgb 75,99,69 to 78,102,73 the whole way). A wood that flat is a board, and every session
+ * that looked at it called it a board wearing a wig. So:
+ *
+ *   stands   cells 3: thirty metres and fifteen. Which part of the ridge is which wood. This is the layer
+ *            that carries the picture, so it is laid last-strongest and its field is pulled wide before
+ *            it is mixed — a field that only wanders 0.14 gets stretched to near 0.3, which is what makes
+ *            patches instead of a mist.
+ *   clumps   cells 9: ten metres and five. A group of crowns, and the shade where one group hangs over
+ *            the next.
+ *   crowns   cells 24: three and three-quarter metres, and under two. One head of one tree, which at
+ *            eleven pixels to a metre at the ridge is the last thing worth drawing.
+ *   hollows  the high tenth of a rough field, stained dark: the gully where the wood is not lit, and the
+ *            gap where a stand has come off the hill.
+ *   relief   the crown field's own slope, light on one side and dark on the other: the cheap way to give
+ *            every head in the grain a lit flank, so the grain is a relief and not a static.
+ *   stretch  the whole tile pulled away from its own mean at the end. What it buys is in the last
+ *            paragraph below.
+ *
+ * The stands go cool in their shade and warm in their light (blue over green is a stone; the ridge has
+ * to come out with green the better of blue after the haze has done its work — see the note by
+ * `farTree` in `materials.js`). The rest is grey, and grey on purpose: the colour of the ridge belongs
+ * to the material, and a colour painted here as well is counted twice.
+ *
+ * The tile is ninety metres of ridge round and thirty up, which is how `skylineBand` is asked to measure
+ * the far ridge's pattern; at a smaller tile the biggest masses in it repeat four times across one side
+ * of the frame (`pictures/tmp/l-c-crop.png`), and the eye was built to find a repeat.
+ */
+export function farRidgeCanvas(size = 512, { seed = 2203, stands = 3, clumps = 9, crowns = 24, hollows = 4, relief = 0.45, stretch = 2.2 } = {}) {
+	const canvas = canvasOfSize(size);
+	const ctx = context2d(canvas);
+	// The middle of the ridge: what every layer below is mixed into, and what sets the canvas's mean.
+	// Bright on purpose, and that is a change: this canvas multiplies the material's colour, and a canvas
+	// whose mean is 147 bytes eats a third of the light before the ridge has said anything. The ridge is
+	// now lit by the sky and not by the haze over it (see `farTree` in materials.js), so the light is the
+	// thing it cannot spare: the mean sits up here and the pattern's own spread does the talking.
+	ctx.fillStyle = "#dfe2e0";
+	ctx.fillRect(0, 0, size, size);
+
+	// Stretch a field about its own middle, so a noise that only wanders a little covers the ramp.
+	const spread = (field, amount) => {
+		const out = new Float32Array(field.length);
+		for (let i = 0; i < field.length; i++) {
+			const v = 0.5 + (field[i] - 0.5) * amount;
+			out[i] = v < 0 ? 0 : v > 1 ? 1 : v;
+		}
+		return out;
+	};
+	// A field bent so that only its top end survives: the mask of the hollows.
+	const crest = (field, from) => {
+		const out = new Float32Array(field.length);
+		for (let i = 0; i < field.length; i++) {
+			const v = (field[i] - from) / (1 - from);
+			out[i] = v < 0 ? 0 : v > 1 ? 1 : v;
+		}
+		return out;
+	};
+	// Like `wash`, but the field sets HOW MUCH is laid as well as what colour: a stain, and not a flood.
+	const stain = (field, colour, alpha) => {
+		const image = ctx.getImageData(0, 0, size, size);
+		const data = image.data;
+		for (let i = 0; i < size * size; i++) {
+			const mix = alpha * field[i];
+			const o = i * 4;
+			data[o] = data[o] * (1 - mix) + colour[0] * mix;
+			data[o + 1] = data[o + 1] * (1 - mix) + colour[1] * mix;
+			data[o + 2] = data[o + 2] * (1 - mix) + colour[2] * mix;
+		}
+		ctx.putImageData(image, 0, 0);
+	};
+
+	const wide = spread(noiseField(size, stands, 2, seed), 2.1);
+	const lumped = spread(noiseField(size, clumps, 2, seed + 31), 1.6);
+	const grain = spread(noiseField(size, crowns, 2, seed + 77), 1.5);
+
+	// 1. The stands, and the only wash that is allowed to be strong: two hundred and ten bytes of ramp,
+	//    cool in the shade of a hillside, warm where it leans to the light.
+	wash(canvas, wide, [104, 124, 148], [255, 250, 236], 0.9);
+	// 2. The clumps: half the strength of the stands, because a wash wipes the one under it away in
+	//    proportion to its own, and the lesson the far rank learnt is that a stronger second layer came
+	//    back a flat blur.
+	wash(canvas, lumped, [116, 130, 122], [252, 252, 242], 0.42);
+	// 3. The crowns, weaker again and narrower: this is grain, and grain may not be the loudest thing.
+	wash(canvas, grain, [148, 158, 150], [250, 252, 244], 0.3);
+	// 4. The hollows.
+	stain(crest(noiseField(size, hollows, 3, seed + 5), 0.66), [66, 78, 90], 0.5);
+	// 5. The relief. The crown field's slope across the canvas, one byte each side, painted light up the
+	//    hill and dark down it: embossing, which is the cheapest way to make a grain read as shapes.
+	//    Which way up the canvas runs against the sky is settled by a picture and not by the manual, so
+	//    `relief` carries a sign as well as a size.
+	const dir = Math.sign(relief);
+	const strength = Math.abs(relief);
+	const field = noiseField(size, crowns, 2, seed + 77);
+	// How far each side of the slope is from the middle of it: half a crown, so the light falls on one
+	// side of a head and the shade on the other, and not on either side of a scratch.
+	const d = Math.max(1, Math.round(size / crowns / 2));
+	const image = ctx.getImageData(0, 0, size, size);
+	const data = image.data;
+	for (let y = 0; y < size; y++) {
+		const up = ((y - d + size) % size) * size;
+		const down = ((y + d) % size) * size;
+		const row = y * size;
+		for (let x = 0; x < size; x++) {
+			const slope = (field[up + x] - field[down + x]) * (3.2 / (d / 2)) * strength * dir;
+			const o = (row + x) * 4;
+			const lift = slope > 0 ? 1 : 0;
+			const mix = Math.min(0.62, Math.abs(slope));
+			const colour = lift ? [255, 252, 240] : [96, 106, 116];
+			data[o] = data[o] * (1 - mix) + colour[0] * mix;
+			data[o + 1] = data[o + 1] * (1 - mix) + colour[1] * mix;
+			data[o + 2] = data[o + 2] * (1 - mix) + colour[2] * mix;
+		}
+	}
+	ctx.putImageData(image, 0, 0);
+
+	// 6. The stretch. Every layer above is a noise that only wanders a little, and what a far ridge needs
+	//    is flanks and coombs: pieces of hillside plainly lighter and plainly darker than their neighbours.
+	//    So the whole tile is pulled away from its own mean at the end — one number, no thresholds, and the
+	//    mean it is pulled about is measured off the tile rather than assumed. This is where the pattern
+	//    gets the share of the pixel it will need: a ridge is seen through haze, and haze spends contrast,
+	//    so the painting has to start with more of it than the picture ends with.
+	if (stretch !== 1) {
+		const lit = ctx.getImageData(0, 0, size, size);
+		const d2 = lit.data;
+		let total = 0;
+		for (let i = 0; i < size * size; i++) total += d2[i * 4] + d2[i * 4 + 1] + d2[i * 4 + 2];
+		const mid = total / (size * size * 3);
+		for (let i = 0; i < size * size; i++) {
+			const o = i * 4;
+			for (let k = 0; k < 3; k++) {
+				const v = mid + (d2[o + k] - mid) * stretch;
+				d2[o + k] = v < 0 ? 0 : v > 255 ? 255 : v;
+			}
+		}
+		ctx.putImageData(lit, 0, 0);
+	}
+	return canvas;
+}
+
 /**
  * The far tree line and the hills: what a wood looks like once the haze has had it. Not leaves and
  * not rock — soft masses of a little more and a little less, with a fine speckle over the top of them

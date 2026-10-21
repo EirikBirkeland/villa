@@ -2,7 +2,7 @@
 // Each one is a physically based material built from a painted canvas pattern, so no surface
 // in the Villa is a single flat colour.
 
-import { texture, grassCanvas, paverCanvas, poolTileCanvas, plasterCanvas, teakCanvas, roofTileCanvas, palmBarkCanvas, palmBladeCanvas, bananaBladeCanvas, stalkCanvas, bushCanvas, bushEdgeCanvas, bushClusterCanvas, tuftAtlasCanvas, clothCanvas, cushionCanvas, copingCanvas, museumStoneCanvas, poolWaterCanvas, causticsCanvas, rippleCanvas, hedgeCanvas, canopyClusterCanvas, canopyAtlas, farCanopyCanvas, distanceCanvas, greyNoiseCanvas, bumpFromCanvas, timberCanvas, terracottaCanvas, rockCanvas, soilCanvas, rugCanvas, butterflyWingCanvas, cockroachCanvas, frogSkinCanvas, lilyPadCanvas, rippleRingCanvas, koiCanvas, sharkSkinCanvas, bloodCanvas, geckoSkinCanvas, royalCoinCanvas, puffCanvas, flashCanvas, smokeCanvas, ringCanvas, streakCanvas } from "./textures.js";
+import { texture, grassCanvas, paverCanvas, poolTileCanvas, plasterCanvas, teakCanvas, roofTileCanvas, palmBarkCanvas, palmBladeCanvas, bananaBladeCanvas, stalkCanvas, bushCanvas, bushEdgeCanvas, bushClusterCanvas, tuftAtlasCanvas, clothCanvas, cushionCanvas, copingCanvas, museumStoneCanvas, poolWaterCanvas, causticsCanvas, rippleCanvas, hedgeCanvas, canopyClusterCanvas, canopyAtlas, farCanopyCanvas, farRidgeCanvas, distanceCanvas, greyNoiseCanvas, bumpFromCanvas, timberCanvas, terracottaCanvas, rockCanvas, soilCanvas, rugCanvas, butterflyWingCanvas, cockroachCanvas, frogSkinCanvas, lilyPadCanvas, rippleRingCanvas, koiCanvas, sharkSkinCanvas, bloodCanvas, geckoSkinCanvas, royalCoinCanvas, puffCanvas, flashCanvas, smokeCanvas, ringCanvas, streakCanvas } from "./textures.js";
 
 const { PBRMaterial, StandardMaterial, Color3, Color4, Constants, Texture, ImageProcessingConfiguration } = BABYLON;
 
@@ -929,9 +929,30 @@ export function createMaterials(scene) {
 	// the two sizes that still reach the screen out there. The bytes go up with the darker canvas the same
 	// way the far rank's did, so the mean light does not move.
 	mats.farTree = pbr(scene, "farTree", { roughness: 1 });
-	mats.farTree.albedoColor = paint([74, 114, 72]);
-	mats.farTree.albedoTexture = texture(scene, distanceCanvas(256, { masses: 9, speckle: 26, low: 118, high: 250 }), { name: "farCanopy", scale: 1 });
-	mats.farTree.emissiveColor = new Color3(0.02, 0.034, 0.02);
+	mats.farTree = pbr(scene, "farTree", { roughness: 1 });
+	// Three numbers moved together here, and the reason is one measurement: the far ridge was not lit.
+	//
+	// Asked straight, in the browser, with the material's own colour set to pure white and then to pure
+	// black with everything else left alone, the whole of the difference the surface could make on the
+	// screen was thirty bytes of red (71 to 101 at 124 m, `pictures/tmp/rt-black.png` and
+	// `pictures/tmp/rt-fog-white.png`). Everything else in those pixels was the haze and the material's own
+	// self-glow — two flat washes that no pattern can touch. So for nine sessions every pattern painted for
+	// this band went onto the screen at a twentieth of its strength, and the ridge stayed a board: not
+	// because the pattern was weak (the last one measured 41 bytes of spread) but because the light to show
+	// it with was nowhere.
+	//
+	// The sky is the light. A ridge on the shade side of the garden at half past five is lit by the dome
+	// over it, which is what the environment cube holds, and the cube's share of this one material was
+	// going in at the library's own 1. Raised to 2.6 — asked of ONE material, so no other surface in the
+	// Villa moves by a byte — and the ceiling the surface can reach went from thirty bytes to sixty, which
+	// is where a wood with flanks and coombs in it can actually be drawn. The albedo went up with it and the
+	// self-glow came down out from under the haze, so the mean lands where it was measured before (about
+	// rgb 80,104,74 at 130 m, which is the rung the ladder of greens has always kept between the near wood
+	// and the sky).
+	mats.farTree.environmentIntensity = 3.6;
+	mats.farTree.albedoColor = paint([150, 182, 152]);
+	mats.farTree.albedoTexture = texture(scene, farRidgeCanvas(512), { name: "farRidge", scale: 1 });
+	mats.farTree.emissiveColor = new Color3(0.004, 0.006, 0.005);
 	// The band is wound to face the garden, which is the only side a visitor is ever on, but it is not
 	// culled: a tool camera stood outside the ring — and there are three of them in `tools/` — would
 	// otherwise see a hole in the horizon and photograph the sky where a wood stands.

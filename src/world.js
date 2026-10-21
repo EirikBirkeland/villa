@@ -929,12 +929,37 @@ export function buildDistance(scene, mats) {
 	const far = skylineBand(scene, mats.farTree, "farBelt", {
 		centre: hedgeCentre,
 		half: [116, 106],
-		step: 3,
+		step: 1.5,
 		spread: 16,
-		low: 17,
-		high: 31,
-		tile: 30,
+		low: 22,
+		high: 40,
+		// Ninety metres of ridge to a repeat, and thirty up. At thirty metres to a repeat — which is what
+		// this band used — the biggest thing in the canvas is fifteen metres across and the eye, which is
+		// built for exactly this, finds the repeat at once: `pictures/tmp/l-c-crop.png` shows the same soft
+		// blob four times across one side of the frame. Ninety metres is a mile of sky less than a fifth
+		// of, and it lets the canvas keep crowns of its own scale instead of blowing them up to hills.
+		tile: 90,
+		vTile: 30,
 		seed: 61,
+		// Four wavelengths, walked at a metre and a half so the shortest of them gets its three samples.
+		// The long one used to carry the half of the height between it and the crown, and a browser drew the
+		// result as four smooth domes along the sky: no wood has ever been a dome. Now the stand and the
+		// clump together carry more than the slow rise of the whole wood, so the edge has heads in it.
+		waves: [
+			[46, 0.3, 0], // a whole wood: the slow rise and fall of it
+			[17, 0.26, 11], // a stand of trees
+			[8, 0.26, 23], // a clump of crowns, where most of the edge's work is done
+			[4.5, 0.18, 37], // one head, which at eleven pixels to a metre is a step in the skyline
+		],
+		// The slopes are why this session was started: see `slopes` above. Half a radian either side, which
+		// keeps every face turned at the garden (nothing gets round to the far side of its own quad) while
+		// giving the low sun shoulders to light.
+		slopes: 0.9,
+		haze: 1,
+		// 0.45 to about 1.5 of light across the ridge: see the note over the tint inside `skylineBand`. The
+		// rank in front keeps the narrower range it was measured with, because that one is lit and wears a
+		// canopy of its own — wide tone on top of a wide canopy is blotches.
+		tone: [0.45, 1.1],
 	});
 	meshes.push(far);
 
@@ -988,8 +1013,13 @@ export function buildDistance(scene, mats) {
  * each crown the way a tree's head would take it: out here the pattern is not leaf, it is which part of
  * the ridge is in shade.
  */
-function skylineBand(scene, mat, name, { centre, half, step = 3, spread = 16, low = 24, high = 44, tile = 30, base = -4, seed = 61, waves = [[46, 0.55, 0], [13, 0.28, 11], [4.5, 0.17, 23]], warp = 0 }) {
+function skylineBand(scene, mat, name, { centre, half, step = 3, spread = 16, low = 24, high = 44, tile = 30, vTile = 0, base = -4, seed = 61, waves = [[46, 0.55, 0], [13, 0.28, 11], [4.5, 0.17, 23]], warp = 0, slopes = 0, haze = 0, tone = [0.62, 0.72] }) {
 	const [cx, cz] = centre;
+	// How far up one repeat of the pattern reaches. Left alone it is the same as `tile`, which is right for
+	// a band whose pattern is as tall as it is wide, and wrong for one whose pattern is a strip of hillside
+	// ninety metres round by thirty up: asked with one number, a band taller than the tile samples only a
+	// slab of the canvas and the whole of its vertical structure is missed.
+	const vSpan = vTile || tile;
 	const [hx, hz] = half;
 	// `warp` is either nothing (the far tree line, whose pattern is thirty metres to a repeat and needs no
 	// pulling) or a small object: `at` how far the spacing along the ring wanders, `wave` how far it walks
@@ -1059,8 +1089,8 @@ function skylineBand(scene, mat, name, { centre, half, step = 3, spread = 16, lo
 		const lean = w.lean;
 		const ua = u / tile;
 		const ub = (u + across * squeeze) / tile;
-		const ha = (a.top - base) / tile;
-		const hb = (b.top - base) / tile;
+		const ha = (a.top - base) / vSpan;
+		const hb = (b.top - base) / vSpan;
 		positions.push(a.x, base, a.z, a.x, a.top, a.z, b.x, base, b.z, b.x, b.top, b.z);
 		uvs.push(ua, 0, ua + lean * ha, ha, ub, 0, ub + lean * hb, hb);
 		indices.push(n, n + 2, n + 1, n + 1, n + 2, n + 3);
@@ -1073,15 +1103,104 @@ function skylineBand(scene, mat, name, { centre, half, step = 3, spread = 16, lo
 	// lever the lawn and the deck use for their broad patches (`tintFromGround`), asked here in metres of
 	// ridge instead of metres of garden.
 	tintFromGround(mesh, (x, z) => {
-		// 0.62 to 1.34 of light, and not the 0.76 to 1.28 this stood at: a browser kept the ridge flat to
-		// 7-9 points of spread across 60 points of the frame (`tools/ridge.json`, `tools/cover.js` on the
-		// band), which is the same complaint the belt had and the only lever on a curtain of flat quads that
-		// demonstrably reaches the screen — the canvas's own masses are three metres across and at a
-		// hundred and ten metres those are forty pixels of nothing, because the engine has already averaged
-		// them to their own mean.
-		const t = 0.62 + 0.72 * (0.65 * groundNoise(x, z, 48, seed + 5) + 0.35 * groundNoise(x, z, 15, seed + 17));
-		return [t, t, t];
+		// 0.45 to 1.55 of light, and not the 0.62 to 1.34 this stood at. The reason for widening it is in the
+		// note by `slopes` below: for most of the Villa's life the far ridge was lit by nothing, so a tint
+		// of any width arrived on the screen at a twentieth of its size. Now the sky lights it, a browser
+		// measured the band flat to 5 points of spread across 270 pixels of frame, and a ridge whose flanks
+		// do not differ in light is a board however good its edge is. The middle of the range is kept at one,
+		// so the mean of the band does not move when its spread does.
+		//
+		// The warmth rides on it: a bright patch is a slope leaned to the light, and light is warm, so the
+		// red goes up with the tone and the blue comes down. Blue over green on a far ridge is the old fault
+		// — it is what made four sessions call this a range of boulders — and a patch that is both bright and
+		// cool reads as stone.
+		const t = tone[0] + tone[1] * (0.65 * groundNoise(x, z, 48, seed + 5) + 0.35 * groundNoise(x, z, 15, seed + 17));
+		const warm = (t - 1) * 0.07;
+		return [t + warm, t, t - warm];
 	});
+
+	// ---- the thousand slopes a curtain does not have (`slopes`)
+	//
+	// Every face of this curtain looks at the middle of the garden, which means the side of the ridge a
+	// visitor ever sees is the side turned AWAY from the sun: the south band shows its north flank to a
+	// southern sun, the north band its south flank, and so on all the way round. Measured on the standing
+	// cameras, that left the whole far ridge lit by the sky alone — the browser painted it at
+	// rgb(70,95,66) at 124 m, and asked twice, once with the material's own colour doubled: not one byte
+	// moved, because a surface lit by nothing has nothing for its colour to multiply. Nine sessions of
+	// painting this band went nowhere for that reason and not for want of a pattern.
+	//
+	// A real hillside has a thousand slopes in it — every coomb, flank and shoulder of a wood-covered
+	// ridge — and at a hundred and thirty metres none of them is geometry anyone could see; what survives
+	// is light and shade in broad pieces. So the slopes are given to the normals and not to the positions:
+	// each quad keeps its place and is turned to a slope of its own, swung about the vertical by up to
+	// `slopes` radians either side of the inward face and tipped up by a like amount, both off slow noise
+	// so a patch is a flank and not a fleck. Nothing here is finer than the wavelength the pattern is
+	// painted at, and nothing is finer than twenty-six metres, which is the lesson this mesh has been
+	// taught twice about stripes.
+	//
+	// It is a cheat and it is the right cheat: the geometry is a curtain, the shading is a hillside, and
+	// what the eye gets out of it — bright flanks where the low sun finds a shoulder, dark coombs where
+	// it does not — is what a ridge at that distance actually shows.
+	if (slopes > 0) {
+		const nrm = mesh.getVerticesData(VertexBuffer.NormalKind);
+		for (let i = 0; i < edge.length; i++) {
+			const a = edge[i];
+			// Where in the world this quad stands, for the noise: the ring point it starts at.
+			const wx = a.x,
+				wz = a.z;
+			const swing = (groundNoise(wx, wz, 26, seed + 211) - 0.5) * 2 * slopes;
+			// Tipped up from vertical, and biased up: a hillside leans back from the valley, and a face that
+			// leans back sees the sky — which is the only light a shade-side ridge has.
+			const tip = 0.42 + (groundNoise(wx, wz, 31, seed + 307) - 0.5) * 2 * slopes;
+			const o = i * 12;
+			// The face the geometry actually made, which is inward with the ring's own tilt in it.
+			let nx = nrm[o],
+				nz = nrm[o + 2];
+			const flat = Math.hypot(nx, nz) || 1;
+			nx /= flat;
+			nz /= flat;
+			const cs = Math.cos(swing),
+				sn = Math.sin(swing);
+			// Turn about the vertical: the perpendicular in the horizontal plane is (nz, -nx).
+			const hx = nx * cs + nz * sn,
+				hz = nz * cs - nx * sn;
+			const up = Math.sin(tip);
+			const out = Math.cos(tip);
+			const vx = hx * out,
+				vy = up,
+				vz = hz * out;
+			for (let k = 0; k < 4; k++) {
+				nrm[o + k * 3] = vx;
+				nrm[o + k * 3 + 1] = vy;
+				nrm[o + k * 3 + 2] = vz;
+			}
+		}
+		mesh.setVerticesData(VertexBuffer.NormalKind, nrm, true);
+	}
+
+	// ---- the haze that pools at the foot of a ridge (`haze`)
+	//
+	// The scene's fog cannot do this: it mixes by distance alone, and the foot of the band and its crest
+	// are a metre or two apart in distance, so the fog paints the two of them the same. Real haze lies
+	// down in the ground and thins as you go up it, which is why the bottom of a far ridge goes pale and
+	// its crest keeps its own colour and its edge against the sky. So it is a vertex ramp: every quad's
+	// two bottom corners take the haze and its two top corners take the crest, and the rasteriser draws
+	// the line between them. Smooth, free, and it cannot stripe because there is nothing to stripe with.
+	//
+	// Three numbers, as multiples of the light already there: `foot` what the bottom of the band is worth,
+	// `crest` the top, and the third channel is lifted hardest at the foot because haze is the sky, and
+	// the sky is blue.
+	if (haze) {
+		const [f, c] = Array.isArray(haze) ? haze : [[0.86, 0.95, 1.12], [1.02, 1.0, 0.92]];
+		const pos = mesh.getVerticesData(VertexBuffer.PositionKind);
+		const col = mesh.getVerticesData(VertexBuffer.ColorKind);
+		const span = high - base;
+		for (let i = 0; i < pos.length / 3; i++) {
+			const t = Math.max(0, Math.min(1, (pos[i * 3 + 1] - base) / span));
+			for (let k = 0; k < 3; k++) col[i * 4 + k] *= f[k] + (c[k] - f[k]) * t;
+		}
+		mesh.setVerticesData(VertexBuffer.ColorKind, col, true);
+	}
 	return mesh;
 }
 
