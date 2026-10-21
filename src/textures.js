@@ -84,6 +84,55 @@ function wash(canvas, field, low, high, alpha) {
 	return canvas;
 }
 
+/**
+ * Blurs a whole canvas, and wraps at the edges the way the canvas is tiled.
+ *
+ * A blur that does not wrap pulls the edge of the tile into itself and paints a soft line down every seam,
+ * which is the last thing a pattern that is repeated ninety times across a skyline needs. Two passes of a
+ * running box, one across and one down, with the rows and columns joined end to end: `radius` pixels of
+ * neighbour on each side. `passes` twice is a softening, three times is a haze.
+ */
+function blurWrap(canvas, radius, passes = 2) {
+	const size = canvas.width;
+	const ctx = context2d(canvas);
+	const image = ctx.getImageData(0, 0, size, size);
+	const out = image.data;
+	const that = new Uint8ClampedArray(out.length);
+	const span = radius * 2 + 1;
+	const wrap = (i) => ((i % size) + size) % size;
+	for (let pass = 0; pass < passes; pass++) {
+		that.set(out);
+		// Across: a running sum of `span` pixels, entering on one edge of the tile and leaving on the other.
+		for (let y = 0; y < size; y++) {
+			const row = y * size * 4;
+			for (let c = 0; c < 3; c++) {
+				let sum = 0;
+				for (let k = -radius; k <= radius; k++) sum += that[row + wrap(k) * 4 + c];
+				for (let x = 0; x < size; x++) {
+					out[row + x * 4 + c] = sum / span;
+					sum += that[row + ((x + radius + 1) % size) * 4 + c];
+					sum -= that[row + wrap(x - radius) * 4 + c];
+				}
+			}
+		}
+		// Down, over what the pass across wrote.
+		that.set(out);
+		for (let x = 0; x < size; x++) {
+			for (let c = 0; c < 3; c++) {
+				let sum = 0;
+				for (let k = -radius; k <= radius; k++) sum += that[wrap(k) * size * 4 + x * 4 + c];
+				for (let y = 0; y < size; y++) {
+					out[y * size * 4 + x * 4 + c] = sum / span;
+					sum += that[((y + radius + 1) % size) * size * 4 + x * 4 + c];
+					sum -= that[wrap(y - radius) * size * 4 + x * 4 + c];
+				}
+			}
+		}
+	}
+	ctx.putImageData(image, 0, 0);
+	return canvas;
+}
+
 function paintField(canvas, field, ramp) {
 	const size = canvas.width;
 	const ctx = context2d(canvas);
@@ -2552,33 +2601,56 @@ export function greyNoiseCanvas(size = 256, cells = 24, seed = 301, low = 0.55, 
  * row 255: rgb 75,99,69 to 78,102,73 the whole way). A wood that flat is a board, and every session
  * that looked at it called it a board wearing a wig. So:
  *
- *   stands   cells 3: thirty metres and fifteen. Which part of the ridge is which wood. This is the layer
- *            that carries the picture, so it is laid last-strongest and its field is pulled wide before
- *            it is mixed — a field that only wanders 0.14 gets stretched to near 0.3, which is what makes
- *            patches instead of a mist.
+ *   stands   cells 3: thirty metres and fifteen. Which part of the ridge is which wood, and what light that
+ *            wood is in. Its field is pulled wide before it is mixed — a field that only wanders 0.14 gets
+ *            stretched to near 0.3, which is what makes patches instead of a mist — and it is laid GENTLY
+ *            over the crowns at the end: out here a wash this size is allowed to be a slope and nothing
+ *            sharper, or the ridge is wearing blotches again.
  *   clumps   cells 9: ten metres and five. A group of crowns, and the shade where one group hangs over
- *            the next.
- *   crowns   cells 34: two and a half metres, and under one. One head of one tree, which at
- *            eleven pixels to a metre at the ridge is the last thing worth drawing.
- *   hollows  the high tenth of a rough field, stained dark: the gully where the wood is not lit, and the
- *            gap where a stand has come off the hill.
- *   relief   the crown field's own slope, light on one side and dark on the other: the cheap way to give
- *            every head in the grain a lit flank, so the grain is a relief and not a static.
+ *            the next. This is also the field that says whether a head stands somewhere at all, so the
+ *            crowns gather in groups instead of scattering even.
+ *   crowns   one head of one tree, three metres across, DRAWN and not noised: a handful of lobes with a
+ *            lit cap across the top of them, which is what a crown looks like seen from the side and not
+ *            from above. Two and a half pixels of the screen out there, and the last thing on a hillside
+ *            worth drawing at all.
+ *   grain    four thousand small flecks of leaf over the top of everything, so the tile has something left
+ *            in it when the screen is through with it. Kept LOW: the last version embossed a thirty-four-
+ *            cell field at 0.35 and came back granite (`pictures/tmp/ridge-now-s.png`), which is a
+ *            worktop and not a wood.
+ *   fuse     a blur of this many canvas pixels — a palm's width — over the laid crowns, so a head is a
+ *            rounded thing and not a cut-out disc. One pixel; more melts the heads away.
+ *   relief   the STAND field's slope up the hill and down it, light on a shoulder and dark in a coomb: the
+ *            largest piece of modelling a far ridge can get, and it has to come out of the paint because
+ *            this band stands outside both the haze and the sun's beam. Half a stand either side, and not
+ *            half a clump: at a clump the light and shade arrive ten metres across, which is the size of a
+ *            blotch.
  *   stretch  the whole tile pulled away from its own mean at the end. What it buys is in the last
  *            paragraph below.
+ *
+ * The darks changed shape, and that is the heart of this repaint. The last painting put its darks in
+ * ROUNDED HOLES scattered over the face of the hill — a turned-over crown field crested hard, over a field
+ * of four big soft hollows — and a browser photographed that as a hide of cow-spots and lichen
+ * (`pictures/tmp/c-ridge.png`, the standing west camera at two times). A wood's darks are the seams
+ * BETWEEN crowns, a hand's width wide, and not holes in the middle of them; and a hillside's darks are the
+ * coombs it is made of, which run downhill and not in blobs.
  *
  * The stands go cool in their shade and warm in their light (blue over green is a stone; the ridge has
  * to come out with green the better of blue after the haze has done its work — see the note by
  * `farTree` in `materials.js`). The rest is grey, and grey on purpose: the colour of the ridge belongs
  * to the material, and a colour painted here as well is counted twice.
  *
- * The tile is ninety metres of ridge round and thirty up, which is how `skylineBand` is asked to measure
- * the far ridge's pattern; at a smaller tile the biggest masses in it repeat four times across one side
- * of the frame (`pictures/tmp/l-c-crop.png`), and the eye was built to find a repeat.
+ * The tile is ninety metres of ridge round and ninety up, which is how `skylineBand` is asked to measure
+ * the far ridge's pattern (`tile` and `vTile`, both ninety, since v0.133.1); at a smaller tile the biggest
+ * masses in it repeat four times across one side of the frame (`pictures/tmp/l-c-crop.png`), and the eye
+ * was built to find a repeat. One pixel of this canvas is about sixteen centimetres of hillside, the same
+ * sideways and up, and at the standing camera's distance a screen pixel is about seventeen centimetres:
+ * the tile is painted at almost exactly the size it is shown, which is why a DRAWN crown survives the
+ * journey to the screen and a soft noise field does not.
  */
-export function farRidgeCanvas(size = 512, { seed = 2203, stands = 3, clumps = 9, crowns = 34, hollows = 4, relief = 0.35, stretch = 2.2 } = {}) {
+export function farRidgeCanvas(size = 512, { seed = 2203, stands = 3, clumps = 9, crowns = 34, grain = 4200, fuse = 1, relief = 1.1, stretch = 1.7 } = {}) {
 	const canvas = canvasOfSize(size);
 	const ctx = context2d(canvas);
+	const rand = randomGenerator(seed);
 	// The middle of the ridge: what every layer below is mixed into, and what sets the canvas's mean.
 	// Bright on purpose, and that is a change: this canvas multiplies the material's colour, and a canvas
 	// whose mean is 147 bytes eats a third of the light before the ridge has said anything. The ridge is
@@ -2596,62 +2668,152 @@ export function farRidgeCanvas(size = 512, { seed = 2203, stands = 3, clumps = 9
 		}
 		return out;
 	};
-	// A field bent so that only its top end survives: the mask of the hollows.
-	const crest = (field, from) => {
-		const out = new Float32Array(field.length);
-		for (let i = 0; i < field.length; i++) {
-			const v = (field[i] - from) / (1 - from);
-			out[i] = v < 0 ? 0 : v > 1 ? 1 : v;
-		}
-		return out;
-	};
-	// Like `wash`, but the field sets HOW MUCH is laid as well as what colour: a stain, and not a flood.
-	const stain = (field, colour, alpha) => {
-		const image = ctx.getImageData(0, 0, size, size);
-		const data = image.data;
-		for (let i = 0; i < size * size; i++) {
-			const mix = alpha * field[i];
-			const o = i * 4;
-			data[o] = data[o] * (1 - mix) + colour[0] * mix;
-			data[o + 1] = data[o + 1] * (1 - mix) + colour[1] * mix;
-			data[o + 2] = data[o + 2] * (1 - mix) + colour[2] * mix;
-		}
-		ctx.putImageData(image, 0, 0);
-	};
-
+	// The two fields the hill is made of: which stretch of the ridge is which wood, and which clump of
+	// heads stands where.
 	const wide = spread(noiseField(size, stands, 2, seed), 2.1);
 	const lumped = spread(noiseField(size, clumps, 2, seed + 31), 1.6);
-	const heads = spread(noiseField(size, crowns, 2, seed + 77), 1.5);
-	// The gaps are the crown field turned over and then crested hard: a canopy is read for its gaps and not
-	// for its crowns, because it is the gap that puts one tree against the next. A soft wash all over, which
-	// is what this layer was, gives a sponge and not a wood.
-	const hollow = new Float32Array(heads.length);
-	for (let i = 0; i < heads.length; i++) hollow[i] = 1 - heads[i];
 
-	// 1. The stands, and the only wash that is allowed to be strong: two hundred and ten bytes of ramp,
-	//    cool in the shade of a hillside, warm where it leans to the light.
-	wash(canvas, wide, [116, 128, 132], [255, 250, 234], 0.9);
-	// 2. The clumps: half the strength of the stands, because a wash wipes the one under it away in
-	//    proportion to its own, and the lesson the far rank learnt is that a stronger second layer came
-	//    back a flat blur.
-	wash(canvas, lumped, [116, 130, 122], [252, 252, 242], 0.42);
-	// 3. The crowns: level with the rest at the middle of their range and brighter at the top of it, so a
-	//    big leafy head has some height and the wood has some grain.
-	wash(canvas, heads, [132, 142, 136], [246, 248, 240], 0.42);
-	// 3b. The gaps between the crowns, darker and harder than the crowns are soft.
-	stain(crest(hollow, 0.72), [80, 88, 84], 0.24);
-	// 4. The hollows.
-	stain(crest(noiseField(size, hollows, 3, seed + 5), 0.66), [80, 88, 88], 0.5);
-	// 5. The relief. The crown field's slope across the canvas, one byte each side, painted light up the
-	//    hill and dark down it: embossing, which is the cheapest way to make a grain read as shapes.
-	//    Which way up the canvas runs against the sky is settled by a picture and not by the manual, so
-	//    `relief` carries a sign as well as a size.
+	// ---- 1. the dark a wood stands on
+	//
+	// Not black, and not patches either: this is the inside of a canopy, and it is the ground every crown
+	// below is laid on. The crowns cover most of the tile and leave a seam of it showing, and that seam is
+	// the whole of what the dark of a wood is at a hundred and thirty metres.
+	ctx.fillStyle = "rgb(112,124,112)";
+	ctx.fillRect(0, 0, size, size);
+
+	// ---- 2. the crowns
+	//
+	// One head to a cell of a jittered grid, three metres across out there. Each is a handful of lobes — a
+	// crown is not a circle, it is four or five bunches of leaves grown against each other — with a lit cap
+	// across the top of them, which is what makes it read as a head and not a coin.
+	//
+	// The caps are the only relief a head gets, and the caps and the undercoat are the only relief this band
+	// can have. It stands outside the scene's haze and the sun's beam is taken off it (`farBelt` in
+	// src/world.js), so every bit of modelling the hill wears is what the painter puts on it — and the sky,
+	// which is its light, is over its head, so a crown is lit on top and not sideways.
+	const cell = size / crowns;
+	const blob = (x, y, rx, ry, angle, fill) => {
+		// Nine draws for one blob: a crown that runs off an edge has to come back on the far side of the
+		// tile, or the repeat cuts a seam straight through its middle.
+		for (let ox = -1; ox <= 1; ox++) {
+			for (let oy = -1; oy <= 1; oy++) {
+				const px = x + ox * size;
+				const py = y + oy * size;
+				if (px < -rx * 2 || px > size + rx * 2 || py < -ry * 2 || py > size + ry * 2) continue;
+				ctx.save();
+				ctx.translate(px, py);
+				ctx.rotate(angle);
+				ctx.fillStyle = fill;
+				ctx.beginPath();
+				ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+				ctx.fill();
+				ctx.restore();
+			}
+		}
+	};
+	// Grey, and grey on purpose: the ridge's colour belongs to the material and a colour painted here as
+	// well is counted twice. The faint green in the grey is only so that a crown does not arrive paler and
+	// stone-colder than the wood it stands in.
+	const grey = (v, a) => `rgba(${Math.round(v)},${Math.round(v * 1.03)},${Math.round(v * 0.97)},${a})`;
+	// Two lattices and not one, the second tipped half a cell sideways and half a cell up and laying the
+	// smaller heads. One jittered grid still counts its crowns in rows, and a canopy that counts in rows is
+	// a plantation; two of them, interleaved and of unequal size, do not read as anything but a wood.
+	//
+	// And a crown is dropped where the clump field is thin, so the heads GATHER: a wood is groups of heads
+	// with air between the groups, and an even scatter of one-size heads came back sandpaper (`pictures/tmp
+	// /n3-ridge.png`) — the right size of mark laid at the wrong density, and a ridge of sandpaper is what a
+	// second session would call a board again the moment the sun came off it (`pictures/tmp/n-east-ridge.png`).
+	for (const [off, scale] of [[0, 1], [0.5, 0.62]]) {
+		for (let gy = 0; gy < crowns; gy++) {
+			for (let gx = 0; gx < crowns; gx++) {
+				const x = (((gx + 0.5 + off + (rand() - 0.5) * 0.9) * cell) % size + size) % size;
+				const y = (((gy + 0.5 + off + (rand() - 0.5) * 0.9) * cell) % size + size) % size;
+				// Where this crown stands in the wood: the clump it belongs to sets its body tone, so the
+				// heads of one clump agree with one another and the clumps do not agree with each other — and
+				// the same field says whether there is a head here at all.
+				const at = Math.floor(y) * size + Math.floor(x);
+				const clumpOf = (lumped[at] - 0.5) * 0.5 + (wide[at] - 0.5) * 0.5;
+				if (rand() < 0.55 - lumped[at] * 1.1) continue;
+				const r = cell * (0.62 + rand() * 0.34) * scale;
+				const body = 186 + clumpOf * 44 + (rand() - 0.5) * 22;
+				// Every head hung at its own lean. Without this the caps and the skirts are all horizontal and
+				// the wood rows up in courses of little dark dashes, which is wallpaper and not a canopy
+				// (`pictures/tmp/n4-ridge.png`). A hillside of trees leans every which way, because a tree
+				// grows to the light and not to the slope.
+				const lean0 = (rand() - 0.5) * 0.7;
+				const cosL = Math.cos(lean0);
+				const sinL = Math.sin(lean0);
+				const shift = (dx, dy) => [x + dx * cosL - dy * sinL, y + dx * sinL + dy * cosL];
+				const lobes = 3 + Math.floor(rand() * 3);
+				for (let l = 0; l < lobes; l++) {
+					const lean = rand() * Math.PI * 2;
+					const reach = r * (0.06 + rand() * 0.34);
+					const lr = r * (0.6 + rand() * 0.4);
+					blob(
+						x + Math.cos(lean) * reach,
+						y + Math.sin(lean) * reach * 0.8,
+						lr,
+						lr * (0.76 + rand() * 0.4),
+						rand() * Math.PI,
+						grey(body * (0.96 + rand() * 0.09), 1)
+					);
+				}
+				// The cap: the top of the head, where the sky falls on it. Wide, flat, and a third of the
+				// crown high, because a crown seen from the side shows a band of light and not a disc of it.
+				// GENTLE, and that is the measurement and not a preference: at 0.38 of a 255-white over a body
+				// of 200 the heads came out ringed in light and the tile read leopard (`pictures/tmp/ridge-
+				// blur-s.png`) — the same fault as the old round dark gaps, only turned the other way round. A
+				// crown a hundred and thirty metres off is worth a tenth of its own light, and no more.
+				const [capX, capY] = shift(0, -r * 0.26);
+				blob(capX, capY, r * 0.66, r * 0.24, lean0, grey(Math.min(255, body * (1.16 + rand() * 0.14)), 0.36));
+				// And no painted shade-band under the head. Every version that laid one came back a field of
+				// little dark dashes — at 0.4 alpha and a fifth of a crown deep, `pictures/tmp/n7-wide.png`
+				// showed the ridge worn a leopard again, which is the old round-hole fault with the long way
+				// round. What a wood's darks ARE is the gap between one head and the next, and the undercoat
+				// the crowns are laid on already is that gap: it shows wherever two heads do not quite meet,
+				// and it is thin because the heads nearly do.
+			}
+		}
+	}
+	// Fused, and only just. The heads were laid as flat discs, and a screen a hundred and thirty metres off
+	// reads a disc; a blur of `fuse` canvas pixels — a palm's width at 16 cm a pixel — takes the cut-out edge
+	// off every one of them and leaves the cap over the skirt, which is the part that makes it a head. Two
+	// passes of a box is a softening; three melted the heads back into the lumpy wash this repaint exists to
+	// get away from (`pictures/tmp/ridge-blur-s.png`).
+	blurWrap(canvas, fuse, 2);
+
+	// ---- 3. the stands, and then the clumps
+	//
+	// The broad light and shade of a hillside, laid OVER the crowns and not under them: a coomb twenty metres
+	// deep is darker than its neighbours across every crown in it. Both washes are GENTLE, and the last two
+	// numbers are a picture and not a guess: at 0.34 and 0.22 — and with the crowns themselves tinted off the
+	// same clump field — the ridge came over the screen in patches ten metres across, which is the size of a
+	// clump and the size of a camo blotch (`pictures/tmp/n2-ridge.png`). The broad tone on a far ridge is
+	// allowed to be a slow slope and nothing else; everything crisper than that has to come from a crown.
+	wash(canvas, wide, [108, 120, 124], [255, 250, 234], 0.2);
+	wash(canvas, lumped, [116, 130, 122], [252, 252, 242], 0.11);
+
+	// ---- 4. the leaf grain, and the relief of a whole flank
+	//
+	// The flecks are the last leaf detail there is room for out there, and they are kept faint: the last
+	// painting's grain was an emboss at 0.35 over a thirty-four-cell field and it came back granite
+	// (`pictures/tmp/ridge-now-s.png`), which is a worktop and not a wood.
+	//
+	// `relief` now embosses the CLUMP field up the hill and down it — shoulders lit, coombs shaded — which
+	// is the largest piece of modelling the band can get, and it has to come out of the paint because the
+	// band stands outside both the haze and the sun's beam. Which way up the canvas runs against the sky is
+	// settled by a picture and not by the manual, so `relief` carries a sign as well as a size.
+	specks(canvas, grain, seed + 91, [[250, 252, 244], [214, 224, 208], [96, 108, 100], [132, 144, 130]], {
+		min: 0.6,
+		max: 1.5,
+		alpha: 0.13,
+	});
 	const dir = Math.sign(relief);
 	const strength = Math.abs(relief);
-	const field = noiseField(size, crowns, 2, seed + 77);
-	// How far each side of the slope is from the middle of it: half a crown, so the light falls on one
-	// side of a head and the shade on the other, and not on either side of a scratch.
-	const d = Math.max(1, Math.round(size / crowns / 2));
+	// Half a STAND either side of a pixel — thirty metres of ridge — because the thing being embossed here is
+	// the flank of a hill and not a head of a tree. Half a clump put the light and shade at ten metres, which
+	// is the size of a blotch.
+	const d = Math.max(1, Math.round(size / stands / 2));
 	const image = ctx.getImageData(0, 0, size, size);
 	const data = image.data;
 	for (let y = 0; y < size; y++) {
@@ -2659,7 +2821,7 @@ export function farRidgeCanvas(size = 512, { seed = 2203, stands = 3, clumps = 9
 		const down = ((y + d) % size) * size;
 		const row = y * size;
 		for (let x = 0; x < size; x++) {
-			const slope = (field[up + x] - field[down + x]) * (3.2 / (d / 2)) * strength * dir;
+			const slope = (wide[up + x] - wide[down + x]) * (3.2 / (d / 2)) * strength * dir;
 			const o = (row + x) * 4;
 			const lift = slope > 0 ? 1 : 0;
 			const mix = Math.min(0.62, Math.abs(slope));
