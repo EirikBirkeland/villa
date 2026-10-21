@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.130.0",
+    "date": "2026-10-21",
+    "released": "2026-10-21T05:24:58.965Z",
+    "summary": "sunlit surfaces keep their own colour: the sun's mirror comes off every dry surface, and the night is left as it was measured"
+  },
+  {
     "version": "0.129.0",
     "date": "2026-10-21",
     "released": "2026-10-21T04:18:15.649Z",

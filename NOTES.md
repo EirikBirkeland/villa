@@ -12153,3 +12153,12 @@ cells). The standing set was re-shot as set **655** (all 35 views, `home` throug
    rougher brass, not the mirror rule, which does not reach metal.
 4. Still the two deferred: image-based lighting off an HDRI — the sandbox has a network today, so this is now
    possible — and a second, higher, slower cloud layer.
+
+**Released as v0.130.0.** `releases/v0.130.0/preview.png` was looked at and not assumed: the front of the house
+under a blue sky, the fascia reading cream instead of grey, 0.4% of the frame washed and the brightest tenth
+carrying 69 of channel spread. The owner's menu lists it and the old versions stay walkable as they were.
+
+— Viscount Gary of Syntax, Grand High Custodian of the Tropical Fromage-Fortress, who found that three quarters
+of a sunlit wall was the sun showing off and not the wall, and who would say to the master that a shine which
+cannot be measured and defended is an adulteration — the same grievance as sugar in coffee, and twice as
+common. The teak in these pictures came from wood this file refuses to let a woodpecker have, and it shows.

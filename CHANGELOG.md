@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.130.0 — 2026-10-21
+- **Sunlit surfaces keep their own colour.** Everything the sun struck square on was painted as a flat neutral
+  slab: the front fascia read (207,207,206) across 400 pixels with a spread of 3, and a sun-struck banana leaf
+  carried a 211,211,211 plate over a whole leaf. Two thirds of a sunlit lime wall was the sun's mirror and not
+  the lime — measured: taking one material's `specularIntensity` to nought brought that fascia from L188 to
+  L58. Every dry surface (no metal, roughness 0.5 or more) now keeps a fifth of its shine and is painted back
+  brighter by eight tenths, so the light comes back as lime, teak, clay and grass instead of as the lamp. The
+  front of the house went from 5.2% of the frame washed to 0.1%, the pool's paving from 7.3% to 3.4%, and the
+  brightest tenth of the frame gained hue where the wash went: pool 17 → 35 spread, the Museum's cases
+  35 → 65, the back of the house 58 → 71. The sun glint on the water, the sheen on brass and a koi's eye are
+  not touched: a metal's mirror is its colour and wet things are mirrors on purpose.
+- **The night is as it was.** The mirror being cut is a daylight fault, and this Villa's night was measured with
+  it whole, so the whole correction fades out as the day's own night number comes up — at half past nine the
+  back of the house measures the same mean luminance with the rule on and with it off. Weighed on the address
+  bar as `?dryshine=` and `?drylift=`.
+- **What it cost, said plainly.** The sunlit half sits 4 to 10 points of luminance under where it was, which is
+  the tone curve and not a slip: the mirror's light cannot all come back as colour without going over the top of
+  the curve and flat again. The Museum is 21 points dimmer — its walls no longer wear the four white blooms the
+  ceiling lamps threw on them, and the cases read better for it, but the hall is darker.
+- **A new look at the pictures: `tools/wash.js`.** Counts the pixels in a frame that are both bright and without
+  hue, which is all a mirror of a bright lamp can promise, alongside the top tenth of the frame's own colour.
+  The standing set was re-shot as set 655, and `pictures/tmp/before/` holds eleven of the same cameras with the
+  rule switched off.
+
 ## 0.129.0 — 2026-10-21
 - **The sky comes down to the horizon.** The garden's far wood was the tallest thing out there and the
   darkest of the far layers, so from the pool the top third of the frame was 93% leaf and 0.1% sky, and the
