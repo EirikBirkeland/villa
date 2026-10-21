@@ -680,8 +680,11 @@ cloud against 6.0 s with `?clouds=0`, so the map is free at boot; the museum vie
 1. The cloud casts no shade. Cover is 13% and the day table does not know it: at noon the lawn is lit as if
    the sky were empty, so a big cloud overhead is a painted sheet and nothing more. Reading the same field
    back into `skyAt()` — dip the sun's luminance while a cloud crosses it — is the next thing.
-2. A cloud at sunset does not go orange. The atmosphere shader paints a warm band at the horizon and the
-   cloud only takes the hour's tint as a flat multiplier; the rim that faces the sun should catch that band.
+2. A cloud at sunset does go warm, and that is worth knowing: at a quarter to seven the cloud reads
+   rgb 83,76,72 against a sky at 74,82,84 — mauve on teal, and it is the prettiest minute of the day
+   (`pictures/cloud-dusk.png`). What is missing is that the warmth is the same all over the cloud. A real
+   one catches the low sun on the rim that faces it and stays grey on the far side, and it throws a
+   dark bank where another cloud shuts it off.
 3. Night cloud is uniformly dim and has no moon in it: where the moon shines through a thin sheet the sheet
    should glow round it, and the underside should pick up a little city glow. `pictures/cloud-night.png`.
 4. The puffs are flat from the side. They read at 20° and under; tipped up over the head (`039-salaroof.png`)
