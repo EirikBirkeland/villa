@@ -671,34 +671,60 @@ One window, chosen to be pure band in both pictures — `pictures/986-west.png` 
 | | mean | luminance | spread | darkest → brightest |
 |---|---|---|---|---|
 | set 986, before | rgb(74,98,69) | 91.1 | 9.3 | a flat walk from 75,99,69 to 78,102,73 |
-| set 1015, now | rgb(68,96,68) | 88.1 | **35.5** | 21 → 188 |
+| set 1015, now | rgb(69,101,75) | 92.5 | **34.1** | 28 → 188 |
 
-Three points off the mean and four times the spread, which is the whole point — the same green at the same
-distance, and now with flanks, coombs, hazier feet and a ragged wooded edge in it. Green still has the better
-of blue, 0.71 to 0.71, where slate would have them level — and this time the black-and-white test says so
-rather than the painting merely meaning to: with the band outside the fog, the surface IS the pixel. The hour
+One point off the mean and three and a half times the spread, which is the whole point — the same green at the
+same distance, and now with flanks, coombs, hazier feet and a ragged wooded edge in it. Green still has the better
+of blue — 0.74 of green, where slate would have them level — and this time the black-and-white test
+says so rather than the painting merely meaning to: with the band outside the fog, the surface IS the pixel.
+The hour
 ladder holds at the same window:
-rgb(35,50,29) at 06:30, rgb(102,139,107) at noon, rgb(5,21,18) at nine at night — pale in haze by day, a
+rgb(38,54,34) at 06:30, rgb(81,120,95) at noon, rgb(3,18,13) at nine at night — pale in haze by day, a
 black edge after dark. The standing set is **1015** (35 views, `pictures/1015-home.png` …
 `pictures/1049-musefirefly.png`); the last complete one was 980.
 
 ### What is still wrong, in the order the pictures put it
 
-- **The ridge is brighter on the sun side than on the shade side**: rgb(79,109,80) over the south band in
-  `1022-pool` against rgb(68,96,68) over the east in `1021-west`, same hour. Some of that is true — the
-  `slopes` give shoulders for a low sun to light — but twelve points of compass inequality is more than the
-  truth needs, and it is the same fault `lights.js` argued about for the grass.
+- **The ridge is still brighter on the sun side than on the shade side**: L144 over the north band in
+  `eastlawn` against L92 over the east in `1021-west`, same hour. It was a factor of two before the sun's
+  beam came off this mesh and the broad tone was brought in, and some inequality is true — a wood is lighter
+  on one side of a valley than the other. What is left leans on where the sun happens to be, which is the
+  same fault `lights.js` argued about for the grass.
 - **The rank in front is now nearly the same apparent size as the ridge.** The belt's bumps and the ridge's
   hills both come out at a few degrees, so the middle distance is busy and the depth between them is thin.
   Laying the belt flatter and lower — or its texture at a bigger scale — is the next real gain in depth.
-- **A faint vertical crease in the band**, about a third of the way across `1021-west`. Not chased. Candidates:
-  the UV wrap of the 90 m tile (the fields in `noiseField` do wrap, so the canvas is not it), or the line
-  where two of the ring's four straight sides meet.
 - The middle stretch of the ridge is much darker than its neighbours at 17:30 (the tone's low end). One
   hill in shade is weather; two more would be a fault.
 - The band's haze is a fixed pale green and does not go mauve with a dawn fog. If a later hand wants it to,
   the place is `daylight.js`, where the hour's `fogColor` is set: mix `mats.farTree.albedoColor` toward it
   by the same share the old fog took. Do it with the `?hour=` dial and a picture, not by reasoning.
+
+### And then, on the same evening: three more things were wrong with it (v0.133.1)
+
+The one thing I could not explain in the list above — "a faint vertical crease, about a third of the way
+across" — turned out to be neither a seam nor a corner. Reading `1021-west` at four times magnification, what
+the band wears is *horizontal strokes*, brushmarks across the flank of the hill, and they are laid there by
+the band's own asking: it takes its tile size separately sideways and up, and it was asked for ninety metres
+across and thirty up. A canvas square then stood for eighteen centimetres of ridge sideways and six up, so
+every crown in `farRidgeCanvas` — round in the tile, drawn round — went onto the hill three times wider than
+it was tall. Asked ninety by ninety the crowns are round on the hill too, the forty-four-metre band stops
+running off the top of its own tile a third of the way up, and the mean that moved came back under a higher
+`environmentIntensity`.
+
+Then `pictures/1026-eastlawn.png` was read, and it said the ridge was bleached out where it faced the sun:
+L157 against the L84 of the stretch that did not, two pieces of one ridge at one distance, and half of it the
+direct beam (`?sun=0` took that same ridge to L121). Haze is an equaliser as well as a whitener, and this band
+keeps its pattern by not wearing it — so the equaliser came back two ways, the sun's beam excluded from this
+one mesh and the broad tone brought in from 0.62-1.42 to 0.76-1.16, with the sky up at 5.6 to hold the shade
+side on its rung. Where it stands, same west window: **rgb(69,101,75), L92.5, spread 34.1**, against the dark
+wood in front of it at rgb(45,81,18) — twenty-four points of ladder, which is what the whole exercise was
+for — and the sun side at L144 instead of L157.
+
+Two things for whoever picks this up next. The `vTile` of a band is not a style knob: it is the aspect ratio
+of every mark in the canvas, and it has to be settled against `tile` before the pattern is judged at all.
+And the anisotropy cuts both ways — at thirty up the squash hid the roundest, most cow-like of the dark gaps,
+so if a later hand goes back to a tall tile the painting has to lose the hard round gaps first (the layer at
+`crest(hollow, ...)` in `farRidgeCanvas`).
 
 
 

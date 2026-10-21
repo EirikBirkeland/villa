@@ -935,7 +935,7 @@ export function createMaterials(scene) {
 	//
 	// Three numbers, and they stand or fall together:
 	//
-	//   environmentIntensity 3.6 — the sky is the light, asked of ONE material so that no other surface in
+	//   environmentIntensity 5.6 — the sky is the light, asked of ONE material so that no other surface in
 	//     the Villa moves by a byte. The dome over the garden at half past five is what the environment cube
 	//     holds, and the band's faces are tipped up into it by `slopes` in `world.js`, so the share of sky
 	//     they are given is a share they really have and not one borrowed.
@@ -945,15 +945,16 @@ export function createMaterials(scene) {
 	//   farRidgeCanvas — the hillside: stands, clumps and crown grain at the sizes that survive the distance,
 	//     with its own mean light near white so that it does not eat the little light there is to have.
 	//
-	// The net, measured on the standing west camera across 270 pixels of skyline: rgb(68,96,68), against
+	// The net, measured on the standing west camera across 270 pixels of skyline: rgb(69,101,75), against
 	// rgb(74,98,69) before any of this, so the rung the ladder of greens has always kept between the near
-	// wood and the sky is the same rung it was; and the spread across those same pixels went from 9.3 points
-	// to 35.5, which is the entire point — flanks, coombs and a wood on them, at the same distance, in the
-	// same hour. Green still has the best of blue (0.71 of it, where slate would have them level), and the
-	// hour ladder holds: rgb(35,50,29) at 06:30, rgb(102,139,107) at noon, rgb(5,21,18) at nine at night —
-	// pale in haze at midday and a black edge after dark, as a far ridge is.
+	// wood and the sky is the same rung it was — and the dark wood in front of it sits at rgb(45,81,18),
+	// twenty-four points below, which is the depth the whole exercise was for. The spread across those same
+	// pixels went from 9.3 points to 34.1, which is the entire point: flanks, coombs and a wood on them, at
+	// the same distance, in the same hour. Green still has the best of blue (0.74 of it, where slate would
+	// have them level), and the hour ladder holds: rgb(38,54,34) at 06:30, rgb(81,120,95) at noon, rgb(3,18,13)
+	// at nine at night — pale in haze at midday and a black edge after dark, as a far ridge is.
 	mats.farTree = pbr(scene, "farTree", { roughness: 1 });
-	mats.farTree.environmentIntensity = 3.6;
+	mats.farTree.environmentIntensity = 5.6;
 	mats.farTree.albedoColor = paint([176, 194, 178]);
 	mats.farTree.albedoTexture = texture(scene, farRidgeCanvas(512), { name: "farRidge", scale: 1 });
 	mats.farTree.emissiveColor = new Color3(0.004, 0.006, 0.005);

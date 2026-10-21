@@ -915,13 +915,23 @@ export function buildDistance(scene, mats) {
 		spread: 16,
 		low: 22,
 		high: 40,
-		// Ninety metres of ridge to a repeat, and thirty up. At thirty metres to a repeat — which is what
-		// this band used — the biggest thing in the canvas is fifteen metres across and the eye, which is
-		// built for exactly this, finds the repeat at once: `pictures/tmp/l-c-crop.png` shows the same soft
-		// blob four times across one side of the frame. Ninety metres is a mile of sky less than a fifth
-		// of, and it lets the canvas keep crowns of its own scale instead of blowing them up to hills.
+		// Ninety metres of ridge to a repeat, and ninety up. The ninety across is because at thirty metres to a
+		// repeat — which is what this band used — the biggest thing in the canvas is fifteen metres across and
+		// the eye, which is built for exactly this, finds the repeat at once: `pictures/tmp/l-c-crop.png` shows
+		// the same soft blob four times across one side of the frame.
+		//
+		// The ninety up is newer, and it is the same question asked of the other axis. The band is asked to
+		// measure its tile separately sideways and up, and at thirty up one pixel of the canvas stood for
+		// eighteen centimetres of ridge sideways and six centimetres up: every crown in the painting was
+		// therefore laid on the hill as a patch three times WIDER than it was tall. `pictures/1021-west.png` read at four times magnification shows
+		// what that did — the wood came out in horizontal strokes, brushmarks across the flank of the hill, and
+		// no hillside ever wore brushmarks. Asked square, the same canvas puts round crowns on a round hill
+		// (`pictures/tmp/V-west.png`); the mean fell five points with the strip of the canvas that is now in
+		// view, which is what the extra half-step of `farTree`'s light pays for. And ninety up means a band
+		// that is forty-four metres tall at its tallest never runs off the top of its own tile: at thirty it
+		// repeated a third of the way up, which is a seam across the flank.
 		tile: 90,
-		vTile: 30,
+		vTile: 90,
 		seed: 61,
 		// Five wavelengths, walked at three-quarters of a metre so the shortest of them gets its three
 		// samples. The long one used to carry the half of the height between it and the crown, and a browser
@@ -938,14 +948,16 @@ export function buildDistance(scene, mats) {
 			[2.5, 0.08, 45], // and the tops of the tallest, which keep the line from running straight anywhere
 		],
 		// The slopes are why this session was started: see `slopes` above. Half a radian either side, which
-		// keeps every face turned at the garden (nothing gets round to the far side of its own quad) while
-		// giving the low sun shoulders to light.
+		// keeps every face turned at the garden (nothing gets round to the far side of its own quad) and gives
+		// the dome of the sky a hundred different shares to fall across. Shoulders for the LOW SUN was what this
+		// number used to be for; the sun's beam is taken off this mesh further down, and what the slopes now
+		// buy is the light and shade of flanks out of the sky alone.
 		slopes: 0.9,
 		haze: 1,
-		// 0.62 to 1.42 of light across the ridge: see the note over the tint inside `skylineBand`. The
+		// 0.76 to 1.16 of light across the ridge: see the note over the tint inside `skylineBand`. The
 		// rank in front keeps the narrower range it was measured with, because that one is lit and wears a
 		// canopy of its own — wide tone on top of a wide canopy is blotches.
-		tone: [0.62, 0.8],
+		tone: [0.76, 0.40],
 	});
 	// The haze on this band is painted into it and not sprayed over it, and that is the last half of the
 	// fault this session went to the root of. Measured: with the material's colour, pattern and self-glow
@@ -956,15 +968,33 @@ export function buildDistance(scene, mats) {
 	//
 	// So the band stands outside the scene's fog and carries its own haze in its colour: a pale, greyed,
 	// slightly cool green (`farTree` in materials.js), lit by the sky it can see. The difference a picture can
-	// make out went from 9.3 points of spread across 270 pixels of frame to 35.5, the mean came back to within
-	// three points of where the ladder of greens wants it, and the foot of the ridge still goes paler than its
-	// crest — which the scene's fog could never do, because the foot and the crest are a metre apart in
+	// make out went from 9.3 points of spread across 270 pixels of frame to 34.1, the mean came back to the
+	// point of a point off where the ladder of greens wants it, and the foot of the ridge still goes paler than
+	// its crest — which the scene's fog could never do, because the foot and the crest are a metre apart in
 	// distance and a world apart in haze.
 	//
 	// What it costs: the band no longer takes the colour of the hour's haze, because the sky it reflects is
 	// the cube drawn at the start and the fog is the number of the hour. It darkens with the hour all the
 	// same, since the light goes with it, and at night a far ridge SHOULD be a black edge on a black sky.
 	far.applyFog = false;
+	// And the sun's own beam is taken off this one mesh, which is the other half of standing outside the haze.
+	// Measured at half past five with the band out of the fog: the stretch of ridge that faces the sun came out
+	// at L157 in `pictures/1026-eastlawn.png` against L84 for the stretch that does not, in `1021-west.png` —
+	// a factor of two between two pieces of one ridge at one distance, and half of it was the direct beam
+	// (asked with `?sun=0` that same ridge fell to L121). Haze is an equaliser as well as a whitener, and this
+	// band keeps its pattern by not wearing it, so the equaliser has to come back another way: a hillside a
+	// hundred and thirty metres out is lit by the dome of the sky it stands under, which is what the
+	// environment cube and the hemisphere hold, and the disk of the sun is the part a haze takes off first.
+	// The slopes still shade, because a face tipped into the sky and a face tipped into the ground do not take
+	// the same amount of it.
+	//
+	// After it, the same two windows read L144 and L92 instead of 157 and 84: closer, and the ridge's mean was
+	// put back on its rung by the sky (`farTree`'s environmentIntensity, 5.6) with the broad tone brought in to
+	// 0.76-1.16 so that no flank is sprayed to nothing. Some compass inequality stays, and it should: a wood is
+	// lighter on one side of a valley than the other. What is gone is the factor of two.
+	for (const light of scene.lights) {
+		if (light instanceof DirectionalLight) light.excludedMeshes.push(far);
+	}
 	meshes.push(far);
 
 	// Fold the palms into two meshes. The browser draws a handful of things out there instead of a
@@ -1108,12 +1138,15 @@ function skylineBand(scene, mat, name, { centre, half, step = 3, spread = 16, lo
 	// ridge instead of metres of garden.
 	tintFromGround(mesh, (x, z) => {
 		// A patch of ridge gets between `tone[0]` and `tone[0]+tone[1]` of the light its neighbours get, and
-		// the far band now asks for 0.62 to 1.42 where the rank in front keeps 0.62 to 1.34. The reason the
-		// far band's range was widened is in the note by `slopes` below: for most of the Villa's life the far
-		// ridge was lit by nothing, so a tint of any width arrived on the screen at a twentieth of its size.
-		// Now the sky lights it, a browser measured the band flat to 5 points of spread across 270 pixels of
-		// frame, and a ridge whose flanks do not differ in light is a board however good its edge is. The
-		// middle of the range is kept at one, so the mean of the band does not move when its spread does.
+		// the far band now asks for 0.76 to 1.16 where the rank in front keeps 0.62 to 1.34. The reason the
+		// far band's range was widened from its old 0.62-1.34 is in the note by `slopes` below: for most of the
+		// Villa's life the far ridge was lit by nothing, so a tint of any width arrived on the screen at a
+		// twentieth of its size. Now the sky lights it, a browser measured the band flat to 5 points of spread
+		// across 270 pixels of frame, and a ridge whose flanks do not differ in light is a board however good
+		// its edge is. It was widened further than it now stands and had to come back: at 0.62-1.42 the sunward
+		// stretch of one ridge came out a full half brighter than the shaded stretch, and a far ridge that is
+		// two different greens at one distance is a ridge with a weather front over it. The middle of the range
+		// is kept at one, so the mean of the band does not move when its spread does.
 		//
 		// The warmth rides on it: a bright patch is a slope leaned to the light, and light is warm, so the
 		// red goes up with the tone and the blue comes down. Blue over green on a far ridge is the old fault

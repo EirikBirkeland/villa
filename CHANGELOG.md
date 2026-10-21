@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.133.1 — 2026-10-21
+- **The ridge's canvas is asked to be square on the hill, and not only on the canvas.** The band measures its
+  texture separately sideways and up, and it was asked for ninety metres across and thirty up: a canvas square
+  therefore stood for eighteen centimetres of ridge sideways and six up, so every crown in the painting was
+  laid on the hillside as a patch three times wider than it was tall. Read the old standing picture at four
+  times and the fault is plain — brushmarks, horizontal strokes across the flank of a hill, which is a thing
+  no hillside ever wore. Asked ninety by ninety, the same canvas puts round crowns on a round hill, and a
+  forty-four-metre band no longer runs off the top of its own tile a third of the way up and seam the flank.
+- **The sun's beam comes off the far ridge.** Read from the east lawn, the stretch of ridge that faced the
+  late sun was L157 against L84 for the stretch that did not — a factor of two between two pieces of one
+  ridge at one distance, and half of it the direct beam. Haze is an equaliser as well as a whitener, and this
+  band keeps its pattern by standing outside the haze, so the equaliser came back two ways: the beam excluded
+  from this one mesh, and the broad light-and-shade tone brought in from 0.62-1.42 of light to 0.76-1.16, so
+  no flank is sprayed to nothing. A far ridge that is two different greens at one distance is a ridge with a
+  weather front over it.
+- **The sky went up to 5.6 to hold the rung**, and the standing window in the shade reads **rgb(69,101,75),
+  L92.5, spread 34.1** against the dark wood in front at rgb(45,81,18) — twenty-four points of ladder, which
+  is what the whole business is for. The sun side sits at L144 instead of L157.
+
 ## 0.133.0 — 2026-10-21
 - **The far ridge is a hillside now, and not a board wearing a wig.** Nine sessions painted that pale green
   band behind the wood and a browser measured the same flat colour every time, because the fault was not the
