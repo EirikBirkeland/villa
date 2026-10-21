@@ -615,6 +615,14 @@ Released as **v0.83.2**. Nothing WRONG, 81.1% on foot, 60.0 fps at 948 meshes, 2
 
 ## 92nd session — the crease shadows went in, and six things about them were lies 🕯️📐✅
 
+Released as **v0.128.0** — "Crease shadows in every corner, on by default — and pictures that wait for the
+Villa to be drawn". `releases/v0.128.0/preview.png` shows the front of the house at half past five and it is
+not flat: read the paving joints, the foot of every column, the ceiling under the eaves and the underside of
+the sala deck. Next, if the crease is to be worked on again: the small blur over the occlusion named above,
+and the uniforms question in trap 3 of `src/occlusion.js`. Otherwise the edict's creatures are waiting — the
+cockroach, the three butterflies, the pond frogs, the rain and the wet leaves — and they have been waiting
+since the 89th session.
+
 The 89th session wrote `src/occlusion.js` and left it off, on the finding that the vendored library "would
 not feed" it. That finding was wrong, and so was most of what the pass believed. It is ON now, at
 `?ao=0.75`, and the front of the house at noon keeps its brightness (mean luminance 104 either side of it)
