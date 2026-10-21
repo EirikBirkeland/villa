@@ -2609,7 +2609,7 @@ export function greyNoiseCanvas(size = 256, cells = 24, seed = 301, low = 0.55, 
  *   clumps   cells 9: ten metres and five. A group of crowns, and the shade where one group hangs over
  *            the next. This is also the field that says whether a head stands somewhere at all, so the
  *            crowns gather in groups instead of scattering even.
- *   crowns   one head of one tree, three metres across, DRAWN and not noised: a handful of lobes with a
+ *   crowns   one head of one tree, four metres across, DRAWN and not noised: a handful of lobes with a
  *            lit cap across the top of them, which is what a crown looks like seen from the side and not
  *            from above. Two and a half pixels of the screen out there, and the last thing on a hillside
  *            worth drawing at all.
@@ -2683,7 +2683,7 @@ export function farRidgeCanvas(size = 512, { seed = 2203, stands = 3, clumps = 9
 
 	// ---- 2. the crowns
 	//
-	// One head to a cell of a jittered grid, three metres across out there. Each is a handful of lobes — a
+	// One head to a cell of a jittered grid, four metres across out there. Each is a handful of lobes — a
 	// crown is not a circle, it is four or five bunches of leaves grown against each other — with a lit cap
 	// across the top of them, which is what makes it read as a head and not a coin.
 	//

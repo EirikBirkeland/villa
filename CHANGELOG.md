@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.134.0 — 2026-10-21
+- **The far ridge's crowns are drawn now, and not noised.** The band has had six sessions of paint thrown at
+  it and still came back as pale blurs with rounded dark holes in them — cow-spots and lichen, at four canvas
+  pixels to a metre (`pictures/tmp/c-ridge.png`). The painting put its darks in crested crown fields over
+  four big soft hollows, so the dark arrived as a blob in the middle of the very thing it was meant to be the
+  shade of. Heads are now DRAWN: two interleaved jittered lattices so nothing counts in rows, four to five
+  lobes to a head, each head leaning its own way, a lit cap across the top, and a pixel of softening to fuse
+  the lobes. One pixel of this canvas is sixteen centimetres of hillside and a screen pixel out there is
+  seventeen — the tile is painted at the size it is shown, so a drawn crown survives the trip and a soft
+  noise field never did.
+- **A wood's darks are the seams between heads, and not holes in them.** The undercoat is laid first and the
+  crowns on top of it, so the dark shows where one crown leaves off and the next begins: a hand's width wide,
+  which is all a wood's dark ever is at a hundred and thirty metres.
+- **The hill's light and shade went from ten metres across to thirty.** The relief now embosses the stand
+  field and not the clump field: shading at ten metres is a blotch and at thirty it is a hillside. On the
+  tile the coarse spread fell from 31 to 26 while the head-scale grain held.
+- **Where it ended**: the standing west window reads **rgb(71,98,69), L90.0, spread 25.2** — two bytes off
+  the rung the last release set, and the pattern is a wood (`pictures/tmp/f-ridge.png`). Dawn, noon and night
+  all still stand on their rungs. About three thousand drawn heads cost nothing at boot (6087 ms before,
+  5926 ms after). `tools/ridgeprobe.js` is new: it answers, for one window of a picture, how much of the
+  spread survives block-averaging — which is the difference between crowns and blotches.
+
 ## 0.133.1 — 2026-10-21
 - **The ridge's canvas is asked to be square on the hill, and not only on the canvas.** The band measures its
   texture separately sideways and up, and it was asked for ninety metres across and thirty up: a canvas square

@@ -613,6 +613,49 @@ this prop.
 
 Released as **v0.83.2**. Nothing WRONG, 81.1% on foot, 60.0 fps at 948 meshes, 2006 of 2048 shader slots free.
 
+## 94th session — the far ridge got repainted: crowns DRAWN and not noised, and its darks moved out of the middle of the heads into the seams between them 🌳⛰️👀
+
+1. The standing west view's ridge band (`150,250-420,268`) measured a wood at rgb(69,101,75), luminance
+   92.5, spread 34.1 — and the spread was the whole complaint: looked at, `pictures/tmp/c-ridge.png`, it is
+   pale blurs with ROUNDED DARK HOLES in them — cow-spots and lichen, at four canvas pixels to a metre.
+   The old painter put its darks in crested, turned-over crown fields over four big soft hollows, so the
+   darks arrived as blobs in the middle of the very thing they were meant to be the shade of.
+2. `farRidgeCanvas` is repainted from the middle out. The crown layer is no longer a noise field: heads are
+   DRAWN — two interleaved jittered lattices, the second tipped half a cell and laying the smaller heads, so
+   nothing counts in rows; four to five lobes to a head, each head leaning its own way; a lit cap across the
+   top of it; one canvas pixel of softening to fuse the lobes (`blurWrap`, a new helper that wraps at the
+   tile's edges, so the repeat cannot cut a line down a crown). One pixel of this canvas is sixteen
+   centimetres of hillside and a screen pixel out there is seventeen: the tile is painted at the size it is
+   shown, and a drawn crown survives the trip where a soft noise field does not. That is the whole reason
+   this works and the last one did not.
+3. The darks are now the undercoat showing BETWEEN heads — a hand's width wide, which is what a wood's darks
+   are — and the hill's own light and shade went from ten metres to thirty: the relief embosses the STAND
+   field now and not the clump field, because shading ten metres across is a blotch and thirty across is a
+   hillside. On the tile the spread fell from b32 31 to b32 26 while the head-scale grain held (b8 29):
+   blotches out, crowns in.
+4. Four wrong turnings, every one caught by the picture and none by the numbers, and each is why a knob in
+   that painter sits where it does: sandpaper at an even scatter of one-size heads (`pictures/tmp/n2-ridge.png`,
+   `n3-ridge.png`), wallpaper in a field of horizontal dark dashes (`pictures/tmp/n4-ridge.png`), leopard
+   when the cap went bright (`pictures/tmp/n7-wide.png`), and granite when the fine grain was embossed hard
+   (`pictures/tmp/ridge-now-s.png`). A bright crown with a dark band under it is a leopard and not a tree:
+   the undercoat does the shading and the cap only says which way is up.
+5. Where it ended: `pictures/1206-west.png` — the same window rgb(71,98,69), luminance 90.0, two bytes off
+   the rung the last session set, spread 25.2 — and it is a wood: `pictures/tmp/f-ridge.png`, and at a
+   hundred and eighty pixels wide `pictures/tmp/f-wide.png`. Hour checks on the ridge: dawn rgb(40,52,29),
+   noon rgb(83,117,88), night rgb(4,16,12), against a belt at rgb(45,81,18) and a near palm at rgb(4,43,23);
+   the ladder the last session built stands untouched.
+6. `tools/ridgeprobe.js` is new: one window of one picture as one line — mean, luminance, spread, and the
+   spread left after block-averaging four and eight pixels. That last pair is the only way I know of to
+   separate a wood with crowns on it from a wash with blotches on it, which is a question `pixels.js` cannot
+   ask. Boot cost untouched — 6087 ms before, 5926 ms after (`tools/bootcost.js`): three thousand drawn
+   heads are free.
+7. Full standing set re-shot as `1200` through `1234`: the ridge from every camera, and everything else
+   unmoved (`tools/feet.js` unchanged).
+8. Next: the near ridge is now the weak ring — `nearHedge` is 3.1 m of hedge on a four-metre tile and at
+   `westlawn` its face reads as one flat green sheet with a stipple on it (`pictures/1208-westlawn.png`).
+   And `farCanopyCanvas`, the belt between, is still a noise field of exactly the old kind: if this repaint
+   is right, the belt gets painted the same way next, crowns drawn and all.
+
 ## 93rd session — the far ridge was a board wearing a wig, so it got light before it got paint 🛰️⛰️🌫️
 
 The standing complaint was the pale green band behind the wood: nine sessions called it a board wearing a
