@@ -718,7 +718,7 @@ villa at half past five has cloud at that hour, and none of it was there. So thi
 **What is in.** One dome inside the sky box, at 840 m, built by `poly()` and not by the library's sphere —
 see below, under what the pictures said. On it is a 2048 x 1024 map painted in JavaScript before the first
 frame: `cloudField()` throws puffs at angles of compass and elevation, `shadeAndPaint()` decides how deep
-each patch is and writes the result with `createImageData`, `cloudCanvas()` lays it on a canvas. Puff
+each patch is and writes the result with `createImageData`, `cloudCanvas()` lays it on a canvas (that canvas is gone now, and session eighty-ninth says why). Puff
 width and height are fractions of the cloud's own half-size (`hw * (0.3 + rand() * 0.45)`), never fractions
 of the map: when they were, a puff in a tall cloud came out four pixels wide and eighty tall and drew as a
 vertical needle. The light that fell at noon is written into the picture — deep under the middle
@@ -11976,3 +11976,92 @@ set with the sala see-through.
    the Thai answer and there is a free lamp slot or two.
 4. Still the same two deferred items: an ambient-occlusion pass inside the colour pipeline, and image-based lighting
    off an HDRI that has to be downloaded on a machine with a network.
+
+## Session eighty-ninth: the sky was a wall, and the cloud was a hole
+
+**Two faults, both hiding in plain sight in the standing pictures.** One is a metre wrong in the world and one
+is a whole material lying about its own colour. Both were found by refusing to trust a frame and reading it
+back as numbers instead.
+
+**First: the garden had no somewhere to look.** `tools/cover.js` on the pool view — 880 grid points, which mesh
+the browser really painted at each — said the top of that frame was `jungleFar` (the far rank of the belt) at
+21.8% of the picture, painted **(31,48,17)**, and that `farBelt` — the pale hazy ridge this file promises as
+the fourth step of depth — took **none of it**. The ladder of four depths in `src/world.js`'s header was being
+drawn as two depths and a dark ceiling: the second step was the tallest thing out there, so the third and
+fourth stood behind it. Aerial perspective, upside down: the darkest far layer was the highest. The numbers
+off the live scene said how bad: the belt's far rank topped at 23 m on a ring whose south side stood
+fifty-five metres from the pool's eye, **21 degrees** up, and the top of that standing frame is only
+**18.6 degrees** up — 0.85 radians vertical, tipped down by 0.1. It ate the sky.
+
+- Fixed by laying that rank **down and back**: `low/high` 13-27 m → **7-15 m**, ring `+26` → **+34/+32** out.
+  The live bounding box tops at **13.4 m on a ring sixty to seventy-six metres out** — about eight to ten
+  degrees of sky where it was twenty-one. The pale ridge behind it came down with it — 24-44 m → **17-31 m**,
+  topping live at 29.1 m on a ring 121 to 131 metres out, twelve to thirteen degrees — so it is finally above
+  the wood in front of it instead of behind it.
+- Measured after, top third of the frame: the pool view went from **92.9% leaf / 0.1% sky** to **53.6% leaf /
+  4.1% sky**, with the pale ridge now covering 39.6% of that band instead of nothing; the south border went
+  from 74.4% leaf to 36.0%. `farTree` is in the frame at last — 0.8% of the south border at (64,70,50).
+  Same hedge, same lawn, same palms: what changed is that there is somewhere past the hedge to look at. The
+  standing frame that shows it best is set 587 (`pool`) against 032, and 585 (`southborder`) against 042.
+
+**Second: the cloud was drawn in soot.** Every dusk frame has a slab of near-black with a cloud's outline in
+it, sitting on a bright sky: rgb(26,20,16) where the sky next to it is rgb(190,175,168) — and dead **flat**,
+hundreds of pixels at one value, which is the first clue, because shading is never flat.
+
+- `?clouds=0` took the black away, so it was the cloud dome. Hiding the dome mesh in a live page took it away
+  too, and the dome changed 166,265 pixels of the top of that frame: no doubt left.
+- Then nothing moved it. Putting the map's `FLOOR` from 0.34 to 0.5 — the knob that decides how dark the gut
+  of a fat cloud is allowed to be — moved those pixels by **exactly nothing**. Setting the material's hour tint
+  to pure white moved them nothing either. A colour that answers to neither the map nor the light is not being
+  lit; it is coming from somewhere else.
+- The map itself was innocent. The new `tools/cloudbytes.js` reads the map's bytes off the live page: the
+  cloud texels run from byte 159 to 254 and nothing in the map is black. So the black was made **on the way to
+  the card**.
+- **The whole of it, in one measurement.** A 2D canvas keeps its pixels PREMULTIPLIED. Write (255,255,255,0) —
+  white at no alpha, which is what `cloudBytes` paints for empty sky, deliberately, so a filtered cloud edge
+  should filter into white — then read it back: `getImageData` returns **(0,0,0,0)**. Uploaded to the card that
+  is what lands there too, with `UNPACK_PREMULTIPLY_ALPHA_WEBGL` set either way (`tools/live.js` with a
+  four-texel canvas: the transparent white comes back black, and the transparent black next to it is
+  unchanged). So most of this map — the empty sky, which is nine tenths of it — arrived at the card as black
+  bytes with a zero alpha, and any filtering that averaged neighbours pulled that black into the cloud that
+  owned it: flat where the cloud was thickest, cloud-shaped at the edge, and beyond the reach of `FLOOR` or
+  the hour's tint because it was never the shading being read.
+- What is inference and not measurement, said plainly: the exact step between "the card is handed black empty
+  texels" and "the cloud samples as black" is filtering, and the only test that would have pinned it — switching
+  the map's sampling from trilinear to bilinear in a live page so the mip chain stops being read — came back
+  showing no change at all, which most likely means the engine did not re-apply a sampling mode to a texture
+  already bound, and not that mips are innocent. What is measured is enough: the bytes were clean, the canvas
+  dirtied them, and the dirt is what was painted.
+- The fix is to stop routing the sky through a canvas: `cloudBytes` in `src/clouds.js` returns the bytes, and
+  `buildClouds` hands them to the card with `RawTexture` — `invertY` true to match the flip a canvas upload
+  does, and **`gammaSpace = false`**, because the fragment shader takes these bytes back to light itself and
+  the old route was decoding them twice on the way past. Anisotropy at 16 went on this texture too (every
+  other surface in the Villa gets it from `texture()` in `src/textures.js`; this one now bypasses that
+  helper), which takes the stair-step off a cloud edge seen along the dome. `FLOOR` is back where it was,
+  0.34: the experiment is over and the number was never the problem.
+- After: the same slab reads rgb(230,223,217) on a sky at rgb(190,175,168) — a cloud brighter than its sky,
+  which is the least a sunlit cloud may claim. Looking up (960x600, `pitch -0.95`) the zenith is azure with a
+  few thin wisps, so the map is the right way up, and at night (21:30) the cloud is a dark rag with the moon
+  coming through the gaps. The noon cloud is a bright lid over the south: it reads as weather, not as a hole.
+- `tools/cloudmap.js` was part of the trouble and is fixed: it read `material.diffuseTexture`, which a
+  hand-written shader does not have, so it died on `getContext` with a stack and no message — three sessions
+  of "the map looks fine" would have come from that tool if it had kept working. It now asks `clouds.js` for
+  the bytes, and says so plainly when there is no canvas to show.
+
+**Checked, not assumed.** `tools/museumcheck.js`: 459 museum meshes, six lamps, every plate facing its reader.
+`tools/feet.js`: 990 meshes, the sala floor and its steps answer, and the garden is still **81.1%** walkable
+(39285 of 48441 cells) — the two ranks of the belt cast no shadow and stand no one's path. The standing set
+was re-shot as set **580** (all 35 views) with the low wood and the honest cloud; compare against 580 from now
+on.
+
+**Next hand.**
+1. `src/world.js` still carries six smooth `hill` spheres that a live probe put at 0.1% of a frame: either
+   build the far ridge the way `skylineBand` builds a wood — one long mass, its own pale bytes, 300 m out —
+   or delete them and stop saying the Villa has hills. Nothing else needs to change for this.
+2. The cloud is one layer at one rate and the noon lid shows why: a second, higher, slower layer is the
+   obvious next thing, and `cloudBytes` now has room for it.
+3. The belt's far rank is one flat curtain of a wood, 7-15 m. From the middle of the garden it reads at the
+   right height and the right tone; it has no clearings and no tall crowns poking its head above itself, which
+   is the next thing a wood needs.
+4. Still deferred: image-based lighting off an HDRI, which needs a machine with a network. The crease pass went
+   in at v0.128.0.

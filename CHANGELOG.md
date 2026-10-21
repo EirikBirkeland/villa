@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.129.0 — 2026-10-21
+- **The sky comes down to the horizon.** The garden's far wood was the tallest thing out there and the
+  darkest of the far layers, so from the pool the top third of the frame was 93% leaf and 0.1% sky, and the
+  pale hazy ridge that is meant to be the far step stood behind it and showed nothing at all. That wood is
+  laid down and pushed back — 7 to 15 m on a ring thirty metres further out — and the ridge behind it with
+  it, so the eye now gets hedge, near crowns, mid wood, pale ridge, sky: near-dark to pale with distance,
+  which is what a photograph of a walled garden shows and what this Villa was not doing.
+- **The cloud is painted in cloud-colour and not in soot.** Clouds hung in the sky as flat near-black slabs
+  — rgb(26,20,16) against a sky at rgb(190,175,168) — and neither the shading floor nor the hour's tint
+  could move them, because that colour was never being read from the shading. The map was being painted
+  into a 2D canvas on its way to the card, and a canvas stores its pixels premultiplied: every empty texel,
+  written white at zero alpha, arrived as black, and the filtering then drew that black through every cloud
+  around it. The sky is handed to the card as bytes now, with no canvas in the path; the same cloud reads
+  rgb(230,223,217) — brighter than the sky behind it, as a sunlit cloud should be — and the shading floor
+  works again.
+- Both were found by reading a picture back as numbers instead of trusting the look of it: `tools/cover.js`
+  says which mesh the browser really painted each pixel of, and the new `tools/cloudbytes.js` reads the
+  cloud map's bytes off the live page. `tools/cloudmap.js`, which had been dying silently on a texture slot
+  a hand-written shader does not have, reads those bytes too.
+- All 35 standing views were re-taken (set 580) and judged as pictures: `pictures/587-pool.png` against
+  `pictures/032-pool.png` is the fault and the fix in one pair.
+
 ## 0.128.0 — 2026-06-28
 - **There are crease shadows, and they are on.** Every corner, joint and underside in the Villa is now
   darkened by what stands near it: the foot of each column, the paving joints, the ceiling under the eaves,

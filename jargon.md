@@ -637,3 +637,8 @@ sense, so they are set down here:
 - **aisle** (of the Museum): the open floor between the middle row of exhibits and a side wall — the ground a
   visitor walks and reads from. Nothing solid may stand in it, and the plates' standing places are all taken
   from it, which is why a card that turns its back to the hall is caught at once by `tools/museumcheck.js`.
+- **premultiplied**: how a 2D canvas stores a half-transparent pixel — colour already multiplied by its own
+  alpha, so a pixel that is white at zero alpha is kept as black at zero alpha and reads back black. A
+  canvas texture with empty space in it arrives at the card speckled with black for that reason, and a mip
+  chain built from it darkens at every level. Used in `src/clouds.js`, where the sky map is therefore handed
+  over as bytes and not as a canvas, and in `tools/cloudbytes.js`, which reads those bytes back.

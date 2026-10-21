@@ -283,23 +283,6 @@ export function cloudBytes({ seed = 7, cover = 1 } = {}) {
 }
 
 /**
- * The map laid on a canvas, which is only ever wanted in one direction: a canvas can be shrunk, laid over a
- * grey ground and written out as a picture, and a byte array cannot. Nothing in the Villa draws it — the sky
- * is painted from `cloudBytes`, which is the same picture without the premultiply that eats it.
- */
-export function cloudCanvas({ seed = 7, cover = 1 } = {}) {
-	const map = cloudBytes({ seed, cover });
-	const canvas = document.createElement("canvas");
-	canvas.width = map.width;
-	canvas.height = map.height;
-	const ctx = canvas.getContext("2d", { willReadFrequently: true });
-	const image = ctx.createImageData(map.width, map.height);
-	image.data.set(map.data);
-	ctx.putImageData(image, 0, 0);
-	return canvas;
-}
-
-/**
  * Hang the cloud dome in the sky and hand back the means of turning its colour with the hour.
  *
  * Returns `null` when `cover` is nought, which is what `?clouds=0` does: the whole dome, gone, so the Villa
@@ -308,7 +291,7 @@ export function cloudCanvas({ seed = 7, cover = 1 } = {}) {
 export function buildClouds(scene, { seed = 7, cover = 1, light = 1 } = {}) {
 	if (!(cover > 0)) return null;
 
-	// What the card is handed: the bytes, and not a canvas. See `cloudBytes` and `cloudCanvas` above — a canvas
+	// What the card is handed: the bytes, and not a canvas. See `cloudBytes` above — a canvas
 	// premultiplies, so every empty (white, zero-alpha) texel arrives black, and the mip chain then paints the
 	// cloud with that black. `gammaSpace = false` because the fragment shader takes these bytes back to light
 	// itself; leaving it true decodes them twice and halves the cloud on the way past.
