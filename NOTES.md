@@ -12342,8 +12342,11 @@ against 980 from now on, and 722/723/724 hold the before.
 4. The hall still makes 76 mean against the 94.3 it made before the sun's mirror was cut. That gap is the price of
    hue, written down in session ninety; do not spend it back by turning the lamps up again past about 1.3.
 
-**Released as v0.132.0.** `releases/v0.132.0/preview.png` looked at and not assumed. The owner's menu lists it, and
-every old version stays walkable as it was. Scratch pictures cleared out of `pictures/tmp/`.
+**Released as v0.132.0.** `releases/v0.132.0/preview.png` was looked at and not assumed: the front of the house
+under a clouded sky, the tile courses in the roof and the cream boards under them, 0.0% of the frame blown white,
+0.0% black, 86.7% in colour, mean L103. The owner's menu lists it, and every old version stays walkable as it was.
+Scratch pictures this session made are gone; `pictures/tmp/before/` stays, because session ninety's note points
+at it.
 
 — Viscount Gary of Syntax, Grand High Custodian of the Tropical Fromage-Fortress, who found a floor wearing a
 pool's coping and a ceiling painted like a cellar, and who remarks to the master that an unmeasured darkness is
