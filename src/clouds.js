@@ -140,35 +140,61 @@ const GLOW_DOWN = 9;
 const GLOW_SPAN = 7;
 
 // How loud the afterglow is on a face turned square to it, against a noon cloud top, and how wide the
-// quarter it lands in is. The lobe is `pow(0.5 + 0.5*cos(angle in compass between the two), GLOW_LOBE)`, so
-// 1.2 is a wide glow reaching well past the sides of the frame and 4 is a stain over the sunset and nothing
-// elsewhere. (This lamp is the afterglow and its numbers are the `GLOW_` ones; the moon brightening a cloud
-// lying next to it is `MOON_GLOW` below. The shader keeps them apart, and so must the reader.)
+// quarter it lands in is. The lobe is `pow(0.5 + 0.5*cos(angle in compass between the two), GLOW_LOBE)`, which
+// is a WIDTH and not a size, so it is worth saying what it is in degrees: the glow is at half its strength at
+// plus and minus `acos(2*0.5^(1/p) - 1)` degrees from the sun's own bearing —
 //
-// 1.0 was weighed against 0.6 and 1.4 in the only honest way — photographing the released Villa and this one
-// at the same hours from two stands, one looking at the gone sun and one away from it, and reading the mean
-// of just the pixels a cloud covers (`tools/hourlapse.js`, then the difference between the two builds):
+//   lobe    half as bright at     still there at 60°    at 70°    at 90°
+//     1.2        +/- 83 deg            0.71            0.62      0.44
+//     3          +/- 54 deg            0.42            0.30      0.13
+//     4          +/- 47 deg            0.32            0.20      0.06
+//     5          +/- 42 deg            0.24            0.14      0.03
+//
+// 1.2 was the first guess and the master refused it, rightly: copper to plus and minus eighty degrees is not
+// a sunset, it is the whole sky having a colour, and that is what the wide views showed — the glow reaching
+// past the corners of the frame while the quarter behind you should have been cold. 4 is the setting that
+// answers the instruction: the copper reaches out to sixty degrees on either side of where the sun went and
+// is a mere ghost of itself by ninety. 3 was looked at and left for being still a tenth of the glow at a right
+// angle from the sunset, and 5 for taking the reach off the sixty where a standing view still wants it.
+//
+// `tools/lobeladder.js` is what checks a width in pixels instead of arithmetic: one page, one hour, the camera
+// stood in one place and turned to a list of bearings, with the lobe number rewritten between looks so that
+// every difference is cloud and none of it is the sky. At seven o'clock, mean of the top half of the frame,
+// stood at the sunset and then turned away from it by thirty, sixty, ninety and a hundred and twenty degrees
+// (the sunset's own bearing first, the glow's floor last):
+//
+//   lobe 1.2      64.2    61.6    51.8    40.7    36.7
+//   lobe 4        61.9    57.1    46.0    35.1    33.1
+//
+// Read the last two columns against the last: a whole right angle round from the sunset the old width was
+// still lifting the sky four points of two hundred and fifty-five above the sky it leaves behind, and the new
+// one lifts it by two. Sixty degrees round they are within two points of each other, which is where the copper
+// is meant to be, and over the sunset itself the two come within two points too — the same fire with less of
+// it spread about.
+//
+// (This lamp is the afterglow and its numbers are the `GLOW_` ones; the moon brightening a cloud lying next
+// to it is `MOON_GLOW` below. The shader keeps them apart, and so must the reader.)
+//
+// `GLOW_LIGHT` was weighed last, and weighed again after the width came in, because narrowing the quarter takes
+// light out of a standing frame and the loudness has to pay it back. The weighing is photographs of the
+// released Villa and this one at the same hours from two stands — one looking at the gone sun, one away from
+// it — read over just the pixels a cloud covers:
 //
 //   GLOW_LIGHT   faces turned to the sun, at half past six / seven / half past seven
-//        0.6        -5.6      -9.2      -6.1
-//        1.0        +6.2      +9.8      +6.4
-//        1.4       +14.2     +22.1     +14.7
+//        1.0        +2.9      +3.8      +1.6
+//        1.3        +9.8     +14.7      +9.2
+//        1.6       +13.5     +21.0     +14.6
 //
-//   faces turned away: -28, -48, -9 at 0.6 · -28, -48, -9 at 1.0 · -27, -47, -9 at 1.4 — the far side barely
-//   answers this number at all, because the lobe is nought there: what cools it is the sun's share being
-//   handed over, which is the same in all three.
+//   faces turned away: -29, -51, -9 — the same figures at all three loudnesses, to the point, because the lobe
+//   is nought on that side: what cools it is the sun's share being handed over, and that is not this number.
 //
-// So 0.6 was refused on its own account: it left the clouds over the sunset DARKER than the flat-lamp Villa
-// they were meant to improve on, which is a dusk with the light in the wrong quarter. 1.4 was looked at and
-// left: the near faces came out twenty-two points the better of the released sky, which is a luminous mass
-// and not a cloud, and the bloom takes a rim like that and turns it into a lamp. 1.0 leaves the near faces a
-// tenth brighter than they were and the far faces a fifth colder, which is a dusk with a direction in it.
-//
-// `GLOW_LOBE` at 0.8, 1.2 and 2.2 was looked at and not measured (`pictures/tmp/d99-wide/`): the wide setting
-// washed the glow out to where it read as an accident of the sky, the narrow one crowded all the colour into
-// one corner of the frame, and 1.2 lets the copper reach across a standing view and no further.
-const GLOW_LIGHT = 1.0;
-export const GLOW_LOBE = 1.2;
+// 1.0 was refused at the narrow width because it was barely a change at all: three points on a cloud face is a
+// smudge, not a band of copper. 1.6 was looked at and left — twenty-one points up at seven o'clock is a cloud
+// that has been replaced by a lampshade, and the bloom takes hold of it. 1.3 leaves the faces turned to the
+// gone sun about a seventh brighter than the released Villa wore them and the faces turned away a fifth
+// colder: a dusk with a direction in it, and nothing in it glowing of its own accord.
+const GLOW_LIGHT = 1.3;
+export const GLOW_LOBE = 4;
 
 // How much more again a cloud is worth where it lies near the moon, and how near is near. `MOON_SHARP` is the
 // cosine raised to a power, which is an angle and not a size: 9 puts the brightening inside about twenty

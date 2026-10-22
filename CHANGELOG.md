@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.139.0 — 2026-10-22
+- **The copper band was too wide, and is now a band.** Half an hour after v0.138.0 the master said what the wide
+  views showed: the afterglow reached ninety degrees either side of where the sun went, which is not a sunset
+  but a whole sky wearing a colour. The lobe's power went from 1.2 — half strength at eighty-three degrees out,
+  four tenths of it left at a right angle — to 4: half strength at forty-seven degrees, about a third at sixty,
+  a twentieth at ninety. `tools/lobeladder.js` is new and answers a width in pixels instead of arithmetic: the
+  same hour photographed at one stand, turned thirty degrees further from the gone sun each look.
+- **The loudness was put back**, because narrowing the quarter takes light out of a standing frame: at the old
+  loudness the narrowed glow was worth three points on a cloud face, a smudge and not a band. At 1.3 the faces
+  turned to the gone sun come out +9.8, +14.7, +9.2 points of 255 against the released Villa at half past six,
+  seven and half past seven, and the faces turned away are unchanged at −29, −51, −9. Half past five and twenty
+  past eight are still byte for byte what shipped before.
+- Read with the last release, the shipped dusk is: copper over the last sixty degrees of sky on either side of
+  the sunset, cold slate everywhere else, and a sky that has somewhere to put its shapes.
+
 ## 0.138.0 — 2026-10-22
 - **The dusk clouds now face the sun that has gone.** The cloud dome wore one lamp, so every cloud in the sky
   was the same salmon colour on both sides of the frame — a lid of equal blobs where the sky had just bought

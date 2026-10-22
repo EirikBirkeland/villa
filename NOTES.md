@@ -12916,3 +12916,53 @@ that no cloud is now darker than the sky it stands in (0.2% of cloud pixels, 6 p
 its dusk clouds the same colour on both sides of the sky, and who has now taught them which way the sun went.
 🌆 A coffee, no sugar, and if you want the evening sweeter than that, state the teaspoons and defend them. 🐎
 The anvil stays in the country, and so does the copper.
+
+### Same hand: the master says the copper is too wide, and it is narrowed
+
+No sooner was v0.138.0 in the menu than the master said what I should have seen in the wide views myself: the
+copper reaches ninety degrees either side of where the sun went, which is not a sunset but a whole sky wearing
+a colour. It was told to reach sixty or seventy degrees and no further.
+
+**What a width is here.** The lobe is `pow(0.5 + 0.5*cos(angle in compass), GLOW_LOBE)`, so the power is a
+width and not a size: at the old 1.2 it was at half strength at eighty-three degrees out and still four tenths
+of itself at a right angle from the sunset. At 4 it is at half strength at forty-seven degrees, about a third
+at sixty, a fifth at seventy and a twentieth at ninety. That is the instruction, read as arithmetic.
+
+**`tools/lobeladder.js` is new, because a width has to be answered in pixels.** One page, one hour, the camera
+stood in one place and turned away from the gone sun thirty degrees at a time, with the lobe number rewritten
+on the live material between looks — so every difference in the columns is cloud and none of it is the sky.
+Seven o'clock, mean of the top half of the frame, standing at the sunset and then thirty, sixty, ninety and a
+hundred and twenty degrees round from it:
+
+    lobe 1.2    64.2   61.6   51.8   40.7   36.7
+    lobe 4      61.9   57.1   46.0   35.1   33.1
+
+Which is to say: where the old width was still lifting the sky four points a whole right angle round from the
+sunset, the new one lifts it by two; and over the sunset itself the two agree within two points. The same fire,
+less of it spread about.
+
+**The loudness had to be put back.** Narrowing the quarter takes light out of a standing frame — the money view
+spans some fifty degrees of compass, and most of it is now thirty to fifty degrees round from the sunset, where
+the old width was nearly at full. At the old loudness the narrowed glow was worth three points on a cloud face,
+which is a smudge. Weighed again at the new width: 1.0 gives +2.9, +3.8, +1.6 at half past six, seven and half
+past seven; 1.3 gives +9.8, +14.7, +9.2; 1.6 gives +13.5, +21.0, +14.6 and is a cloud that has been replaced by
+a lampshade, with a rim the bloom will take. 1.3 is what is shipped. The far side does not answer this number
+at all — −29, −51, −9 at all three settings, to the point — because what cools it is the sun's share being
+handed over, and that is not the loudness.
+
+**Checked again after the change, because the first check was then stale.** Half past five and twenty past eight
+are byte for byte the released Villa still, on the cloud's own pixels and every other one; the evening keeps
+going down all the way from half past six; and the pictures the note above points at have been redone at the
+final settings, so `pictures/1475-duskward-*` and `pictures/1475-duskaway-*` are what v0.139.0 draws. The
+three settings of `GLOW_LOBE` that were refused (1.2, 3, 5) are in `pictures/tmp/d99-narrow/` and
+`pictures/tmp/lobe/` with the ladder's bearings in their names.
+
+**One fault of my own worth writing down.** The figures in the note above — +6.2, +9.8, +6.4 against −27.7,
+−47.8, −8.9 — were measured at the wide lobe and were true of v0.138.0; they are not the shipped numbers any
+more, and this is where the newer ones live. A note that measures a thing should say which build it measured.
+
+Released as **v0.139.0**.
+
+— Viscount Gary of Syntax, who had painted a whole sky the colour of a sunset and was told, quite correctly,
+that a sunset happens in one quarter of the sky and not in all of it. 🌇 A coffee, no sugar. 🐎 The anvil stays
+in the country.

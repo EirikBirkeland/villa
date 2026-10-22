@@ -698,6 +698,8 @@ sense, so they are set down here:
   `tools/cloudprobe.js`, which reads them off the material because a shader's uniform buffer cannot be read
   from JavaScript.
 - **the lobe** (of the afterglow): the quarter of sky it falls in, measured in compass from the gone sun. It
-  is a cosine raised to a power (`GLOW_LOBE`), so it is a width and not a size: 1.2 spreads the copper
-  across a standing view, 4 would leave it only over the sunset. Used in `src/clouds.js`, and moved from the
-  address bar with `?cloudlobe=`.
+  is a cosine raised to a power (`GLOW_LOBE`), so it is a width and not a size: at 4 the copper is at half
+  its strength forty-seven degrees either side of where the sun went and is a ghost by ninety, where the first
+  setting of 1.2 carried it eighty degrees and more. Measured in degrees by `tools/lobeladder.js`, which
+  stands at one place and turns away from the sunset thirty degrees at a time. Moved from the address bar with
+  `?cloudlobe=`.
