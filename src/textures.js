@@ -133,6 +133,47 @@ function blurWrap(canvas, radius, passes = 2) {
 	return canvas;
 }
 
+/**
+ * Pulls a canvas apart into its broad tones and its fine detail, and weights the two apart.
+ *
+ * A blur of `at` pixels is taken as the copy of the tile the eye sees when the tile is far off: everything
+ * wider than `at` survives it, everything finer is spent. So `mass` scales what the blur still holds — the
+ * slopes, the coombs, the stretches of one wood against the next — and `haze` scales what the blur lost —
+ * the heads of leaf, the grain, the flecks. Both work about the tile's own mean, so the tile keeps the rung
+ * of brightness it was fitted at however the two are set.
+ *
+ * This is what distance does to a picture. Haze in the air sits between the eye and everything out there and
+ * fogs over the small marks first: a hill a hundred and thirty metres off keeps its big light and shade and
+ * loses the difference between one crown and the next, which is why a distant ridge is a soft mass and a
+ * hedge ten metres off is a wall of leaf. Scaling the whole tile about its mean — the way `stretch` below
+ * works — spends the two together, and that is why a ridge stretched hard enough to keep its masses came
+ * out with its crowns burning.
+ */
+function splitTone(canvas, { mass = 1, haze = 1, at = 8 } = {}) {
+	if (mass === 1 && haze === 1) return canvas;
+	const size = canvas.width;
+	const ctx = context2d(canvas);
+	const soft = canvasOfSize(size);
+	const sctx = context2d(soft);
+	sctx.drawImage(canvas, 0, 0);
+	blurWrap(soft, Math.max(1, Math.round(at)), 2);
+	const image = ctx.getImageData(0, 0, size, size);
+	const data = image.data;
+	const near = sctx.getImageData(0, 0, size, size).data;
+	let total = 0;
+	for (let i = 0; i < size * size; i++) total += data[i * 4] + data[i * 4 + 1] + data[i * 4 + 2];
+	const mid = total / (size * size * 3);
+	for (let i = 0; i < size * size; i++) {
+		for (let c = 0; c < 3; c++) {
+			const o = i * 4 + c;
+			const v = mid + (near[o] - mid) * mass + (data[o] - near[o]) * haze;
+			data[o] = v < 0 ? 0 : v > 255 ? 255 : v;
+		}
+	}
+	ctx.putImageData(image, 0, 0);
+	return canvas;
+}
+
 function paintField(canvas, field, ramp) {
 	const size = canvas.width;
 	const ctx = context2d(canvas);
@@ -2624,15 +2665,41 @@ export function greyNoiseCanvas(size = 256, cells = 24, seed = 301, low = 0.55, 
  *            this band stands outside both the haze and the sun's beam. Half a stand either side, and not
  *            half a clump: at a clump the light and shade arrive ten metres across, which is the size of a
  *            blotch.
- *   stretch  the whole tile pulled away from its own mean at the end. What it buys is in the last
- *            paragraph below.
+ *   under    the tone of the seam between one crown and the next, and it is SHALLOW. See the first block
+ *            below: at 112 bytes under a body of 186 the wood gathered into islands over a visible floor and
+ *            the ridge came over the screen spotted.
+ *   gap      how often a head is left out of the grid at all. A head or two missing is a gap in a canopy;
+ *            half the grid missing, which is what the old rule did in a thin clump, is a clearing.
+ *   haze, mass, at
+ *            the tile weighted the way distance weights a picture, and the reason this painter was written
+ *            again. `at` pixels of blur is what the eye still has a hundred and thirty metres off: `mass`
+ *            scales everything the blur keeps — the flanks, the coombs, wood against wood — and `haze`
+ *            scales what it loses — the heads, the flecks, the grain. Both work about the tile's own mean,
+ *            so the ridge keeps the rung of brightness `materials.js` fitted it to whatever the two are.
+ *            `at` is twelve canvas pixels: about two metres, wide enough that a head of leaf falls inside
+ *            the blur and a wood's flank does not, and that is the whole of the trick. What it buys is in
+ *            the last paragraph below.
+ *   stretch  the blunt tool the three above replace: one number pulling the WHOLE tile off its mean. Left
+ *            in, defaulted to nothing, so an old call still means what it meant.
  *
- * The darks changed shape, and that is the heart of this repaint. The last painting put its darks in
- * ROUNDED HOLES scattered over the face of the hill — a turned-over crown field crested hard, over a field
- * of four big soft hollows — and a browser photographed that as a hide of cow-spots and lichen
+ * The darks changed shape twice, and the second time is the heart of this repaint. The first painting put
+ * its darks in ROUNDED HOLES scattered over the face of the hill — a turned-over crown field crested hard,
+ * over a field of four big soft hollows — and a browser photographed that as a hide of cow-spots and lichen
  * (`pictures/tmp/c-ridge.png`, the standing west camera at two times). A wood's darks are the seams
  * BETWEEN crowns, a hand's width wide, and not holes in the middle of them; and a hillside's darks are the
- * coombs it is made of, which run downhill and not in blobs.
+ * coombs it is made of, which run downhill and not in blobs. The repaint that followed fixed the SHAPE of
+ * the dark and left its SIZE alone: it still dropped half the crowns in a thin clump, so the seam opened
+ * into pits the width of three heads, and `pictures/tmp/ridge-canvas.png` — the tile, as painted — shows a
+ * styrofoam hide with the floor showing through. `under` and `gap` shut those pits.
+ *
+ * What was wrong with the crowns themselves was not the crowns but the arithmetic they were given at the
+ * end. `stretch` pulled fine and broad apart together, so getting the masses to a spread you could see meant
+ * taking the heads with them, and the ridge arrived as leopard. Haze does not work that way: it eats the
+ * small marks first and lets the big ones keep their leave (`splitTone`). Weighted that way the ridge on the
+ * standing west camera went from rgb(80,106,73), spread 33, range 27-189 — black hollows and burning heads —
+ * to rgb(82,109,74), spread 32, range 46-187: the same rung of the ladder of greens, the same spread, and
+ * none of it spent on marks the air has already erased (`pictures/tmp/r-D-ridge.png` against
+ * `pictures/tmp/ridge-now.png`, both the same window at two times).
  *
  * The stands go cool in their shade and warm in their light (blue over green is a stone; the ridge has
  * to come out with green the better of blue after the haze has done its work — see the note by
@@ -2647,7 +2714,7 @@ export function greyNoiseCanvas(size = 256, cells = 24, seed = 301, low = 0.55, 
  * the tile is painted at almost exactly the size it is shown, which is why a DRAWN crown survives the
  * journey to the screen and a soft noise field does not.
  */
-export function farRidgeCanvas(size = 512, { seed = 2203, stands = 3, clumps = 9, crowns = 34, grain = 4200, fuse = 1, relief = 1.1, stretch = 1.7 } = {}) {
+export function farRidgeCanvas(size = 512, { seed = 2203, stands = 3, clumps = 9, crowns = 34, grain = 4200, fuse = 1, relief = 1.1, stretch = 1, under = 154, gap = 0.14, haze = 0.7, mass = 1.9, at = 12 } = {}) {
 	const canvas = canvasOfSize(size);
 	const ctx = context2d(canvas);
 	const rand = randomGenerator(seed);
@@ -2678,7 +2745,15 @@ export function farRidgeCanvas(size = 512, { seed = 2203, stands = 3, clumps = 9
 	// Not black, and not patches either: this is the inside of a canopy, and it is the ground every crown
 	// below is laid on. The crowns cover most of the tile and leave a seam of it showing, and that seam is
 	// the whole of what the dark of a wood is at a hundred and thirty metres.
-	ctx.fillStyle = "rgb(112,124,112)";
+	//
+	// `under` is the tone of that seam, and it is SHALLOW now. At 112 bytes under a crown body of 186 the gap
+	// between two heads was seventy-four bytes of dark, and where a clump thinned and half a dozen crowns
+	// were dropped the seam opened into a hole the size of three heads — which is the cow-hide the last
+	// repaint was blamed for (`pictures/tmp/c-ridge.png`). A wood's darks are a hand's width of seam and not
+	// a field of pits: the tone is lifted to within forty bytes of the crown body, and `gap` below keeps the
+	// seam narrow. The broad dark of a hillside comes from the stands and the relief, which run downhill; it
+	// is not a hole punched in the middle of a head.
+	ctx.fillStyle = `rgb(${under},${Math.round(under * 1.1)},${Math.round(under * 0.98)})`;
 	ctx.fillRect(0, 0, size, size);
 
 	// ---- 2. the crowns
@@ -2731,9 +2806,14 @@ export function farRidgeCanvas(size = 512, { seed = 2203, stands = 3, clumps = 9
 				// Where this crown stands in the wood: the clump it belongs to sets its body tone, so the
 				// heads of one clump agree with one another and the clumps do not agree with each other — and
 				// the same field says whether there is a head here at all.
-				const at = Math.floor(y) * size + Math.floor(x);
-				const clumpOf = (lumped[at] - 0.5) * 0.5 + (wide[at] - 0.5) * 0.5;
-				if (rand() < 0.55 - lumped[at] * 1.1) continue;
+				const spot = Math.floor(y) * size + Math.floor(x);
+				const clumpOf = (lumped[spot] - 0.5) * 0.5 + (wide[spot] - 0.5) * 0.5;
+				// `gap` is how often a head is left out altogether, and it is SMALL. The old rule dropped half
+				// the heads in a thin clump and none in a thick one, so the wood gathered into islands with the
+				// undercoat showing between them — a hide of spots, and the one fault every look at the ridge
+				// came back to. A head or two missing between neighbours is a gap in a canopy; half the grid
+				// missing is a clearing, and a far ridge has no clearings in it.
+				if (rand() < gap - lumped[spot] * 0.26) continue;
 				const r = cell * (0.62 + rand() * 0.34) * scale;
 				const body = 186 + clumpOf * 44 + (rand() - 0.5) * 22;
 				// Every head hung at its own lean. Without this the caps and the skirts are all horizontal and
@@ -2833,12 +2913,23 @@ export function farRidgeCanvas(size = 512, { seed = 2203, stands = 3, clumps = 9
 	}
 	ctx.putImageData(image, 0, 0);
 
-	// 6. The stretch. Every layer above is a noise that only wanders a little, and what a far ridge needs
-	//    is flanks and coombs: pieces of hillside plainly lighter and plainly darker than their neighbours.
-	//    So the whole tile is pulled away from its own mean at the end — one number, no thresholds, and the
-	//    mean it is pulled about is measured off the tile rather than assumed. This is where the pattern
-	//    gets the share of the pixel it will need: a ridge is seen through haze, and haze spends contrast,
-	//    so the painting has to start with more of it than the picture ends with.
+	// 6. The distance, applied as distance applies it.
+	//
+	// Every layer above is a noise that only wanders a little, and what a far ridge needs is flanks and coombs:
+	// pieces of hillside plainly lighter and plainly darker than their neighbours. The last version bought
+	// those with `stretch`, one number that pulled the WHOLE tile away from its mean — and that is the fault
+	// this block exists to fix. Pulling everything together is what put the ridge's crowns on fire: to get the
+	// masses up to a visible spread you had to take the heads and the grain with them, and a ridge a hundred
+	// and thirty metres off came over the screen in leopard spots (`pictures/tmp/ridge-canvas.png`, the tile
+	// as painted, and `pictures/tmp/ridge-now.png` for what it did to the skyline).
+	//
+	// Haze does not spend the sizes together. It eats the fine marks first and leaves the broad ones standing,
+	// so the paint is weighted the same way: `mass` lifts the tones a blur of `at` pixels still holds — the
+	// flank, the coomb, the wood against the wood — and `haze` keeps this much of what the blur lost — the
+	// heads, the flecks, the grain. `at` is a dozen metres of ridge, which is wider than a crown and narrower
+	// than a stand, and that is the whole of the trick.
+	//
+	// `stretch` is left in as the blunt tool it was, applied first and defaulted to nothing.
 	if (stretch !== 1) {
 		const lit = ctx.getImageData(0, 0, size, size);
 		const d2 = lit.data;
@@ -2854,6 +2945,7 @@ export function farRidgeCanvas(size = 512, { seed = 2203, stands = 3, clumps = 9
 		}
 		ctx.putImageData(lit, 0, 0);
 	}
+	splitTone(canvas, { mass, haze, at });
 	return canvas;
 }
 

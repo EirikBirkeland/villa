@@ -664,3 +664,10 @@ sense, so they are set down here:
 - **top tenth**: the brightest tenth of a picture's pixels, weighed on its own for mean colour and hue spread.
   Different from the **lit band** above, which is a fixed height (L200 and above) and so is empty in a night
   picture; the top tenth always has something in it. Printed by `tools/wash.js`.
+- **splitTone**, and **mass** and **haze** (of a painted canvas): one canvas weighted two ways at once. The
+  canvas is blurred by `at` pixels; whatever that blur still holds is the picture's **mass** — the slopes, the
+  coombs, one wood against the next — and whatever it lost is the **fine** detail — heads of leaf, flecks,
+  grain. `mass` scales the first and `haze` the second, both about the tile's own mean so the surface keeps the
+  rung of brightness it was fitted at. The reason for doing it in two and not in one: haze in the air between
+  the eye and a far thing eats the small marks first, so a ridge a hundred and thirty metres off may keep its
+  flanks and must not keep its crowns. `splitTone()` in `src/textures.js`, used by `farRidgeCanvas`.
