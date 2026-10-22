@@ -197,6 +197,67 @@ const GLOW_SPAN = 7;
 const GLOW_LIGHT = 1.3;
 export const GLOW_LOBE = 4;
 
+// THE BELT OF VENUS, on the far side of the sky from the afterglow.
+//
+// WHY IT EXISTS. The afterglow taught the clouds which way the sun went, and in doing so it left the other half
+// of the sky with nothing at all: at seven o'clock the quarter behind you was a black board dressed in cold
+// slate — 48% of the strip along the top of a terrace frame pitched twenty-three degrees up at it measured
+// pure black, cloud or no cloud.
+// Real twilight is not like that. The same low sun that lights the clouds forwards is back-scattered off the
+// whole depth of the air on the far side of the sky, and it lies over the horizon opposite the sun as a rose
+// band: the Belt of Venus, which is at its loudest while the sun is on the line and has thinned to nothing
+// inside the hour after. This is the missing half of the last hand's fix, and it is the difference between a
+// dusk with a direction in it and a dusk with a spotlight on one side.
+//
+// HOW IT IS CUT. The same lobe arithmetic as the afterglow — `pow(0.5 + 0.5*cos(az - beltAz), BELT_LOBE)` —
+// centred on the ANTI-solar bearing, and multiplied by a band that hugs the line. The four numbers below are
+// that band in sine-of-elevation, which is what the canvas is measured in: nought at and below -0.02 (about a
+// degree under the line, where the ridge and the ground haze live), full from 0.07 (four degrees up) to 0.15
+// (nine degrees), and gone by 0.56 (thirty-four degrees overhead, where a real belt has long since faded into
+// the blue above it). The lobe is 2.5 against the afterglow's 4: a back-scatter is a wide, soft thing, and at
+// this width the wash is at half strength sixty-three degrees round from the anti-solar point and a tenth by a
+// hundred and ten — the far half of the sky, and not the whole of it.
+//
+// HOW LOUD. `BELT_LIGHT` is the whole lamp and `BELT_CROWN` is the share of it that goes overhead, so one dial
+// moves both: `?belt=0.6` is this lamp at three-fifths, `?belt=2` at twice. Weighed on the stand on the terrace
+// that looks away from the gone sun, frame pitched twenty-three degrees up, against `releases/v0.139.0`, at the
+// same hours and in the same order so both builds bake their mirrors the same way. Two readings: the mean of
+// the whole frame, and the mean of the strip along the top of it with how much of that strip is pure black —
+// because a dusk goes wrong by the sky falling to black, and the black is what an eye reads first.
+//
+//                        half past six    seven o'clock   half past seven
+//   frame mean
+//   the released Villa        75.4            47.4            39.0
+//   at three-fifths           76.0            51.9            39.1
+//   as shipped                77.3            60.0            41.5
+//   sky strip (mean / black)
+//   the released Villa   38.5 / 0%       14.8 / 48%      16.2 / 17%
+//   as shipped           38.7 / 0%       35.3 / 0%       18.8 / 0%
+//
+// Three-fifths was looked at and left: the band is barely a band at that loudness and the quarter behind you is
+// cold slate again. Twice was looked at and left for the same reason the last hand's afterglow width was: a
+// rose wash that reaches everything is not a sunset, it is the whole sky wearing a colour. The crown share was
+// weighed on its own too, at 0.12, 0.18, 0.34 and 0.6 of the band: at 0.34 of the 0.5 band the strip came out
+// seven-tenths as bright as the ground under it and went the colour of a gas flame, and 0.6 is a milky bowl.
+// What ships leaves the sky a deep blue over your head and rose only where the sun is not, and it puts the
+// seven-o'clock strip — the black board — at a fifth over the released Villa with no pixel left pure black.
+// Half past five, half past eight and midnight are byte for byte the released Villa: the band is off while the
+// sun is well up and off again an hour after it is gone.
+const BELT_LIGHT = 0.3;
+export const BELT_LOBE = 2.5;
+const BELT_LOW = -0.02;
+const BELT_IN = 0.07;
+const BELT_OUT = 0.15;
+const BELT_HIGH = 0.56;
+// The crown above the band: how loud it is against the band itself, and where it starts and finishes. The two
+// numbers are one lamp seen twice — the crown's own loudness is BELT_LIGHT times BELT_CROWN. The colour is the
+// band's own with the red taken out of it, in the shader, so one colour in the table dresses
+// both. It climbs from a tenth of a sine (six degrees up, where the rose band is already fading) to a sine of
+// 0.85 (fifty-eight degrees), which puts the deepest indigo at the top of the frame rather than at the line.
+export const BELT_CROWN = 0.3;
+const BELT_CROWN_LOW = 0.1;
+const BELT_CROWN_HIGH = 0.85;
+
 // How much more again a cloud is worth where it lies near the moon, and how near is near. `MOON_SHARP` is the
 // cosine raised to a power, which is an angle and not a size: 9 puts the brightening inside about twenty
 // degrees of the moon, which is the glow round a moon and not the whole half of the sky.
@@ -430,7 +491,7 @@ export function cloudBytes({ seed = 7, cover = 1 } = {}) {
  * can be weighed against a sky with nothing in it. `stars` of nought takes the star field out, and nought is
  * cheap: the map is not painted at all and one white texel is bound in its place.
  */
-export function buildClouds(scene, { seed = 7, cover = 1, light = 1, stars = 1, starGain = 1, starSeed = 31, dust = 1, nightFloor = 1, glow = 1, lobe = GLOW_LOBE } = {}) {
+export function buildClouds(scene, { seed = 7, cover = 1, light = 1, stars = 1, starGain = 1, starSeed = 31, dust = 1, nightFloor = 1, glow = 1, lobe = GLOW_LOBE, belt = 1, beltLobe = BELT_LOBE, beltCrown = BELT_CROWN } = {}) {
 	if (!(cover > 0)) return null;
 
 	// What the card is handed: the bytes, and not a canvas. See `cloudBytes` above — a canvas
@@ -523,6 +584,13 @@ uniform vec3 starLight;
 uniform vec3 underLight;
 uniform float sunAz;
 uniform float sunLobe;
+// The Belt of Venus: the rose wash over the horizon OPPOSITE the gone sun, where it stands in compass and how
+// wide its quarter is. It is added where the sky is bare and not where a cloud is, because it is light the
+// cloud is standing in front of. See BELT_LOBE at the head of this file.
+uniform vec3 beltLight;
+uniform float beltAz;
+uniform float beltLobe;
+uniform float beltCrown;
 // The moon, as the canvas reads it: sine and cosine of its elevation, its azimuth from north, and how loud
 // the glow it puts on a cloud lying next to it.
 uniform vec4 moon;
@@ -544,15 +612,27 @@ void main(void) {
 	// its rim burns.
 	float towardsSun = pow(0.5 + 0.5 * cos(az - sunAz), sunLobe);
 	vec3 light = toLight(cloud.rgb) * (tint + underLight * towardsSun);
+	// The anti-solar band. Same lobe arithmetic as the afterglow and on the other side of the sky, cut to a
+	// band that hugs the line: nought at the horizon itself (the ridge and the haze own that), fullest a few
+	// degrees up, and gone by the time the sky is thirty odd degrees overhead.
+	//
+	// Above the band the same back-scattered air goes violet and then deep blue — the crown — and it is what
+	// keeps the top of the far half of the dome off the black board it used to be. It wears the band's own
+	// colour cooled towards blue, and it climbs: the zenith is the last place to lose it.
+	float towardsAnti = pow(0.5 + 0.5 * cos(az - beltAz), beltLobe);
+	float hem = smoothstep(${BELT_LOW.toFixed(3)}, ${BELT_IN.toFixed(3)}, sinEl)
+		* (1.0 - smoothstep(${BELT_OUT.toFixed(3)}, ${BELT_HIGH.toFixed(3)}, sinEl));
+	float crown = smoothstep(${BELT_CROWN_LOW.toFixed(3)}, ${BELT_CROWN_HIGH.toFixed(3)}, sinEl);
+	vec3 belt = beltLight * towardsAnti * (hem + beltCrown * crown * vec3(0.66, 0.66, 1.0));
 	// A cloud lying near the moon is lit harder than one away from it, and the floor below is where that
 	// shows: at night it is the floor and not the cloud's own shading that decides how bright the mass is.
 	float glow = pow(max(towards, 0.0), ${MOON_SHARP.toFixed(1)}) * moon.w;
 	// And a cloud is never darker than the sky it is standing in front of.
 	light = max(light, floorLight * (1.0 + glow));
 	vec3 stars = toLight(texture2D(starMap, vUV).rgb) * starLight;
-	// Premultiplied: the cloud pays for itself in its own coverage, the stars are added whole, and the sky
-	// comes through whatever is left. See the head of this file.
-	gl_FragColor = vec4(light * cloud.a + stars, cloud.a);
+	// Premultiplied: the cloud pays for itself in its own coverage, the belt goes where the cloud is NOT, the
+	// stars are added whole, and the sky comes through whatever is left. See the head of this file.
+	gl_FragColor = vec4(light * cloud.a + belt * (1.0 - cloud.a) + stars, cloud.a);
 }
 `;
 	}
@@ -563,7 +643,7 @@ void main(void) {
 		{ vertex: "villaCloud", fragment: "villaCloud" },
 		{
 			attributes: ["position", "uv"],
-			uniforms: ["worldViewProjection", "tint", "floorLight", "starLight", "moon", "underLight", "sunAz", "sunLobe"],
+			uniforms: ["worldViewProjection", "tint", "floorLight", "starLight", "moon", "underLight", "sunAz", "sunLobe", "beltLight", "beltAz", "beltLobe", "beltCrown"],
 			samplers: ["cloudMap", "starMap"],
 		}
 	);
@@ -690,10 +770,27 @@ void main(void) {
 			// Where the glow is, in the canvas's own compass, and how wide it spreads from there.
 			mat.setFloat("sunAz", s.az * DEG);
 			mat.setFloat("sunLobe", lobe);
+			// The Belt of Venus, on the far side of the sky from all of the above. It is worn by the dome and not
+			// by the cloud — it is the sky's own back-scatter, and it is added where there is no cloud — so it
+			// takes the day's rose straight from the table and is scaled by the sky's loudness and not by the
+			// cloud's. `s.az` is the gone sun's bearing, and after sunset the table's is the moon's; the two lie
+			// along the same road across the sky and the band is broad, so the first hour of the evening is worth
+			// the few degrees of error and the band has thinned to nothing by the second.
+			const beltLoud = CLOUD_LIGHT * BELT_LIGHT * light * w * clamp01(s.belt) * Math.max(0, belt);
+			const bpeak = Math.max(s.beltD[0], s.beltD[1], s.beltD[2]) || 1;
+			mat.setColor3("beltLight", new Color3(
+				(s.beltD[0] / bpeak) * beltLoud,
+				(s.beltD[1] / bpeak) * beltLoud,
+				(s.beltD[2] / bpeak) * beltLoud));
+			// Where the belt is in the canvas's own compass, how wide its quarter is, and how much of it is
+			// spent overhead rather than along the line.
+			mat.setFloat("beltAz", (s.az + 180) * DEG);
+			mat.setFloat("beltLobe", beltLobe);
+			mat.setFloat("beltCrown", beltCrown);
 			// What this hour asked for, kept where a probe can read it back (`tools/cloudprobe.js`). The uniform
 			// buffer is not legible from JavaScript, and a dusk that will not change is usually a number that
 			// never arrived.
-			mat.painted = { hour: s.hour, el: s.el, az: s.az, lum: s.lum, night: s.night, w, gather, given, bright, under };
+			mat.painted = { hour: s.hour, el: s.el, az: s.az, lum: s.lum, night: s.night, w, gather, given, bright, under, beltLoud };
 
 			// The floor wears the sky's own colour — the fill's blue, which is what the air next to it is — and
 			// it arrives only with the night: by day the cloud's own shading is the whole of its picture, and the

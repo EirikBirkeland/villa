@@ -3,7 +3,7 @@
 
 import { createMaterials, DRY_SHINE, DRY_LIFT } from "./materials.js";
 import { sunDirection, buildSky, buildLights, buildFog, buildGround, buildBoundary, buildDistance } from "./world.js";
-import { buildClouds, GLOW_LOBE } from "./clouds.js";
+import { buildClouds, GLOW_LOBE, BELT_LOBE, BELT_CROWN } from "./clouds.js";
 import { buildVilla } from "./villa.js";
 import { buildPool } from "./pool.js";
 import { buildPond } from "./pond.js";
@@ -170,6 +170,8 @@ function boot() {
 	// the field and the band of dust in it, and `?nightfloor=` moves how far a moonlit cloud stands above the
 	// sky it hides. `?cloudglow=` is the afterglow — nought leaves the clouds lit by one flat lamp, which is
 	// how it was — and `?cloudlobe=` narrows or widens the quarter of sky it falls in (`src/clouds.js`).
+	// `?belt=` moves the Belt of Venus, the rose band over the horizon opposite the gone sun, and `?beltlobe=`
+	// how wide a quarter of the sky that band claims; `?beltcrown=` is the violet crown above it.
 	const clouds = buildClouds(scene, {
 		cover: dial("clouds", 1),
 		seed: dial("cloudseed", 7),
@@ -181,6 +183,9 @@ function boot() {
 		nightFloor: dial("nightfloor", 1),
 		glow: dial("cloudglow", 1),
 		lobe: dial("cloudlobe", GLOW_LOBE),
+		belt: dial("belt", 1),
+		beltLobe: dial("beltlobe", BELT_LOBE),
+		beltCrown: dial("beltcrown", BELT_CROWN),
 	});
 	// Dressed in the hour before anything is allowed to look at it. The reflected sky a few lines below is
 	// baked once, here, and the day cycle does not redraw it when it is stood at the hour it was already

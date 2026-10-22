@@ -29,6 +29,16 @@
 //   The bounce's DIRECTION. It is derived from the sun every frame, the same way `src/world.js` derived it
 //     once at boot, so at half past five it is the same vector to the last decimal.
 //
+// THE BELT (`belt`, `beltD`). A row may name a rose wash over the horizon OPPOSITE the sun — the Belt of Venus,
+// the pink band that lies above the anti-solar horizon while the sun is on or just under the line. The dome's
+// own atmosphere shader has no such term: it scatters forwards, so the quarter turned away from a low sun goes
+// to a black board (measured at seven o'clock on the terrace stand pitched twenty-three degrees up at the far
+// half of the sky: 48% of the strip along the top of the frame was pure black, cloud or no cloud). `belt` is
+// how loud the wash is and `beltD` its colour; both are carried to
+// the cloud dome, which is where the Villa keeps the sky's extra atmosphere (see the head of `src/clouds.js`),
+// and a row that names nothing wears nought. Absent by day and at night, on purpose: the band belongs to the
+// two hours round the sun crossing the line and to nothing else.
+//
 // THE MIRRORS. The pool's water and every glossy surface in the Villa read two cubemaps that are rendered
 // ONCE (`skyCube` in src/main.js, `poolCube` besides it), because six draws of the world every frame is a
 // price not worth paying for a sky that did not move. A sky that moves must pay something. So: the sky cube
@@ -70,6 +80,9 @@ const DAY = [
 		h: 5.7, az: 96, el: 0, sun: 5, sunD: [1, 0.42, 0.2], sunS: [1, 0.66, 0.4],
 		hemi: 2.5, hemiD: [0.3, 0.34, 0.52], hemiG: [0.24, 0.24, 0.26],
 		bounce: 2, bounceD: [0.5, 0.4, 0.34],
+		// Dawn wears the same band as dusk, a little cooler in the hand: the anti-solar wash is on the far side of
+		// the sky from the coming sun, and this is the hour it is at its widest and weakest.
+		belt: 0.55, beltD: [1, 0.62, 0.66],
 		lum: 0.075, rayl: 3.8, turb: 2.1, fog: [0.3, 0.27, 0.28], fogD: 0.006, env: 0.13, night: 0.7,
 	},
 	// Sunrise: a low orange rake, long shadows across the water, and the first moment the paving is warm.
@@ -145,6 +158,7 @@ const DAY = [
 		h: 18.6, az: 168, el: 5, sun: 26, sunD: [1, 0.54, 0.26], sunS: [1, 0.8, 0.5],
 		hemi: 5.4, hemiD: [0.42, 0.5, 0.78], hemiG: [0.4, 0.32, 0.24],
 		bounce: 5, bounceD: [0.6, 0.44, 0.3],
+		belt: 0.4, beltD: [1, 0.6, 0.56],
 		// The sky's own four numbers stop being the afternoon's here, and `tools/skysweep.js` is why. Read
 		// from a sky held clear of the roofs and measured in bands, rayleigh 4.6 with turbidity 2.6 paints a
 		// green-grey wash from the line to the zenith — rgb(45,71,67) overhead against rgb(48,36,27) at the
@@ -162,6 +176,7 @@ const DAY = [
 		h: 19.1, az: 170, el: 0.5, sun: 9, sunD: [1, 0.46, 0.2], sunS: [1, 0.7, 0.42],
 		hemi: 4.3, hemiD: [0.38, 0.45, 0.72], hemiG: [0.32, 0.29, 0.24],
 		bounce: 3.2, bounceD: [0.52, 0.4, 0.3],
+		belt: 1, beltD: [1, 0.6, 0.58],
 		lum: 0.3, rayl: 2.2, turb: 3, mie: 0.007, skyEl: 0.5,
 		fog: [0.34, 0.32, 0.36], fogD: 0.0058, env: 0.24, night: 0.55,
 	},
@@ -184,6 +199,7 @@ const DAY = [
 		h: 19.5, az: 172, el: -1, sun: 2.5, sunD: [0.85, 0.42, 0.28], sunS: [0.6, 0.4, 0.3],
 		hemi: 3.0, hemiD: [0.3, 0.33, 0.56], hemiG: [0.22, 0.21, 0.24],
 		bounce: 1.8, bounceD: [0.4, 0.34, 0.34],
+		belt: 0.6, beltD: [0.95, 0.56, 0.58],
 		lum: 0.16, rayl: 1.8, turb: 3.4, mie: 0.009, skyEl: 3,
 		fog: [0.24, 0.24, 0.31], fogD: 0.006, env: 0.17, night: 0.85,
 	},
@@ -207,6 +223,7 @@ const DAY = [
 		h: 20.2, az: 186, el: 11, sun: 2.0, sunD: [0.61, 0.48, 0.52], sunS: [0.54, 0.49, 0.52],
 		hemi: 2.0, hemiD: [0.23, 0.27, 0.49], hemiG: [0.15, 0.15, 0.19],
 		bounce: 1.2, bounceD: [0.34, 0.33, 0.4],
+		belt: 0,
 		lum: 0.085, rayl: 1.6, turb: 2.2, mie: 0.004, skyEl: 6,
 		fog: [0.15, 0.15, 0.2], fogD: 0.0057, env: 0.11, night: 0.93,
 	},
@@ -240,6 +257,10 @@ const lerp3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2],
 const MIE = 0.002;
 const MIE_G = 0.8;
 
+// The colour a row wears when it names a loudness but no colour, so that a band's edges are not mixed towards
+// grey on the way to zero. Any rose will do — the loudness is nought at the edges anyway.
+const BELT_D = [1, 0.6, 0.58];
+
 /** Where the sun (or, at night, the moon) stands: degrees clockwise from north, and above the horizon. */
 export function sunFromHour(hour) {
 	return skyAt(hour);
@@ -272,6 +293,10 @@ export function skyAt(hour) {
 		lum: lerp(a.lum, b.lum, s),
 		rayl: lerp(a.rayl, b.rayl, s),
 		turb: lerp(a.turb, b.turb, s),
+		// The anti-solar rose, and its colour. A row that says nothing wears nought, which is what keeps the
+		// measured hours of the day and the whole of the night byte for byte what they were.
+		belt: lerp(a.belt ?? 0, b.belt ?? 0, s),
+		beltD: lerp3(a.beltD ?? BELT_D, b.beltD ?? BELT_D, s),
 		// Dust in the air, and how forward-leaning its scattering is. A row that says nothing keeps what
 		// `src/world.js` built the dome with, which is why the whole afternoon is untouched by their being here.
 		mie: lerp(a.mie ?? MIE, b.mie ?? MIE, s),

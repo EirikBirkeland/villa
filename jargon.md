@@ -703,3 +703,18 @@ sense, so they are set down here:
   setting of 1.2 carried it eighty degrees and more. Measured in degrees by `tools/lobeladder.js`, which
   stands at one place and turns away from the sunset thirty degrees at a time. Moved from the address bar with
   `?cloudlobe=`.
+- **anti-solar** (direction): the point in the sky directly opposite the sun — where you are looking if the sun
+  is behind you and at your back. `s.az + 180` in `src/clouds.js`, the compass bearing the Belt of Venus is
+  centred on.
+- **the Belt of Venus**: the rose band of back-scattered light that lies over the horizon opposite the sun while
+  the sun is on or just under the line. It is a real named thing in the sky and not an invention of this Villa,
+  but it is a term a reader may not have met, so: the same low sunlight that paints the clouds copper on the
+  sunset side is scattered back off the whole depth of the air on the far side of the sky, and it shows as a
+  dull pink wash above the anti-solar horizon for about an hour around sunset. `belt` and `beltD` in a row of
+  the day's table (`src/daylight.js`), cut to shape by `BELT_*` and laid on by `src/clouds.js`. Moved from the
+  address bar with `?belt=` (loudness), `?beltlobe=` (how wide a quarter of sky it claims) and `?beltcrown=`
+  (how much of it goes overhead).
+- **the crown** (of the Belt of Venus): the violet and deep blue above the rose band, from about six degrees up
+  to the top of the sky. Same lamp and same colour as the band with the red taken out of it, and it exists
+  because the band alone leaves the roof of the sky a black board. `BELT_CROWN` in `src/clouds.js`, moved with
+  `?beltcrown=`. Not to be confused with the **crowns** of the far ridge, which are the drawn tops of trees.
