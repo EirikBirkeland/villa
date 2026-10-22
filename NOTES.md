@@ -12998,15 +12998,25 @@ does not notice: the same three hours stood facing the gone sun move by a tenth 
 on the other side of the sky. **Noon, half past five, half past eight and midnight came back byte for byte**
 against `releases/v0.139.0`, `cmp` on the pictures, on the standing start camera.
 
-**`tools/beltprofile.js` is new, because the master asked the right question** — does it touch the horizon? A
-number on one stand cannot answer a question about a shape, so this stands one camera 300 m up on the anti-solar
-bearing (above the ridge, so the roofs and palms cannot lie about the lowest degrees) and reads the sky dead
-centre at a ladder of elevations in two builds at once and subtracts. The answer, at seven o'clock: +26 at a
-degree *below* the line, +74 at two, its peak +85 at five, +27 at nine, +13 at twenty, +11 at twenty-seven, and
-then the crown taking over — +37 at forty-five, +41 at sixty, where the released sky sits at L 4.4 and has
-nothing else to be. The full table is in the comment above `BELT_LOW`. It touches the horizon and goes a degree
-under it, which is the right shape: a real belt's lower edge is the earth's shadow, and the ground and the far
-ridge cut it off rather than it floating.
+**`tools/beltprofile.js` is new, because the master asked the right question** — does the band touch the horizon?
+A number on one stand cannot answer a question about a shape, so this stands one camera 300 m up on the
+anti-solar bearing (above the ridge, so the roofs and palms cannot lie about the lowest degrees) and reads the
+sky dead centre at a ladder of elevations in two builds at once and subtracts. The first run, with the shipped
+cloud field in the way, gave +26, +74, +85, +27 down to twenty degrees — and the master smelled an artefact in
+it, rightly: those were the cloud's numbers and not the belt's, because a 30-pixel patch lands on whatever puff
+is there. Run again with the field thinned to a twelfth (`EXTRA="&clouds=0.12"`) so that bare sky dominates both
+builds, the shape is clean: +26 at a degree below the line, +74 at two, +113 at five, **+120 at nine (the
+peak)**, +110 at fourteen, +86 at twenty, +42 at twenty-seven, +21 at thirty-five, and then the crown taking
+over — +37 at forty-five and +41 at sixty, where the released sky sits at L 4.4 and has nothing else to be. So
+yes, it reaches the line; the peak is nine degrees up and not on the ground, and the far ridge and the cloud
+field hide most of the climb from a standing eye.
+
+**And is it a band or a wash?** The same tool with `FAN=` sweeps the compass at one elevation: nine degrees up,
+bare sky, seven o'clock — +119.8 at the anti-solar point, +107.4 thirty degrees round, +73.7 at sixty, +26.7 at
+ninety, +2.8 at a hundred and twenty. A WASH across the far quarter with a broad shoulder (half strength at
+sixty, which is the lobe's own sixty-three), and nothing over by the sunset. On the ground, in the shipped
+cloud, the same hour gains +19 to +25 on a clear patch near the line and up to +99 where a gap in the cloud lets
+the band through.
 
 **Weighed, not guessed.** `BELT_CROWN` was looked at at 0.12, 0.18, 0.34 and 0.6: at 0.34 the strip came out
 seven-tenths as bright as the lawn under it and the whole quarter went the colour of a gas flame, and 0.6 is a
@@ -13031,7 +13041,10 @@ same road across the sky and the lobe is broad, so the first hour of the evening
 and the band has thinned to nought by the second. (4) The night ground, fourth asking: sessions ninety-six,
 ninety-seven, ninety-nine and this one all name it, and nothing has been done — at half past nine the lawn still
 reads L 60 against a sky at 26. (5) The clouds are still cotton-wool puffs, and a better-coloured puff is a
-better-coloured puff and not a cloud.
+better-coloured puff and not a cloud. (6) The belt is at its loudest where nobody stands: on a nearly bare dusk
+sky, 300 m up, the anti-solar quarter reads L 135, which is afternoon brightness for an hour after sunset.
+`BELT_LIGHT` is the knob and `?belt=0.7` puts the peak back near a hundred; it was left where the standing frames
+looked right, and a visitor who flies up and looks north will see why the question is worth asking.
 
 **Next hand.**
 1. **The night ground**, fifth asking and now the oldest fault in the file.

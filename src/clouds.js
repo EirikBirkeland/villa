@@ -218,31 +218,44 @@ export const GLOW_LOBE = 4;
 // this width the wash is at half strength sixty-three degrees round from the anti-solar point and a tenth by a
 // hundred and ten — the far half of the sky, and not the whole of it.
 //
-// HOW HIGH — asked by the master straight out: does the band touch the horizon? It does, and it goes a degree
-// under it, which is the right shape: a real belt's lower edge is the earth's shadow, so the lowest part of it
-// is hidden by the ground and by the far ridge rather than floating above them. `tools/beltprofile.js` is the
-// answer in pixels — one camera 300 m up on the anti-solar bearing (above the ridge, so nothing is in the way),
-// the sky read dead centre of the frame at a ladder of elevations, in this build and in `releases/v0.139.0`, and
-// the two columns subtracted. At seven o'clock, mean luminance of a 30-pixel patch:
+// HOW HIGH — asked by the master straight out: does the band touch the horizon? It does. `tools/beltprofile.js`
+// is the answer in pixels — one camera 300 m up on the anti-solar bearing (above the ridge, so nothing is in the
+// way), the sky read dead centre of the frame at a ladder of elevations, in this build and in
+// `releases/v0.139.0`, and the two columns subtracted. At seven o'clock, mean luminance of a 30-pixel patch —
+// and read it with the cloud field thinned to a twelfth (`EXTRA="&clouds=0.12"`), which is the only way to see
+// the lamp's own shape instead of the cloud's: with the shipped cloud in the way the same run gave +26, +74,
+// +85, +27 for the first four rows, and those numbers are the cloud and not the belt.
 //
 //   degrees up    this build    released    the belt's own share
 //        -1           33.8          7.6          +26.2
 //         2           86.6         12.7          +73.9
-//         5          108.5         23.5          +85.0
-//         9           68.9         41.7          +27.2
-//        14           61.1         46.5          +14.6
-//        20           67.0         53.6          +13.3
-//        27           66.1         55.1          +11.0
-//        35           47.6         29.7          +18.0
+//         5          128.9         16.3         +112.6
+//         9          134.9         15.1         +119.8
+//        14          126.5         16.5         +110.0
+//        20           99.9         14.5          +85.5
+//        27           56.8         14.5          +42.3
+//        35           34.9         13.7          +21.2
 //        45           41.4          4.4          +37.0
 //        60           45.4          4.4          +41.0
 //        75           44.7          4.4          +40.2
 //
-// So: brightest four to nine degrees up (where the hem is at full), a tenth of that still at twenty-seven, and
-// nothing by thirty-four, exactly as `BELT_LOW` to `BELT_HIGH` say. The bump again at forty-five and above is the
-// crown, which is why it exists: from forty-five degrees up the released sky sits at 4.4 — a black board — and
-// the crown alone is what puts anything there at all. The readings are not a smooth curve because each one is
-// whatever cloud happens to be in that patch; it is the difference column that is the belt.
+// So it reaches the line and climbs steeply off it, peaks around nine degrees up, is a third of that by
+// twenty-seven and gone by thirty-five — which is what `BELT_LOW` to `BELT_HIGH` say, to the degree. Then the
+// crown takes over: from forty-five degrees up the released sky sits at L 4.4 — a black board — and the crown is
+// the only thing there at all. One figure worth keeping in mind, because it is the lamp at its loudest and
+// nobody asked for it: on a nearly bare sky 300 m up the anti-solar sky comes out at L 135, which is afternoon
+// brightness for an hour after sunset. On the ground the cloud and the far ridge cover the peak band and a
+// standing frame gains +19 to +25 on a clear patch and up to +99 where a gap in the cloud lets the band through.
+// If the master ever calls it loud, `?belt=0.7` is the turn to make.
+//
+// HOW WIDE is the other half of the shape, and it is in the same tool with `FAN="350,320,..."` (compass degrees,
+// one elevation, `HIGH=n`). At seven o'clock, nine degrees up, bare sky, the same two builds read: at the
+// anti-solar point +119.8, thirty round from it +107.4, sixty +73.7, ninety +26.7, a hundred and twenty +2.8.
+// So it is an EVEN WASH across the far quarter with a broad shoulder — half its strength at about sixty degrees
+// round, which is the lobe's own 63 to the arithmetic's — and it is nothing at all over by the sunset. It is not
+// a ring of neon along the whole horizon, and on the ground the ridge and the cloud field cover the lowest few
+// degrees, so what a visitor sees is a rose wash with its weight nine degrees up, thinning over a quarter of
+// the sky.
 //
 // HOW LOUD. `BELT_LIGHT` is the whole lamp and `BELT_CROWN` is the share of it that goes overhead, so one dial
 // moves both: `?belt=0.6` is this lamp at three-fifths, `?belt=2` at twice. Weighed on the stand on the terrace
