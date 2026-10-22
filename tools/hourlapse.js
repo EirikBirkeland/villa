@@ -35,6 +35,9 @@ const OUT = process.env.OUT || "pictures/tmp";
 const BASE = process.env.BASE || "index.html";
 // A word of JavaScript run against the sky material after every hour is set, so one look can be asked of two
 // settings without editing the Villa: PATCH="sky.mieDirectionalG=0.6" node tools/hourlapse.js ...
+//
+// The field is frozen (`still=1`): it drifts a third of a degree a second, which is a cloud's width over the
+// run of an evening, and two runs of the same hour would else be two different skies.
 const PATCH = process.env.PATCH || "";
 // Put the dome's own sun at this elevation instead of the hour's, so the afterglow's height can be asked of
 // one browser instead of one edit per try. The lamps below stay with the real hour.
@@ -46,7 +49,7 @@ const browser = await chromium.launch({
 	args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"],
 });
 const page = await browser.newPage({ viewport: { width: W, height: H } });
-await page.goto(`http://localhost:8090/villa/${BASE}?view=${VIEW}&daylen=0`, { waitUntil: "domcontentloaded" });
+await page.goto(`http://localhost:8090/villa/${BASE}?view=${VIEW}&daylen=0&still=1`, { waitUntil: "domcontentloaded" });
 await page.waitForFunction(() => window.__villa && window.__villa.scene.isReady(), null, { timeout: 180000 });
 await page.waitForTimeout(7000);
 

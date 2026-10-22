@@ -111,6 +111,65 @@ const CLOUD_LIGHT = 1.25;
 // and the ramp is what lifts it with the rest of the hour.
 const NIGHT_SHARE = 0.06;
 
+// THE SECOND LAMP: the afterglow.
+//
+// Out of all the light in a dusk sky, almost none of it falls on the underside of a cloud from overhead — the
+// sun is UNDER the line, and a cloud base faces down and away from it. But a base is not a flat board: it is a
+// heap of water, and the face of the heap that looks back at the quarter the sun went into is still catching
+// it, long after the garden below has lost it. That is why a real dusk has a bright band of cloud over the
+// sunset and cold grey shapes everywhere else, and why the one-lamp version of this dome — one `tint`, the
+// whole sky — came out as a lid of equal salmon blobs on both sides of the sky, the shapes it had just bought
+// with its dust painted flat again one layer further in. Compare
+// `pictures/1475-duskaway-1906-before.png` (seven o'clock, looking away from the gone sun: salmon) with
+// `pictures/1475-duskaway-1906.png` (the same hour, the same place: slate).
+//
+// So the sun's light on the clouds is now split in two, and the split closes as the sun goes down:
+//
+//   while the sun is up   it lights the whole sky through the sky: one uniform share, exactly the one every
+//                         afternoon here has always worn, and `gather` is nought so nothing below applies.
+//   on the line and under it
+//                         the same light gathers into the quarter the sun stands in, and goes copper. The
+//                         uniform share thins to the sky's own blue and the far clouds go cold.
+//
+// `GLOW_DOWN` is the height the sun has to fall to before the gathering is whole, and `GLOW_SPAN` how much
+// descent it happens over: sixteen degrees up there is still a sun in the sky and the light is spread over
+// everything, and by nine degrees up it has all withdrawn into the quarter the sun stands in. The night rows
+// are safe by construction — after the afterglow the table's `el` is the MOON's height, and it climbs, so
+// `gather` falls back to nought of its own accord.
+const GLOW_DOWN = 9;
+const GLOW_SPAN = 7;
+
+// How loud the afterglow is on a face turned square to it, against a noon cloud top, and how wide the
+// quarter it lands in is. The lobe is `pow(0.5 + 0.5*cos(angle in compass between the two), GLOW_LOBE)`, so
+// 1.2 is a wide glow reaching well past the sides of the frame and 4 is a stain over the sunset and nothing
+// elsewhere. (This lamp is the afterglow and its numbers are the `GLOW_` ones; the moon brightening a cloud
+// lying next to it is `MOON_GLOW` below. The shader keeps them apart, and so must the reader.)
+//
+// 1.0 was weighed against 0.6 and 1.4 in the only honest way — photographing the released Villa and this one
+// at the same hours from two stands, one looking at the gone sun and one away from it, and reading the mean
+// of just the pixels a cloud covers (`tools/hourlapse.js`, then the difference between the two builds):
+//
+//   GLOW_LIGHT   faces turned to the sun, at half past six / seven / half past seven
+//        0.6        -5.6      -9.2      -6.1
+//        1.0        +6.2      +9.8      +6.4
+//        1.4       +14.2     +22.1     +14.7
+//
+//   faces turned away: -28, -48, -9 at 0.6 · -28, -48, -9 at 1.0 · -27, -47, -9 at 1.4 — the far side barely
+//   answers this number at all, because the lobe is nought there: what cools it is the sun's share being
+//   handed over, which is the same in all three.
+//
+// So 0.6 was refused on its own account: it left the clouds over the sunset DARKER than the flat-lamp Villa
+// they were meant to improve on, which is a dusk with the light in the wrong quarter. 1.4 was looked at and
+// left: the near faces came out twenty-two points the better of the released sky, which is a luminous mass
+// and not a cloud, and the bloom takes a rim like that and turns it into a lamp. 1.0 leaves the near faces a
+// tenth brighter than they were and the far faces a fifth colder, which is a dusk with a direction in it.
+//
+// `GLOW_LOBE` at 0.8, 1.2 and 2.2 was looked at and not measured (`pictures/tmp/d99-wide/`): the wide setting
+// washed the glow out to where it read as an accident of the sky, the narrow one crowded all the colour into
+// one corner of the frame, and 1.2 lets the copper reach across a standing view and no further.
+const GLOW_LIGHT = 1.0;
+export const GLOW_LOBE = 1.2;
+
 // How much more again a cloud is worth where it lies near the moon, and how near is near. `MOON_SHARP` is the
 // cosine raised to a power, which is an angle and not a size: 9 puts the brightening inside about twenty
 // degrees of the moon, which is the glow round a moon and not the whole half of the sky.
@@ -344,7 +403,7 @@ export function cloudBytes({ seed = 7, cover = 1 } = {}) {
  * can be weighed against a sky with nothing in it. `stars` of nought takes the star field out, and nought is
  * cheap: the map is not painted at all and one white texel is bound in its place.
  */
-export function buildClouds(scene, { seed = 7, cover = 1, light = 1, stars = 1, starGain = 1, starSeed = 31, dust = 1, nightFloor = 1 } = {}) {
+export function buildClouds(scene, { seed = 7, cover = 1, light = 1, stars = 1, starGain = 1, starSeed = 31, dust = 1, nightFloor = 1, glow = 1, lobe = GLOW_LOBE } = {}) {
 	if (!(cover > 0)) return null;
 
 	// What the card is handed: the bytes, and not a canvas. See `cloudBytes` above — a canvas
@@ -432,6 +491,11 @@ uniform sampler2D starMap;
 uniform vec3 tint;
 uniform vec3 floorLight;
 uniform vec3 starLight;
+// The afterglow: what the gone sun is worth on a cloud face, where it stands in compass, and how wide its
+// quarter is. See GLOW_DOWN at the top of this file.
+uniform vec3 underLight;
+uniform float sunAz;
+uniform float sunLobe;
 // The moon, as the canvas reads it: sine and cosine of its elevation, its azimuth from north, and how loud
 // the glow it puts on a cloud lying next to it.
 uniform vec4 moon;
@@ -447,7 +511,12 @@ void main(void) {
 	float sinEl = -cos(vUV.y * PI);
 	float cosEl = sin(vUV.y * PI);
 	float towards = sinEl * moon.x + cosEl * moon.y * cos(az - moon.z);
-	vec3 light = toLight(cloud.rgb) * tint;
+	// How much of the afterglow falls on this part of the sky: a broad lobe, whole over the sunset, gone on
+	// the far side of it. The cloud's own depth shading is applied to it, because the light has to cross the
+	// cloud to reach the eye from the far side of it, and that is why the gut of a fat cloud stays dark while
+	// its rim burns.
+	float towardsSun = pow(0.5 + 0.5 * cos(az - sunAz), sunLobe);
+	vec3 light = toLight(cloud.rgb) * (tint + underLight * towardsSun);
 	// A cloud lying near the moon is lit harder than one away from it, and the floor below is where that
 	// shows: at night it is the floor and not the cloud's own shading that decides how bright the mass is.
 	float glow = pow(max(towards, 0.0), ${MOON_SHARP.toFixed(1)}) * moon.w;
@@ -467,7 +536,7 @@ void main(void) {
 		{ vertex: "villaCloud", fragment: "villaCloud" },
 		{
 			attributes: ["position", "uv"],
-			uniforms: ["worldViewProjection", "tint", "floorLight", "starLight", "moon"],
+			uniforms: ["worldViewProjection", "tint", "floorLight", "starLight", "moon", "underLight", "sunAz", "sunLobe"],
 			samplers: ["cloudMap", "starMap"],
 		}
 	);
@@ -545,8 +614,19 @@ void main(void) {
 		 */
 		paint(s) {
 			const w = Math.max(0, s.lum) / SHIP_LUM;
-			// The sun's white with the sky's blue stirred into it. At night `sunD` is the moon, which is
-			// already the blue of a cloud you can just make out, and the whole thing goes dark with the sky.
+			// How much of the sun's light on the clouds has gathered into the quarter the sun stands in. Nought
+			// until it is within GLOW_DOWN of the line, which is what keeps every measured hour of the day and
+			// the whole of the night exactly as they were: see the head of this file.
+			const gather = clamp01((GLOW_DOWN - s.el) / GLOW_SPAN) * clamp01(glow);
+			// The sun's white with the sky's blue stirred into it — the mix every hour here has always worn, and
+			// it is divided by ITS OWN peak below and not by the peak of what is left, which is the one thing
+			// that had to be kept straight: divide by what is left and thinning the sun thins nothing, because
+			// whatever remains is scaled back up to full. At half past seven that was measured — the sun's share
+			// went into the lobe, the clouds kept their brightness and only swung blue, so the sky went a flat
+			// rose on both sides of the frame.
+			//
+			// At night `sunD` is the moon, already the blue of a cloud you can just make out, and the whole
+			// thing goes dark with the sky.
 			const mix = [
 				s.sunD[0] * 0.72 + s.hemiD[0] * 0.5,
 				s.sunD[1] * 0.72 + s.hemiD[1] * 0.5,
@@ -558,14 +638,35 @@ void main(void) {
 			// at the old setting read L 100 — a ceiling of floodlit fog. Where it stands now it comes out a little
 			// above the roof it hides, which is the most a moon can be asked to do.
 			const bright = CLOUD_LIGHT * light * w * (1 - 0.9 * clamp01(s.night));
+			// `given` is how much of the sun's share has been handed to the lobe, and the tint is the mix minus
+			// what was handed over. While the sun is up nothing is handed over and this is the old tint, byte for
+			// byte; by the time it is on the line the whole of it has gone, and what is left spread over the sky is
+			// the sky's own blue and nothing else.
+			const given = 0.72 * gather;
 			const tint = new Color3(
-				(mix[0] / peak) * bright,
-				(mix[1] / peak) * bright,
-				(mix[2] / peak) * bright
+				((mix[0] - s.sunD[0] * given) / peak) * bright,
+				((mix[1] - s.sunD[1] * given) / peak) * bright,
+				((mix[2] - s.sunD[2] * given) / peak) * bright
 			);
 			// One uniform, multiplied into the canvas in the shader — which is the whole reason the shader is
 			// there. See the note where the material is made.
 			mat.setColor3("tint", tint);
+
+			// The afterglow, wearing the gone sun's own colour and loud as the sky that holds it. Same yardstick
+			// as the tint — a noon cloud top, over the same `peak` — so the two can be put against each other and
+			// neither is quietly brighter than everything in the file.
+			const under = CLOUD_LIGHT * GLOW_LIGHT * light * w * gather * (1 - 0.9 * clamp01(s.night));
+			mat.setColor3("underLight", new Color3(
+				(s.sunD[0] / peak) * under,
+				(s.sunD[1] / peak) * under,
+				(s.sunD[2] / peak) * under));
+			// Where the glow is, in the canvas's own compass, and how wide it spreads from there.
+			mat.setFloat("sunAz", s.az * DEG);
+			mat.setFloat("sunLobe", lobe);
+			// What this hour asked for, kept where a probe can read it back (`tools/cloudprobe.js`). The uniform
+			// buffer is not legible from JavaScript, and a dusk that will not change is usually a number that
+			// never arrived.
+			mat.painted = { hour: s.hour, el: s.el, az: s.az, lum: s.lum, night: s.night, w, gather, given, bright, under };
 
 			// The floor wears the sky's own colour — the fill's blue, which is what the air next to it is — and
 			// it arrives only with the night: by day the cloud's own shading is the whole of its picture, and the

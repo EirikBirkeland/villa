@@ -684,3 +684,20 @@ sense, so they are set down here:
   rung of brightness it was fitted at. The reason for doing it in two and not in one: haze in the air between
   the eye and a far thing eats the small marks first, so a ridge a hundred and thirty metres off may keep its
   flanks and must not keep its crowns. `splitTone()` in `src/textures.js`, used by `farRidgeCanvas`.
+- **the afterglow** (of the sky): the light the sun leaves in the air after it has gone under the line, which
+  is the copper in a dusk and lasts about as long as the hours 18.6 to 19.5 in `src/daylight.js`. In
+  `src/clouds.js` it is also a second lamp by that name: it lights only the **faces** of clouds turned
+  towards the quarter the sun went into, and it is what keeps a dusk sky from being one flat colour on both
+  sides of the frame. Not the moon's glow, which is `MOON_GLOW` and works on how near a cloud lies to the
+  moon itself.
+- **gather** and **given** (of the sun's light on a cloud): two numbers out of one hour of the day's table.
+  `gather` is how far the sun has come down towards its own setting — nought while it is well up, one by the
+  time it is within nine degrees of the line — and `given` is how much of the sun's share of the cloud's
+  light that has handed the afterglow's lobe, and so been taken out of the flat, whole-sky tint. While
+  `gather` is nought the clouds wear exactly what they wore before this was written. Both are printed by
+  `tools/cloudprobe.js`, which reads them off the material because a shader's uniform buffer cannot be read
+  from JavaScript.
+- **the lobe** (of the afterglow): the quarter of sky it falls in, measured in compass from the gone sun. It
+  is a cosine raised to a power (`GLOW_LOBE`), so it is a width and not a size: 1.2 spreads the copper
+  across a standing view, 4 would leave it only over the sunset. Used in `src/clouds.js`, and moved from the
+  address bar with `?cloudlobe=`.

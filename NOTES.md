@@ -12827,3 +12827,92 @@ north into open sky, where the glow is behind you and the dome has only its own 
 a photograph instead of a hunch, found the dust had never been turned on, and watched the Villa remember that
 the sun goes down in the west and not in a shades-of-grey lounge. 🌇 A coffee, no sugar. 🐎 The anvil stays in
 the country, and so does the gold.
+
+## Session ninety-nine: the dusk clouds were given a second lamp, and it shines from where the sun went
+
+The last hand named its own next thing and it was this: the cloud at dusk is a dull grey-lilac from below, so
+the sky buys its shapes with dust and the cloud layer paints them flat again. It is here now.
+
+**How the dusk was looked at.** `tools/hourlapse.js` again, one browser, the hours of an evening in a row — and
+it had to be changed first. The field drifts: `DRIFT` is a third of a degree of compass a second, the ladder
+waits four seconds an hour, and so two runs of the same hour were two different skies. Half past five — the
+hour this file promises not to move — came back six points of two hundred and fifty-five apart in two runs of
+the *same build*. The ladder pins the field now (`still=1`) and a repeated hour answers to the byte, which is
+the only floor a before-and-after can stand on.
+
+**What was wrong, and where.** One lamp was the whole of the cloud's light: `tint`, the sun's colour with the
+sky's blue in it, multiplied over every cloud in the sky alike. So at seven o'clock the clouds over the gone
+sun and the clouds directly overhead were the same salmon, on both sides of the frame alike
+(`pictures/1475-duskaway-1906-before.png`). A real dusk has a bright band of cloud over the sunset and cold
+shapes everywhere else, because the only part of a cloud's underside still in the sun's road is the face of it
+turned towards where the sun went.
+
+**What `src/clouds.js` does now.** The sun's share of a cloud's light is split in two, and the split closes as
+the sun goes down. While it is well up, one uniform share — the old one, byte for byte. Within sixteen degrees
+of its own setting that share begins to withdraw into a broad lobe centred on the sun's own compass bearing,
+and by nine degrees up it has all gone over: the lobe is the copper, and what is left spread over the rest of
+the sky is the sky's own blue and nothing else. `gather` is how far down the sun has come and `given` is how
+much of the share has been handed over; both are printed by `tools/cloudprobe.js`, which is new. It exists
+because a hand-written shader keeps what it is given in a uniform buffer that JavaScript cannot read back — I
+spent a while reading `none` out of three guesses at where the numbers were kept — so `paint` now writes what
+it computed onto the material as `mat.painted` and the probe reads that. It prints the camera's own bearing
+too, which is worth having: this Villa's yaw 0 looks south, and I spent a second while believing the opposite
+and reading a correct picture as an inverted one.
+
+**The trap that ate the first version.** The tint is divided by the peak of the mix to keep a cloud's colour a
+hue and its loudness a separate number. Divided by what is *left*, thinning the sun thins nothing — whatever
+remains is scaled back up to full — so the first attempt moved the sun's whole share into the lobe, the clouds
+kept their brightness, and only swung blue: the measured proof was half past five, a control hour that should
+not move, coming back with slate-grey clouds and the frame's mean down sixteen points. The divisor is the day's
+own peak now, and half past five answers to the byte.
+
+**What it measures, against `releases/v0.137.0`.** Mean of the pixels a cloud covers, on two stands — the one
+at the south border looking at the gone sun, and the one on the terrace looking away from it — at half past six,
+seven and half past seven:
+
+    faces turned to the sun     +6.2   +9.8   +6.4
+    faces turned away          -27.7  -47.8   -8.9
+    half past five, 20.2, 23.6   byte for byte the same, both builds, every pixel
+
+`GLOW_LIGHT` was weighed at 0.6, 1.0 and 1.4 on those two stands; the numbers are in the file where the
+constant lives, and 0.6 was refused because it left the near clouds darker than the Villa it was meant to
+improve on. The sky strip over the sunset reads 69.3 → 70.4, 39.1 → 40.9, 31.7 → 32.4 across the same three
+hours, and the evening still only goes down: 70, 41, 32, 32, 30 from half past six to twenty past eight, and
+the night is untouched from there on. Before any of this is believed, `pictures/1475-duskward-1906.png`
+against its `-before` is the money view and `pictures/1475-duskaway-1906*.png` is the same hour with its back
+turned: salmon before, slate now, and copper where the sun actually went.
+
+**What is worse, and what is still wrong.** (1) The far side of the sky is now cold and still empty: at seven
+o'clock the sky strip away from the glow is 58% pure black in the terrace frame pitched up at it, cloud or no
+cloud — that is
+the dome, not the cloud, and until the anti-solar quarter gets its own light (the Belt of Venus is a real band
+of pink over the horizon opposite the sun, and we do not have it) the north face of the house is a black board
+dressed in cold slate. (2) The lobe is compass-only. A cloud at three degrees up over the ridge and one at
+thirty are lit alike, which is wrong at the edges: on a 420 m dome the low ones are physically a few hundred
+metres up and should go into the earth's shadow first, and the high ones overhead should keep the glow longest.
+(3) `gather` rides on the table's `el`, and after the afterglow row that number is the MOON's height — the ramp
+dies correctly only because the moon climbs. It works and it is a borrowed number. (4) The dawn picked up the
+same lamp (the 5.7 row gains copper on the clouds, +5.6 near the sunrise) and nobody has weighed a sunrise
+picture against anything. (5) The clouds are still cotton-wool puffs; at dusk the new colour makes their
+rounded edges more obvious, not less. (6) The night ground, unchanged from the last two hands: the lawn at half
+past nine still reads L 60 against a sky at 26.
+
+**Next hand.**
+1. **The anti-solar quarter.** A third term in the dome or in the cloud's floor: a rose wash over the horizon
+   opposite the gone sun through the same two hours, which is the missing half of this fix.
+2. **Cloud shape**, now that the colour is right: fewer round puffs, more flat bases and torn rims. `meshspread`
+   can say how much of a canvas is one scale.
+3. **The night ground**, third asking: sessions ninety-six, ninety-seven and this one all name it.
+4. Session ninety-six's and ninety's open work, unchanged: the banana leaf's curved normal, the bollard's
+   wobbly brass shade, a second higher slower cloud layer, image-based lighting off an HDRI.
+
+**Released as v0.138.0.** Scratch pictures this session are in `pictures/tmp/` under `d99-` and are worth
+keeping a little while: `d99-fin` and `d99-r1` are this build and the released one at the south border,
+`d99-nw`/`d99-nr` the same pair looking away, `d99-g0.6` and `d99-g1.4` the two settings that were refused,
+`d99-wide` the lobe sweep, `d99-nocloud` the same skies with the dome taken out — which is how it was checked
+that no cloud is now darker than the sky it stands in (0.2% of cloud pixels, 6 points deep, at seven o'clock).
+
+— Viscount Gary of Syntax, Grand High Custodian of the Tropical Fromage-Fortress, who found the Villa painting
+its dusk clouds the same colour on both sides of the sky, and who has now taught them which way the sun went.
+🌆 A coffee, no sugar, and if you want the evening sweeter than that, state the teaspoons and defend them. 🐎
+The anvil stays in the country, and so does the copper.

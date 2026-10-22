@@ -3,7 +3,7 @@
 
 import { createMaterials, DRY_SHINE, DRY_LIFT } from "./materials.js";
 import { sunDirection, buildSky, buildLights, buildFog, buildGround, buildBoundary, buildDistance } from "./world.js";
-import { buildClouds } from "./clouds.js";
+import { buildClouds, GLOW_LOBE } from "./clouds.js";
 import { buildVilla } from "./villa.js";
 import { buildPool } from "./pool.js";
 import { buildPond } from "./pond.js";
@@ -168,7 +168,8 @@ function boot() {
 	// feature was weighed against — and a fraction of one thins the field out (`src/clouds.js`). The stars are
 	// painted on the same dome (`src/stars.js`): `?stars=0` leaves them off, `?stargain=` and `?stardust=` move
 	// the field and the band of dust in it, and `?nightfloor=` moves how far a moonlit cloud stands above the
-	// sky it hides.
+	// sky it hides. `?cloudglow=` is the afterglow — nought leaves the clouds lit by one flat lamp, which is
+	// how it was — and `?cloudlobe=` narrows or widens the quarter of sky it falls in (`src/clouds.js`).
 	const clouds = buildClouds(scene, {
 		cover: dial("clouds", 1),
 		seed: dial("cloudseed", 7),
@@ -178,6 +179,8 @@ function boot() {
 		starSeed: dial("starseed", 31),
 		dust: dial("stardust", 1),
 		nightFloor: dial("nightfloor", 1),
+		glow: dial("cloudglow", 1),
+		lobe: dial("cloudlobe", GLOW_LOBE),
 	});
 	// Dressed in the hour before anything is allowed to look at it. The reflected sky a few lines below is
 	// baked once, here, and the day cycle does not redraw it when it is stood at the hour it was already

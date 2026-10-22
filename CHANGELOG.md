@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.138.0 — 2026-10-22
+- **The dusk clouds now face the sun that has gone.** The cloud dome wore one lamp, so every cloud in the sky
+  was the same salmon colour on both sides of the frame — a lid of equal blobs where the sky had just bought
+  its shapes. A cloud's underside is lit only by the face of it turned to the gone sun, so the sun's share of
+  the cloud's light now withdraws into a broad quarter of sky centred on where the sun went: copper there,
+  and cold slate everywhere else. Measured on the cloud's own pixels against the released Villa, the faces
+  turned to the sunset came out +6, +10 and +6 points of 255 at half past six, seven and half past seven, and
+  the faces turned away −28, −48 and −9.
+- **The day and the night are untouched, and that was checked rather than hoped.** Half past five, twenty past
+  eight and half past eleven come back byte for byte against `releases/v0.137.0`: the second lamp is nought
+  while the sun is more than sixteen degrees up and nought again once the moon's height takes the table's
+  `el` over. The sunrise, which was not asked for, gains a little copper on the clouds at twenty past five.
+- **Two things found on the way.** The hour ladder let the cloud field drift while it photographed, so two runs
+  of one hour were two different skies and a control hour moved six points on its own; it is pinned now and a
+  repeated hour comes back to the byte. And the first version of this change dimmed nothing at all, because
+  dividing the cloud's colour by its own remaining peak puts back whatever was taken out; the divisor is the
+  day's peak now, which is why the far clouds went cold at all.
+- Two address-bar dials for arguing with it: `?cloudglow=` (nought is the old one-lamp sky) and `?cloudlobe=`
+  (how wide the copper reaches). `tools/cloudprobe.js` is new and says what the cloud material was last told.
+
 ## 0.137.0 — 2026-10-22
 - **The dusk goes gold now, and the sky over it goes blue.** The day's table only ever turned three of the
   sky's numbers up and down and left its dust alone, which meant it could choose how grey the sky was and
