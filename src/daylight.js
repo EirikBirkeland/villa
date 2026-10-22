@@ -134,35 +134,88 @@ const DAY = [
 	// The last of the sun on the water: it goes down in the same quarter it came down all afternoon, and the
 	// whole front of the house turns copper. The lamps come in here, because a lamp lit at sunset is what a
 	// person actually does.
-	{
-		h: 18.6, az: 168, el: 5, sun: 26, sunD: [1, 0.54, 0.26], sunS: [1, 0.8, 0.5],
-		hemi: 5.4, hemiD: [0.42, 0.5, 0.78], hemiG: [0.4, 0.32, 0.24],
-		bounce: 5, bounceD: [0.6, 0.44, 0.3],
-		lum: 0.24, rayl: 4.6, turb: 2.6, fog: [0.48, 0.44, 0.4], fogD: 0.0055, env: 0.3, night: 0.2,
-	},
+	//
 	// Why `sun` is 26 and not the 44 it was: measured at 18:12 with the sun five degrees up, the ground of the
 	// frame was TWICE as bright as the sky over it — strip means 109.5 against 53.3, a ratio of 0.49. Light that
 	// has crossed seven times the air it crossed at noon cannot leave a wall brighter than the whole sky does;
 	// the copper at sunset is real but it is copper and not the same white flood, so the strength now falls with
 	// the altitude instead of only changing colour. The midday keys are untouched, so nothing the master matched
 	// to photographs between nine and four has moved by a single unit.
+	{
+		h: 18.6, az: 168, el: 5, sun: 26, sunD: [1, 0.54, 0.26], sunS: [1, 0.8, 0.5],
+		hemi: 5.4, hemiD: [0.42, 0.5, 0.78], hemiG: [0.4, 0.32, 0.24],
+		bounce: 5, bounceD: [0.6, 0.44, 0.3],
+		// The sky's own four numbers stop being the afternoon's here, and `tools/skysweep.js` is why. Read
+		// from a sky held clear of the roofs and measured in bands, rayleigh 4.6 with turbidity 2.6 paints a
+		// green-grey wash from the line to the zenith — rgb(45,71,67) overhead against rgb(48,36,27) at the
+		// line — and the quarter the sun went down in is no brighter than the quarter behind you. That is not
+		// what a low sun does. Thin the air's molecules and put the scattering into its dust instead, and the
+		// band the low sun is shining through comes out copper (rgb(95,66,61) at the line, rgb(128,133,104) a
+		// little above it) while the sky over your head comes out blue (rgb(45,82,101)) — about the brightness it
+		// had before, and now one part of it is gold and the other is blue.
+		lum: 0.26, rayl: 2.6, turb: 2.4, mie: 0.005, fog: [0.5, 0.43, 0.37], fogD: 0.0055, env: 0.3, night: 0.2,
+	},
+	// The sun on the line: half of it down, and the hour the gold belongs to. Kept as a row of its own because
+	// the two either side of it want different skies — one still has a sun above the ridge, the other is an
+	// afterglow — and one stride between them spent the gold on the way.
+	{
+		h: 19.1, az: 170, el: 0.5, sun: 9, sunD: [1, 0.46, 0.2], sunS: [1, 0.7, 0.42],
+		hemi: 4.3, hemiD: [0.38, 0.45, 0.72], hemiG: [0.32, 0.29, 0.24],
+		bounce: 3.2, bounceD: [0.52, 0.4, 0.3],
+		lum: 0.3, rayl: 2.2, turb: 3, mie: 0.007, skyEl: 0.5,
+		fog: [0.34, 0.32, 0.36], fogD: 0.0058, env: 0.24, night: 0.55,
+	},
 	// The afterglow: the sun is gone — only just, and that is the whole trick — the dome is still lit, and
 	// this is the hour the string bulbs were designed for. Nothing here is bright and everything has colour.
-	// The sun sits a degree under the line and the dome's own 0.075 rather than a dark 0.04: put it five
-	// degrees down and the atmosphere shader has nothing left to scatter, and the sky behind a lit villa
-	// came out a pure black board, which is what a camera sees and not what an eye sees at half past seven.
+	//
+	// `skyEl` is what keeps this row from being a black board. The atmosphere in the sky has nothing left to
+	// scatter once the sun is under its line: measured on the shipped build at this hour, the quarter away from
+	// where the sun went down gave rgb(12,12,11) at the top of the dome and rgb(5,5,4) in the middle of it — a
+	// black sheet with a darker hem, and 11.9% of the sky in the standing picture pure black. An eye at half
+	// past seven does not see that, because the glow the sun left in the air is the brightest thing in the sky
+	// for a quarter of an hour after it went. So the dome is shown a sun sitting three degrees above the line
+	// while the lamps under it are dressed for one a degree below: the ground goes down with the hour the sun
+	// actually left, and the sky goes down with the hour the eye is still standing in. Three degrees and not
+	// eight: enough that the glow reaches up past the lip of the far ridge — which stands six to nine degrees up
+	// in this quarter, and stole the strip of sky a visitor actually sees — rather than dying behind it, and
+	// low enough that the disc itself stays hidden behind that ridge. A sun sitting visibly on a hill the real
+	// sun went behind an hour ago is the one thing this trick must not do.
 	{
 		h: 19.5, az: 172, el: -1, sun: 2.5, sunD: [0.85, 0.42, 0.28], sunS: [0.6, 0.4, 0.3],
 		hemi: 3.0, hemiD: [0.3, 0.33, 0.56], hemiG: [0.22, 0.21, 0.24],
 		bounce: 1.8, bounceD: [0.4, 0.34, 0.34],
-		lum: 0.075, rayl: 3.2, turb: 2.4, fog: [0.22, 0.23, 0.31], fogD: 0.006, env: 0.17, night: 0.85,
+		lum: 0.16, rayl: 1.8, turb: 3.4, mie: 0.009, skyEl: 3,
+		fog: [0.24, 0.24, 0.31], fogD: 0.006, env: 0.17, night: 0.85,
+	},
+	// The gap between the afterglow and the moon. Without this row the sky gets brighter after it has finished
+	// darkening: the atmosphere the dome is drawn with answers far more to how HIGH its light is in the sky than
+	// to how loud that light is, so as the moon — which is the dome's sun after sunset — climbs from the line
+	// towards the twenty-six degrees it stands at by half past eight, a dimmer lamp set higher throws a
+	// brighter sky than the afterglow it came after. Measured on the sight that looks south-east: the strip of
+	// sky along the top read 59 at half past seven and 74 at eight o'clock, and the build that shipped had the
+	// same kink its own way (33 then 49). So here the moon is dressed low — eleven degrees at eight o'clock —
+	// with the sky's loudness down with it, and the run reads 59, 51, 49, 42 from half past seven to ten past
+	// nine: falling all the way, with no step where the moon takes over.
+	//
+	// Setting this row's dome-sun below the line instead — which is the obvious thing to try — is worse: with
+	// the light under the horizon and the sky this dim, the whole upper quarter of the picture goes pure black
+	// (27% of it at eight o'clock). The sky has to be dimmed by turning it down, not by hiding its sun.
+	//
+	// Every lamp in this row is the mix of the two either side of it, because the ground must not notice the row
+	// is here: only the sky's own numbers are shaped.
+	{
+		h: 20.2, az: 186, el: 11, sun: 2.0, sunD: [0.61, 0.48, 0.52], sunS: [0.54, 0.49, 0.52],
+		hemi: 2.0, hemiD: [0.23, 0.27, 0.49], hemiG: [0.15, 0.15, 0.19],
+		bounce: 1.2, bounceD: [0.34, 0.33, 0.4],
+		lum: 0.085, rayl: 1.6, turb: 2.2, mie: 0.004, skyEl: 6,
+		fog: [0.15, 0.15, 0.2], fogD: 0.0057, env: 0.11, night: 0.93,
 	},
 	// Night proper: the moon is up in the east and the garden is blue-black with warm points in it.
 	{
 		h: 20.8, az: 196, el: 26, sun: 1.6, sunD: [0.42, 0.52, 0.78], sunS: [0.5, 0.56, 0.7],
 		hemi: 1.25, hemiD: [0.17, 0.23, 0.44], hemiG: [0.1, 0.11, 0.15],
 		bounce: 0.7, bounceD: [0.29, 0.33, 0.45],
-		lum: 0.026, rayl: 1.2, turb: 1.6, fog: [0.06, 0.08, 0.13], fogD: 0.0055, env: 0.07, night: 1,
+		lum: 0.026, rayl: 1.2, turb: 1.6, mie: 0.003, fog: [0.06, 0.08, 0.13], fogD: 0.0055, env: 0.07, night: 1,
 	},
 	// Small hours, held against the same numbers as midnight.
 	{
@@ -176,11 +229,16 @@ const DAY = [
 // When the two cubemaps are redrawn. The sky cube is six draws of one box and can afford eight a day; the
 // pool cube is six draws of the whole garden and is only paid for four times, at the hours where a stale
 // mirror is a visible lie.
-const SKY_HOURS = [5.7, 6.6, 8.5, 12, 15.4, 17.5, 18.6, 19.5, 20.8, 0];
+const SKY_HOURS = [5.7, 6.6, 8.5, 12, 15.4, 17.5, 18.6, 19.1, 19.5, 20.2, 20.8, 0];
 const VIEW_HOURS = [5.9, 8.5, 18.8, 20.2];
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const lerp3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+
+// What the dome was built with, and what every row that says nothing about dust is therefore wearing.
+// `src/world.js` sets these two on the sky material at the build; a row only moves them by naming them.
+const MIE = 0.002;
+const MIE_G = 0.8;
 
 /** Where the sun (or, at night, the moon) stands: degrees clockwise from north, and above the horizon. */
 export function sunFromHour(hour) {
@@ -214,6 +272,12 @@ export function skyAt(hour) {
 		lum: lerp(a.lum, b.lum, s),
 		rayl: lerp(a.rayl, b.rayl, s),
 		turb: lerp(a.turb, b.turb, s),
+		// Dust in the air, and how forward-leaning its scattering is. A row that says nothing keeps what
+		// `src/world.js` built the dome with, which is why the whole afternoon is untouched by their being here.
+		mie: lerp(a.mie ?? MIE, b.mie ?? MIE, s),
+		mieG: lerp(a.mieG ?? MIE_G, b.mieG ?? MIE_G, s),
+		// Where the dome's own sun stands, which from the afterglow onwards is not where the sun is.
+		skyEl: lerp(a.skyEl ?? a.el, b.skyEl ?? b.el, s),
 		fog: lerp3(a.fog, b.fog, s),
 		fogD: lerp(a.fogD, b.fogD, s),
 		env: lerp(a.env, b.env, s),
@@ -307,6 +371,10 @@ export function buildDayCycle(scene, rig) {
 		const lock = rig.locks || {};
 		state.hour = s.hour;
 		state.night = s.night;
+		// Where the hour stands, as well as how bright it is: a tool that wants to move the sky's sun about
+		// (see tools/skysweep.js) has to know where it already is.
+		state.az = s.az;
+		state.el = s.el;
 		const a = (s.az * Math.PI) / 180;
 		const e = (s.el * Math.PI) / 180;
 		const dir = { x: Math.sin(a) * Math.cos(e), y: Math.sin(e), z: -Math.cos(a) * Math.cos(e) };
@@ -357,7 +425,19 @@ export function buildDayCycle(scene, rig) {
 		sky.luminance = lock.sky ? sky.luminance : s.lum;
 		sky.rayleigh = lock.rayl ? sky.rayleigh : s.rayl;
 		sky.turbidity = lock.turb ? sky.turbidity : s.turb;
-		sky.sunPosition.set(dir.x * sky.distance, dir.y * sky.distance, dir.z * sky.distance);
+		sky.mieCoefficient = s.mie;
+		sky.mieDirectionalG = s.mieG;
+		// The dome's sun stands where the hour says the SKY's sun stands, which is the real one until the
+		// afterglow row and three degrees above the line after it (see `skyEl` in the table). The lamps below
+		// are dressed from `dir`, the real one, so a shadow still points at the sun that is actually gone.
+		{
+			const e2 = (s.skyEl * Math.PI) / 180;
+			sky.sunPosition.set(
+				Math.sin(a) * Math.cos(e2) * sky.distance,
+				Math.sin(e2) * sky.distance,
+				-Math.cos(a) * Math.cos(e2) * sky.distance
+			);
+		}
 
 		// The clouds, if the sky is wearing any. They are dressed out of this row of the table and nowhere
 		// else, so a cloud cannot be bright at an hour the ground is dark (`src/clouds.js`).

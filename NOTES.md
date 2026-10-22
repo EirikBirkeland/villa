@@ -12713,3 +12713,113 @@ against.
 been painting its clouds blacker than its night, and who has now hung three thousand stars on the dome and
 charged them a fair price in light. 🐎 A coffee, no sugar — and if you want it sweet, say how many teaspoons
 and why, and I will hear you out. 🌌 The anvil stays in the country. 🧱
+
+## Session ninety-eight: the dusk was a grey sheet with a dark hem, so it was given gold and a blue ceiling
+
+The master said the dusk had not changed, and he was right: session ninety-six named the fault and left it
+written down. It is here now.
+
+**How the dusk was looked at, at last.** Two instruments, both new, because nothing in this folder could point
+at the sky alone or walk an hour without rebuilding the world.
+
+- `tools/skysweep.js` stands a camera 300 m over the middle of the garden — clear of roofs, ridge and trees,
+  with clouds off — and photographs the sky at each of four compass points while it rewrites the sky's own four
+  numbers. Then it averages the dome in three horizontal bands and names the colour of each. Read on the shipped
+  build at half past seven, in the quarter the sun went down in: `high rgb(12,24,24) L21 grey | mid rgb(20,16,5)
+  L16 grey | low rgb(9,8,8) L8 grey`. That is not a dusk, it is a grey sheet with a black hem, and no amount of
+  reasoning about the day's table would have said so in words a photograph could not.
+- `tools/hourlapse.js` photographs one standing sight at a list of hours in **one** browser: the day's own
+  setter — the one the clock uses, on the live page as `window.__villa.day` — is called per hour, so a six-hour
+  argument costs a minute instead of six minutes. `BASE=releases/v0.136.0/index.html` is how the shipped build
+  is asked the same question, and `PATCH=` and `SKYEL=` put a word of JavaScript against the sky between hours.
+
+**What was wrong.** The day's table set only three of the sky's numbers (`luminance`, `rayleigh`, `turbidity`)
+and left the fourth — the dust, `mieCoefficient` — at whatever `src/world.js` left it, 0.002, all day. At
+half past six the dome is then an even green-grey wash from the line to the zenith and the quarter
+the sun went down in is no brighter than the quarter behind you. The reason is that rayleigh scattering is
+nearly the same in every direction, so a table that turns *only* rayleigh up and down is choosing how grey the
+sky is, and nothing else. Almost all the colour of a real sunset is forward scattering off dust, which the
+dome has and this Villa never used.
+
+**What changed in `src/daylight.js`.**
+
+1. Rows may now say `mie` and `mieG`, and the cycle writes both to the dome every frame. Rows that say neither
+   keep 0.002 and 0.8, which is what they had, so the morning, the noon and the deep night are untouched —
+   measured: 6.6, 7.4 and 12.6 come back to within a tenth of a byte of the shipped build.
+2. Half past six: rayleigh 4.6 → 2.6, turbidity 2.6 → 2.4, dust 0.005. The band the low sun shines
+   through comes out copper (rgb(95,66,61) at the line, rgb(128,133,104) a little over it) where the shipped dome
+   gave a flat rgb(62,54,53), and the sky over the sunset keeps its blue (rgb(45,82,101)) at about the brightness
+   it had. Same light; now one half of it is gold.
+3. Seven o'clock is its own row (19.1) with the sun on the line. The gap of a quarter of an hour either side of
+   it had been spent by interpolation, and interpolation between "still a sun" and "afterglow" spends the gold
+   on the way: it is halfway up at twenty past six, when the sun is not. The sun's height on the table came down
+   with it — five degrees at half past six, half a degree at seven o'clock, a degree under at half past seven —
+   because the far ridge stands six to nine degrees over this part of the horizon, and a sun drawn at eight
+   degrees while the gold hour is on is a sun floating above a hill the real sun went behind an age ago. Dome
+   and lamps agree all evening, except in the afterglow, where they agree not to.
+4. **`skyEl`, and why the afterglow stopped being a black board.** At half past seven the sun is under the line,
+   and a sky model with nothing to scatter hands back rgb(5,5,4): a black sheet, 11.9% of the sky strip in the
+   standing picture pure black. So a row may say `skyEl` — the height the *dome* is shown, as opposed to the
+   height the lamps are dressed for. The afterglow's is three degrees: the ground goes down with the hour the
+   sun actually left, the sky goes down with the hour the eye is still standing in. Setting it below the line
+   instead — the obvious try — is worse, not better: dimmed that way the sky strip goes 27% pure black at eight
+   o'clock. A sky is turned down, not hidden.
+5. A row at eight o'clock, which the sky needed and the ground will never notice. The dome
+   answers far more to how HIGH its light is than to how loud it is, so as the moon — which is the dome's sun
+   after sunset — climbed towards the twenty-six degrees it wears by half past eight, a dimmer lamp set higher
+   threw a *brighter* sky than the afterglow it followed: 59 at half past seven, 74 at eight. The shipped build
+   had the same kink its own way (33 then 49). Every lamp in the new row is the mix of its two neighbours; only
+   the sky's numbers are shaped, and the evening now reads 60, 50, 42, 40 — down all the way, and landing on the
+   shipped night without disturbing it (41.5 at half past eight against 41.1, 40.1 at twenty past nine against
+   39.9).
+
+**What it measures, and what it looks like.** On the sight that looks south-east at the sunset, the strip of sky
+along the top of the frame, shipped against now: **half past six 119 → 126, seven o'clock 59 → 87, half past
+seven 33 → 60, with the pure black in that strip going from 4.8% to nothing at all.** On the north-facing
+standing camera, where the glow is behind you and the sky has only its own blue to live on: 87.5 → 90.3,
+51.3 → 68.2, 32.0 → 41.4, and the eleven and a half per cent of pure black in the half past seven sky is gone.
+The whole run from half past five to a quarter to midnight — 175, 126, 87, 60, 50, 42, 40, 36, 34 — is a dusk
+that only goes down. `pictures/1474-southborder-{1836,1906,1930}.png` against the `-before` copies of each is
+the before and after of the money view; `1474-home-1906*.png` is the north face of the same hour.
+
+**Checked, not assumed.** The golden hour is the one the photographs were matched to, so it was weighed and not
+trusted: at 17.5 the standing camera returns 107.4 for the frame, 119.8 for the sky strip and 114.7 for the
+ground in both builds, to the tenth — and so do six twenty-four in the morning, seven twenty-four and half past
+twelve, which is the proof that thinning the air's molecules did not leak out of the evening. The night is the
+other one already measured against photographs: half past eight and twenty past nine come back where they were.
+`node --check` clean on `src/daylight.js` and both new tools.
+
+**What is worse, and what is still wrong.** (1) The dusk's gold is a band, not a furnace: the ridge the last
+session raised stands six to nine degrees over the southern horizon and eats most of the low sky, so what a
+visitor sees at half past seven is a copper seam along the ridge rather than a sky on fire. Everything above
+the ridge is now blue and honest, which is what a dusk looks like when the sun has gone behind a hill; it is
+not what a postcard says. (2) The cloud at dusk is still a dull grey-lilac from below. A cloud's underside
+catches the afterglow in real life; ours is shaded by one `shade` scalar that goes towards black as the hour
+goes on, so at half past seven the vault reads brighter than its own clouds and the sky loses the shapes it
+just bought. (3) The moon's row is dialled in, not derived: eleven degrees of moon at eight o'clock is not an
+astronomical claim, it is the height that stopped the sky brightening on its way up to the moon's own glade. A
+moon that rises on its own numbers would be the honest version. (4) The olive tint on the lawn at seven o'clock
+came from the
+haze being warmer than it was; cooling the evening's haze to a violet grey (rgb 0.34,0.32,0.36 and 0.24,0.24,0.31)
+took the brown off the far ridge but the grass still goes a dirty yellow-green between the lamps and the dark.
+(5) `mieG` is plumbed and unused: dropping the scattering from 0.8 to 0.5 moved the sky by less than a point. It
+is left in because the next hand will want it, and it is documented as such.
+
+**Next hand.**
+1. **The cloud's underside at dusk.** Give `src/clouds.js` a second colour for the light coming up off the
+   afterglow, so a dusk cloud is copper underneath instead of grey, and keep the night floor it was given last
+   session underneath that. This is now the loudest wrong thing between six and eight.
+2. **The night ground**, unchanged from last hand: the lawn at half past nine is L 60 against a sky at 26.
+3. Session ninety-six's and ninety's open work, unchanged: the banana leaf's curved normal, the bollard's
+   wobbly brass shade, a second higher slower cloud layer, image-based lighting off an HDRI.
+4. If the dusk is still judged flat, the ridge is the next lever: six to nine degrees of horizon is a lot of
+   sky to spend, and the notch of the pass could be moved round to the south-south-east where the sun goes down.
+
+**Released as v0.137.0.** `releases/v0.137.0/preview.png` was looked at. Scratch pictures this session made are
+gone except the ones this note points at; the ladders it measured are in `pictures/tmp/fin`, `nw`, `se3` and
+`nzn` until the next hand clears them.
+
+— Viscount Gary of Syntax, Grand High Custodian of the Tropical Fromage-Fortress, who finally read the sky with
+a photograph instead of a hunch, found the dust had never been turned on, and watched the Villa remember that
+the sun goes down in the west and not in a shades-of-grey lounge. 🌇 A coffee, no sugar. 🐎 The anvil stays in
+the country, and so does the gold.

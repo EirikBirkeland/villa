@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.137.0 — 2026-10-22
+- **The dusk goes gold now, and the sky over it goes blue.** The day's table only ever turned three of the
+  sky's numbers up and down and left its dust alone, which meant it could choose how grey the sky was and
+  nothing else: at half past seven the dome measured rgb(12,24,24) at its brightest and rgb(8,8,8) at the line,
+  a grey sheet with a black hem. Almost all the colour of a real sunset is forward scattering off dust, so the
+  evening's rows now set the dust too and thin the air's out: at half past six the band the low sun shines
+  through is copper (rgb(95,66,61)) and the sky over it is blue (rgb(45,82,101)) at the same brightness as
+  before. Seven o'clock is a row of its own with the sun on the line, and the sun's height in the table came
+  down to match it.
+- **An afterglow that is not a black board.** A sky model with the sun under its horizon has nothing left to
+  scatter and hands back black — 11.9% of the sky in the standing picture at half past seven was pure black.
+  A row can now say `skyEl`, the height the *dome* is shown, separately from the height the lamps are dressed
+  for: the ground goes down with the hour the sun left and the sky with the hour the eye is still standing in.
+  The glow is at three degrees, high enough to come over the far ridge and low enough that the sun's own disc
+  stays behind it. That took the half past seven sky from L33 to L60 and the black in it to nothing; the
+  seven o'clock sky on the north face went from L51 to L68.
+- **A row at eight o'clock, so the sky only goes down.** The dome answers far more to how high its light is
+  than to how loud it is, so while the moon climbed the sky got *brighter* after it had finished darkening —
+  59 at half past seven, 74 at eight. The moon is now dressed low on its way up and the evening reads 60, 50,
+  42, 40 and hands over to the night that was already measured, untouched. Half past five, the morning and
+  midday come back where they were, to the tenth of a point on every sight they were weighed on.
+- Two new ways of looking: `tools/skysweep.js` photographs the sky alone from a camera held 300 m over the
+  garden and reports its colour in bands by compass point, and `tools/hourlapse.js` photographs one standing
+  sight through a list of hours in a single browser using the day's own setter — which is how a six-hour
+  argument about a sunset costs a minute instead of six minutes.
+
 ## 0.136.0 — 2026-10-22
 - **The night sky has stars in it.** `src/stars.js` paints about three thousand of them on a map laid over
   the whole sky, even over the hemisphere (which is more of them low than overhead, because that is where the
