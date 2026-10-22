@@ -185,8 +185,9 @@ const GLOW_SPAN = 7;
 //        1.3        +9.8     +14.7      +9.2
 //        1.6       +13.5     +21.0     +14.6
 //
-//   faces turned away: -29, -51, -9 — the same figures at all three loudnesses, to the point, because the lobe
-//   is nought on that side: what cools it is the sun's share being handed over, and that is not this number.
+//   faces turned away: -29, -51, -9 — the same figures at every loudness it was checked at, to the point,
+//   because the lobe is nought on that side: what cools it is the sun's share being handed over, and that is
+//   not this number.
 //
 // 1.0 was refused at the narrow width because it was barely a change at all: three points on a cloud face is a
 // smudge, not a band of copper. 1.6 was looked at and left — twenty-one points up at seven o'clock is a cloud

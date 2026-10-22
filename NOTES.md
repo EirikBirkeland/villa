@@ -12906,11 +12906,13 @@ past nine still reads L 60 against a sky at 26.
 4. Session ninety-six's and ninety's open work, unchanged: the banana leaf's curved normal, the bollard's
    wobbly brass shade, a second higher slower cloud layer, image-based lighting off an HDRI.
 
-**Released as v0.138.0.** Scratch pictures this session are in `pictures/tmp/` under `d99-` and are worth
-keeping a little while: `d99-fin` and `d99-r1` are this build and the released one at the south border,
-`d99-nw`/`d99-nr` the same pair looking away, `d99-g0.6` and `d99-g1.4` the two settings that were refused,
-`d99-wide` the lobe sweep, `d99-nocloud` the same skies with the dome taken out — which is how it was checked
-that no cloud is now darker than the sky it stands in (0.2% of cloud pixels, 6 points deep, at seven o'clock).
+**Released as v0.138.0, and then had its width cut — see the paragraph below, which supersedes the numbers
+above.** Scratch pictures this session are in `pictures/tmp/` and are worth keeping a little while:
+`d99-final` and `d99-r1` are this build and the released one at the stand that looks at the gone sun,
+`d99-away` and `d99-away-before` the same pair looking away from it, `d99-nocloud` the same skies with the
+cloud dome taken out — which is how it was checked that no cloud is now darker than the sky it stands in
+(0.2% of cloud pixels, 6 points deep, at seven o'clock) — `d99-narrow` the widths that were tried, `lobe` the
+width ladder's own frames with the bearing in the name, and `d99-er`/`d99-ew` the dawn before and after.
 
 — Viscount Gary of Syntax, Grand High Custodian of the Tropical Fromage-Fortress, who found the Villa painting
 its dusk clouds the same colour on both sides of the sky, and who has now taught them which way the sun went.
