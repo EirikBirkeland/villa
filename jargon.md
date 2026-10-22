@@ -275,6 +275,19 @@ sense, so they are set down here:
 - **sky camera**: the camera that exists only to photograph the sky into the reflection cube, parked at
   the start place and facing straight ahead, so the cube is the same whichever way the visitor happens to
   be looking when the Villa starts. `skyCamera` in `src/main.js`.
+- **star field**: the painted picture of the stars, laid on the same dome as the clouds so a star behind
+  a cloud is dimmed by it. `starBytes` in `src/stars.js`, bound as `starMap` in `src/clouds.js`, and
+  looked at by `tools/starmap.js`.
+- **the band** and **the dust**: the band is the one line across the sky along which the stars are thick
+  (the Milky Way); the dust is the faint haze of unresolved stars painted under them along that line.
+  `BAND`, `CORE` and the `haze` field in `src/stars.js`.
+- **night floor**: the least light a cloud is allowed to write once it is dark, so that a cloud cannot
+  come out blacker than the night sky it is standing in front of. `NIGHT_SHARE` and the `floorLight`
+  uniform in `src/clouds.js`; `?nightfloor=` moves it.
+- **premultiplied** (blending): writing a colour to the card already multiplied by its own coverage, so
+  that the card can add light on top of a surface as well as cover it up. The cloud dome has to do it this
+  way or the stars it carries would be multiplied by the cloud's coverage along with the cloud. The one
+  blend mode in the library that does it is `Constants.ALPHA_PREMULTIPLIED`.
 - **vignette**: the drawing's darkening towards the edges of the frame, which holds the eye in the middle
   of the picture. `vignetteWeight`, `vignetteStretch` and `vignetteColor` in `src/main.js`, copied in
   `tools/draw.js`.

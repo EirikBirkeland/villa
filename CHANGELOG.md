@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.136.0 — 2026-10-22
+- **The night sky has stars in it.** `src/stars.js` paints about three thousand of them on a map laid over
+  the whole sky, even over the hemisphere (which is more of them low than overhead, because that is where the
+  sky is), most of them faint and a handful not, a few per cent gold or orange or pale blue, all of them
+  faded out near the horizon where the air is thick. Along one great circle they are three times thicker and
+  a faint dust lies under them: the Milky Way, climbing out of the south-east to forty degrees in the
+  west-south-west, brightest off a core at azimuth 212. They come out as the sky goes dark and go back before
+  the sun is properly up. `?stars=0`, `?stargain=`, `?stardust=`, `?starseed=`.
+- **A moonlit cloud is no longer darker than the night.** Measured on the standing camera at half past nine,
+  the cloud used to read L 23 against a sky at L 31.5 — a hole cut in the sky — and the whole sky band with the
+  cloud in stood at L 28.4 against L 34.7 of empty air. The shader now takes the brighter of its own day
+  shading and a floor: a fifteenth of a noon cloud top's brightest byte, worn in the sky's own colour and
+  ramped with the hour, so a twilight cloud is lit harder than one under a moon. The same band now reads
+  L 36.6, and its darkest pixel came up from 3 to 19.
+- **Cloud next to the moon glows.** The moon's place in the sky is read off the canvas coordinates the dome
+  already wears, and a cloud lying within about twenty degrees of it is lifted up to 2.7 times: forward
+  scattering, the same reason a cloud near the sun is the brightest thing in a day picture.
+- **Stars are stars and not commas.** A stamp that is round on a compass-by-elevation map is a dash in the
+  sky, worst straight overhead, and stretching the stamps by the cosine only moves the fault. So the painter
+  now works in degrees of sky: for every pixel in a small window it takes the angle between that pixel's part
+  of the sky and the star, and every star is the same size in the sky wherever it stands. That measure spends
+  the light over the sky a star covers, so the field is multiplied up to fill the map's eight bits — brightest
+  star 236 of 255, where it was 66. The first stamps were also four to nine screen pixels across, which is
+  cotton wool; they are under a pixel now.
+- **New tools.** `tools/boxread.js` (the mean, spread and range of a plain rectangle, so "the cloud is darker
+  than the sky" is a number and not an impression), `tools/skyaire.js` (splits the sky's own pixels into
+  clear air and cloud and weighs them, across several pictures at once) and `tools/starmap.js` (writes the
+  star map out as a picture, with what is in it).
+- **What it cost.** With the cloud field frozen — the clouds drift, so two pictures a minute apart are two
+  different skies — the day is the same as the last release: `home` L 119.2 to 120.5, `west` 104.4 to 105.9,
+  `sala` 116.1 to 117.3, and the sky of each identical to a tenth of a byte. The dusk is still purple and not
+  gold, and that is the sky's own colour at that hour and not the cloud's light; and the night lawn is now the
+  loudest thing left in the night picture, at L 60 against a sky at L 26.
+
 ## 0.135.0 — 2026-10-22
 - **The far ridge wears the air it is seen through.** A hundred and thirty metres of tropical haze spends
   contrast, and the ridge had never heard of it: on its own pixels in the standing west view it held L27 and

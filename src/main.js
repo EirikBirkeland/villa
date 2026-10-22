@@ -165,11 +165,19 @@ function boot() {
 	sky.turbidity = dial("turb", sky.turbidity);
 	sky.rayleigh = dial("rayl", sky.rayleigh);
 	// The clouds, hung inside the sky. `?clouds=0` takes the dome out altogether — that is the control this
-	// feature was weighed against — and a fraction of one thins the field out (`src/clouds.js`).
+	// feature was weighed against — and a fraction of one thins the field out (`src/clouds.js`). The stars are
+	// painted on the same dome (`src/stars.js`): `?stars=0` leaves them off, `?stargain=` and `?stardust=` move
+	// the field and the band of dust in it, and `?nightfloor=` moves how far a moonlit cloud stands above the
+	// sky it hides.
 	const clouds = buildClouds(scene, {
 		cover: dial("clouds", 1),
 		seed: dial("cloudseed", 7),
 		light: dial("cloudlit", 1),
+		stars: dial("stars", 1),
+		starGain: dial("stargain", 1),
+		starSeed: dial("starseed", 31),
+		dust: dial("stardust", 1),
+		nightFloor: dial("nightfloor", 1),
 	});
 	// Dressed in the hour before anything is allowed to look at it. The reflected sky a few lines below is
 	// baked once, here, and the day cycle does not redraw it when it is stood at the hour it was already

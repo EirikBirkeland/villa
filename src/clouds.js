@@ -45,13 +45,36 @@
 // where all that is read off it is the alpha the blending cuts the sky with. With the canvas on the diffuse
 // slot alone the sky drew every cloud in the shape it was cut and the colour of a hole in it.
 //
+// THE STARS RIDE ON THE SAME DOME. `src/stars.js` paints a second map on the same layout and the shader adds
+// it after the cloud has been cut out of the sky, so a star behind a cloud is dimmed by the same alpha that
+// lets the sky through and a star in clear sky is not. That is the whole reason it is not its own mesh: two
+// transparent domes at infinite distance are sorted by their distance from the eye, which for both of them is
+// nought, and a star drawn in front of a cloud is a hole punched in the cloud.
+//
+// WHY THE BLENDING IS PREMULTIPLIED AND NOT THE ORDINARY KIND. To add light to a sky that is already drawn —
+// which is what a star does — the frame has to be left alone where the map is empty and have the light added
+// where it is not, and the ordinary blend multiplies everything the shader writes by the coverage. So the
+// shader does its own multiplying by the coverage and the material is switched to `ALPHA_PREMULTIPLIED`,
+// which asks the card for `source + destination * (1 - source alpha)`. Laid out: the frame gets the cloud
+// times its coverage, plus the stars, plus the sky through what is left. It is the same arithmetic the old
+// `ALPHA_COMBINE` did for the cloud alone, with one term added.
+//
+// WHY THE NIGHT WANTS A FLOOR. At half past nine the cloud used to come out DARKER than the sky it was in
+// front of: L 23 against a sky at L 31.5, measured on the standing camera (tools/boxread.js on
+// `pictures/tmp/ns-s.png`). A cloud at night is lit by the only lamp in the sky and it hides the dark sky
+// behind it, so it cannot be darker than that sky: `NIGHT_SHARE` below is how much of a noon cloud's light a
+// moonlit cloud's darkest part writes, and the shader takes the brighter of that and its own day shading.
+// Near the moon it is worth more again — the same forward scattering that makes a cloud near the sun glow
+// — and that arrives as the moon's own direction, read off the canvas coordinates the dome is already wearing.
+//
 // WHAT IT DOES NOT DO, and a later hand may. It holds no light back: a sky full of cloud in this Villa leaves
 // the sun and the fill exactly as they were, because the day's numbers come out of a table and not out of
 // what the sky is wearing. It is also one layer, drifting at one rate; a second, higher, slower layer is the
-// obvious next thing.
+// obvious next thing. The stars drift with it, which is wrong by the degree and invisible at that size.
 
 import { texture } from "./textures.js";
 import { randomGenerator } from "./noise.js";
+import { starBytes } from "./stars.js";
 import { poly } from "./mesh.js";
 
 const { ShaderMaterial, Color3, Constants } = BABYLON;
@@ -75,6 +98,38 @@ const SHIP_LUM = 0.205;
 // blue between them are all daylight arriving at one eye, so this puts a bright cloud top among the sunlit
 // stone — and under the bloom's 1.6, past which the whole sky would smoulder.
 const CLOUD_LIGHT = 1.25;
+
+// How much of a noon cloud top's light a moonlit cloud's darkest part writes. Tasted from six settings
+// photographed at half past nine (`pictures/tmp/fl-002.png` through `fl-01.png`, live-set through the
+// material's own uniform): at nought the cloud came out a soot-black hole in a blue sky, at 0.1 it was a lit
+// mass a little brighter than the sky it hides, and at 0.25 it was a ceiling of floodlit fog. The picture
+// wanted the middle, which is a fifteenth of the day's cloud.
+//
+// It is multiplied by (1 + 1.6 * w) below, where `w` is how loud the hour is against the shipped hour. The
+// reason is that a cloud lit by a sky that has just put the sun down is brighter than one lit by a moon: at
+// half past seven the same floor left the cloud a black hole in a purple sky (`pictures/tmp/dusk-19.5.png`),
+// and the ramp is what lifts it with the rest of the hour.
+const NIGHT_SHARE = 0.06;
+
+// How much more again a cloud is worth where it lies near the moon, and how near is near. `MOON_SHARP` is the
+// cosine raised to a power, which is an angle and not a size: 9 puts the brightening inside about twenty
+// degrees of the moon, which is the glow round a moon and not the whole half of the sky.
+const MOON_GLOW = 1.7;
+const MOON_SHARP = 9;
+
+// How loud the star map is when it is added to the sky, in the same units as the cloud's light. The map's own
+// brightest star is painted to fill most of its eight bits (see STAR_AMP in src/stars.js), so this number is
+// simply the ratio between that star and a noon cloud top. Measured at half past nine in the sky on the far
+// side from the moon (the same rectangle in `pictures/tmp/night-5.png` and the released `oldn-21.5.png`):
+// the air there reads L 22.9 and the brightest star in it L 126, where the released Villa's brightest point
+// in that sky was L 28 — a star worth five times the air it stands in, seen and not blown out. `?stargain=`
+// moves the whole field at once.
+const STAR_LIGHT = 0.6;
+
+// The hour's sky brightness at which the stars are wholly gone, and how fast they go back: above the first
+// number none are to be had, and a fifth of the way down from it the brightest have started to show.
+const STAR_SKY_LUM = 0.09;
+const STAR_SPAN = 0.055;
 
 // What the light coming back out of a thick cloud is worth, and how thick is thick. A cloud the light has
 // crossed `DEPTH_AT` degrees of, straight up, keeps a third of what its top has; `FLOOR` is what the blue of
@@ -286,9 +341,10 @@ export function cloudBytes({ seed = 7, cover = 1 } = {}) {
  * Hang the cloud dome in the sky and hand back the means of turning its colour with the hour.
  *
  * Returns `null` when `cover` is nought, which is what `?clouds=0` does: the whole dome, gone, so the Villa
- * can be weighed against a sky with nothing in it.
+ * can be weighed against a sky with nothing in it. `stars` of nought takes the star field out, and nought is
+ * cheap: the map is not painted at all and one white texel is bound in its place.
  */
-export function buildClouds(scene, { seed = 7, cover = 1, light = 1 } = {}) {
+export function buildClouds(scene, { seed = 7, cover = 1, light = 1, stars = 1, starGain = 1, starSeed = 31, dust = 1, nightFloor = 1 } = {}) {
 	if (!(cover > 0)) return null;
 
 	// What the card is handed: the bytes, and not a canvas. See `cloudBytes` above — a canvas
@@ -317,6 +373,35 @@ export function buildClouds(scene, { seed = 7, cover = 1, light = 1 } = {}) {
 	// stair-step of a cloud's edge shows, worst of all looking up along the dome (`pictures/565-sala.png`).
 	tex.anisotropicFilteringLevel = 16;
 
+	// The stars, on the same layout and the same card rules as the cloud map. The mip chain is wanted here too:
+	// near the horizon one screen pixel covers several texels of sky, and a bright texel averaged with its dark
+	// neighbours there comes out as the faint smudge it should be, where nearest-neighbour would give it a
+	// hard edge and let it jump about as the eye turns.
+	const starField = stars > 0 ? starBytes({ seed: starSeed, gain: starGain, dust }) : null;
+	const starTex = starField
+		? new BABYLON.RawTexture(
+			starField.data,
+			starField.width,
+			starField.height,
+			BABYLON.Engine.TEXTUREFORMAT_RGBA,
+			scene,
+			true,
+			true,
+			BABYLON.Texture.TRILINEAR_SAMPLINGMODE
+		)
+		: new BABYLON.RawTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, BABYLON.Engine.TEXTUREFORMAT_RGBA, scene, false, false);
+	starTex.name = "starfield";
+	starTex.gammaSpace = false;
+	starTex.wrapU = BABYLON.Texture.WRAP_ADDRESSMODE;
+	starTex.wrapV = BABYLON.Texture.WRAP_ADDRESSMODE;
+	// Sixteen times anisotropic, same as the cloud map, and it matters more here than anywhere else in the
+	// Villa: near the zenith one degree of compass is a thirtieth of the sky it is at the horizon, so the
+	// sampler's gradient there says "walk along the compass", and only anisotropic filtering walks it. Turned
+	// off, the sampler spends a wide mip instead and the whole field overhead goes dim and blurred; the stamps
+	// are drawn widened in compass for the same reason (see src/stars.js) so that what the walk picks up is
+	// round.
+	starTex.anisotropicFilteringLevel = 16;
+
 	// Painted by hand rather than with one of the library's materials, and the reason is a measurement. The
 	// first version wore a plain material with its lighting switched off, canvas on the emissive slot and the
 	// hour's colour in `emissiveColor` — and the hour's colour did nothing at all. Setting it to black moved a
@@ -343,13 +428,35 @@ void main(void) {
 precision highp float;
 varying vec2 vUV;
 uniform sampler2D cloudMap;
+uniform sampler2D starMap;
 uniform vec3 tint;
+uniform vec3 floorLight;
+uniform vec3 starLight;
+// The moon, as the canvas reads it: sine and cosine of its elevation, its azimuth from north, and how loud
+// the glow it puts on a cloud lying next to it.
+uniform vec4 moon;
+const float PI = 3.14159265;
 vec3 toLight(vec3 byte) {
 	return mix(byte / 12.92, pow((byte + vec3(0.055)) / 1.055, vec3(2.4)), step(vec3(0.04045), byte));
 }
 void main(void) {
 	vec4 cloud = texture2D(cloudMap, vUV);
-	gl_FragColor = vec4(toLight(cloud.rgb) * tint, cloud.a);
+	// Where in the sky a pixel is can be read straight off its coordinates, because the canvas was painted
+	// as compass across and elevation down: no direction has to be carried up from the vertex shader.
+	float az = vUV.x * 2.0 * PI;
+	float sinEl = -cos(vUV.y * PI);
+	float cosEl = sin(vUV.y * PI);
+	float towards = sinEl * moon.x + cosEl * moon.y * cos(az - moon.z);
+	vec3 light = toLight(cloud.rgb) * tint;
+	// A cloud lying near the moon is lit harder than one away from it, and the floor below is where that
+	// shows: at night it is the floor and not the cloud's own shading that decides how bright the mass is.
+	float glow = pow(max(towards, 0.0), ${MOON_SHARP.toFixed(1)}) * moon.w;
+	// And a cloud is never darker than the sky it is standing in front of.
+	light = max(light, floorLight * (1.0 + glow));
+	vec3 stars = toLight(texture2D(starMap, vUV).rgb) * starLight;
+	// Premultiplied: the cloud pays for itself in its own coverage, the stars are added whole, and the sky
+	// comes through whatever is left. See the head of this file.
+	gl_FragColor = vec4(light * cloud.a + stars, cloud.a);
 }
 `;
 	}
@@ -358,16 +465,23 @@ void main(void) {
 		"cloudsMat",
 		scene,
 		{ vertex: "villaCloud", fragment: "villaCloud" },
-		{ attributes: ["position", "uv"], uniforms: ["worldViewProjection", "tint"], samplers: ["cloudMap"] }
+		{
+			attributes: ["position", "uv"],
+			uniforms: ["worldViewProjection", "tint", "floorLight", "starLight", "moon"],
+			samplers: ["cloudMap", "starMap"],
+		}
 	);
 	mat.setTexture("cloudMap", tex);
+	mat.setTexture("starMap", starTex);
 	// Seen from inside, and the canvas has two faces worth of cloud in it anyway.
 	mat.backFaceCulling = false;
 	// The coverage is in every texel's alpha, so the sky has to be blended against it pixel by pixel. The
 	// library asks a material whether it blends, and a hand-written shader answers "no" unless it is told:
 	// without this line the dome is drawn as solid geometry, with a white wall the width of the sky.
 	mat.needAlphaBlending = () => true;
-	mat.alphaMode = Constants.ALPHA_COMBINED;
+	// Premultiplied, not combined: the shader does its own multiplying by the coverage so that the stars can
+	// be added to the picture without being multiplied by it with the rest.
+	mat.alphaMode = Constants.ALPHA_PREMULTIPLIED;
 	mat.alpha = 1;
 
 	// Built here rather than out of the library's sphere, for one reason: the library welds the barrel of its
@@ -378,12 +492,13 @@ void main(void) {
 	// runs a little way across the map.
 	//
 	// Rows run by ELEVATION, not by the angle round the sphere, for the same reason as the canvas: one row is
-	// one band of degrees wherever it is. It stops at seventy degrees up, where the canvas is empty cloud in
-	// any case and the sky it hangs in is better left to the atmosphere shader.
+	// one band of degrees wherever it is. It used to stop at seventy degrees up, where the canvas was empty
+	// cloud in any case; it goes to the zenith now because the stars are painted overhead as well as low, and a
+	// dome that stopped short would leave a starless well straight above the visitor.
 	const COLS = 192;
-	const ROWS = 40;
+	const ROWS = 56;
 	const EL_FROM = -6;
-	const EL_TO = 70;
+	const EL_TO = 88;
 	const positions = [];
 	const uvs = [];
 	const indices = [];
@@ -451,6 +566,28 @@ void main(void) {
 			// One uniform, multiplied into the canvas in the shader — which is the whole reason the shader is
 			// there. See the note where the material is made.
 			mat.setColor3("tint", tint);
+
+			// The floor wears the sky's own colour — the fill's blue, which is what the air next to it is — and
+			// it arrives only with the night: by day the cloud's own shading is the whole of its picture, and the
+			// day was measured to pieces on that and is left exactly as it was.
+			const hpeak = Math.max(s.hemiD[0], s.hemiD[1], s.hemiD[2]) || 1;
+			const floor = CLOUD_LIGHT * NIGHT_SHARE * clamp01(s.night) * (1 + 1.6 * w) * nightFloor;
+			mat.setColor3("floorLight", new Color3(
+				(s.hemiD[0] / hpeak) * floor,
+				(s.hemiD[1] / hpeak) * floor,
+				(s.hemiD[2] / hpeak) * floor
+			));
+			// The stars come out as the sky goes dark, and go back in before the sun is properly up: at the last
+			// light of evening and the first of morning a bright star or two is still to be seen, which is what
+			// the ramp rather than a switch is for.
+			const fade = clamp01((STAR_SKY_LUM - s.lum) / STAR_SPAN) * clamp01(stars);
+			mat.setColor3("starLight", new Color3(STAR_LIGHT * fade, STAR_LIGHT * fade * 0.98, STAR_LIGHT * fade));
+			// The moon's place in the sky, in the canvas's own coordinates, and how much it brightens a cloud
+			// lying next to it. Daytime is left out on purpose: the sun's own glow through a cloud is a real thing
+			// and it is already in the day's shading, and putting this on top of it would move a look that has been
+			// measured to pieces.
+			const el = s.el * DEG;
+			mat.setVector4("moon", new BABYLON.Vector4(Math.sin(el), Math.cos(el), s.az * DEG, MOON_GLOW * clamp01(s.night)));
 		},
 		/** The field slides round the sky. `delta` is seconds, and nought stops it (`?still=1`). */
 		step(delta) {

@@ -12602,3 +12602,114 @@ session made are gone except the four the note points at (`ridge-now.png`, `ridg
 and thirty metres of tropical air is not a colour but a thief of contrast, and who has now stopped paying that
 thief with the crowns. 🐎 A coffee, no sugar — three teaspoons would have to be defended and this one cannot be
 — and the anvil stays in the country. 🧱
+
+---
+
+---
+
+## Session ninety-seven: the night sky was given a floor under its cloud, and stars behind it
+
+The standing night camera was the worst picture in the folder. Half of `pictures/tmp/ns-s.png` — the half
+that is sky — was a camo of near-black blobs on a dark blue board, and there was nothing else up there: no
+stars, no dust, no glow on the cloud facing the moon. Both faults were in one file, `src/clouds.js`, and both
+were arithmetic about the dark.
+
+**First the numbers, because the eye was not enough.** `tools/boxread.js` (new: the mean byte, the spread and
+the range of a plain rectangle, so a claim about one part of a frame can be checked instead of asserted) on
+the released picture, half past nine, on the standing camera: clear sky **rgb(8,36,60), L 31.5**; the cloud's
+own mass **rgb(3,27,47), L 23**. The cloud was a quarter darker than the sky it was drawn in front of. A
+cloud at night is lit by the only lamp in the sky and it hides the dark sky behind it, so it cannot be darker
+than that sky: the shading, which is written for a sunlit day, was being multiplied by a `night` factor that
+took the cloud's light down past the air round it.
+
+**The floor.** `light = max(light, floorLight)` in the cloud shader, where `floorLight` is
+`CLOUD_LIGHT * NIGHT_SHARE * night * (1 + 1.6 * w)`: a fifteenth of a noon cloud top's brightest byte, worn
+in the sky's own colour, and ramped with the hour so a cloud at twilight is lit harder than one under a moon.
+Six values were photographed at half past nine by setting the uniform live (`pictures/tmp/fl-001` through
+`fl-01.png`, and `floor-forced.png` at 0.25): at nought the cloud is a soot hole, at 0.1 a lit mass a little
+over the sky, at 0.25 a ceiling of floodlit fog. The kept number is between the last two. Measured on the
+standing camera at half past nine with the clouds frozen (`still=1`, dome on and off, so the comparison is the
+cloud and nothing else): the sky band **with the cloud in went from L 28.4 to L 36.6** against **L 34.7 of
+empty air**, and the darkest pixel in the sky band **from 3 to 19**. Before, the cloud made the sky six
+points *darker* than empty air; now it makes it two points brighter, which is what a lit mass in front of a
+dark sky does.
+
+**Cloud next to the moon glows.** The moon's place in the sky is read straight off the canvas coordinates the
+dome already wears — no direction carried up from the vertex shader, and so no `#define` and no varying to
+break the build — and a cloud lying within about twenty degrees of it is worth up to 2.7 times the floor:
+forward scattering, the same reason a cloud near the sun is the brightest thing in a day picture. Only at
+night: the sun's own glow through a cloud is already in the day's shading, and putting this on top of it would
+move a look that has been measured to pieces.
+
+**The stars.** `src/stars.js` paints a second map on the cloud map's own layout — compass across, elevation
+down — and the cloud shader adds it after the cloud has been cut out of the sky. About three thousand, even
+over the hemisphere (which means more low than overhead, because that is where the sky is), bright as
+`pow(rand(), 4.6)` so most are faint and a handful are not, a few per cent gold or orange or pale blue, all
+of them faded out under twelve degrees because the air is thick at the bottom of the sky and the ridge hides
+the last few degrees anyway. Along one great circle they are three times thicker and a faint dust is painted
+under them: the Milky Way, crossing at azimuth 148 and climbing to 40 degrees at 238, brightest in a core at
+212. It comes in as the sky goes dark (`STAR_SKY_LUM`, `STAR_SPAN`) and goes back before the sun is properly
+up, so a bright star or two survives the last light of evening. `?stars=0`, `?stargain=`, `?stardust=`,
+`?starseed=`, and `tools/starmap.js` writes the map out to look at on its own.
+
+**Two shape faults found by looking and not by counting.** (1) The first field came over the screen as a
+scatter of commas. A stamp that is round on that map is not round in the sky: one degree of compass is
+`cos(elevation)` of the sky it is at the horizon, so near the zenith the same stamp is a dash. Stretching the
+stamps by the cosine only moves the fault (`pictures/tmp/sk-up3.png`, since deleted, looked the same as
+`sk-up.png`), so `splat` now works in degrees of sky
+instead: for every texel in a small window it takes the angle between that texel's part of the sky and the
+star, and shades by that. Every star is then the same size in the sky wherever it is and the map is only how it
+gets there (`pictures/tmp/sk-up.png` is the dashes, `sk-up5.png` the field as it ships). (2) That fix exposes
+a second one: measured on the angle, the light is spread over the sky it covers, so the brightest star wrote
+66 of 255 in a map that is eight bits wide and the faint ones had nothing under them. `STAR_AMP` multiplies
+the field up so the brightest star fills most of the range (`starmap3.png`: brightest pixel 236, 1% of the
+map carrying light). The first stars were also four to nine screen pixels across, which is cotton wool; they
+are under a pixel now.
+
+**Why the stars ride on the cloud dome instead of having their own.** They have to be dimmed by the cloud, be
+painted into the reflection cube with it, and never move. Two transparent domes at infinite distance are
+sorted by their distance from the eye, which for both is nought, so a star would be free to draw in front of
+the cloud that hides it. That answer costs a blend-mode change: the ordinary blend multiplies everything the
+shader writes by the coverage, stars included, so the shader does its own multiplying and the material asks
+for `ALPHA_PREMULTIPLIED` — source plus destination times one minus source alpha. The cloud's arithmetic is
+the same as it was, with one term added to it. The dome, which used to stop at seventy degrees up because
+there was no cloud overhead, now goes to the zenith: a dome that stops short leaves a starless well straight
+above the visitor.
+
+**Checked, not assumed.** With the clouds frozen — which matters: the field drifts, so two pictures taken a
+minute apart are two different skies, and the first comparison of the day said +16 on the `home` view for that
+reason and no other — the released build and this one come out the same day: `home` L 119.2 → 120.5, `west`
+104.4 → 105.9, `sala` 116.1 → 117.3, and the sky box of each identical to a tenth of a byte. The Museum moved
+with it (+1), which is the reflection cube carrying it indoors. The whole standing set was also re-shot as
+**set 1400** against **set 1300**: no blown white anywhere and no view outside +2 but the drifting one above.
+`node --check` on all six files touched; the three new tools run clean.
+
+**What is worse, and where it is worse.** (1) The star field does not turn with the hours — it drifts with the
+clouds, which is wrong by the degree. (2) The dusk is still not a gold hour: at half past seven the sky is a
+muddy purple (L 19 against a ground at L 31) and the cloud reads as holes cut in it. Measured, that is *not*
+the cloud's floor — at twilight a cloud really is darker than a still-glowing sky — it is the sky's own colour
+at that row of the table: turbidity, rayleigh and the fog colour. (3) The night ground is bright against the
+night sky: at half past nine the lawn reads L 60 where the sky is at L 26, which is a material and fill
+question and now the loudest thing left in the night picture. (4) The Milky Way's dust is nearly invisible on
+screen, which is safer than being mistaken for cloud but is not yet a band you notice. (5) A star overhead
+spends a wider mip than one at thirty degrees and so comes out a shade softer.
+
+**Next hand.**
+1. **Dusk, properly.** Photograph 17:30, 18:00, 18:30, 19:00 on the standing camera and give the 18.6 and 19.5
+   rows of `src/daylight.js` a sky that goes gold instead of purple-brown. Session ninety-six said this and the
+   fault is untouched.
+2. **The night ground.** The lawn at half past nine is L 60 against a sky at L 26. That is the grass texture
+   and the hemisphere's ground colour, not the sky, and it is what a visitor will notice now that the sky is
+   fixed.
+3. Session ninety-six's and ninety's open work, unchanged: the banana leaf's curved normal, the bollard's
+   wobbly brass shade, a second higher slower cloud layer, and image-based lighting off an HDRI.
+
+**Released as v0.136.0.** `releases/v0.136.0/preview.png` was looked at and not assumed. Scratch pictures this
+session made are gone except the ones this note points at, plus the four compass views with the dome off
+(`pictures/tmp/clear-south.png`) and the standing night pictures (set 1440) for the next hand to compare
+against.
+
+— Viscount Gary of Syntax, Grand High Custodian of the Tropical Fromage-Fortress, who found that the Villa had
+been painting its clouds blacker than its night, and who has now hung three thousand stars on the dome and
+charged them a fair price in light. 🐎 A coffee, no sugar — and if you want it sweet, say how many teaspoons
+and why, and I will hear you out. 🌌 The anvil stays in the country. 🧱
