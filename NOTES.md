@@ -12815,9 +12815,13 @@ is left in because the next hand will want it, and it is documented as such.
 4. If the dusk is still judged flat, the ridge is the next lever: six to nine degrees of horizon is a lot of
    sky to spend, and the notch of the pass could be moved round to the south-south-east where the sun goes down.
 
-**Released as v0.137.0.** `releases/v0.137.0/preview.png` was looked at. Scratch pictures this session made are
-gone except the ones this note points at; the ladders it measured are in `pictures/tmp/fin`, `nw`, `se3` and
-`nzn` until the next hand clears them.
+**Released as v0.137.0.** `releases/v0.137.0/preview.png` was looked at — the golden hour it shows is the one
+that was weighed against the shipped build and found not to have moved. Scratch pictures this session made are
+gone except the ones this note points at: the before-and-after of the money view in `pictures/1474-*`, and three
+ladders of hours left in `pictures/tmp/` for the next hand to compare against — `ladder-sunset-lamp` (the sight
+that looks south-east at the sun, every twenty minutes from half past five to a quarter to midnight),
+`ladder-standing-lamp` (the standing north sight, same evening) and `ladder-open-north-sky` (a camera looking
+north into open sky, where the glow is behind you and the dome has only its own blue to live on).
 
 — Viscount Gary of Syntax, Grand High Custodian of the Tropical Fromage-Fortress, who finally read the sky with
 a photograph instead of a hunch, found the dust had never been turned on, and watched the Villa remember that
