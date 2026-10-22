@@ -12956,8 +12956,8 @@ handed over, and that is not the loudness.
 are byte for byte the released Villa still, on the cloud's own pixels and every other one; the evening keeps
 going down all the way from half past six; and the pictures the note above points at have been redone at the
 final settings, so `pictures/1475-duskward-*` and `pictures/1475-duskaway-*` are what v0.139.0 draws. The
-three settings of `GLOW_LOBE` that were refused (1.2, 3, 5) are in `pictures/tmp/d99-narrow/` and
-`pictures/tmp/lobe/` with the ladder's bearings in their names.
+first width and the ones tried against it live in `pictures/tmp/d99-narrow/` and `pictures/tmp/lobe/`, named
+by width and by bearing.
 
 **One fault of my own worth writing down.** The figures in the note above — +6.2, +9.8, +6.4 against −27.7,
 −47.8, −8.9 — were measured at the wide lobe and were true of v0.138.0; they are not the shipped numbers any
