@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.135.0 — 2026-10-22
+- **The far ridge wears the air it is seen through.** A hundred and thirty metres of tropical haze spends
+  contrast, and the ridge had never heard of it: on its own pixels in the standing west view it held L27 and
+  L189 in one square of sky — black hollows and burning heads, a hide and not a hillside. Now the tile is
+  weighted the way distance weights a picture. `splitTone` blurs it by twelve canvas pixels (about two
+  metres), scales up what the blur still holds — flanks, coombs, wood against wood — and scales down what the
+  blur loses — heads, flecks, grain — both about the tile's own mean, so the rung of greens the whole garden's
+  depth is made of does not move. The ridge went from spread 33 with a range of 27-189 to spread 32 with a
+  range of 46-187: the same breadth of modelling, 46 bytes of the bottom given back to the air.
+- **A wood's dark seam stopped opening into a pit.** The tone between one crown and the next was seventy-four
+  bytes below the crown itself, and half the crowns were dropped in a thin clump, so the wood gathered into
+  islands over a visible floor. The seam is now forty bytes deep and a head or two missing is a gap in a
+  canopy instead of a clearing.
+- **`tools/meshspread.js`, from the last hand, committed.** Every other picture tool measures a rectangle of
+  the frame, and for a band forty pixels tall that is mostly something else. This picks the frame on a grid,
+  throws away every point that is not the material asked for, and prints the numbers for what is left — which
+  is how a change that hides a surface behind another one cannot pass as a change of pattern.
+- **A repaint refused, and said so.** The far canopy band (`jungleFar`) had an uncommitted rewrite that drew
+  its crowns instead of noising them. It measures flatter than the released tile at every scale, on the canvas
+  and on the screen, and both tiles were looked at: broccoli does not beat camo at fifty metres. Reverted to
+  what was released, with the numbers in `NOTES.md`.
+- **Where it ended**: the standing set was re-shot whole (set 1300) and weighed against set 1015 — every view
+  within ±1 of its own mean luminance, nothing blown anywhere, and more of the frame in colour in twenty-eight
+  views of thirty-five. Nine o'clock at night still puts the ridge up as a dark edge with its masses in it.
+
 ## 0.134.0 — 2026-10-21
 - **The far ridge's crowns are drawn now, and not noised.** The band has had six sessions of paint thrown at
   it and still came back as pale blurs with rounded dark holes in them — cow-spots and lichen, at four canvas

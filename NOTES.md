@@ -12510,3 +12510,95 @@ at it.
 pool's coping and a ceiling painted like a cellar, and who remarks to the master that an unmeasured darkness is
 just as great an adulteration as an unmeasured sweetness — and, unlike the sugar, this one was hiding a whole
 rank of pilasters. 🐎 The kneighing of a horse, and the anvil stays in the country. 🧱
+
+---
+
+## Session ninety-six: the far ridge was wearing a hide, and the contrast was being spent at the wrong size
+
+Three sessions came and went after ninety-two without writing here — `CHANGELOG.md` has their work under
+v0.133.0, v0.133.1 and v0.134.0 — so the reader should not wonder where the numbers below come from. Two things
+were on the table when this hand took up the work: a half-finished repaint of the far canopy band left
+uncommitted in the tree, and the far ridge, which the last session had just drawn crowns on and released.
+
+**First the look, and it was not flattering.** `pictures/1241-west.png`, the standing west camera, and blown
+up: the ridge — 5.5% of that frame, and the whole of the skyline in most of the others — came over the screen
+as a hide. Pale heads with dark pits between them, at every size from a hand's width to a metre of picture.
+`tools/meshspread.js` (which the last hand left uncommitted and this one committed: it picks the frame on a
+grid, throws away every point that is not the material asked for, and prints the numbers for the rest) said
+**rgb(80,106,73), spread 33,34,29, across 30.5, range 27-189**. The range is the accusation. A ridge a hundred
+and thirty metres off, seen through the haze this Villa gives it, has no business holding L27 and L189 in the
+same square of sky: the air spends contrast, and this ridge had apparently never heard of the air.
+
+**The repaint that was in the tree is refused, and it is written down rather than quietly dropped.** The last
+hand rewrote `farCanopyCanvas` to DRAW its crowns instead of noising them, in the same move that cured the
+ridge. Measured, it does not pay: on the tile the released canvas runs std 25,34,14 with 9,12,5 of it left
+after block-averaging 32, and the rewrite runs std 7,12,4 with 5,7,3 left — flatter at every scale, and flat is
+the one thing that band has been accused of since it was built. On the screen, in the standing west view, the
+released tile gives spread 6,10,3 across 3.9 and the rewrite 5,7,3 across 3.3. Both tiles were painted and
+looked at (`pictures/tmp/canopy-released.png`, `pictures/tmp/canopy-refused.png`): the released one is a camo
+of marks at no scale anyone would name, the refused one is broccoli with dark holes, and neither is a wood at
+fifty metres. The canvas went back to what was released. The band is 1.5% of the west frame; the fault is real
+and it is not this one.
+
+**What the ridge's painter was actually doing.** Three things, and only the third needed a new idea.
+
+1. **The seam had become a pit.** The undercoat — the tone left where two crowns do not meet — sat at 112 bytes
+   under a crown body of 186, and the rule for leaving a head out dropped half the grid in a thin clump and
+   none in a thick one. So the wood gathered into islands with a floor showing between them, and `under` is
+   lifted to 154 (within forty bytes of the body: a hand's width of seam, and shallow) while `gap` leaves a
+   head or two out between neighbours instead of a clearing. A far ridge has no clearings in it.
+2. **The crowns themselves were fine.** Drawn, lobed, leaning, capped; they read at the crest of the ridge
+   where the eye is invited to count heads.
+3. **The contrast was spent at the wrong size, and that was the fault.** At the end the whole tile was pulled
+   off its own mean by one number, `stretch` at 1.7. Pulling everything together is how you get the masses to
+   a spread you can see — and it takes the heads and the flecks with you, which is how a ridge that needed its
+   flanks ended up with its crowns burning. `splitTone` is new and does what distance does: blur the tile by
+   `at` pixels, scale what the blur still holds — the flanks, the coombs, wood against wood — by `mass`, and
+   what the blur lost — heads, flecks, grain — by `haze`, both about the tile's own mean so the rung holds.
+   `at` is twelve canvas pixels, about two metres: wide enough that a head of leaf falls inside the blur and a
+   wood's flank does not. `stretch` stays as a knob, defaulted to nothing.
+
+**What the picture shows, weighed and not asserted.** Standing west camera, on the ridge's own pixels:
+before **rgb(80,106,73), spread 33,34,29, across 30.5, range 27-189**; after **rgb(82,109,74), spread 32,34,27,
+across 30.6, range 46-187**. Same rung of the ladder of greens — that was the constraint, and `splitTone` holds
+a mean on purpose — same spread, same broad modelling, and 46 bytes of the bottom of the range given back to
+the air. Compare `pictures/tmp/ridge-now.png` (before, same window at two times) with
+`pictures/tmp/r-D-ridge.png` (after): the hide is gone, the flanks are still there, and there are heads at the
+crest where the eye can find them. Four settings were photographed at full size before one was kept; the one
+that only damped the fine marks (`mass` 1.4) came out a watercolour wash, and the win is in keeping the broad
+loud while the fine is spent.
+
+**Checked, not assumed.** The whole standing set was re-shot as **set 1300** (all 35 views) and weighed against
+set 1015 by `tools/scan_old_new.js`: every view within ±1 of its mean luminance, 0.0% blown white everywhere,
+and the share of the frame carrying colour went up in twenty-eight of the thirty-five. The night was shot again
+at nine o'clock and the ridge is a dark edge with its masses in it, as it should be — the mean of the canvas is
+what the material was fitted at, and `splitTone` does not move a mean. `node --check` on the file, both tools
+run clean.
+
+**What is worse, and where it is worse.** (1) The ridge is soft now, and a hard-edged rock face a hundred and
+thirty metres off would be crisper; this Villa's ridge is a wooded one and that is the trade made, but a hand
+who wants scree on it will have to put it in as a broad tone and not as grain. (2) The night sky is a camo of
+dark blue blobs (`pictures/tmp/r-night.png`): the clouds are painted the way the ridge used to be, and the same
+two-size weighting is probably the cure. (3) The dusk at half past six came back a murky grey-green and not a
+gold hour; nobody has looked at the evening ladder this session. (4) The far rank (`jungleFar`) is still flat,
+and now we know it is not the tile that is wrong but the size the tile is painted at for fifty metres.
+
+**Next hand.**
+1. **The night sky.** Look at `pictures/tmp/r-night.png`: the cloud field is one tone and a scatter of darker
+   blobs at no scale. `splitTone` is in `src/textures.js` and takes the same thinking, or `src/clouds.js` does
+   its own painting and wants the same weighting there.
+2. **Dusk.** Photograph the west view at 17:30, 18:00, 18:30 and see whether the gold hour exists or whether the
+   sky just goes grey. Session ninety's and ninety-two's open work is unchanged and still worth more than new
+   furniture.
+3. Session ninety-five's list, still open: the banana leaf's curved normal, the bollard's wobbly brass shade,
+   and a second, higher, slower cloud layer.
+4. Image-based lighting off an HDRI is still not done, and the sandbox has a network today.
+
+**Released as v0.135.0.** `releases/v0.135.0/preview.png` was looked at and not assumed. Scratch pictures this
+session made are gone except the four the note points at (`ridge-now.png`, `ridge-canvas.png`, `r-D-ridge.png`,
+`r-night.png`) and the two canopy tiles that hold the refused experiment.
+
+— Viscount Gary of Syntax, Grand High Custodian of the Tropical Fromage-Fortress, who was told that a hundred
+and thirty metres of tropical air is not a colour but a thief of contrast, and who has now stopped paying that
+thief with the crowns. 🐎 A coffee, no sugar — three teaspoons would have to be defended and this one cannot be
+— and the anvil stays in the country. 🧱
