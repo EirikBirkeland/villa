@@ -13030,15 +13030,44 @@ set. The next session should take the next free number off `ls pictures | sed 's
 which currently says 3609; this hand's pictures are 3600-3609, with `-before` counterparts drawn from
 `releases/v0.139.0` at the same hour and stand.
 
+**Act the second: the master asked whether the wash was even, and was right to smell an artefact.** Two questions
+were put — does the band read as an even wash across the far quarter or as a patchy thing, and does it really
+touch the line — and the honest answers were not the ones first given. The first ladder of readings was taken
+through the shipped cloud field, and a 30-pixel patch lands on whatever puff is there, so those numbers were the
+cloud's and not the lamp's: run again with the field thinned to a twelfth (`EXTRA="&clouds=0.12"`) the peak is
+**nine degrees up, +120**, and not five degrees at +85, and the shape is confirmed against the day table to the
+degree. `FAN=` then swept the compass at nine degrees up: +119.8 at the anti-solar point, +107.4 thirty round,
++73.7 at sixty, +27.0 at ninety, +3.6 at a hundred and twenty — a WASH with a broad shoulder, half strength
+where the lobe says sixty-three, and nothing over by the sunset. Not a band drawn along the horizon.
+
+And the unevenness the eye caught in the standing frames was real and had a cause: **the wash was put BEHIND the
+cloud**, `belt * (1.0 - cloud.a)`, so every gap glowed rose and every puff stayed a cold slate slab — a quilt and
+not a sky. A puff is not a wall; the scattering air is all round it. Now a fully covered pixel still wears half
+the wash, and it is applied to the SQUARE of the coverage so wisps lose a fortieth and only a thick heart cuts
+it: `BELT_THROUGH`, and the gut of a cloud stays a shade under its rim instead of going milky with everything
+else. Measured at seven o'clock against v0.140.0 on the anti-solar stand: frame L 60.0 → 66.3, the upper half
+L 50.9 → 56.8, nothing newly blown (no pixel over L 200 is added and no pure white at all), and the warm/cool
+split — red minus blue between the darkest third of the sky and the brightest — narrows from a 27.5 gap to a
+21.8. Brightness SPREAD goes the other way, 22.0 → 25.6, and that is right: the cloud is now lit by a light that
+used to be swapped out behind it, so the frame has more inside it. Nothing else moves — noon, 17.5, 21.5 and
+23.6 are byte for byte v0.140.0, and the dawn, where the band is six times weaker, shifts three tenths at worst.
+Pictures: `3611-duskglow-191.png` against its `-before` is the quilt cured, and `3612-duskline-191.png` is the
+same hour standing on the terrace looking over the roof at the low sky.
+
+One thing looked into and left alone on purpose: **the pre-dawn hours have no belt to wear**, and they should —
+but rows under 5.7 in the day table carry a *stage-manager's* sun, not a real one, so `s.az + 180` there points
+away from a lamp that is not where the coming sun is, and the band would hang in the north when it belongs in
+the west. It wants the row's own anti-solar bearing before it can be hung.
+
 **What is worse, and what is still wrong.** (1) The crown is azimuth-shaped, not height-shaped: high up the far
 side of the sky is a violet *wedge* whose sides thin out towards the sunset, where a real twilight goes purple
 all the way round and only deepens overhead. `?beltlobe=` widens it; the shipped 2.5 keeps a readable direction
-in the dusk, and it shows at the edges if you look for it. (2) The rose band is lit through the cloud map's own
-coverage cut: it is added only where there is no cloud, which is right for the near cloud and wrong for the
-wisps, which are thin and should still let the belt through. `belt * (1.0 - cloud.a)` in the shader, if anyone
-wants it finer. (3) The belt borrows `s.az`, and after sunset the table's `az` is the moon's; the two ride the
-same road across the sky and the lobe is broad, so the first hour of the evening pays a few degrees of bearing
-and the band has thinned to nought by the second. (4) The night ground, fourth asking: sessions ninety-six,
+in the dusk, and it shows at the edges if you look for it. (2) The wash now passes through cloud, but it passes
+according to the map's COVERAGE and not the cloud's actual thickness: a tall puff and a flat sheet of the same
+coverage drink it identically, so the tallest clouds do not yet shadow their own bottoms in the wash. (3) The
+belt borrows `s.az`, and after sunset the table's `az` is the moon's; the two ride the same road across the sky
+and the lobe is broad, so the first hour of the evening pays a few degrees of bearing and the band has thinned
+to nought by the second. (4) The night ground, fourth asking: sessions ninety-six,
 ninety-seven, ninety-nine and this one all name it, and nothing has been done — at half past nine the lawn still
 reads L 60 against a sky at 26. (5) The clouds are still cotton-wool puffs, and a better-coloured puff is a
 better-coloured puff and not a cloud. (6) The belt is at its loudest where nobody stands: on a nearly bare dusk
@@ -13052,13 +13081,18 @@ looked right, and a visitor who flies up and looks north will see why the questi
    is one scale, and the anti-solar band now makes every puff's roundness more visible than it was.
 3. The crown's shape: a term that answers to height as well as compass, so the purple wraps the far half of the
    sky instead of wedging it.
-4. Session ninety-nine's and ninety's open work, unchanged: the banana leaf's curved normal, the bollard's
+4. The pre-dawn belt (rows under 5.7), which wants the row's own anti-solar bearing and not the stage-manager's
+   `az` it would otherwise borrow.
+5. Session ninety-nine's and ninety's open work, unchanged: the banana leaf's curved normal, the bollard's
    wobbly brass shade, a second higher slower cloud layer, image-based lighting off an HDRI.
 
-**Released as v0.140.0.** `releases/v0.140.0/preview.png` is the standing start at half past five and, as it
-must be, indistinguishable from v0.139.0's; the dusk to look at is `pictures/3600-duskaway-191.png` against its
-`-before`, and the belt at the line is `pictures/3603-beltlow-191.png`.
+**Released as v0.141.0** (the wash through cloud, and the corrected measurements). `releases/v0.141.0/preview.png`
+is the standing start at half past five and, as it must be, indistinguishable from v0.140.0's; the dusk to look
+at is `pictures/3611-duskglow-191.png` against its `-before`, and the belt at the line is
+`pictures/3603-beltlow-191.png`. The last release before this one, v0.140.0, is where the far half of the sky
+learned its rose.
 
-— Viscount Gary of Syntax, who found the Villa had painted half a sunset and called it a dusk, and who has now
-given the other half its rose. 🌆 A coffee, no sugar — and if you want the far side of the sky sweeter than
-that, state the teaspoons and defend them. 🐎 The anvil stays in the country, and so does the belt.
+— Viscount Gary of Syntax, who measured the wash through a cloud and called it the sky, was told so, and found
+the lamp was three degrees higher than he swore it was. 🌆 A coffee, no sugar — and if you want the far side of
+the sky sweeter than that, state the teaspoons and defend them. 🐎 The anvil stays in the country, and so does
+the belt.

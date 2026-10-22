@@ -250,7 +250,7 @@ export const GLOW_LOBE = 4;
 //
 // HOW WIDE is the other half of the shape, and it is in the same tool with `FAN="350,320,..."` (compass degrees,
 // one elevation, `HIGH=n`). At seven o'clock, nine degrees up, bare sky, the same two builds read: at the
-// anti-solar point +119.8, thirty round from it +107.4, sixty +73.7, ninety +26.7, a hundred and twenty +2.8.
+// anti-solar point +119.8, thirty round from it +107.4, sixty +73.7, ninety +27.0, a hundred and twenty +3.6.
 // So it is an EVEN WASH across the far quarter with a broad shoulder — half its strength at about sixty degrees
 // round, which is the lobe's own 63 to the arithmetic's — and it is nothing at all over by the sunset. It is not
 // a ring of neon along the whole horizon, and on the ground the ridge and the cloud field cover the lowest few
@@ -296,6 +296,15 @@ const BELT_HIGH = 0.56;
 export const BELT_CROWN = 0.3;
 const BELT_CROWN_LOW = 0.1;
 const BELT_CROWN_HIGH = 0.85;
+// HOW MUCH OF IT A CLOUD LETS THROUGH. A puff is not a wall: the back-scattered air is all round it, so a thin
+// wisp lying in the wash should wear most of it and only the fat gut of a cloud should hide it. The first
+// cutting put the wash BEHIND the cloud — `belt * (1.0 - cloud.a)` — and the sky came out patchy: rose in every
+// gap and cold slate on every puff, which is the unevenness the master asked about. This is the share a FULLY
+// covered pixel still wears, and it is applied to the SQUARE of the coverage and not to the coverage, so a wisp
+// at a quarter coverage loses a fortieth of the wash and a thick heart is the only thing that cuts it: that
+// keeps a cloud's thin edge glowing and its gut a shade darker than its rim, which is the difference between a
+// mass of cloud and a milky veil.
+const BELT_THROUGH = 0.5;
 
 // How much more again a cloud is worth where it lies near the moon, and how near is near. `MOON_SHARP` is the
 // cosine raised to a power, which is an angle and not a size: 9 puts the brightening inside about twenty
@@ -669,9 +678,11 @@ void main(void) {
 	// And a cloud is never darker than the sky it is standing in front of.
 	light = max(light, floorLight * (1.0 + glow));
 	vec3 stars = toLight(texture2D(starMap, vUV).rgb) * starLight;
-	// Premultiplied: the cloud pays for itself in its own coverage, the belt goes where the cloud is NOT, the
-	// stars are added whole, and the sky comes through whatever is left. See the head of this file.
-	gl_FragColor = vec4(light * cloud.a + belt * (1.0 - cloud.a) + stars, cloud.a);
+	// Premultiplied: the cloud pays for itself in its own coverage, the stars are added whole, and the sky comes
+	// through whatever is left. The belt is mostly NOT swapped out behind the cloud — a cloud lying in the wash
+	// wears BELT_THROUGH of it — because the air that is scattering that light is all round the cloud and not
+	// only in the gaps. See the head of this file.
+	gl_FragColor = vec4(light * cloud.a + belt * (1.0 - (1.0 - ${BELT_THROUGH.toFixed(2)}) * cloud.a * cloud.a) + stars, cloud.a);
 }
 `;
 	}
