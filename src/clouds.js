@@ -218,6 +218,32 @@ export const GLOW_LOBE = 4;
 // this width the wash is at half strength sixty-three degrees round from the anti-solar point and a tenth by a
 // hundred and ten — the far half of the sky, and not the whole of it.
 //
+// HOW HIGH — asked by the master straight out: does the band touch the horizon? It does, and it goes a degree
+// under it, which is the right shape: a real belt's lower edge is the earth's shadow, so the lowest part of it
+// is hidden by the ground and by the far ridge rather than floating above them. `tools/beltprofile.js` is the
+// answer in pixels — one camera 300 m up on the anti-solar bearing (above the ridge, so nothing is in the way),
+// the sky read dead centre of the frame at a ladder of elevations, in this build and in `releases/v0.139.0`, and
+// the two columns subtracted. At seven o'clock, mean luminance of a 30-pixel patch:
+//
+//   degrees up    this build    released    the belt's own share
+//        -1           33.8          7.6          +26.2
+//         2           86.6         12.7          +73.9
+//         5          108.5         23.5          +85.0
+//         9           68.9         41.7          +27.2
+//        14           61.1         46.5          +14.6
+//        20           67.0         53.6          +13.3
+//        27           66.1         55.1          +11.0
+//        35           47.6         29.7          +18.0
+//        45           41.4          4.4          +37.0
+//        60           45.4          4.4          +41.0
+//        75           44.7          4.4          +40.2
+//
+// So: brightest four to nine degrees up (where the hem is at full), a tenth of that still at twenty-seven, and
+// nothing by thirty-four, exactly as `BELT_LOW` to `BELT_HIGH` say. The bump again at forty-five and above is the
+// crown, which is why it exists: from forty-five degrees up the released sky sits at 4.4 — a black board — and
+// the crown alone is what puts anything there at all. The readings are not a smooth curve because each one is
+// whatever cloud happens to be in that patch; it is the difference column that is the belt.
+//
 // HOW LOUD. `BELT_LIGHT` is the whole lamp and `BELT_CROWN` is the share of it that goes overhead, so one dial
 // moves both: `?belt=0.6` is this lamp at three-fifths, `?belt=2` at twice. Weighed on the stand on the terrace
 // that looks away from the gone sun, frame pitched twenty-three degrees up, against `releases/v0.139.0`, at the

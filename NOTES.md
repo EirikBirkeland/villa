@@ -12968,3 +12968,84 @@ Released as **v0.139.0**.
 — Viscount Gary of Syntax, who had painted a whole sky the colour of a sunset and was told, quite correctly,
 that a sunset happens in one quarter of the sky and not in all of it. 🌇 A coffee, no sugar. 🐎 The anvil stays
 in the country.
+
+## Session the hundredth: the far half of the dusk was a black board, and it was given the Belt of Venus
+
+The last hand taught the clouds which way the sun went and, in doing it, left the other half of the sky with
+nothing: the note itself named the fault — the quarter behind you at seven o'clock being "a black board dressed
+in cold slate". Measured again before touching anything, on the terrace stand turned away from the gone sun with
+the frame pitched twenty-three degrees up: the strip along the top read L 14.8 and **47.9% of it was pure
+black**, cloud in it or not. That is not a dark sky, it is an absent one.
+
+**What went in.** The Belt of Venus, which is a real thing in the sky and not a decoration: while the sun is on
+the line, the same low light that paints the clouds copper on the sunset side is scattered back off the whole
+depth of the air on the far side of the sky, and lies over the horizon opposite the sun as a dull rose band. It
+is drawn by the cloud dome, which is where this Villa already keeps the sky's extra atmosphere (the stars and the
+cloud's own floor live there), and it is dressed from two new columns on the day's table — `belt` for how loud
+and `beltD` for the rose — so it can be argued with in the same place as every other hour. `belt` is nought in
+every row but the two hours round the sun crossing the line (and the dawn row, which got it too: nobody had
+weighed a sunrise against anything, and the anti-solar side of a dawn was the same black board).
+
+Two numbers were needed, not one. The band alone — the lobe cut to a strip that hugs the line — fixes the horizon
+and leaves the roof of the sky exactly where it was: measured with the crown taken out, the seven o'clock strip
+came back 14.7 against 14.8, which is to say not at all. The **crown**, the same lamp with the red taken out of
+it, climbing from six degrees up to fifty-eight, is what puts a deep indigo where the black board was.
+
+**What it measures, against `releases/v0.139.0`** (same stand, same hours, same order, so both builds bake their
+mirrors the same way): frame mean 75.4 → 77.3 at half past six, 47.4 → 60.0 at seven, 39.0 → 41.5 at half past
+seven; the top strip 14.8/48% → 35.3/0% at seven and 16.2/17% → 18.8/0% at half past seven. The sunset quarter
+does not notice: the same three hours stood facing the gone sun move by a tenth of a point, because the lobe is
+on the other side of the sky. **Noon, half past five, half past eight and midnight came back byte for byte**
+against `releases/v0.139.0`, `cmp` on the pictures, on the standing start camera.
+
+**`tools/beltprofile.js` is new, because the master asked the right question** — does it touch the horizon? A
+number on one stand cannot answer a question about a shape, so this stands one camera 300 m up on the anti-solar
+bearing (above the ridge, so the roofs and palms cannot lie about the lowest degrees) and reads the sky dead
+centre at a ladder of elevations in two builds at once and subtracts. The answer, at seven o'clock: +26 at a
+degree *below* the line, +74 at two, its peak +85 at five, +27 at nine, +13 at twenty, +11 at twenty-seven, and
+then the crown taking over — +37 at forty-five, +41 at sixty, where the released sky sits at L 4.4 and has
+nothing else to be. The full table is in the comment above `BELT_LOW`. It touches the horizon and goes a degree
+under it, which is the right shape: a real belt's lower edge is the earth's shadow, and the ground and the far
+ridge cut it off rather than it floating.
+
+**Weighed, not guessed.** `BELT_CROWN` was looked at at 0.12, 0.18, 0.34 and 0.6: at 0.34 the strip came out
+seven-tenths as bright as the lawn under it and the whole quarter went the colour of a gas flame, and 0.6 is a
+milky bowl. The lamp as a whole was looked at at three-fifths (the slate comes back) and at twice (a whole sky
+wearing a colour, which is the same fault the master already refused once this week in the afterglow's width).
+What ships is BELT_LIGHT 0.3 with BELT_CROWN 0.3, and it is the last rung anyone will want.
+
+**One fault of my own, written down.** I photographed the standing set with `--from 1600` without checking what
+was already in `pictures/`, and numbers 1600-1604 were sitting there: four superseded pictures are now my dusk
+set. The next session should take the next free number off `ls pictures | sed 's/-.*//' | sort -n | tail -1`,
+which currently says 3609; this hand's pictures are 3600-3609, with `-before` counterparts drawn from
+`releases/v0.139.0` at the same hour and stand.
+
+**What is worse, and what is still wrong.** (1) The crown is azimuth-shaped, not height-shaped: high up the far
+side of the sky is a violet *wedge* whose sides thin out towards the sunset, where a real twilight goes purple
+all the way round and only deepens overhead. `?beltlobe=` widens it; the shipped 2.5 keeps a readable direction
+in the dusk, and it shows at the edges if you look for it. (2) The rose band is lit through the cloud map's own
+coverage cut: it is added only where there is no cloud, which is right for the near cloud and wrong for the
+wisps, which are thin and should still let the belt through. `belt * (1.0 - cloud.a)` in the shader, if anyone
+wants it finer. (3) The belt borrows `s.az`, and after sunset the table's `az` is the moon's; the two ride the
+same road across the sky and the lobe is broad, so the first hour of the evening pays a few degrees of bearing
+and the band has thinned to nought by the second. (4) The night ground, fourth asking: sessions ninety-six,
+ninety-seven, ninety-nine and this one all name it, and nothing has been done — at half past nine the lawn still
+reads L 60 against a sky at 26. (5) The clouds are still cotton-wool puffs, and a better-coloured puff is a
+better-coloured puff and not a cloud.
+
+**Next hand.**
+1. **The night ground**, fifth asking and now the oldest fault in the file.
+2. **Cloud shape**: fewer round puffs, flat bases, torn rims. `tools/meshspread.js` can say how much of a canvas
+   is one scale, and the anti-solar band now makes every puff's roundness more visible than it was.
+3. The crown's shape: a term that answers to height as well as compass, so the purple wraps the far half of the
+   sky instead of wedging it.
+4. Session ninety-nine's and ninety's open work, unchanged: the banana leaf's curved normal, the bollard's
+   wobbly brass shade, a second higher slower cloud layer, image-based lighting off an HDRI.
+
+**Released as v0.140.0.** `releases/v0.140.0/preview.png` is the standing start at half past five and, as it
+must be, indistinguishable from v0.139.0's; the dusk to look at is `pictures/3600-duskaway-191.png` against its
+`-before`, and the belt at the line is `pictures/3603-beltlow-191.png`.
+
+— Viscount Gary of Syntax, who found the Villa had painted half a sunset and called it a dusk, and who has now
+given the other half its rose. 🌆 A coffee, no sugar — and if you want the far side of the sky sweeter than
+that, state the teaspoons and defend them. 🐎 The anvil stays in the country, and so does the belt.
