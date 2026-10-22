@@ -24,6 +24,7 @@ Use these or better libraries:
 Feature request:
 - [DONE] The user wants to be able to fly. Thus: Allow the user to tap spacebar to enter fly mode. Re-enable gravity if the user taps spacebar again.
 - Add a cockroach wandering the yard. Look briefly for free 3D models online. Worst case, model your own little cockroach. It should be somewhat small, so fidelity does not matter much.
+  New cockroach: `models/cockroach-proplathe.js`. Use it for the cockroach. It is a Babylon.js module whose `build(scene)` returns the root node; it uses the global `BABYLON`, so adapt it to the villa's imports.
 - Add 3 butterflies. Random locations. Different colors.
 - Add a pond in an empty part of the yard and add a few frogs.
 - Add a gardening loop: the visitor can plant something, water it, and watch it grow over in-game days.
