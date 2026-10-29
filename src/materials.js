@@ -49,6 +49,30 @@ export const DRY_LIFT = 1.8;
 export const DRY_SHINE_NIGHT = 1;
 export const DRY_LIFT_NIGHT = 1;
 
+/**
+ * How far the garden's colours go towards the colour of the moonlight when the night is up, and that colour.
+ *
+ * A night garden is lit by one lamp, and that lamp is a blue sky. An eye at those light levels does not keep
+ * its colours either — the cones that tell a lawn from a terracotta pot stop answering long before a moonlit
+ * lawn is too dark to see, which is why a walk at midnight looks blue-grey and not like the same garden with
+ * the brightness turned down. The Villa was doing exactly the latter: measured at half past nine the sward on
+ * the `grass` stand came back rgb(25,38,7) and the hedge behind it rgb(26,49,11) — the same two greens as at
+ * four o'clock, at a tenth of the light, which is no night anyone has stood in.
+ *
+ * So at night every rough, dry surface — the sward, the hedge, the leaves, the paving, the tiles, the teak —
+ * has its own colour mixed part of the way towards its own brightness wearing the moon's colour. It is a mix
+ * and not a multiply on purpose: a multiply would take the red out of a terracotta pot and leave a green one,
+ * where this takes the *saturation* out of everything and gives the whole garden one light to stand in. The
+ * weight went on the tone curve's shoulder, which squeezes the smallest channel out of a dark pixel and
+ * leaves whatever is left at the saturation of a wax crayon: with nought wash the sward is a crisp spring
+ * green, and with far too much it is a photographic negative of a wet slate roof.
+ *
+ * The lamps are not washed. A bulb a metre from a post is a small, hot, yellow light, and a lamp that is not
+ * the loudest colour in a night picture is a lamp not worth switching on.
+ */
+export const MOON_WASH = 0.4;
+export const MOON_TINT = [0.42, 0.58, 1];
+
 function pbr(scene, name, { color = [255, 255, 255], roughness = 0.8, metalness = 0, alpha = 1, environmentalIntensity = 1, pattern = 0 } = {}) {
 	const mat = new PBRMaterial(name, scene);
 	// How big one repeat of this material's pattern is, in metres of the surface it lies on. See
@@ -2234,15 +2258,37 @@ export function createMaterials(scene) {
 export function paintDry(mats, night, over = {}) {
 	const shineDay = Number.isFinite(over.shine) ? over.shine : DRY_SHINE;
 	const liftDay = Number.isFinite(over.lift) ? over.lift : DRY_LIFT;
+	const washDay = Number.isFinite(over.wash) ? over.wash : MOON_WASH;
 	const n = Math.min(1, Math.max(0, Number(night) || 0));
 	const shine = shineDay + (DRY_SHINE_NIGHT - shineDay) * n;
 	const lift = liftDay + (DRY_LIFT_NIGHT - liftDay) * n;
+	const wash = washDay * n;
 	let touched = 0;
 	for (const mat of Object.values(mats)) {
 		const base = mat && mat.userData && mat.userData.dry;
 		if (!base) continue;
 		mat.specularIntensity = base.shine * shine;
-		base.paint.scaleToRef(lift, mat.albedoColor);
+		if (wash > 0) {
+			// Part of the way towards the moon: keep the surface's own brightness, dress it in the moon's colour,
+			// and mix that with the colour the surface came with. The mix is then scaled back to the brightness the
+			// surface started with, because this rule is about COLOUR and the night's brightness is the day table's
+			// business (`env`, `hemi`, the moon) — without the second scaling a wash of 0.4 took a fifth of the light
+			// out of the garden with it, and a night that is both cool and dim is two faults argued about at once.
+			// Then pay for the day's shine, which is the other half of this file's business and rides on the same
+			// night number.
+			const p = base.paint;
+			const luma = 0.2126 * p.r + 0.7152 * p.g + 0.0722 * p.b;
+			const kept = 1 - wash;
+			const r = p.r * kept + luma * MOON_TINT[0] * wash;
+			const g = p.g * kept + luma * MOON_TINT[1] * wash;
+			const b = p.b * kept + luma * MOON_TINT[2] * wash;
+			const washLuma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+			// The same lift for all three channels, so the hue the wash made is not bent on the way out.
+			const back = (luma > 0 && washLuma > 0 ? luma / washLuma : 1) * lift;
+			mat.albedoColor.set(r * back, g * back, b * back);
+		} else {
+			base.paint.scaleToRef(lift, mat.albedoColor);
+		}
 		touched++;
 	}
 	return touched;

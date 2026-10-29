@@ -58,17 +58,17 @@ const DAY = [
 	// fifty, and a night that dark is a black board with two white points in it, so it is a lie told on
 	// purpose and it is the only one in this file.
 	{
-		h: 0, az: 212, el: 46, sun: 1.5, sunD: [0.4, 0.5, 0.76], sunS: [0.5, 0.56, 0.7],
-		hemi: 0.95, hemiD: [0.16, 0.22, 0.42], hemiG: [0.09, 0.1, 0.14],
+		h: 0, az: 212, el: 46, sun: 2.2, sunD: [0.4, 0.5, 0.76], sunS: [0.5, 0.56, 0.7],
+		hemi: 1.3, hemiD: [0.16, 0.22, 0.42], hemiG: [0.09, 0.1, 0.14],
 		bounce: 0.55, bounceD: [0.28, 0.32, 0.44],
-		lum: 0.019, rayl: 1.0, turb: 1.5, fog: [0.045, 0.06, 0.1], fogD: 0.0055, env: 0.05, night: 1,
+		lum: 0.024, rayl: 1.0, turb: 1.5, fog: [0.045, 0.06, 0.1], fogD: 0.0055, env: 0.03, night: 1,
 	},
 	// The last hour of the night, held so the deep hours do not drift while nobody is looking.
 	{
-		h: 4.9, az: 236, el: 38, sun: 1.5, sunD: [0.4, 0.5, 0.76], sunS: [0.5, 0.56, 0.7],
-		hemi: 1.05, hemiD: [0.16, 0.22, 0.42], hemiG: [0.09, 0.1, 0.14],
+		h: 4.9, az: 236, el: 38, sun: 2.2, sunD: [0.4, 0.5, 0.76], sunS: [0.5, 0.56, 0.7],
+		hemi: 1.4, hemiD: [0.16, 0.22, 0.42], hemiG: [0.09, 0.1, 0.14],
 		bounce: 0.55, bounceD: [0.28, 0.32, 0.44],
-		lum: 0.019, rayl: 1.0, turb: 1.5, fog: [0.045, 0.06, 0.1], fogD: 0.0055, env: 0.05, night: 1,
+		lum: 0.024, rayl: 1.0, turb: 1.5, fog: [0.045, 0.06, 0.1], fogD: 0.0055, env: 0.03, night: 1,
 	},
 	// Dawn, the sun on the line: the sky goes amber first and the ground keeps blue, and the lamps are still
 	// burning because nobody has got up to switch them off. The dome is no darker than this and no cloudier:
@@ -225,21 +225,34 @@ const DAY = [
 		bounce: 1.2, bounceD: [0.34, 0.33, 0.4],
 		belt: 0,
 		lum: 0.085, rayl: 1.6, turb: 2.2, mie: 0.004, skyEl: 6,
-		fog: [0.15, 0.15, 0.2], fogD: 0.0057, env: 0.11, night: 0.93,
+		fog: [0.15, 0.15, 0.2], fogD: 0.0057, env: 0.085, night: 0.93,
 	},
 	// Night proper: the moon is up in the east and the garden is blue-black with warm points in it.
+	//
+	// WHAT MOVED, and why: the garden was reading as bright as its own sky (the sward on the `grass` stand stood
+	// at L 35 against a sky strip at 33, and rgb(25,38,7) at that — a green as loud as an afternoon's at an hour
+	// when the only lamp is the moon). Most of the ground's light at night is not the moon and not the sky's
+	// fill, both of which measure under a point of luminance here, but the SKY'S MIRROR: every rough surface
+	// reflects the prefiltered sky cube, and the night rows were spending a seventh of the day's share of it on
+	// a garden whose real light had gone down two orders of magnitude. So `env` comes down by about a third and
+	// the moon goes up by two thirds to pay for it: the mirror is a flat film of one colour over everything, and
+	// the moon at least falls from a direction, so the roof throws a shadow and a trunk has a lit side. The
+	// dome's own `lum` goes up a little with it, because the quarter to compare the garden against went up too.
+	// And the sky's fill goes up from 1.25 to 1.75 to hold a floor under the faces the moon cannot reach: with
+	// the mirror taken out from under them the north face of the house had gone from 10.3% of the frame pure
+	// black to 18.1%, and a wall that is a black silhouette with two lamps on it is not a wall.
 	{
-		h: 20.8, az: 196, el: 26, sun: 1.6, sunD: [0.42, 0.52, 0.78], sunS: [0.5, 0.56, 0.7],
-		hemi: 1.25, hemiD: [0.17, 0.23, 0.44], hemiG: [0.1, 0.11, 0.15],
+		h: 20.8, az: 196, el: 26, sun: 2.6, sunD: [0.42, 0.52, 0.78], sunS: [0.5, 0.56, 0.7],
+		hemi: 1.75, hemiD: [0.17, 0.23, 0.44], hemiG: [0.1, 0.11, 0.15],
 		bounce: 0.7, bounceD: [0.29, 0.33, 0.45],
-		lum: 0.026, rayl: 1.2, turb: 1.6, mie: 0.003, fog: [0.06, 0.08, 0.13], fogD: 0.0055, env: 0.07, night: 1,
+		lum: 0.03, rayl: 1.2, turb: 1.6, mie: 0.003, fog: [0.06, 0.08, 0.13], fogD: 0.0055, env: 0.045, night: 1,
 	},
 	// Small hours, held against the same numbers as midnight.
 	{
-		h: 23.6, az: 206, el: 40, sun: 1.5, sunD: [0.4, 0.5, 0.76], sunS: [0.5, 0.56, 0.7],
-		hemi: 0.95, hemiD: [0.16, 0.22, 0.42], hemiG: [0.09, 0.1, 0.14],
+		h: 23.6, az: 206, el: 40, sun: 2.2, sunD: [0.4, 0.5, 0.76], sunS: [0.5, 0.56, 0.7],
+		hemi: 1.3, hemiD: [0.16, 0.22, 0.42], hemiG: [0.09, 0.1, 0.14],
 		bounce: 0.55, bounceD: [0.28, 0.32, 0.44],
-		lum: 0.019, rayl: 1, turb: 1.5, fog: [0.045, 0.06, 0.1], fogD: 0.0055, env: 0.05, night: 1,
+		lum: 0.024, rayl: 1, turb: 1.5, fog: [0.045, 0.06, 0.1], fogD: 0.0055, env: 0.03, night: 1,
 	},
 ];
 
@@ -369,7 +382,13 @@ export function buildDayCycle(scene, rig) {
 	const on = {
 		glow: new Color3(2.1, 1.5, 0.68),
 		lens: new Color3(0.3, 1.5, 1.7),
-		poolFill: 1.55,
+		// The two fittings in the pool's far wall, as a multiple of their daytime number. It was 1.55, and at
+		// half past nine the basin came back brighter than the sky over it (the bottom strip of the start view at
+		// L 58 against a sky at 26) — a floodlit swimming gala at midnight. A lit pool at night is a real and
+		// beautiful thing, but it is a deep cyan glow that is brightest at the fittings and dies away from them,
+		// and not the loudest object in the garden; 1.2 keeps the glow and hands the loudness back to the room's
+		// windows and the string bulbs, which is where a night picture wants its loudest warm thing.
+		poolFill: 1.2,
 		room: 1.5,
 	};
 
@@ -421,7 +440,7 @@ export function buildDayCycle(scene, rig) {
 		// daylight fault — it is the sun's disc thrown off a board turned square to it — and the night of this
 		// Villa was measured and argued into shape with the mirror whole, so the whole correction rides on the
 		// day's own night number. `paintDry` in `src/materials.js` has the rule and the numbers.
-		paintDry(mats, s.night, { shine: rig.dryShine, lift: rig.dryLift });
+		paintDry(mats, s.night, { shine: rig.dryShine, lift: rig.dryLift, wash: rig.moonWash });
 
 		const w = 1 - Math.min(1, Math.max(0, s.night));
 		const fillNow = 1 - 0.5 * w;
@@ -510,7 +529,13 @@ export function buildDayCycle(scene, rig) {
 		// there is no such sun: what is left is what the two fittings in the far wall can carry, which is a
 		// bright band at that end and dark blue everywhere else. Left whole, the whole plate glowed like a
 		// shampoo bottle in a hotel advertisement.
-		if (rig.water) rig.water.emissiveIntensity = off.waterEm * (1 - 0.5 * n);
+		//
+		// Half was left here when that was written, and half was too much of a lot: at half past nine the plate
+		// still stood at L 50 with its own glow the second-biggest contributor to it, on a night when the moon
+		// is worth two units and the sky is a dark board behind it. Three quarters of what the sun lent is now
+		// asked back — the quarter left is the fittings' cyan seen through the film, which is the part that was
+		// never borrowed daylight anyway.
+		if (rig.water) rig.water.emissiveIntensity = off.waterEm * (1 - 0.76 * n);
 		// The pond's and the watercourse's glow is daylight bouncing off grass, and when the daylight goes the
 		// borrowing has to stop with it. Kept a little short of zero: a moon exists, and water under a moon is
 		// not invisible.

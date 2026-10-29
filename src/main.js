@@ -1,7 +1,7 @@
 // The Villa, assembled: engine, scene, sky, house, pool, garden, and the visitor's own two feet.
 // Everything the browser loads is in this folder. Nothing is fetched from anywhere else.
 
-import { createMaterials, DRY_SHINE, DRY_LIFT } from "./materials.js";
+import { createMaterials, DRY_SHINE, DRY_LIFT, MOON_WASH } from "./materials.js";
 import { sunDirection, buildSky, buildLights, buildFog, buildGround, buildBoundary, buildDistance } from "./world.js";
 import { buildClouds, GLOW_LOBE, BELT_LOBE, BELT_CROWN } from "./clouds.js";
 import { buildVilla } from "./villa.js";
@@ -116,6 +116,7 @@ function boot() {
 	//   ?net=0.45                   how loud the net of light on the pool's four walls is; 0 takes it off
 	//   ?hour=21                    where the day starts, on a 24 clock (see src/daylight.js)
 	//   ?dryshine=0.22              the mirror a dry surface keeps, and ?drylift=1.8 the paint paid back for it
+	//   ?moonwash=0.4               how far the garden's colours go towards the moonlight when the night is up
 	//                               (see the head of src/materials.js; both fade out as the night comes up)
 	//   ?museum=0                   leave the Museum out of the build (see src/museum.js); `B` is the key that
 	//   ?down=1                       goes down into it and back, and this starts the visitor standing there
@@ -852,6 +853,9 @@ function boot() {
 		// night. `src/materials.js` says what the two numbers are for; `?dryshine=` and `?drylift=` weigh others.
 		dryShine: dial("dryshine", DRY_SHINE),
 		dryLift: dial("drylift", DRY_LIFT),
+		// How far the garden's colours go towards the moon's when the night is up (`MOON_WASH` in
+		// src/materials.js). `?moonwash=0` puts the garden's own colours back, which is how it was weighed.
+		moonWash: dial("moonwash", MOON_WASH),
 		water: mats.water,
 		// Materials whose emissive colour stands for daylight — on the water, in the damp earth of the
 		// watercourse's banks, and coming through the garden's leaves. None of them has a lamp of its own, so the
@@ -864,8 +868,22 @@ function boot() {
 			// so its emissive is not a nudge but the whole of it: taken down to a fifth, it is a dim silver thread
 			// under the moon instead of a lit sheet at midnight.
 			{ mat: mats.streamFall, amount: 0.8 },
+			// The pool's tiles and its wet edge carry an emissive of their own, which in the afternoon stands for
+			// the light coming back up off white tiles through a hand's depth of water. Nobody wrote that down at
+			// night, and the basin came to half past nine burning on its own: with the water hidden and every lamp
+			// in the pool put out, the tiles measured rgb(45,106,134) — L 95, against a sky at 26, on a night with
+			// nothing in it but a moon worth two units. Take nine tenths of it back and the fittings in the far
+			// wall, which ARE lamps, are left to do the work: a glow that starts at the lamps and dies away from
+			// them, which is what a pool at night looks like.
+			{ mat: mats.poolTile, amount: 0.9 },
+			{ mat: mats.poolWet, amount: 0.9 },
 			...["bush", "bushEdge", "bushLeaf", "palmLeaf", "bananaLeaf", "jungle", "jungleFar", "tuft", "hedge", "hedgeCrest", "lilyHeart"]
-				.map((name) => ({ mat: mats[name], amount: 0.62 })),
+				// A leaf's glow is the sun coming through it and bouncing off the leaf behind, so when the sun is
+				// gone there is nothing left to give back. It was left at 38% and the garden came out of the night
+				// wearing a green self-light: measured at half past nine the shrub in the foreground of the west-lawn
+				// stand carried rgb(37,68,25) with no lamp within four metres of it. A frond under a moon still shows
+				// its shape, but it shows it by the moon's light and not by its own.
+				.map((name) => ({ mat: mats[name], amount: 0.9 })),
 		].filter((entry) => entry.mat),
 		roomLamps: scene.roomLamps,
 		// Every lamp in the garden that is out by day and burning by night: the two cases at the back door
