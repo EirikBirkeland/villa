@@ -72,3 +72,12 @@ musegecko   20.9,-4.7,-6.2,1.5708,0.0    -   down=1
 mushark     17,-4.7,-4.2,3.1416,0.12     -   down=1
 musefrog    13.9,-4.7,-4.9,-1.5708,0.34  -   down=1
 musefirefly 15.3,-4.75,-13.4,-1.5708,-0.02  -   down=1&still=1
+
+# The eighteenth is the night sky, and it is here because of the moon. Its light has been argued about for six
+# sessions — which lamp is worth what, how loud the garden is, why a shaded wall goes black — and in none of the
+# seventeen views above is the lamp itself to be seen: the moon stands in the south-south-west, behind the house,
+# and the standing cameras look north, east and west along the ground. This one stands on the paving south of the
+# pool and looks up at it, so the moon's body, the air lit about it, and what a cloud does to both
+# (`pictures/3662-nightsky-night.png` and its `-occulted` twin) are in the standing set and can be weighed instead
+# of inferred. Photograph it at night: `HOUR=21.5 tools/photos.sh nightsky`.
+nightsky    2.4,1.74,10.5,0.3,-0.55      -

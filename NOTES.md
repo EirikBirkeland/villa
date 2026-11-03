@@ -13177,3 +13177,112 @@ release before this one, v0.141.0, is where the far half of the dusk learned its
 — Viscount Gary of Syntax, who made the moon do the work the sky's mirror had been doing, weighed the wall it
 left black, and put the mirror back up to hold a floor under it. 🌕 A coffee, no sugar — the anvil stays, and
 so does the kneighing. 🐎
+
+
+## Session the hundred and third: the moon had a body all along, and it has been given air to stand in
+
+The next hand's first item, carried for six sessions: the garden has been lit by the moon since v0.142.0 and the
+moon was said to be undrawn. It set out to be a evening's work painting a disc, and it ended by finding that the
+thing the whole complaint rested on was untrue — the moon HAS been in the sky since before this writer's grandfather
+was anointing — and that the fault was a different one, and worth more.
+
+**How it was found, since it is the part worth keeping.** A disc was written into the cloud shader, hung on the
+moon's bearing, and photographed. It looked right. Then `?moon=0` was tried, to prove the dial worked, and the
+moon stayed: L 202 at the same pixel, the same size. Then `?stargain=0`, `?clouds=0.2`, `?cloudlit=0`,
+`?nightfloor=0`, `?cloudglow=0`, eight star seeds and eight cloud seeds: the ball did not move, and it was found
+in `releases/v0.142.0` at the identical pixel with the identical numbers. `tools/pickat.js` said the pixel is the
+cloud dome; `scene.multiPick` said what is BEHIND it — `skyDome`, `SkyMaterial`, at 457 m. And there, in the
+vendored sky, in plain sight: `sundiskTerm = smoothstep(sunAngularDiameterCos, sunAngularDiameterCos + 0.00002,
+cosTheta); L0 += (sunE * 19000.0 * Fex) * sundiskTerm;`. A Preetham sky draws a disc of its own lamp, at the real
+diameter of two and a half tenths of a degree, and the hour table stands that lamp at the moon's bearing all night.
+So the Villa has drawn the moon since the first night it drew a sky, and what the last six sessions were looking
+at — and calling a missing moon — was a bright point with NOTHING LIT ABOUT IT: a hole punched in a dark cloth,
+instead of a lamp in an air.
+
+**What ships, therefore: the air, and not a second moon.** The cloud dome is the one thing in the Villa that knows
+where the clouds and the moon are at the same moment, so it dresses the light the moon spills: the air lit within
+six degrees, and a wide grain-free wash out to sixteen, blue-white (`HALO_TINT`), at the moon's own bearing, going
+out as the sky brightens and going down behind the ridge with the moon. The disc that had been written first was
+taken out — it sat inside the sky's own disc, at the same bearing and the same size, which is not a feature but a
+second body in the wrong arithmetic, and in the dusk it would have made a second moon two degrees from the first.
+Measured at half past nine against `releases/v0.142.0`: 91 585 pixels about the moon move by more than twelve in
+summed channels, mean change 51 points in the moon's own cell, and the moon's body moves by nothing at all. Looked
+at, old against new (`pictures/tmp/moon/s-old-sky.png` and `s-new-sky.png` this session): the released sky has a
+white wafer on a black cloth; this one has a lamp in a blue night, the nearest cloud takes it, and the ridge under
+it is no longer cut out of cardboard.
+
+**The peak had to be taken off the moon's face.** Both glows as first written peaked AT the moon, their sum there
+came to three times the night sky's own light, the tone curve clipped it, and the sky's disc — the one thing in the
+picture with an edge — was drowned in this dome's wash: a two-degree ball of nothing at six times blow-up, a paper
+lamp shade. So the glows are multiplied by `smoothstep(MOON_GLOW_START, MOON_GLOW_FULL, moonAngle)`: the air begins
+to light a degree out, is whole by two and a half, and its peak is a ring about the moon. Weighed at shares
+0.1 / 0.035 (a blob), 0.012 / 0.004 (a moon behind cloud stopped reading as a moon behind cloud), and settled at
+0.07 / 0.022 with the core taken off.
+
+**Where the moon is, hour by hour.** From the afterglow onward a row's `az` is the stage-manager's gone sun, so air
+hung on `az` lights the afterglow's quarter instead of the moon's. The hour table grew `moonAz` and `moonEl`,
+written only where the moon is NOT at the row's bearing — the daylight and afterglow rows, where it is off in the
+west-south-west going down — and `skyAt` fills them from `az` and `el` when a row says nothing, which is every night
+row, where the lamp IS the moon. Rows where the moon is under the ridge say so; `moonAmp` also fades over the
+moon's first three degrees of height, so it comes up out of the ridge and not out of nothing.
+
+**A change made, measured, and taken back.** The cloud glow (`MOON_GLOW`, session ninety-seven's) was moved to the
+moon's own bearing with all this, which is right in reason, and it cost the dusk 2.8 points of 62 at twenty past
+seven: the 19.1 row's moon is two degrees from the row's `az` and `pow(cos, 9)` is a sharp peak that left the cloud
+band along the line. That uniform is back on the row's bearing with a note in `src/clouds.js` saying why, and only
+the new air rides on `moonPos`.
+
+**What the pictures say.**
+
+- Noon and half past five against `releases/v0.142.0`: the same picture, pixel for pixel. Twenty past seven in the
+  evening moves by a tenth of a point.
+- The six night stands at half past nine through `tools/nightset.sh`: ground strips identical, sky strips out by
+  two tenths of a point at most — the moon is behind the house and the six cameras look the other way.
+- `pictures/3662-nightsky-night.png`: the new standing view, the moon at L 202 in an air its own glow has lifted to
+  87, cloud, stars and the ridge under it. `pictures/3663-nightsky-occulted.png`: the same stand with cloud over the
+  moon (`&cloudseed=1`, found by running eight seeds and reading the box back), peak 103, a bloom in the cloud and
+  no body in it — the shader's own `cloud.a` behaviour, since the sky's disc is BEHIND the cloud dome and the air is
+  added in front of it.
+- The air is gone at half past six in the morning and at noon, and is faint and low at ten past six. `white 0.0%` in
+  all four frames.
+
+**What is still wrong.** (1) The moon's body is the sky's sun disc, which means it is the SUN's body standing in as
+the moon: no mare, no phase, no colour of its own, and it is `sunE * 19000 * Fex` — the same four orders of
+magnitude as high noon, scaled only by the hour's `luminance`. It reads because the tone curve clips it. The right
+fix is to stop borrowing the sun's disc, and it is named below. (2) The moon's place is a handful of numbers in
+eight rows of the hour table and not an orbit; between mid-afternoon and dusk the lerp takes it the long way about,
+which cannot be seen because it is under the ridge, and is written in `src/daylight.js`. (3) The north face is still
+24.2% black: the moon is behind the building and did nothing for it, which is honest and unchanged. (4) The lawn is
+still a touch green-bright for its sky. (5) Cotton-wool puffs, and the belt is an azimuth wedge.
+
+**Next hand.**
+1. **The moon's body, its own and not the sun's.** Two levers, both new knowledge. Either stand `sky.sunPosition`
+   at the moon's bearing after sunset and at the sun's before it — which moves the disc, the sky's own forward
+   scatter and the bright quarter of the sky together, and would want the night's measured look re-weighed from
+   scratch — or leave the sky alone and take the sky's disc off the night: the vendored sky's `cloudiness` uniform
+   is read by the same term that draws the disc (`sundiskTerm = cloudT * sharpDisk + ...`), so a `sky.cloudiness`
+   dressed from the Villa's own cloud field where the moon is would give a real moon-behind-cloud bloom for free,
+   and the disc would dim with the cloud instead of being occluded by a dome in front of it. That is the cheapest
+   real improvement left in the night sky, and it is worth a session.
+2. The wall's own lamps at night: the only light on the north face, throwing a pool a metre wide around a black
+   wall. Range and intensity come up with `night`, and they are the honest lever for (3) above.
+3. Cloud shape: fewer round puffs, flat bases, torn rims.
+4. The pre-dawn belt (the rows under 5.7), which wants the row's own anti-solar bearing.
+5. Session ninety-nine's and ninety's open work, unchanged: the banana leaf's curved normal, the bollard's wobbly
+   brass shade, a second higher slower cloud layer, image-based lighting off an HDRI.
+
+**Housekeeping.** `tools/brightspot.js` is new: the brightest pixel in a frame or in a box, and how far the light
+reaches along both axes at nine tenths, three quarters and half of the peak, in pixels and in degrees — the only way
+in this folder that answers "how big is that ball of light", which is not the same question as "what size did the
+shader draw". `tools/cameras.txt` grew an eighteenth view, `nightsky` (on the paving south of the pool, looking up
+south-south-west): `HOUR=21.5 tools/photos.sh nightsky`. A rule for the cloud shader, learned the hard way twice:
+a backtick anywhere inside the GLSL template literal ends the string, and `node --check` blames the last line of the
+file. Scratch pictures for this session are under `pictures/tmp/moon/` and were cleared at the end of the run.
+
+**Released as v0.143.0** (the air about the moon, at the moon's own bearing). `releases/v0.143.0/preview.png` is the
+standing start at its own hour, which is daylight and needs no moon; the night to look at is
+`pictures/3662-nightsky-night.png` against `releases/v0.142.0` at the same stand and hour.
+
+— Viscount Gary of Syntax, who came to hang a moon on the sky and found one hanging there already, and had the
+sense to paint the air instead of a second lamp. 🌕 A coffee, no sugar: a sweetness that cannot be measured and
+defended is an adulteration, and so is a brightness whose lamp nobody has looked for. 🐎

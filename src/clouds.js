@@ -326,6 +326,42 @@ const STAR_LIGHT = 0.6;
 const STAR_SKY_LUM = 0.09;
 const STAR_SPAN = 0.055;
 
+// THE AIR ABOUT THE MOON. The moon's BODY is not drawn here, and never was: the sky these clouds hang in is a
+// `SkyMaterial`, and a Preetham sky draws a disc of its own lamp — two and a half tenths of a degree across,
+// which is the real diameter — at the bearing the hour stands that lamp at, which at night is the moon's. Found
+// by measuring the pixel that holds it, at half past nine, in this build and in `releases/v0.142.0`
+// (`tools/brightspot.js --where 190,333`): L 202 in both, forty-three pixels across at nine tenths of its peak
+// in both, and turning every cloud dial in the address bar over changed nothing. The moon has been in the sky
+// all along, and a hand that does not know that will paint a second one inside it — which is what this file did
+// for an evening, and what is NOT in it now.
+//
+// What was missing, and what is here, is the AIR. A lamp with nothing lit about it is a hole punched in a dark
+// cloth: the sky's disc is white, hard, colourless and owns none of the sky about it, which is why the night
+// read as a background with a bright point on it. This dome is the one thing in the Villa that knows where the
+// clouds and the moon are at the same moment, so the light the moon spills is dressed here.
+//
+// The numbers are in the star map's own units, where the brightest star writes about 1.4 (see `STAR_AMP` in
+// `src/stars.js`) and `STAR_LIGHT` above turns the map into the sky's light.
+//
+// Two glows: the air lit near the moon (six degrees) and a wide, very faint one (sixteen), so the glow a cloud
+// next to the moon wears (`MOON_GLOW` above) and the glow in the air are one lamp at one place. Neither of them
+// is allowed ON the moon's own face: `MOON_GLOW_START` to `MOON_GLOW_FULL` is where the air begins to light and
+// where it is whole. Without that the two glows peak at the moon's centre, their sum there is three times the
+// night sky's own light, the tone curve clips it to flat white, and the sky's disc — the moon's body, the one
+// thing with an edge in the whole business — is swamped into a two-degree ball of nothing. Measured at six times
+// blow-up, and it looked like a paper lamp shade.
+const MOON_HALO = 6;
+const MOON_WIDE = 16;
+const MOON_AMP = 3.6; // the air's peak, in star-map units, before the two shares below take their parts
+const MOON_HALO_SHARE = 0.07; // and the two glows as fractions of it
+const MOON_WIDE_SHARE = 0.022;
+const MOON_GLOW_START = 1.0; // degrees from the moon's centre
+const MOON_GLOW_FULL = 2.4;
+// The row's `sun` number that a full moon is worth in this table (midnight's 8), so that the lit air is as loud
+// as the lamp that lights the garden: the two are one body and must not be argued apart.
+const MOON_LAMP = 8;
+const HALO_TINT = [0.5, 0.62, 1.0]; // the air about the moon, which is blue
+
 // What the light coming back out of a thick cloud is worth, and how thick is thick. A cloud the light has
 // crossed `DEPTH_AT` degrees of, straight up, keeps a third of what its top has; `FLOOR` is what the blue of
 // the sky all round manages to put back in. The two together are the whole shading: a wisp is white, the gut
@@ -539,7 +575,7 @@ export function cloudBytes({ seed = 7, cover = 1 } = {}) {
  * can be weighed against a sky with nothing in it. `stars` of nought takes the star field out, and nought is
  * cheap: the map is not painted at all and one white texel is bound in its place.
  */
-export function buildClouds(scene, { seed = 7, cover = 1, light = 1, stars = 1, starGain = 1, starSeed = 31, dust = 1, nightFloor = 1, glow = 1, lobe = GLOW_LOBE, belt = 1, beltLobe = BELT_LOBE, beltCrown = BELT_CROWN } = {}) {
+export function buildClouds(scene, { seed = 7, cover = 1, light = 1, stars = 1, starGain = 1, starSeed = 31, dust = 1, nightFloor = 1, glow = 1, lobe = GLOW_LOBE, belt = 1, beltLobe = BELT_LOBE, beltCrown = BELT_CROWN, moon = 1 } = {}) {
 	if (!(cover > 0)) return null;
 
 	// What the card is handed: the bytes, and not a canvas. See `cloudBytes` above — a canvas
@@ -642,6 +678,13 @@ uniform float beltCrown;
 // The moon, as the canvas reads it: sine and cosine of its elevation, its azimuth from north, and how loud
 // the glow it puts on a cloud lying next to it.
 uniform vec4 moon;
+// The moon's OWN place in the sky (sine and cosine of its elevation, and its azimuth from north) and how loud
+// its light is, in the star map's units: nought by day and when it is under the ridge. The place cannot be
+// borrowed from the uniform above, because that one is the row's bearing — the gone sun's in the dusk — and the
+// air about a gone sun is the afterglow, which this dome already dresses and which has been weighed to pieces.
+// See where the "moon" uniform is set, further down this file.
+uniform vec3 moonPos;
+uniform float moonAmp;
 const float PI = 3.14159265;
 vec3 toLight(vec3 byte) {
 	return mix(byte / 12.92, pow((byte + vec3(0.055)) / 1.055, vec3(2.4)), step(vec3(0.04045), byte));
@@ -678,6 +721,17 @@ void main(void) {
 	// And a cloud is never darker than the sky it is standing in front of.
 	light = max(light, floorLight * (1.0 + glow));
 	vec3 stars = toLight(texture2D(starMap, vUV).rgb) * starLight;
+	// The air the moon lights. "towards" above is the cosine of the angle between this part of the sky and the
+	// lamp; this is the same arithmetic against the moon's OWN bearing, in degrees, because the shape wanted is
+	// measured in degrees of sky and not in a cosine. See the head of this file for why there is no disc here.
+	float moonAngle = acos(clamp(sinEl * moonPos.x + cosEl * moonPos.y * cos(az - moonPos.z), -1.0, 1.0)) * (180.0 / PI);
+	// Two glows, and their peak is a ring round the moon and not on top of it: see MOON_GLOW_START up the file.
+	// Unlike the cloud and the stars this is added whether or not there is cloud here — a moon behind a cloud is
+	// a bloom in the cloud and not a hole in it.
+	float air = ((1.0 - smoothstep(0.0, ${MOON_HALO.toFixed(2)}, moonAngle)) * ${MOON_HALO_SHARE.toFixed(3)}
+		+ (1.0 - smoothstep(0.0, ${MOON_WIDE.toFixed(2)}, moonAngle)) * ${MOON_WIDE_SHARE.toFixed(3)})
+		* smoothstep(${MOON_GLOW_START.toFixed(2)}, ${MOON_GLOW_FULL.toFixed(2)}, moonAngle);
+	stars += vec3(${HALO_TINT.map((v) => v.toFixed(3)).join(", ")}) * moonAmp * air;
 	// Premultiplied: the cloud pays for itself in its own coverage, the stars are added whole, and the sky comes
 	// through whatever is left. The belt is mostly NOT swapped out behind the cloud — a cloud lying in the wash
 	// wears BELT_THROUGH of it — because the air that is scattering that light is all round the cloud and not
@@ -693,7 +747,7 @@ void main(void) {
 		{ vertex: "villaCloud", fragment: "villaCloud" },
 		{
 			attributes: ["position", "uv"],
-			uniforms: ["worldViewProjection", "tint", "floorLight", "starLight", "moon", "underLight", "sunAz", "sunLobe", "beltLight", "beltAz", "beltLobe", "beltCrown"],
+			uniforms: ["worldViewProjection", "tint", "floorLight", "starLight", "moon", "moonPos", "moonAmp", "underLight", "sunAz", "sunLobe", "beltLight", "beltAz", "beltLobe", "beltCrown"],
 			samplers: ["cloudMap", "starMap"],
 		}
 	);
@@ -861,8 +915,22 @@ void main(void) {
 			// lying next to it. Daytime is left out on purpose: the sun's own glow through a cloud is a real thing
 			// and it is already in the day's shading, and putting this on top of it would move a look that has been
 			// measured to pieces.
+			//
+			// This is the ROW's bearing and not `moonAz`: at night the two are the same place, and in the dusk the
+			// row's bearing is the gone sun's, which is the lamp that is lighting that cloud. Moved to the moon's own
+			// bearing — two degrees from the row's at half past seven — the glow's peak left the cloud band along the
+			// line and the dusk frame lost 2.8 of its 62 points, which is a great deal to pay for two degrees.
 			const el = s.el * DEG;
 			mat.setVector4("moon", new BABYLON.Vector4(Math.sin(el), Math.cos(el), s.az * DEG, MOON_GLOW * clamp01(s.night)));
+			// The air about the moon: as loud as the lamp that lights the garden (the row's `sun`, which at night IS
+			// the moon), going out as the sky gets bright, and going down under the ridge as the moon sets.
+			const mel = s.moonEl * DEG;
+			mat.setVector3("moonPos", new BABYLON.Vector3(Math.sin(mel), Math.cos(mel), s.moonAz * DEG));
+			const moonAmp = MOON_AMP * clamp01(moon) * clamp01(s.night) * clamp01(s.sun / MOON_LAMP) * clamp01((s.moonEl + 0.5) / 3);
+			mat.setFloat("moonAmp", moonAmp);
+			mat.painted.moonAmp = moonAmp;
+			mat.painted.moonAz = s.moonAz;
+			mat.painted.moonEl = s.moonEl;
 		},
 		/** The field slides round the sky. `delta` is seconds, and nought stops it (`?still=1`). */
 		step(delta) {

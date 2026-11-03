@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.143.0 — 2026-11-03 · The moon wears lit air
+- **The moon's body was in the sky already, and this writer walked past it for a whole evening.** The sky the
+  clouds hang in is a `SkyMaterial`, and a Preetham sky draws a disc of its own lamp — two and a half tenths of a
+  degree across, which is the real diameter — at the bearing the hour stands that lamp at, which at night is the
+  moon's. Measured in `releases/v0.142.0` at the pixel that holds it: L 202, forty-three pixels across at nine
+  tenths of its peak, and every cloud dial in the address bar inert against it. What was missing was never the
+  moon. It was the AIR: a lamp with nothing lit about it is a hole punched in a dark cloth, which is why the
+  night read as a background with a bright point stuck on it, and why a cloud coming over the moon left a hard
+  white disc sitting on top of the cloud.
+- **The dome now dresses the light the moon spills** — the air lit within six degrees of it, and a wide,
+  grain-free wash out to sixteen — blue-white, going out as the sky gets bright and going down behind the ridge
+  with the moon. It does not hide when a cloud comes over it, because that is what a moon behind cloud is: a
+  bloom in the cloud and not a hole in it (`pictures/3663-nightsky-occulted.png`, where the peak falls from 202
+  to 103). Against `releases/v0.142.0` at half past nine, 91 585 pixels about the moon moved by more than twelve
+  in summed channels and the mean change in the moon's own cell is 51 points, while the moon's body moves by
+  nothing at all — which is the sign that this is the air and not a second moon. `?moon=0` takes the lit air away
+  and leaves the body and the stars.
+- **The lit air hangs on the moon's OWN bearing**, which from the afterglow onwards is not the row's `az` (that
+  one belongs to the gone sun), so the hour table grew `moonAz` and `moonEl`; the rows where the moon is under the
+  ridge say so and no air is dressed at all. Daylight is untouched: noon and half past five against v0.142.0 are
+  the same picture pixel for pixel, and the six night stands at half past nine move by two tenths of a point in
+  their sky strips and by nought in their ground.
+- **Two tools, because the question was the wrong shape.** `tools/brightspot.js` says how big a ball of light is
+  in the picture — the size in the shader and the thing a visitor sees are two different facts, and only the
+  second is the Villa. `tools/cameras.txt` gained an eighteenth view, `nightsky`, on the paving south of the pool
+  looking up at it: the moon has been argued about for six sessions and was in none of the standing pictures.
+
+
 ## 0.142.0 — 2026-11-03
 - **The night ground stops wearing the sun.** The standing complaint — the lawn brighter than its sky at half
   past nine — is now settled with the lamp audit (`tools/whichlamp.js`, new: one lamp out at a time, the frame

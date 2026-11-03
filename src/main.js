@@ -172,7 +172,9 @@ function boot() {
 	// sky it hides. `?cloudglow=` is the afterglow — nought leaves the clouds lit by one flat lamp, which is
 	// how it was — and `?cloudlobe=` narrows or widens the quarter of sky it falls in (`src/clouds.js`).
 	// `?belt=` moves the Belt of Venus, the rose band over the horizon opposite the gone sun, and `?beltlobe=`
-	// how wide a quarter of the sky that band claims; `?beltcrown=` is the violet crown above it.
+	// how wide a quarter of the sky that band claims; `?beltcrown=` is the violet crown above it. `?moon=` is the
+	// air the moon lights (`src/clouds.js` dresses it at the moon's bearing in the hour table): nought takes the
+	// lit air away and leaves the stars and the moon's own body, which the sky draws itself.
 	const clouds = buildClouds(scene, {
 		cover: dial("clouds", 1),
 		seed: dial("cloudseed", 7),
@@ -187,6 +189,7 @@ function boot() {
 		belt: dial("belt", 1),
 		beltLobe: dial("beltlobe", BELT_LOBE),
 		beltCrown: dial("beltcrown", BELT_CROWN),
+		moon: dial("moon", 1),
 	});
 	// Dressed in the hour before anything is allowed to look at it. The reflected sky a few lines below is
 	// baked once, here, and the day cycle does not redraw it when it is stood at the hour it was already

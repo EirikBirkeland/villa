@@ -98,6 +98,8 @@ const DAY = [
 	// and a little more luminance, and the north sky is a clean dark blue with a warm rim on the trees.
 	{
 		h: 5.7, az: 96, el: 0, sun: 6, sunD: [1, 0.42, 0.2], sunS: [1, 0.66, 0.4],
+		// The moon is not the sun, whatever this row's `az` says: it is in the west-south-west, going down.
+		moonAz: 252, moonEl: 24,
 		hemi: 2.5, hemiD: [0.3, 0.34, 0.52], hemiG: [0.24, 0.24, 0.26],
 		bounce: 2, bounceD: [0.5, 0.4, 0.34],
 		// Dawn wears the same band as dusk, a little cooler in the hand: the anti-solar wash is on the far side of
@@ -113,6 +115,7 @@ const DAY = [
 	// direction, and that needs the sun's own number to be worth something against the sky's.
 	{
 		h: 6.6, az: 108, el: 8, sun: 27, sunD: [1, 0.56, 0.3], sunS: [1, 0.76, 0.52],
+		moonAz: 268, moonEl: 10,
 		hemi: 5.3, hemiD: [0.38, 0.5, 0.8], hemiG: [0.36, 0.31, 0.26],
 		bounce: 4.4, bounceD: [0.58, 0.46, 0.34],
 		lum: 0.21, rayl: 4.0, turb: 2.0, fog: [0.44, 0.46, 0.42], fogD: 0.0055, env: 0.32, night: 0.05,
@@ -121,6 +124,7 @@ const DAY = [
 	// late afternoon, which is the same light with the haze out of it.
 	{
 		h: 8.5, az: 130, el: 38, sun: 54, sunD: [1, 0.82, 0.66], sunS: [1, 0.9, 0.78],
+		moonAz: 288, moonEl: -14,
 		hemi: 6.4, hemiD: [0.4, 0.57, 0.86], hemiG: [0.42, 0.34, 0.24],
 		bounce: 5.6, bounceD: [0.62, 0.5, 0.36],
 		lum: 0.21, rayl: 4, turb: 2, fog: [0.51, 0.61, 0.51], fogD: 0.005, env: 0.39, night: 0,
@@ -146,6 +150,7 @@ const DAY = [
 	// it: the trail leads to `mieCoefficient` in `src/world.js` and to the sky cube's raw HDR, not to this row.
 	{
 		h: 12, az: 150, el: 74, sun: 61, sunD: [1, 0.9, 0.78], sunS: [1, 0.93, 0.82],
+		moonAz: 305, moonEl: -18,
 		hemi: 7.1, hemiD: [0.44, 0.6, 0.9], hemiG: [0.44, 0.36, 0.26],
 		bounce: 6.1, bounceD: [0.64, 0.54, 0.4],
 		lum: 0.205, rayl: 4.0, turb: 1.9, fog: [0.55, 0.64, 0.56], fogD: 0.0042, env: 0.37, night: 0,
@@ -153,6 +158,7 @@ const DAY = [
 	// Mid-afternoon: the light begins to lean again and to warm.
 	{
 		h: 15.4, az: 156, el: 46, sun: 66, sunD: [1, 0.85, 0.66], sunS: [1, 0.91, 0.76],
+		moonAz: 330, moonEl: -16,
 		hemi: 7, hemiD: [0.41, 0.58, 0.88], hemiG: [0.42, 0.34, 0.24],
 		bounce: 6, bounceD: [0.62, 0.5, 0.36],
 		lum: 0.23, rayl: 4, turb: 2, fog: [0.53, 0.62, 0.51], fogD: 0.0046, env: 0.41, night: 0,
@@ -160,6 +166,7 @@ const DAY = [
 	// ---- HALF PAST FIVE. Do not move this row; see the head of this file. ----------------
 	{
 		h: 17.5, az: 160, el: 24, sun: 60, sunD: [1, 0.71, 0.46], sunS: [1, 0.88, 0.7],
+		moonAz: 150, moonEl: -12,
 		hemi: 6.8, hemiD: [0.4, 0.58, 0.88], hemiG: [0.42, 0.34, 0.24],
 		bounce: 6, bounceD: [0.62, 0.5, 0.36],
 		lum: 0.22, rayl: 4, turb: 2, fog: [0.52, 0.62, 0.5], fogD: 0.005, env: 0.4, night: 0,
@@ -176,6 +183,7 @@ const DAY = [
 	// to photographs between nine and four has moved by a single unit.
 	{
 		h: 18.6, az: 168, el: 5, sun: 26, sunD: [1, 0.54, 0.26], sunS: [1, 0.8, 0.5],
+		moonAz: 162, moonEl: -6,
 		hemi: 5.4, hemiD: [0.42, 0.5, 0.78], hemiG: [0.4, 0.32, 0.24],
 		bounce: 5, bounceD: [0.6, 0.44, 0.3],
 		belt: 0.4, beltD: [1, 0.6, 0.56],
@@ -194,6 +202,7 @@ const DAY = [
 	// afterglow — and one stride between them spent the gold on the way.
 	{
 		h: 19.1, az: 170, el: 0.5, sun: 9, sunD: [1, 0.46, 0.2], sunS: [1, 0.7, 0.42],
+		moonAz: 172, moonEl: 2,
 		hemi: 4.3, hemiD: [0.38, 0.45, 0.72], hemiG: [0.32, 0.29, 0.24],
 		bounce: 3.2, bounceD: [0.52, 0.4, 0.3],
 		belt: 1, beltD: [1, 0.6, 0.58],
@@ -217,6 +226,7 @@ const DAY = [
 	// sun went behind an hour ago is the one thing this trick must not do.
 	{
 		h: 19.5, az: 172, el: -1, sun: 2.5, sunD: [0.85, 0.42, 0.28], sunS: [0.6, 0.4, 0.3],
+		moonAz: 178, moonEl: 5,
 		hemi: 3.0, hemiD: [0.3, 0.33, 0.56], hemiG: [0.22, 0.21, 0.24],
 		bounce: 1.8, bounceD: [0.4, 0.34, 0.34],
 		belt: 0.6, beltD: [0.95, 0.56, 0.58],
@@ -367,6 +377,17 @@ export function skyAt(hour) {
 		fog: lerp3(a.fog, b.fog, s),
 		fogD: lerp(a.fogD, b.fogD, s),
 		env: lerp(a.env, b.env, s),
+		// Where the MOON stands, which from the afterglow onwards is not where this row's `az` is: the row's own
+		// bearing is a stage-manager's, and after sunset it is the gone sun's. A row that says nothing is a night
+		// row, and its lamp IS the moon. `src/clouds.js` hangs the disc and its glow on these two.
+		//
+		// One known lie, and it is a harmless one: between the mid-afternoon row (330) and half past five (150) the
+		// plain lerp takes the moon the long way about, back through the west and south, instead of on over the north
+		// where a setting moon goes. It cannot be seen, because in those hours the moon is between twelve and eighteen
+		// degrees BELOW the ridge and `moonAmp` is nought; said here so that the next hand does not spend an evening
+		// chasing it. If the moon is ever given a real path, this wants a wrap-aware lerp (shortest way about).
+		moonAz: lerp(a.moonAz ?? a.az, b.moonAz ?? b.az, s),
+		moonEl: lerp(a.moonEl ?? a.el, b.moonEl ?? b.el, s),
 		night: lerp(a.night, b.night, s),
 	};
 }
