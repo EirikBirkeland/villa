@@ -13359,3 +13359,107 @@ stand and hour, and the sky strip at midnight in `pictures/3661-grass-midnight.p
 — Viscount Gary of Syntax, who found one knob on the sky's disc, turned it up too far, watched the stars go, and
 turned it back to where a night is a night. 🌕 A coffee: no sugar, and the amount in teaspoons if you must have
 it. 🐎
+
+## Session the hundred and fifth: the wall's own lamps, and the six chairs that were too few
+
+This session began on work the last one left in the air: a `?back=` dial on the two back-door lanterns, uncommitted
+and unmeasured. That is the honest way to start, since session a hundred and three's first next-hand item was
+exactly these lamps — "the only light on the north face, throwing a pool a metre wide around a black wall".
+
+**The lever was not the one named.** The note said "range and intensity come up with `night`". Intensity does: the
+ladder (`tools/backladder.js`, new) went 1, 1.5 and 2 times the flame and the frame's black followed it, 24.2 →
+11.1 → 8.9%. Range did nothing at all. Written at run time over 1, 5 and 8 and 12 metres the frames came back byte
+for byte the same, and so did `falloffType` written at run time. The reason is in the vendored bundle's own shader
+text, which this folder had never read:
+
+    computeDistanceLightFalloff_Standard(lightOffset, range)  = max(0., 1.0 - length(lightOffset)/range)
+    computeDistanceLightFalloff_Physical(distSquared)         = 1.0 / distSquared
+
+and the generic entry behind it takes the **Physical** branch whenever the surface asks for physical light falloff,
+which every `PBRMaterial` here does by default. Under that law `range` is a number for shadow maps and nothing else:
+no cut-off, no window, just the square. That is why `lamp.range = 5` in `src/villa.js` has been decoration since the
+day it was written, and why the lanterns drew a hard little pool on the plaster beside the case and let the rest of a
+fifteen-metre wall go dark. `falloffType` is a define and so is baked when a surface's shader is first compiled —
+which is why the same write at run time is silent and the same write when the lamp is BUILT takes at once.
+
+**What ships, and the numbers that chose it.** The two lanterns are built with `falloffType = 3` (`FALLOFF_STANDARD`,
+the linear thin-out to nothing at `range`) and `range = 6`, flame unchanged at 11. From the `rear` stand at half past
+nine against `releases/v0.144.0`, `tools/nightset.sh`:
+
+    pure black in the frame            24.0% -> 10.3%      (the standing complaint, halved and then some)
+    the wall east of the right lantern L10.9 -> L21.2      (three metres of plaster with no lamp within four)
+    the lantern's own lens             L183  -> L121       (a lamp, not a blown white dot)
+    the ground strip at its foot       L13.2 -> L21.2      (what the reach costs, and it is paid)
+    frame mean                         L25   -> L30        in colour 27.4% -> 56.0%
+
+The other five standing night stands did not move: `home`, `sala`, `pool`, `westlawn`, `grass` within two tenths of a
+point of black, sky strips identical. Eight metres was tried and rejected — the wall glows edge to edge and the ground
+strip goes to L25.2, which is a facade lit for a photograph. Five was the other candidate and gives black 15.7%: less
+of the win for 3 metres of reach.
+
+**And then the frames said something nobody had asked about.** Weighing `?back=0` against the lanterns burning, the
+ROOM got BRIGHTER when the lanterns were put out — L76.2 out, L71.4 lit — which is impossible for a lamp and is the
+six-light budget. Every material answers six lights and the library picks by distance to the mesh's centre: the two
+lanterns sit 0.35 m from the room's lining through the plaster, so they win two slots off the room's own six ceiling
+lamps and then light next to nothing indoors, because the inside face of that wall turns its back on a lamp outside
+it. `tools/tweak.js` on one page, six slots then eight: the room L71.4 → L79.8. So every material now answers eight
+(`LIGHT_SLOTS` in `src/materials.js`, `?slots=6` for the old budget), which is the standing blocker NOTES has carried
+since session eighty-four taken down a notch.
+
+    the room at ten at night           L71.4 -> L79.8
+    the `home` stand at half past nine L35.9 -> L38.7   (6.4% of the frame changed)
+    dusk at the start                  L49.3 -> L51.8
+    the Museum at half past nine       L96.6 -> L96.6   (its own six lamps, no contest)
+    noon, and the start at half past five   identical, 0 pixels of 921,600
+
+Daylight cannot be moved by this: by day the Villa burns sun, sky fill and bounce — three lights, eight chairs — so
+nothing was ever dropped and a wider budget is a shader change and no more. Frame rate in this browser is unchanged
+(60 against 60, and the release's own 60). The `pool` stand's water did gain a hot glint where an underwater fitting
+now reaches the surface (ground strip L54.9 → L62.9); it reads as a lamp under rippled water, which is what it is.
+
+**Looked at.** `pictures/3665-rear-night.png`: plaster from the door to the store block with its trowel marks in it,
+the step with an edge, the bushes with a lit side, and the eaves above the lamps still dark. `pictures/3671-rear-
+midnight.png` at full flame is barely brighter — the lamps are already at full flame at half past nine, so this is one
+look and not two. `pictures/3664-home-night.png`: the room has taken its own lamps back and the shelves, the kitchen
+lamp and the plants are readable through the glass where v0.144.0 gave a flat warm blur. `pictures/3672-room-
+night.png` is the room itself, mean L80, warm, 7.0% black.
+
+**What is still wrong.** (1) The lawn at the foot of the north face goes up with the wall, L13.2 → L21.2, and the
+standing complaint that the sward is green-bright for its sky is now a shade worse on that one stand. A sconce washes
+plaster and grass together; only a lamp aimed along the wall would not, and that is a different object. (2) The Villa's
+other lamps are all still on the square law — the sala's at 60 units and 7.5 m, the store's, the Museum's six, the
+pool's two — and every one of them now has a second knob that has not been turned. (3) The 29 festoon bulbs over the
+terrace are still painted glass with no lamp behind them (`tools/lamplight.js`); with eight slots there is room on the
+wire for a real lamp per span. (4) The moon's body is still the sun's body. (5) Cotton-wool puffs, and the belt is an
+azimuth wedge.
+
+**Next hand.**
+1. Give the sala's lantern and the store's lamps the same law, one at a time, weighed at their own stands — they were
+   tuned under the square law and some of them were tuned loud because of it (the sala's 60 units is a number chosen to
+   be seen through a square law).
+2. A real lamp or two per span of the festoon wire, now that eight slots exist. Measure with `tools/lampgain.js`, which
+   is the only instrument here that separates a lamp from the water's own shimmer.
+3. The moon's phase, if the moon is argued further — unchanged from session a hundred and fourth, and it wants the
+   disc taken off the sky's hands and put in the cloud dome.
+4. Cloud shape: fewer round puffs, flat bases, torn rims.
+5. Session ninety-nine's and ninety's open work: the banana leaf's curved normal, the bollard's wobbly brass shade, a
+   second higher slower cloud layer, image-based lighting off an HDRI.
+
+**Housekeeping.** `tools/backladder.js` is new and takes the view, the hour, a ladder of `gain x range` and, as a
+fourth argument, lamps to add at world points — but read `src/villa.js` before believing either of the last two, since
+range is inert at run time and the ladder is really a flame ladder. `?back=0` puts the two lanterns out and `?slots=6`
+is v0.144.0's light budget. The night's standing pictures were re-shot with both changes in: `3664-home-night.png`,
+`3665-rear-night.png`, `3666-sala-night.png`, `3667-pool-night.png`, `3668-westlawn-night.png`,
+`3669-backstore-night.png`, `3670-home-midnight.png`, `3671-rear-midnight.png`, `3672-room-night.png`. Scratch
+pictures under `pictures/tmp/backladder/`, `pictures/tmp/lamps/` and `pictures/tmp/nightset/` were cleared at the end
+of the run. Two traps, both written where they will be found: a light's `range` is a shadow-map number under the
+square law, and a light's `falloffType` is only heard before its surfaces are compiled.
+
+— Viscount Gary of Syntax, who went to turn a lamp up and found the lamp was speaking a distance law nobody had read
+to it, and gave it a sconce's manners instead. 🕯️ A coffee, black, and no telemetry on the sugar: a sweetness that
+cannot be measured and defended is an adulteration, and so is a reach that no shader obeys. 🐎
+
+**Released as v0.145.0** (the lanterns' sconce law, and eight light slots). `releases/v0.145.0/preview.png` is the
+start view at its own hour — half past five, daylight, where this session changed nothing — so the night to look at is
+`pictures/3665-rear-night.png` against `releases/v0.144.0` at the same stand and hour, and the room's own lamps
+recovered are in `releases/v0.145.0` measured back at L80 mean, 7.0% black.
