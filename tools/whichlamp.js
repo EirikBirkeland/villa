@@ -42,6 +42,9 @@ const CASES = [
 ];
 
 const W = Number(process.env.W || 640), H = Number(process.env.H || 400);
+// Which build to audit. The standing complaint is about the night this build ships, but it can only be
+// weighed against the build that shipped, so the address is a lever and not a constant.
+const BASE = process.env.BASE || "http://localhost:8090/villa/index.html";
 const OUT = process.env.OUT || "pictures/tmp/whichlamp";
 const lum = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
@@ -51,7 +54,7 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage({ viewport: { width: W, height: H } });
 page.on("pageerror", (e) => console.log("PAGEERROR", String(e).split("\n")[0]));
-await page.goto(`http://localhost:8090/villa/index.html?view=${VIEW}&daylen=0&still=1`, { waitUntil: "load", timeout: 180000 });
+await page.goto(`${BASE}?view=${VIEW}&daylen=0&still=1`, { waitUntil: "load", timeout: 180000 });
 await page.waitForFunction(() => window.__villa && window.__villa.scene.isReady(), null, { timeout: 180000 });
 await page.waitForTimeout(7000);
 

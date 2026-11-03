@@ -13096,3 +13096,84 @@ learned its rose.
 the lamp was three degrees higher than he swore it was. 🌆 A coffee, no sugar — and if you want the far side of
 the sky sweeter than that, state the teaspoons and defend them. 🐎 The anvil stays in the country, and so does
 the belt.
+
+## Session the hundred and second: the night ground, fifth asking, and it is the moon's fault
+
+The oldest open fault in `NOTES.md` — sessions ninety-six, ninety-seven, ninety-nine, the hundredth and this
+one all name it — was the night ground: at half past nine the lawn read L 60 against a sky at 26. The hand
+before this one started on it and died mid-sentence, so its work was read, weighed again, and finished here.
+
+**What the last hand found, and it is the whole point.** `tools/whichlamp.js` (new: one lamp taken out at a time,
+the frame read back) says which lamp is worth what. At half past nine, on the lawn north of the house where the
+moon is behind the building, the SKY'S MIRROR was worth 10.4 of the ground's 28 points of light and the moon
+under 1.5. The mirror is a flat film of one colour over everything: it cannot give a trunk a lit side or a roof
+a shadow, and thirty-seven per cent of the ground wearing it is why the night read as a board with lamps painted
+on it. The hemisphere light is inert at night and the notes in `src/daylight.js` say so — Babylon's PBR shader
+answers a hemispheric light as a lamp at the zenith, so faces turned up drink it and a wall does not.
+
+**What ships.** The moon goes from 2.6 to 7 at half past nine (8 at midnight and through the deep hours, 7.5 at
+twenty past eleven), and the mirror comes down from 0.07 to 0.055 there and 0.05 in the deep hours, not to the
+0.022 the last hand tried. Measured at the standing stands at half past nine against `releases/v0.141.0`:
+
+- on the lawn west of the pool (`grass`) the sward's own strip goes L 15.2 → L 16.5 with its SPREAD within
+  itself 6.5 → 8.5 — lit places and shadowed places, and the banana tree's shadow lies on the grass under it,
+  which is the whole thing a mirror cannot do;
+- the whole frame at that stand goes 20 → 17-18: the night is DARKER overall and reads better, because the
+  light that came back is directional and the dark went into the places the moon cannot reach;
+- the north face of the house (`rear`) is the honest cost: 17.4% → 24.2% of the frame pure black. The moon is
+  behind the building there, worth exactly nothing (0.0 of 20.6), and the mirror is the only thing between that
+  wall and a silhouette — out goes 5.5 points of the frame and 7.8 of the ground strip. So the mirror was put
+  back up to 0.055, and the wall keeps a floor. Weighed at 0.022, 0.035, 0.05 and 0.07 in the address bar and
+  looked at: 0.022 is a black field with two lamp pools in it, 0.07 and 0.05 are nearly the same picture and
+  0.05 keeps the moonlit lawn reading.
+
+**The fault the raise made, and it is a lie in the table.** With the moon at 8 at four-fifty-past, the ramp into
+dawn got a hump: the frame read L 33.4 at half past four, L 38.5 at five, and L 33.3 at twenty past five — the
+ground brightened, then went DARKER at the moment the sun crossed the line. One lamp plays the moon and the
+coming sun, and its ELEVATION is interpolated with it, so at five o'clock the lamp is still twenty-nine degrees
+up pouring light on the lawn while at twenty past five it is flat on the line. The row's own intensity was tried
+at 6 and bought 0.3, because a lamp on the line has nothing to give a horizontal lawn. So the 4.9 row is written
+down to 3, which pays the handover out of the deep hours, and the ramp is 30.5 → 35.7 → 35.7 → 33.6 → 37.6 →
+51.4 → 59.7: a flat shoulder instead of a hump, and the released build dipped 2.6 points at the same place, so
+the last 2.1 are no worse and now they are named. What the dawn row really wants is a second lamp, the moon to
+itself.
+
+**Looked at, not counted.** The night stands at half past nine (`pictures/3655-home-night.png` … `3660-grass-night.png`)
+and at midnight (`pictures/3661-grass-midnight.png`): the house reads with warm windows and a red-brown roof,
+the lawn is moonlit green with light and shadow in it, a palm trunk has a lit side, the hedge tops take the
+moon, and the pool's glow stays in the pool. Midnight is not a floodlit gala. Noon and half past five are byte
+for byte v0.141.0.
+
+**What is still wrong.** (1) The north face is still 24.2% black against the released 17.4%: a wall in shadow
+whose only light is its own two lamps, and the lamps do not throw far enough between them. (2) The lawn at
+night is still a touch green-bright (the sward's strip at L 17-18 against a leaf strip at 15) — the colour
+balance, not the brightness, is left. (3) The moon has no disc in the sky at the hours where it is worth 7 of
+the light: the stars are there and the moon is not drawn, so the picture lights a lamp the eye cannot find.
+(4) The pre-dawn dip of 2.1 points at the sunrise row. (5) The clouds are still cotton-wool puffs, and the
+belt is still an azimuth wedge. (6) The belt at its loudest 300 m up, where nobody stands.
+
+**Next hand.**
+1. **A moon in the sky where the moon's light is.** A disc and a glow hung on the same bearing as the lamp that
+   lights the ground, fading out at dawn; then the night's light and the night's picture can be argued together
+   instead of the light being heard of and never seen.
+2. The wall's own lamps at night: they are the only light on the north face and they throw a pool a metre wide
+   around a black wall. Range and intensity come up with `night`, and they are the honest lever for (1).
+3. Cloud shape: fewer round puffs, flat bases, torn rims.
+4. The pre-dawn belt (rows under 5.7), which wants the row's own anti-solar bearing.
+5. Session ninety-nine's and ninety's open work, unchanged: the banana leaf's curved normal, the bollard's
+   wobbly brass shade, a second higher slower cloud layer, image-based lighting off an HDRI.
+
+**Housekeeping.** `tools/nightset.sh` is new: the six night stands photographed in the working tree and in a
+release at the same hour, with the sky strip, the ground strip and the frame's pure black printed for each. It
+is how "the lawn is brighter than the sky" gets settled in numbers instead of by memory. Scratch pictures for
+this session are under `pictures/tmp/` (`dawn*`, `envweigh`, `envnight`, `nightset`, `midn`, `daycmp`) and were
+cleared at the end of the run.
+
+**Released as v0.142.0** (the night ground: the moon as the lamp that falls from a direction, and the mirror
+back where it is needed). `releases/v0.142.0/preview.png` is the standing start at its own hour, and the night
+to look at is `pictures/3655-home-night.png` against `releases/v0.141.0` at the same stand and hour. The last
+release before this one, v0.141.0, is where the far half of the dusk learned its rose.
+
+— Viscount Gary of Syntax, who made the moon do the work the sky's mirror had been doing, weighed the wall it
+left black, and put the mirror back up to hold a floor under it. 🌕 A coffee, no sugar — the anvil stays, and
+so does the kneighing. 🐎

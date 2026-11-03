@@ -54,21 +54,41 @@ import { paintDry } from "./materials.js";
 /** A row of the table. `h` is the hour on a 24 clock; everything else is what the light does at that hour. */
 const DAY = [
 	// Midnight: the moon high in the south-west, a deep blue everything, and the lamps the only warm things.
-	// Moon at 1.5 against the sun's 60 is a ratio of forty to one; the real figure is nearer a hundred and
-	// fifty, and a night that dark is a black board with two white points in it, so it is a lie told on
-	// purpose and it is the only one in this file.
+	// Moon at 8 against the sun's 60 is a ratio of eight to one; the real figure is nearer a hundred and fifty,
+	// and a night that dark is a black board with two white points in it, so it is a lie told on purpose and it
+	// is the only one in this file. It was forty to one until this row was weighed a second time, and forty was
+	// the wrong sort of honest: see the note on the half-past-eight row for what the lamps measured to be worth.
 	{
-		h: 0, az: 212, el: 46, sun: 2.2, sunD: [0.4, 0.5, 0.76], sunS: [0.5, 0.56, 0.7],
+		h: 0, az: 212, el: 46, sun: 8, sunD: [0.4, 0.5, 0.76], sunS: [0.5, 0.56, 0.7],
 		hemi: 1.3, hemiD: [0.16, 0.22, 0.42], hemiG: [0.09, 0.1, 0.14],
 		bounce: 0.55, bounceD: [0.28, 0.32, 0.44],
-		lum: 0.024, rayl: 1.0, turb: 1.5, fog: [0.045, 0.06, 0.1], fogD: 0.0055, env: 0.03, night: 1,
+		lum: 0.024, rayl: 1.0, turb: 1.5, fog: [0.045, 0.06, 0.1], fogD: 0.0055, env: 0.05, night: 1,
 	},
 	// The last hour of the night, held so the deep hours do not drift while nobody is looking.
+	//
+	// WHY ITS MOON IS WEAKER THAN MIDNIGHT'S, and it is not the moon's doing. A moon at thirty-eight degrees is
+	// no lower than one at forty-six, so a truthful moon here would be 8, as midnight's is — and that made a hump
+	// in the ramp: measured at the home stand, the frame read L 33.4 at half past four, L 38.5 at five o'clock,
+	// and L 33.3 at twenty past five, which is the sunrise row. The ground brightened, then went DARKER at the
+	// moment the sun crossed the line, then climbed. The handover is at fault, not the sky: one lamp plays both
+	// the moon and the coming sun, and its ELEVATION is interpolated with it, so at five o'clock the lamp is still
+	// twenty-nine degrees up and pouring light down on the lawn, and at twenty past five it is flat on the line
+	// raking the terrace at nothing. Writing this row down to three pays for the handover out of the deep hours
+	// (three o'clock sits at L 31.8 instead of 35), which are the hours nobody stands in. Measured over again
+	// after the trade: 30.5 at half past four, 35.7 at five, 35.7 at half past, 33.6 at twenty past, 37.6 at six,
+	// 51.4 at half past six — a flat shoulder across the handover instead of a hump, and the sunrise is no longer
+	// darker than the hour before it by more than a twentieth.
+	//
+	// What is left of the artefact, and known: that last 2.1-point dip at the sunrise row is the same interpolation
+	// and cannot be paid for with this lamp — the row's own intensity was tried at 6 and bought 0.3, because a lamp
+	// on the line has nothing to give a horizontal lawn. What the dawn row really wants is a second lamp (the moon
+	// to itself, and the sun to itself) or a sky that lights the ground by itself at dawn; the release before this
+	// one dipped 2.6 points at the same place, so it is no worse, only better documented.
 	{
-		h: 4.9, az: 236, el: 38, sun: 2.2, sunD: [0.4, 0.5, 0.76], sunS: [0.5, 0.56, 0.7],
+		h: 4.9, az: 236, el: 38, sun: 3, sunD: [0.4, 0.5, 0.76], sunS: [0.5, 0.56, 0.7],
 		hemi: 1.4, hemiD: [0.16, 0.22, 0.42], hemiG: [0.09, 0.1, 0.14],
 		bounce: 0.55, bounceD: [0.28, 0.32, 0.44],
-		lum: 0.024, rayl: 1.0, turb: 1.5, fog: [0.045, 0.06, 0.1], fogD: 0.0055, env: 0.03, night: 1,
+		lum: 0.024, rayl: 1.0, turb: 1.5, fog: [0.045, 0.06, 0.1], fogD: 0.0055, env: 0.05, night: 1,
 	},
 	// Dawn, the sun on the line: the sky goes amber first and the ground keeps blue, and the lamps are still
 	// burning because nobody has got up to switch them off. The dome is no darker than this and no cloudier:
@@ -77,7 +97,7 @@ const DAY = [
 	// dawn. Less turbidity (the haze is what turns the anti-solar side to mud when the sun is low behind it)
 	// and a little more luminance, and the north sky is a clean dark blue with a warm rim on the trees.
 	{
-		h: 5.7, az: 96, el: 0, sun: 5, sunD: [1, 0.42, 0.2], sunS: [1, 0.66, 0.4],
+		h: 5.7, az: 96, el: 0, sun: 6, sunD: [1, 0.42, 0.2], sunS: [1, 0.66, 0.4],
 		hemi: 2.5, hemiD: [0.3, 0.34, 0.52], hemiG: [0.24, 0.24, 0.26],
 		bounce: 2, bounceD: [0.5, 0.4, 0.34],
 		// Dawn wears the same band as dusk, a little cooler in the hand: the anti-solar wash is on the far side of
@@ -218,41 +238,69 @@ const DAY = [
 	// (27% of it at eight o'clock). The sky has to be dimmed by turning it down, not by hiding its sun.
 	//
 	// Every lamp in this row is the mix of the two either side of it, because the ground must not notice the row
-	// is here: only the sky's own numbers are shaped.
+	// is here: only the sky's own numbers are shaped. ONE is not — the moon. It climbs through this row from
+	// eleven degrees to twenty-six, and a moon that climbs is a lamp that gets brighter, so the row's moon is
+	// written a little above its neighbours' mix (3.5 against a mix of 2.3) and the ground arrives at
+	// half past eight lit by a moon instead of by nothing. See the next row for what that moon is for.
 	{
-		h: 20.2, az: 186, el: 11, sun: 2.0, sunD: [0.61, 0.48, 0.52], sunS: [0.54, 0.49, 0.52],
+		h: 20.2, az: 186, el: 11, sun: 3.5, sunD: [0.61, 0.48, 0.52], sunS: [0.54, 0.49, 0.52],
 		hemi: 2.0, hemiD: [0.23, 0.27, 0.49], hemiG: [0.15, 0.15, 0.19],
 		bounce: 1.2, bounceD: [0.34, 0.33, 0.4],
 		belt: 0,
 		lum: 0.085, rayl: 1.6, turb: 2.2, mie: 0.004, skyEl: 6,
-		fog: [0.15, 0.15, 0.2], fogD: 0.0057, env: 0.085, night: 0.93,
+		fog: [0.15, 0.15, 0.2], fogD: 0.0057, env: 0.065, night: 0.93,
 	},
 	// Night proper: the moon is up in the east and the garden is blue-black with warm points in it.
 	//
-	// WHAT MOVED, and why: the garden was reading as bright as its own sky (the sward on the `grass` stand stood
-	// at L 35 against a sky strip at 33, and rgb(25,38,7) at that — a green as loud as an afternoon's at an hour
-	// when the only lamp is the moon). Most of the ground's light at night is not the moon and not the sky's
-	// fill, both of which measure under a point of luminance here, but the SKY'S MIRROR: every rough surface
-	// reflects the prefiltered sky cube, and the night rows were spending a seventh of the day's share of it on
-	// a garden whose real light had gone down two orders of magnitude. So `env` comes down by about a third and
-	// the moon goes up by two thirds to pay for it: the mirror is a flat film of one colour over everything, and
-	// the moon at least falls from a direction, so the roof throws a shadow and a trunk has a lit side. The
-	// dome's own `lum` goes up a little with it, because the quarter to compare the garden against went up too.
-	// And the sky's fill goes up from 1.25 to 1.75 to hold a floor under the faces the moon cannot reach: with
-	// the mirror taken out from under them the north face of the house had gone from 10.3% of the frame pure
-	// black to 18.1%, and a wall that is a black silhouette with two lamps on it is not a wall.
+	// WHICH LAMP IS LIGHTING THE GROUND, measured at half past nine with `tools/whichlamp.js` (one lamp taken
+	// out at a time, the frame read back). On the garden north of the house, where the moon is behind the
+	// building: the SKY'S MIRROR is worth 10.4 of the ground's 28 points of light, the wall's own lamps 1.3,
+	// the moon and the sky's fill and the ground's bounce together under 1.5. On open lawn to the south: the
+	// mirror is worth a tenth of it and the moon a sixth. That was with the moon at 2.6 and the mirror at
+	// 0.045, and it is why the night read as a flat board with lamps on it: the only lamp in the Villa that
+	// falls from a DIRECTION — the one that gives a trunk a lit side and a roof a shadow — was worth four per
+	// cent, and the flat one was worth thirty-seven.
+	//
+	// So the moon goes up nearly three times over (2.6 to 7) and the mirror comes down (0.045 to 0.022), which is
+	// the trade the previous note asked for and did not measure: it raised the moon by two thirds and called it
+	// directional light, and four thirds of the ground stayed a flat film. Measured again with the trade made, at
+	// the same stands and the same hour: the moon is now worth 4.2 of the sward's 27 points of light on the lawn
+	// west of the pool (it was worth under 1 of 20), the sward's SPREAD within itself goes 6.0 to 8.9 — there are
+	// lit places and shadowed places now, and the banana tree's shadow lies on the grass under it, which is the
+	// whole thing a mirror cannot do.
+	//
+	// But the mirror was not put all the way down, and the second audit says why. At 0.022 the north face of the
+	// house went from 17.4% of the frame pure black to 28.1%: a wall with two lamp pools in a black field. Taken
+	// apart at that stand, with the moon behind the building and worth exactly nothing (0.0 of 20.6 — the day is
+	// doing its job), the mirror is the ONLY thing between that wall and a silhouette: out goes 5.5 points of the
+	// frame and 7.8 of the ground strip, and the ground's black goes from 1.7% to 12.9%. So the mirror comes back
+	// to 0.055 here and 0.05 through the deep hours (0.065 at half past eight, where the dusk is still paying it),
+	// which is where the wall keeps a floor — 24.2% of its frame black against the released build's 17.4% and the
+	// 28.1% the cut left — and the lawn keeps what the moon gave it: on the lawn west of the pool the sward went
+	// 15.2 to 16.5 and its SPREAD within itself 6.5 to 8.5, lit places and shadowed places, the banana tree's
+	// shadow lying on the grass under it. Raising the moon to 7 costs the shaded face 4.7 points of frame black
+	// (17.4% to 22.1%) even with the mirror back at the released 0.07, and that is the honest price of a moon that
+	// is really behind the house: the face is a wall in shadow, and it is the wall's own two lamps that own it.
+	// What the night pays overall is nothing: the frame on that same lawn goes 20 to 18, so the night is darker
+	// than it was and simply has direction in it now. Noon and half past five did not move: `cmp` says so.
+	//
+	// WHAT IS STILL WRONG, and known: a hemisphere light in Babylon's PBR shader is a lamp at the zenith, so
+	// it lights faces turned UP and almost nothing else — switching the sky's fill clean out of the night
+	// moved the frame by four tenths of a point, and scaling its `groundColor` by 2.6 moved it not at all.
+	// A shaded wall therefore cannot be held up by `hemi`; only the mirror, the sun or a lamp can reach it.
 	{
-		h: 20.8, az: 196, el: 26, sun: 2.6, sunD: [0.42, 0.52, 0.78], sunS: [0.5, 0.56, 0.7],
+		h: 20.8, az: 196, el: 26, sun: 7, sunD: [0.42, 0.52, 0.78], sunS: [0.5, 0.56, 0.7],
 		hemi: 1.75, hemiD: [0.17, 0.23, 0.44], hemiG: [0.1, 0.11, 0.15],
 		bounce: 0.7, bounceD: [0.29, 0.33, 0.45],
-		lum: 0.03, rayl: 1.2, turb: 1.6, mie: 0.003, fog: [0.06, 0.08, 0.13], fogD: 0.0055, env: 0.045, night: 1,
+		lum: 0.03, rayl: 1.2, turb: 1.6, mie: 0.003, fog: [0.06, 0.08, 0.13], fogD: 0.0055, env: 0.055, night: 1,
 	},
-	// Small hours, held against the same numbers as midnight.
+	// Small hours, held against the same numbers as midnight. The moon is higher here than at half past eight
+	// and it is dressed a little stronger with it, which is the one direction in the sky the night has.
 	{
-		h: 23.6, az: 206, el: 40, sun: 2.2, sunD: [0.4, 0.5, 0.76], sunS: [0.5, 0.56, 0.7],
+		h: 23.6, az: 206, el: 40, sun: 7.5, sunD: [0.4, 0.5, 0.76], sunS: [0.5, 0.56, 0.7],
 		hemi: 1.3, hemiD: [0.16, 0.22, 0.42], hemiG: [0.09, 0.1, 0.14],
 		bounce: 0.55, bounceD: [0.28, 0.32, 0.44],
-		lum: 0.024, rayl: 1, turb: 1.5, fog: [0.045, 0.06, 0.1], fogD: 0.0055, env: 0.03, night: 1,
+		lum: 0.024, rayl: 1, turb: 1.5, fog: [0.045, 0.06, 0.1], fogD: 0.0055, env: 0.05, night: 1,
 	},
 ];
 

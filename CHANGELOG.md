@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.142.0 — 2026-11-03
+- **The night ground stops wearing the sun.** The standing complaint — the lawn brighter than its sky at half
+  past nine — is now settled with the lamp audit (`tools/whichlamp.js`, new: one lamp out at a time, the frame
+  read back). On the lawn north of the house the SKY'S MIRROR was worth 10.4 of the ground's 28 points of light
+  and the moon under 1.5; the mirror is a flat film of one colour and cannot give a trunk a lit side or a roof
+  a shadow, which is why the night read as a board with lamps painted on it. So the moon goes from 2.6 to 7 at
+  half past nine (8 at midnight and the deep hours, 7.5 at twenty past eleven) and the mirror comes down from
+  0.07 to 0.055 there and 0.05 in the deep hours.
+- **What it measures** at the standing stands at half past nine against `releases/v0.141.0`: on the lawn west of
+  the pool the sward's own strip goes L 15.2 → L 16.5 and its SPREAD within itself 6.5 → 8.5 — lit places and
+  shadowed places, the banana tree's shadow lying on the grass under it, which is the one thing a mirror cannot
+  do; the whole frame there goes 20 → 17-18, so the night is no longer bright, it is directional. The north face
+  of the house pays the honest cost, 17.4% → 24.2% of the frame pure black, because the moon is behind the
+  building and worth exactly nothing there — so the mirror was weighed at 0.022, 0.035, 0.05 and 0.07 in the
+  address bar and put back to 0.055, where the wall keeps a floor and the lawn keeps its shadows. Noon and half
+  past five are byte for byte v0.141.0.
+- **A hump in the ramp into dawn, found and named.** With the moon raised, the ground brightened at five o'clock
+  (L 38.5) and went DARKER at the sunrise row (L 33.3): one lamp plays the moon and the coming sun, and its
+  elevation is interpolated with it, so the lamp is still twenty-nine degrees up at five and flat on the line at
+  twenty past five. The 4.9 row is written down to 3, which pays the handover out of the hours nobody stands in,
+  and the ladder is 30.5 → 35.7 → 35.7 → 33.6 → 37.6 → 51.4 → 59.7 — a flat shoulder, and better than the 2.6-point
+  dip the released build had at the same place. What the dawn row really wants is a second lamp, the moon to
+  itself; that is noted and not shipped.
+- **`tools/nightset.sh` is new**: the six night stands photographed in the working tree and in a named release at
+  the same hour, printing the sky strip, the ground strip and the frame's pure black for each. "The lawn is
+  brighter than the sky" is a sentence about two strips, and this is how it gets settled in numbers.
+- **Standing pictures**: `pictures/3655-home-night.png` … `3660-grass-night.png` at half past nine, and
+  `pictures/3661-grass-midnight.png` at midnight. Midnight is not a floodlit gala; the pool's glow stays in the
+  pool.
+
 ## 0.141.0 — 2026-10-22
 - **The dusk wash now goes THROUGH cloud and not behind it.** The Belt of Venus added in the last release was
   put where the cloud was not — `belt * (1.0 - cloud.a)` — and the browser showed what that does: rose in every
