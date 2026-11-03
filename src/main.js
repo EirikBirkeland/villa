@@ -174,7 +174,9 @@ function boot() {
 	// `?belt=` moves the Belt of Venus, the rose band over the horizon opposite the gone sun, and `?beltlobe=`
 	// how wide a quarter of the sky that band claims; `?beltcrown=` is the violet crown above it. `?moon=` is the
 	// air the moon lights (`src/clouds.js` dresses it at the moon's bearing in the hour table): nought takes the
-	// lit air away and leaves the stars and the moon's own body, which the sky draws itself.
+	// lit air away and leaves the stars and the moon's own body, which the sky draws itself. `?haze=0` takes the
+	// cloud field's haze out of the sky, and with it the dimming and the bloom the moon's body wears on a cloudy
+	// night (`src/daylight.js`).
 	const clouds = buildClouds(scene, {
 		cover: dial("clouds", 1),
 		seed: dial("cloudseed", 7),
@@ -914,6 +916,11 @@ function boot() {
 		// softened for rough surfaces afterwards (`prefilter` is what makes a glossy surface blur its own
 		// reflection instead of mirroring it in focus).
 		paintClouds: clouds ? (s) => clouds.paint(s) : null,
+		// How much cloud the field wears, handed to the day cycle so it can dress the sky's own haze
+		// (`src/daylight.js`), which is the only lever that touches the moon's body.
+		cloudCover: dial("clouds", 1),
+		// How loud that haze is. `?haze=0` is the look that shipped before it, and a fraction of one thins it.
+		haze: dial("haze", 1),
 		refreshSky: () => envCube.render(),
 		refreshView: () => { if (poolCube) poolCube.render(); },
 		prefilter: () => hdrFilter.prefilter(envCube).catch(() => {}),

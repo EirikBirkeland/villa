@@ -13286,3 +13286,76 @@ standing start at its own hour, which is daylight and needs no moon; the night t
 — Viscount Gary of Syntax, who came to hang a moon on the sky and found one hanging there already, and had the
 sense to paint the air instead of a second lamp. 🌕 A coffee, no sugar: a sweetness that cannot be measured and
 defended is an adulteration, and so is a brightness whose lamp nobody has looked for. 🐎
+
+## Session the hundred and fourth: the moon is given weather, and the number is small for a reason
+
+The next hand's first item, carried from the session before it: the moon's body is the sky's own disc, and the sky
+has exactly one knob that reaches a disc — `cloudiness`. The vendored sky's term reads:
+
+    cloudT = exp(-CLOUD_TAU_MAX * cloudiness);   // CLOUD_TAU_MAX is 15
+    sundiskTerm = cloudT * sharpDisk + (1 - cloudT) * omegaSun * cloudPhase(cosTheta, CLOUD_G * cloudT);
+
+so the disc is dimmed by an optical depth and what is taken off it comes back as forward-scattered light round the
+lamp. That is a bloom, and it is the look of a moon through haze. `sky.cloudiness` was 0 by default and nobody had
+touched it. It is now dressed from the cloud field's cover, gated by `night`: a thicker night gives a dimmer,
+bloomier moon; a clear night leaves it crisp; and the dome in front of the sky still occludes the disc where a puff
+lies over it, which is a separate and local effect that the sky cannot express.
+
+**Why the number is 0.005 and not a round one.** 0.03 was the first guess and it is too much for this Villa. At
+midnight, where the moon is high and inside the view, the sky strip (the top of the frame) went from L 28.9 to
+50.4: the sky went grey, a third of the frame lifted, and the stars were washed out. That undoes what session
+ninety-seven gave the night — the star field behind the cloud and a floor under the cloud — so it was taken back.
+The ladder measured at the same stand: 0 → 28.9, 0.005 → 32.5, 0.01 → 36.7, 0.03 → 50.4. At half past nine, at the
+moon's own standing view, the box about the moon goes 115.7 → 120.2 at 0.005 and 126.7 at 0.03: the bloom is there
+at all of them, and the small one is enough. 0.005 per unit of cover leaves the disc 93 per cent of itself.
+
+**What the night's measured numbers say.** Against `releases/v0.143.0` at half past nine through
+`tools/nightset.sh`: ground strips identical to the tenth in all six stands; sky strips within a point (pool
+34.8 → 35.3, westlawn 26.8 → 26.8, home 26.4 → 26.3, sala 23.5 → 23.3, rear 14.2 → 14.2); pure black within two
+tenths. Twenty past seven in the evening: 59.1 → 59.1. Noon: byte-identical. Half past five: the same picture,
+mean gap per channel 0.0, all sixty cells agreeing. The haze is gated by `night` on purpose — the sun's disc at
+noon and half past five has been measured to pieces, and the sky's forward scatter would move both.
+
+**Looked at, not counted.** The moon's standing view at half past nine with the haze: a crisp disc, a soft bloom,
+stars and cloud, and the ridge under it. At midnight: a deep blue sky, stars readable, a little more depth in the
+air than last session. The grass stand at half past nine: the sward, its shadow, the trunk's lit side — as it was.
+The home stand: the house, the strings, the pool, as it was.
+
+**A trap found, and it is worth remembering.** The first wiring put the haze behind a `lock`:
+`sky.cloudiness = lock.haze ? sky.cloudiness : ...`. `rig.locks` means "an address-bar dial wrote this light, so the
+table must not write it back" — a lock has no value to read, so `?haze=1.6` left the sky at nought and every
+measurement came out identical. A number that is a scale, not a light, is read straight from the rig
+(`rig.haze`) and needs no lock. Five minutes of believing the sky was deaf.
+
+**What is still wrong.** (1) The haze is one number for the whole sky, so the bloom sits in the lamp's whole
+forward quarter and cannot be put only where the Villa's cloud lies: on a thick night the sky near the moon blooms
+and the far side of the sky gets a little of it too. The fix is a sky that knows the cloud field, which is a
+shader change and not a knob. (2) The moon's body is still the sun's body: no mare, no phase, no colour of its own,
+and `night` only dims it. (3) The north face is 24.0% black; the moon's bloom helped by four tenths of a point,
+which is not the answer. (4) The lawn is a touch green-bright for its sky. (5) Cotton-wool puffs, and the belt is
+an azimuth wedge.
+
+**Next hand.** Unchanged from last session's list, with the moon's body now ranked second:
+1. The wall's own lamps at night — the only light on the north face, throwing a pool a metre wide around a black
+   wall. Range and intensity come up with `night`, and they are the honest lever for (3).
+2. The moon's phase, if the moon is to be argued further: the terminator is a dot product of the sun's and the
+   moon's bearings and an `atan2`, and the sky's disc cannot show it — so this wants the disc taken off the sky's
+   hands and put in the cloud dome, which is the one place that knows both bearings. It will cost the night's
+   measured sky, and it should be weighed as a session, not as a patch.
+3. Cloud shape: fewer round puffs, flat bases, torn rims.
+4. The pre-dawn belt (the rows under 5.7), which wants the row's own anti-solar bearing.
+5. Session ninety-nine's and ninety's open work, unchanged: the banana leaf's curved normal, the bollard's wobbly
+   brass shade, a second higher slower cloud layer, image-based lighting off an HDRI.
+
+**Housekeeping.** `?haze=0` is v0.143.0's look; `?haze=1` is what ships; `?clouds=2&haze=1` is a thick night. The
+standing night pictures were re-shot with the haze in: `3655-home-night.png` … `3661-grass-midnight.png`,
+`3662-nightsky-night.png`, `3663-nightsky-occulted.png`. Scratch pictures are under `pictures/tmp/haze/` and were
+cleared at the end of the run.
+
+**Released as v0.144.0** (the moon's body is dressed with the sky's own haze, and the number is the one that keeps
+the stars). The night to look at is `pictures/3662-nightsky-night.png` against `releases/v0.143.0` at the same
+stand and hour, and the sky strip at midnight in `pictures/3661-grass-midnight.png`.
+
+— Viscount Gary of Syntax, who found one knob on the sky's disc, turned it up too far, watched the stars go, and
+turned it back to where a night is a night. 🌕 A coffee: no sugar, and the amount in teaspoons if you must have
+it. 🐎

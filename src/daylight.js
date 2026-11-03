@@ -321,12 +321,21 @@ const SKY_HOURS = [5.7, 6.6, 8.5, 12, 15.4, 17.5, 18.6, 19.1, 19.5, 20.2, 20.8, 
 const VIEW_HOURS = [5.9, 8.5, 18.8, 20.2];
 
 const lerp = (a, b, t) => a + (b - a) * t;
+const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const lerp3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 
 // What the dome was built with, and what every row that says nothing about dust is therefore wearing.
 // `src/world.js` sets these two on the sky material at the build; a row only moves them by naming them.
 const MIE = 0.002;
 const MIE_G = 0.8;
+
+// How much sky optical depth one unit of the cloud field's cover gives the sky, at night. The vendored sky's
+// `CLOUD_TAU_MAX` is 15, so 0.005 is an optical depth of 0.075 — the moon's disc keeps 93 per cent of itself and
+// the rest of its light goes into a bloom round it. Weighed at 0.03 (the sky went grey and the stars were washed:
+// the sky strip a third up at midnight), at 0.01, at 0.005 and at nought, at half past nine and at midnight
+// against `releases/v0.143.0`, and looked at; 0.005 is where the moon blooms and the stars and the sky's own
+// colour survive. `?haze=0` is nought, which is v0.143.0's look, and a fraction of one thins the haze out.
+const HAZE_PER_COVER = 0.005;
 
 // The colour a row wears when it names a loudness but no colour, so that a band's edges are not mixed towards
 // grey on the way to zero. Any rose will do — the loudness is nought at the edges anyway.
@@ -555,6 +564,15 @@ export function buildDayCycle(scene, rig) {
 		// The clouds, if the sky is wearing any. They are dressed out of this row of the table and nowhere
 		// else, so a cloud cannot be bright at an hour the ground is dark (`src/clouds.js`).
 		if (rig.paintClouds) rig.paintClouds(s);
+		// The haze the cloud field gives the sky, as the sky's own optical depth. This is the ONLY way the moon's
+		// body can be made to wear weather: the disc is drawn by the sky itself (see the head of `src/clouds.js`),
+		// and in the vendored sky the term that draws it reads `cloudiness` — the disc is multiplied by
+		// `exp(-15 * cloudiness)` and what is taken off it comes back as a forward-scattered bloom round the lamp.
+		// It is a single number for the whole sky and cannot be put in one place, so it is dressed from the field's
+		// own cover, which is the same field the dome wears: a thick night dims the moon and blooms it all round,
+		// and a clear night leaves it crisp. Gated by `night`, because the sun's disc has been measured to pieces
+		// at noon and half past five and is not to be hazed by a new opinion.
+		sky.cloudiness = (rig.cloudCover || 0) * HAZE_PER_COVER * clamp01(rig.haze === undefined ? 1 : rig.haze) * clamp01(s.night);
 
 		if (!rig.noFog) {
 			scene.fogColor = new Color3(...s.fog);

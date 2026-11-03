@@ -818,6 +818,10 @@ void main(void) {
 	return {
 		mesh: dome,
 		material: mat,
+		// How much cloud the field is wearing, as the address bar set it. `src/daylight.js` dresses the sky's
+		// own haze from this, so the moon's body — which the sky draws — is dimmed and bloomed by the same field
+		// that the dome in front of it occludes by.
+		cloudCover: cover,
 		/**
 		 * Wear the hour. `s` is one row of the day's table (`skyAt` in src/daylight.js) and the numbers it
 		 * uses are the ones every other lamp in the Villa is dressed from: the sky's own loudness, the sun's
