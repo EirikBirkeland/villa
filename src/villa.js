@@ -331,8 +331,36 @@ export function buildVilla(scene, mats, shadows) {
 	// else is a hole. Measured at midnight from the lawn behind the house, the whole north face of the
 	// villa — a third of the frame from there — was painted (8,7,3) and its brightest pixel in the frame
 	// was (9,9,4): a black board with two bright dots screwed to it, because the lanterns were emissive
-	// boxes and threw nothing at all. Two real lights, one in each case, range 5 m so they warm the plaster
-	// and the step and stop there.
+	// boxes and threw nothing at all. Two real lights, one in each case.
+	//
+	// HOW FAR A LANTERN'S LIGHT TRAVELS, AND THE LAW BEHIND IT — read this before touching `range`.
+	// These two were built at strength 11 and range 5, and for a long while the range was a number nothing
+	// read. Every material here is a physically based one, which asks the library's default distance law: one
+	// over distance squared, with NO cut-off at the range at all (`computeDistanceLightFalloff_Physical`).
+	// Writing `range` at run time was measured at 1, 5 and 12 m from the `rear` stand at half past nine and the
+	// frames came back byte for byte the same — and so did `falloffType` written at run time, because the law
+	// is baked into a surface's shader when it is first compiled. Only the flame was a knob.
+	//
+	// Set at BUILD time, though, `falloffType` does take: 3 is `FALLOFF_STANDARD`, the library's
+	// `max(0, 1 - distance/range)` — a lamp that thins out to nothing at `range` instead of falling as the
+	// square. That law is what a shielded wall sconce is like: a bare point in a vacuum throws a hard little
+	// pool, a wall washer lays light along the plaster. The two together, range 6 and law 3, measured from the
+	// `rear` stand at half past nine against the build that shipped:
+	//
+	//   pure black in the frame    24.2% -> 10.4%
+	//   the wall east of the right lantern   L10.9 -> L21.2  (that stretch is three metres of plaster with no
+	//                                                         lamp within four metres of it: it was always
+	//                                                         going to be the dark part of the picture)
+	//   the lantern's own lens     L183 -> L121  (the square law blazed the plaster beside the case; the
+	//                                             sconce law spends less there and more a long way off)
+	//   the lawn strip at the foot   L13.2 -> L21.1  (a lamp reaching six metres lights the bed under it)
+	//
+	// Six metres and not eight: at eight the wall glows edge to edge and the ground strip goes to L25.2, which
+	// is a facade floodlit for a photograph and not a house with two lamps on at night. The other five standing
+	// night stands — `home`, `sala`, `pool`, `westlawn`, `grass` — moved by less than two tenths of a point of
+	// black, so this buys the north face and spends nothing elsewhere. The Villa's other lamps (the sala's, the
+	// museum's, the pool's, the bollards') are still on the square law and now know they have a second knob;
+	// none of them has been re-weighed.
 	//
 	// They are pushed onto `scene.nightLamps`, which is the Villa's list of every lamp that is dark by day
 	// and burns by night. Two things are on it now, these; the string lights over the terrace were the third
@@ -344,7 +372,8 @@ export function buildVilla(scene, mats, shadows) {
 		const lamp = new BABYLON.PointLight(`backLanternLight${px}`, new BABYLON.Vector3(px, 2.5, backFace - 0.3), scene);
 		lamp.diffuse = new Color3(1, 0.68, 0.38);
 		lamp.specular = new Color3(0.16, 0.11, 0.06);
-		lamp.range = 5;
+		lamp.range = 6; // metres, and it only means anything because of the law on the next line
+		lamp.falloffType = 3; // BABYLON.LightFalloffType.FALLOFF_STANDARD, which the vendored bundle does not export under that name
 		lamp.intensity = 11;
 		lamp.baseIntensity = 11;
 		nightLamps.push(lamp);

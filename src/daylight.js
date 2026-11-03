@@ -605,7 +605,11 @@ export function buildDayCycle(scene, rig) {
 		// once stole the sky's fill light off the back wall. Measured here: with two dark lanterns left enabled,
 		// the room at ten in the morning fell from a mean of 120 to 117 while nothing else moved.
 		(rig.nightLamps || []).forEach((l, i) => {
-			const flame = off.flame[i] * n;
+			// The two lanterns on the back wall can be turned up from the address bar, because they are the only
+			// light on that wall and the only lever on its black. `?back=2` doubles them; see `?lantern=` in
+			// `src/main.js` for the sala's lantern, which is the same kind of dial.
+			const gain = l.name.indexOf("backLantern") === 0 ? (rig.backGain === undefined ? 1 : rig.backGain) : 1;
+			const flame = off.flame[i] * n * gain;
 			l.intensity = flame;
 			l.setEnabled(flame > 0.02);
 		});
