@@ -73,6 +73,37 @@ export const DRY_LIFT_NIGHT = 1;
 export const MOON_WASH = 0.4;
 export const MOON_TINT = [0.42, 0.58, 1];
 
+/**
+ * How many lights one surface may be told about at once.
+ *
+ * Every material here used to answer six. The library offers a fixed budget per material and drops whatever
+ * will not fit, quietly, with no warning in the console and nothing on screen but a lamp that is not there —
+ * and a garden at night runs out of six long before it runs out of lamps: the sun or moon, the sky's fill, the
+ * bounce, two pool fittings and the two lanterns at the back door are six on their own.
+ *
+ * What the budget was costing is measured, not guessed. Standing in the room at ten at night with the back-door
+ * lanterns burning, the room's OWN six lamps were losing the contest to those two lanterns — which sit on the
+ * far side of the plaster, 0.35 m from the room's lining, and therefore beat the room's ceiling lamps on the
+ * library's own rule of distance. The contest is chosen by distance and not by what any of it is worth: with
+ * six slots the room read L71.4 and with eight L79.8 (`tools/tweak.js`, the same page, the same hour), because
+ * eight lets the room keep its own light AND take the leak through the wall, while six hands the slots to a
+ * lamp that lights almost nothing indoors. The night `home` stand goes the same way, L35.9 to L38.7 with 6.4% of
+ * the frame changed, and every daylight stand measured — half past five, noon — came back byte for byte the
+ * same, because by day nothing competes: there are three lights and six chairs.
+ *
+ * Eight, and not thirteen: eight is the number this Villa's own lamps need today, and the cost of a wider
+ * budget is paid in shader work on every pixel of every surface, which is a thing to buy when the lamps ask
+ * for it. `?slots=6` puts the old budget back for the weighing (`tools/lightslots.js` asks the same question
+ * for the garden's posts and festoons).
+ */
+const LIGHT_SLOTS = (() => {
+	// Guarded for the tools that read these modules in node, where there is no window at all.
+	const search = typeof window === "undefined" ? "" : window.location.search;
+	const asked = new URLSearchParams(search).get("slots");
+	const n = asked === null ? 8 : Number(asked);
+	return Number.isFinite(n) && n >= 1 ? Math.min(16, Math.round(n)) : 8;
+})();
+
 function pbr(scene, name, { color = [255, 255, 255], roughness = 0.8, metalness = 0, alpha = 1, environmentalIntensity = 1, pattern = 0 } = {}) {
 	const mat = new PBRMaterial(name, scene);
 	// How big one repeat of this material's pattern is, in metres of the surface it lies on. See
@@ -95,7 +126,7 @@ function pbr(scene, name, { color = [255, 255, 255], roughness = 0.8, metalness 
 	mat.metalness = metalness;
 	mat.alpha = alpha;
 	mat.environmentIntensity = environmentalIntensity;
-	mat.maxSimultaneousLights = 6;
+	mat.maxSimultaneousLights = LIGHT_SLOTS;
 	return mat;
 }
 
