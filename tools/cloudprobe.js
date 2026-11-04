@@ -48,7 +48,7 @@ for (const hour of HOURS) {
 			lum: num(v.lum, 3),
 			night: num(v.night, 2),
 			bearing: num(bearing, 0),
-			numbers: `w ${num(v.w, 2)}  gather ${num(v.gather, 3)}  to the lobe ${num(v.given, 3)}  tint ${num(v.bright, 3)}  under ${num(v.under, 3)}  belt ${num(v.beltLoud, 3)}`,
+			numbers: `w ${num(v.w, 2)}  gather ${num(v.gather, 3)}  to the lobe ${num(v.given, 3)}  tint ${num(v.bright, 3)}  under ${num(v.under, 3)}  belt ${num(v.beltLoud, 3)}  wash ${num(v.washLoud, 3)}`,
 		};
 	}, hour);
 	console.log(

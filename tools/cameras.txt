@@ -98,3 +98,18 @@ deck        -4,1.6,-2.2,1.57,-0.1        -
 # standing in lies under the bottom edge of the frame and the picture shows two brass caps and no light.
 # Photograph it at night: `HOUR=22 tools/photos.sh lampwalk`.
 lampwalk    -8.4,1.7,15.5,3.14,-0.12  -
+# `skycrown` and `skyline` are the last two because the sky has never had a standing place of its own: every
+# one of the thirty-eight above photographs it over a roof or a hedge, and the two complaints the cloud work is
+# measured on — the crown being one sheet, and the heaps along the line being washed by the haze — both live in
+# parts of the dome no standing camera reaches. `skycrown` stands in the middle of the lawn and looks sixty
+# degrees up, so the frame is the sky from about thirty-five degrees to eighty-five and nothing else; `skyline`
+# stands on the west bank and is tilted fourteen degrees up, which puts the ridge, the haze band and the first
+# five degrees of cloud in one frame. Both are for `tools/skybands.js`, which cuts a frame into bands of
+# elevation and needs a stand whose bands are the ones under discussion:
+#
+#   node tools/skybands.js skycrown --hour 12.4 --bearings 0,60,120,180,240,300
+#   node tools/skybands.js skyline  --hour 17.5 --bands 8
+#
+# and both are photographable with the rest: `./tools/photos.sh skycrown skyline`.
+skycrown    -4,1.6,10,3.1416,-1.05     -
+skyline     -23.6,1.62,1.5,1.57,-0.3   -

@@ -116,6 +116,81 @@ for (let b = 0; b < 9; b++) {
 		+ `  ${String(q(0.1)).padStart(6)} ${String(q(0.5)).padStart(4)} ${String(q(0.9)).padStart(4)}   ${pct(onFloor).padStart(6)}`);
 }
 
+// HOLES: patches of open sky walled in by opaque cloud. A round piece of blue clean through the middle of a heap
+// is not weather, it is the field failing to fill a heap it drew — the fault the master's eye caught in
+// `pictures/4001-skyline.png` at about x 425, y 170 at half past five. It is weighed HERE and not in a picture
+// for two reasons: the dome drifts (`DRIFT` in `src/clouds.js`), so a hole in a frame is somewhere else a second
+// later and a frame is the wrong place to count a thing that lives in the map; and a map-side count costs no
+// browser at all. A texel is a hole candidate when its own alpha is under four tenths and most of a ring this
+// many texels round it is more that seven tenths; it is a hole when the open ground it stands on does not reach
+// out of a window round it — which is the test that separates a pocket from a cloud's fringe.
+const HOLES = (() => {
+	const R = 7;
+	const alphaAt = (x, y) => {
+		// The map wraps in x — the first and last column are neighbours on the sky — and stops at the zenith and
+		// at the row the dome is built to, so the ring is only asked where it fits.
+		if (y < 0 || y >= 461) return -1; // the painted rows: `horizon` in `cloudField`
+		const c = cov[y * width + ((x % width) + width) % width];
+		const a = Math.max(0, Math.min(1, (c - 0.035) / 0.165));
+		return a * a * (3 - 2 * a);
+	};
+	const seen = new Uint8Array(width * height);
+	const found = [];
+	for (let y = R + 1; y < 461 - R - 1; y++) {
+		for (let x = 0; x < width; x++) {
+			const here = alphaAt(x, y);
+			// Under FOUR tenths and the eye sees sky through it. A tenth is not enough: the ragged edge of a heap
+			// sits between a tenth and a fourth, and testing there reported 1740 "holes" that were nothing but the
+			// fringe this map is meant to have.
+			if (here > 0.4 || seen[y * width + x]) continue;
+			let on = 0, of = 0;
+			for (let a = 0; a < 24; a++) {
+				const t = (a / 24) * Math.PI * 2;
+				const v = alphaAt(Math.round(x + Math.cos(t) * R), Math.round(y + Math.sin(t) * R));
+				if (v < 0) { on = -99; break; }
+				on += v > 0.7 ? 1 : 0;
+				of++;
+			}
+			if (on < 0 || of === 0 || on / of < 0.85) continue;
+			// And is it really walled in? The ring says the cloud is CLOSE, which a fringe of a heap also is. So
+			// walk the open ground this pixel stands on, inside a window this much wider than the ring: if the open
+			// ground reaches the window's edge, it is not a pocket, it is the sky with a cloud beside it — and that
+			// is what a naive flood finds, reporting one "hole" of twenty thousand texels across the whole map.
+			// Nothing escapes the window and the ring holds, and the pocket is real: count it and mark it seen.
+			const LIM = R * 2;
+			const stack = [y * width + x];
+			seen[y * width + x] = 1;
+			let escaped = false, n = 0;
+			let minX = x, maxX = x, minY = y, maxY = y;
+			while (stack.length && !escaped) {
+				const p = stack.pop();
+				const px = p % width, py = (p - px) / width;
+				n++;
+				if (px < minX) minX = px; if (px > maxX) maxX = px;
+				if (py < minY) minY = py; if (py > maxY) maxY = py;
+				if (Math.abs(px - x) > LIM || Math.abs(py - y) > LIM) { escaped = true; break; }
+				for (const q of [p - 1, p + 1, p - width, p + width]) {
+					if (q < 0 || q >= width * height) continue;
+					const qx = q % width;
+					if (seen[q] || alphaAt(qx, (q - qx) / width) > 0.4) continue;
+					seen[q] = 1;
+					stack.push(q);
+				}
+			}
+			if (escaped) continue;
+			found.push({ n, wide: maxX - minX + 1, high: maxY - minY + 1, x: (minX + maxX) / 2, y: (minY + maxY) / 2 });
+		}
+	}
+	found.sort((a, b) => b.n - a.n);
+	return found;
+})();
+console.log(`holes: ${HOLES.length} patches of open sky walled in by opaque cloud` + (HOLES.length
+	? ` — biggest ${HOLES[0].n} texels (about ${HOLES[0].wide}x${HOLES[0].high}) at ${((HOLES[0].x / width) * 360).toFixed(0)} degrees of compass, ${(90 - (HOLES[0].y + 0.5) * (360 / width)).toFixed(0)} degrees up`
+	: " — every heap is filled"));
+for (const p of HOLES.slice(1, 5)) {
+	console.log(`   and ${String(p.n).padStart(5)} texels (${p.wide}x${p.high}) at ${((p.x / width) * 360).toFixed(0)} degrees of compass, ${(90 - (p.y + 0.5) * (360 / width)).toFixed(0)} degrees up`);
+}
+
 if (out) {
 	// The map over a mid grey, so the shape is the alpha and the tone is the shading.
 	const png = new PNG({ width, height });
