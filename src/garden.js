@@ -13,6 +13,21 @@ import { randomGenerator } from "./noise.js";
 const { Vector3, Mesh, TransformNode, Color3, VertexBuffer, VertexData } = BABYLON;
 
 /**
+ * How loud the eight garden lamp posts burn, and the switch to try another number with.
+ *
+ * The Villa's other lamps have dials on the address bar (`?back=`, `?lantern=`, `?slots=`) for the same reason:
+ * a flame that can only be changed in the source can only be argued with once per browser start. `?posts=0`
+ * puts the eight out, which is the only way to weigh them against the night they were added to.
+ */
+const LAMP_POST_FLAME = (() => {
+	// Guarded for the tools that read these modules in node, where there is no window at all.
+	const search = typeof window === "undefined" ? "" : window.location.search;
+	const asked = new URLSearchParams(search).get("posts");
+	const n = asked === null ? 12 : Number(asked);
+	return Number.isFinite(n) && n >= 0 ? n : 12;
+})();
+
+/**
  * One coconut palm: a trunk that leans as it rises, a crown of fronds, and a few nuts.
  * The parts are merged into two meshes, so a palm costs the browser two draws.
  * Exported, because the far palms out on the horizon are the same tree at a bigger scale and
@@ -1718,8 +1733,29 @@ function makeTuftPlan(scene, feet = []) {
 	);
 }
 
-/** A garden lamp: a short post with a warm bulb, thrown into the dusk. `y` is the ground it stands on. */
-function makeLamp(scene, mats, { x, z, height = 1.05, y = 0 }) {
+/** A garden lamp: a short post with a warm bulb, thrown into the dusk. `y` is the ground it stands on.
+ *
+ * `lamp` is the flame behind the bead, and for eighty-four sessions it was not there at all: the eight posts
+ * round the terrace wore `lampGlow` and threw not one ray (`tools/lamplight.js` still counts the painted ones).
+ * Six strengths were tried on them, from 9 units to 4000, and every one of them measured as no change at all
+ * (session eighty-four's fifth stretch). Two things have happened since that experiment:
+ *
+ *   1. every material now answers eight lights instead of six (`LIGHT_SLOTS` in `src/materials.js`);
+ *   2. an instrument exists that says whether the thing being lit is in the picture at all (`tools/inframe.js`).
+ *
+ * That second one is the one that matters here, and it is not kind to the old experiment: of the eight posts,
+ * the `home` stand sees ONE, `sala` sees two and `pool`, `west` and `grass` one apiece. A lamp standing 4 m from
+ * the camera and 40 degrees outside a 0.85 radian eye moves no pixel of the frame it is being measured in.
+ * So the law for these, and for anything else lamp-shaped: `tools/inframe.js` first, `tools/lampgain.js`
+ * second, and never the other way about.
+ *
+ * Twelve units, weighed at the `lampwalk` stand (`./tools/postset.sh 12`): black in that frame 10.4% out,
+ * 10.4% at 6, 8.2% at 9 and 6.4% at 12, with the money view gaining a little and losing nothing — which it did
+ * NOT do until the lamps were taught their own reach in `src/main.js`, and at 6 the pool was too faint to see
+ * from where a person stands. The shade is a mushroom's, so the bulb is out of a visitor's eye from above and
+ * what shows is a cap of brass over a warm ring of ground.
+ */
+function makeLamp(scene, mats, { x, z, height = 1.05, y = 0, lamp = 0, tag = "" } = {}) {
 	const parts = [];
 	parts.push(
 		cylinder(scene, "lampPost", {
@@ -1754,6 +1790,21 @@ function makeLamp(scene, mats, { x, z, height = 1.05, y = 0 }) {
 			mat: mats.brass,
 		}),
 	);
+	if (lamp > 0) {
+		// Hung at the bead itself, which sits on the underside of the shade: a metre and a bit above the ground
+		// the light is for, and not under the roof like the festoon. That height is why the flame is a fifth of
+		// the sala lantern's — see the note on the sconce law in `src/villa.js`.
+		const light = new BABYLON.PointLight(`lampPostLight${tag}`, new BABYLON.Vector3(x, y + height + 0.06, z), scene);
+		light.diffuse = new Color3(1, 0.66, 0.36); // the amber the bulb is painted to at night
+		light.specular = new Color3(0.12, 0.09, 0.05);
+		light.range = 5; // metres of reach, and it only means anything because of the law on the next line
+		light.falloffType = 3; // heard only before the surfaces are compiled: see src/villa.js
+		light.intensity = lamp;
+		light.baseIntensity = lamp;
+		// The day cycle owns it from here: dark by day, and taken out of the scene entirely while dark, so a dead
+		// bulb does not spend one of a surface's eight light chairs (`src/daylight.js`).
+		scene.nightLamps = (scene.nightLamps || []).concat(light);
+	}
 	return parts;
 }
 
@@ -2028,7 +2079,8 @@ export function buildGarden(scene, mats, shadows, { clip = SHRUB_CLIP } = {}) {	
 		[-6.9, 1.6, bedTop], [6.9, 1.6, bedTop], // the head of each border
 	];
 	lampSpots.forEach(([x, z, y], i) => {
-		add(...makeLamp(scene, mats, { x, z, y }));
+		// The flame is `LAMP_POST_FLAME`, which the address bar can change (`?posts=0` puts the eight out).
+		add(...makeLamp(scene, mats, { x, z, y, lamp: LAMP_POST_FLAME, tag: i }));
 		blocker(scene, `lampBlock${i}`, { x: 0.5, y: 1.2, z: 0.5, px: x, pz: z });
 	});
 

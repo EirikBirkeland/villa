@@ -1,0 +1,24 @@
+{
+	"_note": "The eight garden lamp posts, weighed against one another at the `lampwalk` stand. `?posts=` is the flame dial in src/garden.js; posts=0 puts them all out. The picks are places in metres of ground, not pixels, so the same paving and the same grass are named whatever the camera does.",
+	"url": "http://localhost:8090/villa/index.html",
+	"views": [
+		{
+			"name": "lampwalk",
+			"view": "-8.4,1.7,15.5,3.14,-0.04",
+			"picks": [
+				{ "name": "grass under the post", "place": [-7.6, 0.2, 13.6] },
+				{ "name": "paving at its foot", "place": [-8.4, 0.25, 12.9] },
+				{ "name": "grass five metres off", "place": [-5.4, 0.2, 11.5] },
+				{ "name": "lawn past the second post", "place": [-10.6, 0.2, 8.5] },
+				{ "name": "house wall", "place": [-3.0, 1.4, -3.9] }
+			]
+		}
+	],
+	"cases": [
+		{ "name": "posts out", "query": "view=-8.4,1.7,15.5,3.14,-0.04&hour=22&daylen=0&still=1&posts=0" },
+		{ "name": "posts 3", "query": "view=-8.4,1.7,15.5,3.14,-0.04&hour=22&daylen=0&still=1&posts=3" },
+		{ "name": "posts 6", "query": "view=-8.4,1.7,15.5,3.14,-0.04&hour=22&daylen=0&still=1&posts=6" },
+		{ "name": "posts 9", "query": "view=-8.4,1.7,15.5,3.14,-0.04&hour=22&daylen=0&still=1&posts=9" },
+		{ "name": "posts 14", "query": "view=-8.4,1.7,15.5,3.14,-0.04&hour=22&daylen=0&still=1&posts=14" }
+	]
+}

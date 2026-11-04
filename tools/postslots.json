@@ -1,0 +1,16 @@
+{
+	"_note": "The eight garden lamp posts against the number of light chairs each surface is given. Adding lamps is not the whole story: a surface takes the EIGHT nearest lights, so a new post lamp can push a further-away festoon or room lamp out of a paving mesh's list and leave it darker. `?posts=` is the flame in src/garden.js and `?slots=` the budget in src/materials.js; slots=8 with posts=0 is the shipped Villa.",
+	"url": "http://localhost:8090/villa/index.html",
+	"views": [
+		{ "name": "home", "view": "2.4,1.74,10.5,3.2,0.06" },
+		{ "name": "deck", "view": "-4,1.6,-2.2,1.57,-0.1" },
+		{ "name": "lampwalk", "view": "-8.4,1.7,15.5,3.14,-0.04" }
+	],
+	"cases": [
+		{ "name": "shipped: posts out, 8", "query": "hour=21.5&daylen=0&still=1&posts=0&slots=8" },
+		{ "name": "posts 6, 8 chairs", "query": "hour=21.5&daylen=0&still=1&posts=6&slots=8" },
+		{ "name": "posts 6, 10 chairs", "query": "hour=21.5&daylen=0&still=1&posts=6&slots=10" },
+		{ "name": "posts out, 10 chairs", "query": "hour=21.5&daylen=0&still=1&posts=0&slots=10" },
+		{ "name": "posts 6, 12 chairs", "query": "hour=21.5&daylen=0&still=1&posts=6&slots=12" }
+	]
+}

@@ -854,6 +854,56 @@ function boot() {
 		window.addEventListener("blur", () => keyHeld2.clear());
 	}
 
+	// A garden bollard may not spend one of a surface's eight light chairs on a surface it cannot reach.
+	//
+	// The library fills every surface's eight chairs (`LIGHT_SLOTS` in src/materials.js) with the eight NEAREST
+	// lamps — nearest, not brightest — and a lamp's `range` is not part of that question. So the eight garden lamp
+	// posts, switched on, took chairs off things they could not light at all and the Villa went backwards: the
+	// money view at half past nine fell from a mean of 40.5 to 38.7 and its black pixels rose from 5.6% to 6.5%.
+	// `tools/ask.js` names the theft chair by chair — the terrace's front pier stands 5.7 m from the nearest post,
+	// which reaches 5, and lost the moon to a bulb that throws nothing that far, and the sala's main beam, 1.9 m
+	// from a post, lost the moon and the sky's fill to a lamp standing under its own shade. `tools/postset.sh`
+	// and `tools/postslots.json` are the weighings. Eight more lamps are not worth eight lost moons.
+	//
+	// The gate is the library's own: `Light.canAffectMesh` reads `includedOnlyMeshes`, and a lamp with a non-empty
+	// list is not so much as a candidate for the meshes left out of it. The sala's lantern has used it from the
+	// first to keep its light under the pavilion; this is the same instrument aimed at reach and at ownership.
+	//
+	// Three rules, each one a fact about a bollard and not a knob to turn:
+	//
+	//   * a mesh is a candidate when its WORLD BOX comes within the lamp's range — the box and not its centre,
+	//     because grass directly under a lamp is the whole reason a garden has one, and the lawn is one wide mesh
+	//     whose centre is nowhere near any lamp;
+	//   * the house is not a candidate. Its walls, glass and terrace band have their own lamps — the festoon, the
+	//     room's ceiling pair, the two cases at the back door — and the terrace is one mesh the width of the
+	//     building, so a post out on the paving would spend a chair of that single band on the five square metres
+	//     at its west end and take the moon off the rest of it;
+	//   * neither is the pavilion, for the same reason and with a lantern of its own.
+	{
+		const house = new Set(villaParts);
+		for (const lamp of scene.lights) {
+			if (lamp.name.indexOf("lampPostLight") !== 0) continue;
+			const at = lamp.getAbsolutePosition();
+			const reach = lamp.range;
+			lamp.includedOnlyMeshes = scene.meshes.filter((m) => {
+				// A mesh with no material is drawn by nothing (`lampBlock` and friends are invisible walk
+				// blockers) and a mesh with no bounding box has no surface for a lamp to touch. `isMesh` is not a
+				// property this build answers, so neither question is put that way.
+				if (!m.material || house.has(m) || /^sala/.test(m.name)) return false;
+				const info = m.getBoundingInfo ? m.getBoundingInfo() : null;
+				const box = info ? info.boundingBox : null;
+				// This build calls the half-size `extendSize` and not `extendes`, so the question is put with the two
+				// corners instead: the nearest point of the box, found by clamping the lamp between its corners.
+				if (!box || !box.minimumWorld || !box.maximumWorld) return false;
+				const mn = box.minimumWorld, mx = box.maximumWorld;
+				const dx = Math.max(mn.x - at.x, 0, at.x - mx.x);
+				const dy = Math.max(mn.y - at.y, 0, at.y - mx.y);
+				const dz = Math.max(mn.z - at.z, 0, at.z - mx.z);
+				return Math.hypot(dx, dy, dz) <= reach;
+			});
+		}
+	}
+
 	// The day has to be counted and not merely told, because "every few days" is the whole of the raven's bill and
 	// the day clock only knows the hour. It ticks when the hour goes past midnight, and so a page left open
 	// overnight gets its coin overnight, which is what a bird would have done.
