@@ -81,3 +81,10 @@ musefirefly 15.3,-4.75,-13.4,-1.5708,-0.02  -   down=1&still=1
 # (`pictures/3662-nightsky-night.png` and its `-occulted` twin) are in the standing set and can be weighed instead
 # of inferred. Photograph it at night: `HOUR=21.5 tools/photos.sh nightsky`.
 nightsky    2.4,1.74,10.5,0.3,-0.55      -
+
+# The nineteenth is the terrace deck itself, and it is here because of the festoon wires. From the pool the
+# string of bulbs is a row of bright beads and the boards under them are a dark band either way, so the fault
+# the wires have carried for twenty-nine sessions — glowing bulbs with no lamp behind them — could not be seen
+# from any of the eighteen views above. This stands a person on the deck among the posts and looks along the
+# wire, which is where a festoon is either a light or a lie. Photograph it at night: `HOUR=21.5 tools/photos.sh deck`.
+deck        -4,1.6,-2.2,1.57,-0.1        -

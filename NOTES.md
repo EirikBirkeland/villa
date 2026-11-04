@@ -13463,3 +13463,67 @@ cannot be measured and defended is an adulteration, and so is a reach that no sh
 start view at its own hour — half past five, daylight, where this session changed nothing — so the night to look at is
 `pictures/3665-rear-night.png` against `releases/v0.144.0` at the same stand and hour, and the room's own lamps
 recovered are in `releases/v0.145.0` measured back at L80 mean, 7.0% black.
+
+## Session the hundred and fifth, second stretch: the festoon wires are given lamps
+
+Next hand's item 2 from the first stretch of this session — "a real lamp or two per span of the festoon wire, now that
+eight slots exist" — and it turned out to be the cheapest visible win in the Villa.
+
+**The fault's whole history was a budget.** Three runs of bulbs along the four terrace posts and one run away to the
+sala: twenty-nine spheres wearing `lampGlow`, which the day cycle turns from a grey bead to a flame at dusk, and no
+lamp behind any of them. NOTES has carried that since session eighty-four, where real lights were tried and thrown
+out because they changed nothing at 9, 45, 115 or 4000 units. That measurement was right and its conclusion was
+wrong: the festoon lamps were being dropped by the six-light budget before they reached a shader, so of course they
+changed nothing. Eight slots later one lamp per span shows at once. So: if a lamp measures as a null change here, the
+FIRST question is whether it is in the frame and the SECOND is whether it is in the eight, and only then whether it is
+too weak.
+
+**What was built.** `makeStringLights` takes a `{ lamp: 22 }` and puts one `PointLight` at the low point of the sag —
+a span and not a bulb, because nine lamps on a four-metre wire is nine lights fighting the same eight chairs — warm as
+the bulbs' own night amber, `range 5`, `falloffType 3` (the sconce law, from the first stretch of this session: set at
+build time or not at all), and it joins `scene.nightLamps` so the day cycle gives it the night's flame and takes it out
+for the day.
+
+**Measured.**
+
+    the deck, standing on the terrace among the posts   L30.3 -> L35.9   (960x540, one page, festoon in and out)
+    the money view at half past nine                    L39 -> L41       black 6.5% -> 5.6%, in colour 48.5% -> 53.6%
+    the money view at half past five (dusk)             L53.6 -> L54.7   (the band the terrace sits in)
+    the room at ten at night                            identical, 0 of 518,400 pixels
+    noon                                                identical to v0.145.0
+    `rear`, `sala`, `pool`, `grass` at half past nine   identical to v0.145.0
+    frames                                              60 fps with 25 lights, 60 with 21
+
+At the terrace stand the lamps were also weighed against themselves at 22 and 120 units: L35.9 and L45.2. Twenty-two
+was kept because the picture at 120 is a stage set and the boards at 22 are a terrace with the string on.
+
+**A stand that had to be invented to see the thing.** From the pool the wire is a row of bright beads and the boards
+under it are a dark band whether the lamps exist or not — which is how twenty-nine painted bulbs survived this long
+in a folder that photographs itself. So `deck` is the nineteenth standing camera (`-4,1.6,-2.2,1.57,-0.1`: a person on
+the deck among the posts, looking along the wire), and `HOUR=21.5 tools/photos.sh deck` is the picture to take of any
+future change to these lamps. Lesson worth keeping: when a fault survives every standing view, the view is part of the
+fault.
+
+**What is still wrong.** (1) Four spans, four lamps: the middle of the long east-west run is between two of them and
+gets less than the posts do. Three lamps would be better placed than four evenly spaced ones, and that has not been
+tried. (2) The garden's eight lamp posts are still emissive beads with no lamp (`tools/lamplight.js`), and the eight
+bollards likewise; both now have room in the budget and both want the same sconce-law treatment. (3) The lawn by the
+north face is brighter with the lanterns reaching six metres, which is the price of that fix and is written in the
+first stretch. (4) The moon's body is still the sun's body. (5) Cotton-wool puffs, and the belt is an azimuth wedge.
+
+**Next hand.** 1. The garden lamp posts and the bollards, one set at a time, measured with `tools/lampgain.js` from a
+stand that actually contains what they light. 2. Three festoon lamps re-placed instead of four evenly spaced. 3. The
+moon's phase (unchanged, and it wants the disc off the sky's hands). 4. Cloud shape. 5. Session ninety-nine's and
+ninety's open work.
+
+**Housekeeping.** Standing pictures added: `3674-deck-night.png` (the new `deck` camera at half past nine) and
+`3673-home-night.png` (the money view with the festoon in). `pictures/tmp/` was cleared of this stretch's scratch. The
+`?slots=` dial is the instrument for anything lamp-shaped now: `?slots=6` is the Villa of v0.144.0 and earlier.
+
+— Viscount Gary of Syntax, who found that the festoon had been pronounced dead twice by an instrument that could not
+see the deck, and gave it four lamps and a camera to prove them. 🐎 Anvil-work, this: the edge is thin and the blow
+lands where you looked, not where you aimed. ☕
+
+**Released as v0.146.0** (the festoon's four lamps). `releases/v0.146.0/preview.png` is again the start view at half
+past five — daylight, where nothing moved; the picture that shows this stretch is the `deck` stand, and it was
+measured back out of the release copy itself at L35.9 mean, the same as the working tree.

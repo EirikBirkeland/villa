@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.146.0 — 2026-11-03 · The festoon wires are given lamps, and the terrace is a lit place at night
+- **Twenty-nine painted beads are bulbs now.** The three runs of string lights along the terrace posts and the one
+  that goes away to the sala glowed at dusk and threw nothing: `tools/lamplight.js` has counted them as painted glass
+  for session after session, and when real lights were given to them once before they measured as a null change at 9,
+  45, 115 and 4000 units. The reason is the light budget of v0.145.0 and earlier — six slots a surface, filled by the
+  pool's fittings and the back-door lanterns before a festoon lamp was ever offered. With eight there is room, and one
+  lamp per span (four, at the low point of the sag, 22 units, the sconce law, a 5 m reach) now lights what the bulbs
+  look like they light: **the deck under the wire L30.3 → L35.9** from a stand placed on the terrace to watch it
+  (`deck`, the nineteenth standing camera), and the money view at night L39 → L41 with its pure black 6.5% → 5.6%.
+- **Where it does not reach, and what that cost.** The beams are short on purpose: the eave boards above the wire and
+  the timber within a few metres of it warm up, and the lawn past the deck edge is still moonlight. Standing in the
+  room at ten at night the interior is **byte for byte the same** with the festoon lit or put out — a lamp hung outside
+  the glass does not move the room — and noon is byte for byte the same as v0.145.0, because the day cycle puts these
+  lamps out at daylight. Four more lights in the scene cost no frames (60 against 60 in this browser).
+- **Looked at, and not only counted.** `pictures/3674-deck-night.png` is the new standing view: the wire's beads, the
+  eave boards above them alight, the deck boards warm underfoot, the sala's lantern amber at the left of the frame and
+  the moonlit lawn blue-green beyond the deck edge. Against the same stand with the festoon put out, the posts are
+  silhouettes and the terrace is a dark band under bright beads — which is exactly the fault this closes.
+
 ## 0.145.0 — 2026-11-03 · Two lamps that reach, and eight chairs for the night's lamps
 - **The north face of the house is no longer a black board with two bright dots on it.** The two lanterns by the back
   door were burning at 11 units with a range of 5 m, and the range was a number nothing read: every surface here is a
