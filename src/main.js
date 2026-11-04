@@ -1053,11 +1053,24 @@ function boot() {
 	if (switches.has("float")) pinned = true;
 	if (switches.has("fly")) walk.fly(true);
 	if (switches.has("view")) {
-		const [x, y, z, yaw, pitch] = switches.get("view").split(",").map(Number);
-		camera.position.set(x, y, z);
-		camera.rotation.set(pitch || 0, yaw || 0, 0);
-		// Standing the visitor on the ground, unless the picture wants them exactly where asked.
-		if (!pinned) walk.settle();
+		// Five numbers or nothing at all. This used to hand whatever came in straight to `Number` and set the
+		// camera with it, and a name — `?view=lampwalk`, the name a standing camera goes by in
+		// `tools/cameras.txt` — came out as five NaNs. A camera at NaN does not draw a wrong picture: it draws NO
+		// picture, a flat slate with the words over it and nothing on the page to say why. That cost this folder a
+		// whole session of blaming the machine for the sandbox refusing to composite, when the sandbox was fine and
+		// the address bar was not, so the rule now is: numbers we can use move the visitor, and anything else leaves
+		// them on the stand the Villa always opens on, with a line in the log saying what was thrown away.
+		const asked = switches.get("view");
+		const want = asked.split(",").map(Number);
+		if (want.length === 5 && want.every(Number.isFinite)) {
+			const [x, y, z, yaw, pitch] = want;
+			camera.position.set(x, y, z);
+			camera.rotation.set(pitch || 0, yaw || 0, 0);
+			// Standing the visitor on the ground, unless the picture wants them exactly where asked.
+			if (!pinned) walk.settle();
+		} else {
+			console.warn(`?view= wants five numbers x,y,z,yaw,pitch; "${asked}" is not five numbers, so the villa is standing where it always opens. Names like "lampwalk" live in tools/cameras.txt and have to be turned into numbers before they get here.`);
+		}
 	}
 
 	window.addEventListener("resize", () => engine.resize());

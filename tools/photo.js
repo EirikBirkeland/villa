@@ -45,6 +45,33 @@ const width = Number(wArg || 1280);
 const height = Number(hArg || 720);
 const frames = Number(framesArg || 24);
 
+// A CAMERA NAME IS NOT A CAMERA. `tools/cameras.txt` is where the standing views are kept under names —
+// `lampwalk`, `skyline`, `musekoi` — and `tools/photos.sh` and `tools/skybands.js` both look the name up there
+// before they say anything to the Villa. This tool did not, and `?view=lampwalk` reached the page as five NaNs,
+// which does not draw a wrong villa: it draws NO villa, a flat slate with the words over it. That mistake cost a
+// session of blaming the sandbox for refusing to composite (`NOTES.md`, the hundred and thirteenth), so the name
+// is looked up here too, out loud, and a name that is not in the file is said to be the address bar's fault and
+// not the machine's.
+const named = url.match(/[?&]view=([^&]*)/);
+let shot = url;
+if (named) {
+	const asked = decodeURIComponent(named[1]);
+	const numbers = asked.split(",").map(Number);
+	if (!(numbers.length === 5 && numbers.every(Number.isFinite))) {
+		const line = fs.readFileSync(new URL("./cameras.txt", import.meta.url), "utf8")
+			.split("\n")
+			.map((l) => l.split(/\s+/))
+			.find((p) => p[0] === asked);
+		if (line) {
+			shot = url.replace(named[0], `view=${line[1]}`);
+			console.log(`photo: view "${asked}" is ${line[1]} in tools/cameras.txt`);
+		} else {
+			console.log(`photo: "${asked}" is not a camera in tools/cameras.txt and not x,y,z,yaw,pitch.`
+				+ " The Villa will open on the stand it always opens on; a flat picture from here is the address bar, not the machine.");
+		}
+	}
+}
+
 const backends = [
 	["vulkan", ["--use-angle=vulkan", "--enable-features=Vulkan"]],
 	["the software rasteriser", ["--use-gl=swiftshader", "--enable-unsafe-swiftshader"]],
