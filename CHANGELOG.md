@@ -1,5 +1,48 @@
 # Changelog
 
+## 0.148.0 — 2026-11-04 · The sky is blue at noon, the clouds are heaps with blue between, and the pool's mirror stops clipping
+- **The villa was standing under a lid.** Weighed by solid angle rather than by pixels (`tools/cloudfield.js`,
+  new — it builds the dome's own map in node and reports cover in bands of elevation), the cloud field laid
+  **74% to 78%** over the two bands a level eye sits in and 28.7% over the whole sky: an overcast, not a sky with
+  clouds in it. 190 heaps down to **96**, each taller against its own width and biased up out of the low band.
+  Now: haze 34.9% → **23.8%** of the sky, cloud 28.7% → **18.3%**, and **6.7%** cover in the band along the horizon,
+  so the ridge is sky and not wet wool. `760-home`, `761-westlawn`, `762-sala`.
+- **The clouds were darker than the air next to them** — noon weighed the heaps at L170 against a sky at L192 in
+  the same frame — because their undersides were floored at 0.34 of the cloud's light colour. The floor is
+  **0.52**, and a new **noon lift** (`CLOUD_HIGH`, address bar `?cloudhigh=`) gives a cloud high over a bright sky
+  1.4 times its light: noon now reads clouds **L210** against sky **L202**, the right way about. It fades below six
+  degrees so the horizon clouds keep grey bellies, and it is gone at night: the afterglow at 19.1 is **byte for byte
+  the same** with it on as off, and the night stands are unmoved (`730-home` L41.1, 2.5% black, 86.7% of pixels in
+  colour against v0.147.0's 86.5%).
+- **A real bug, and it had been there since the sky cube was born: `engine.TEXTUREFORMAT_FLOAT` is not a name this
+  build answers to.** The sixth word of `new RenderTargetTexture(...)` is the texture **type**, so both reflection
+  cubes were built with `undefined`, which is the library's default of **eight-bit unsigned byte**. The sky in the
+  pool and in every glossy face was clipped at raw 1.0, and — because the atmosphere shader reads its own ceiling
+  (`maxColorValue`) off the render target it happens to be bound into first — the sky overhead had a ceiling in it
+  too, and no highlight in a mirror could ever reach the bloom's 1.6 threshold. Both cubes are `TEXTURETYPE_HALF_FLOAT`
+  now (`src/main.js`, and `src/inspect.js`'s copy of the same line), confirmed at runtime: texture type 2 where it was 0.
+- **The noon sky was lying flat on the tone curve's shoulder, and that is what "white and flat" always meant.** The
+  noon sky's blue measured raw **1.53** against a shoulder that runs out near 0.9, so over half the sky was pinned
+  where a filmic curve squeezes blue back down into green: a zenith of **(121,202,204)** with G and B equal to the
+  byte, mid-morning on the same sky giving a proper **(65,128,190)**. Noon's dome `lum` **0.205 → 0.105** puts the
+  zenith back at **(81,148,204)**; mid-afternoon 0.23 → 0.15 (it was 55% pinned) and mid-morning 0.21 → 0.19.
+  **Half past five is untouched** — its blue already measures under the shoulder — and it moved five points anyway,
+  L104 → L109, which is the eight-bit mirror and the lid, not the table.
+- **The dome is one of the villa's lamps, so the ground was paid back out of `env`.** Halving it had taken a fifth
+  of the light out of everything (pool L137 → 119, the shaded front wall 86 → 64, the lawn 130 → 107) and the sun
+  cannot cover it at 74 degrees. `env` is linear in the cube's radiance, so each row gives back what its dome lost
+  and `lum × env` holds to a hundredth: noon 0.37 → **0.74**, mid-afternoon 0.41 → **0.63**, mid-morning 0.39 →
+  **0.43**. Back at the same stands: pool **137**, wall **88**, lawn **131**, the front glass (125,103,64) and
+  nowhere near blown. The day now arches instead of flattening: mean L at the money stand **8.5 → 109, noon → 124,
+  15.4 → 125, 16.5 → 119, 17.5 → 109, 19.1 → 62, 21.5 → 41**.
+- **`?bounce=` never worked and now does.** `src/daylight.js` has promised for twenty sessions that the address bar
+  overrides the fill "and the whole business"; the bounce lamp was written back every frame, ungated, and there was
+  no dial at boot to override. `?bounce=14` at noon moved the front wall not one point. Jargon added for **heap**,
+  **the cloud lid**, **solid angle** and **the noon lift** — the first three were in the code and these notes
+  without ever being written down.
+
+# Changelog
+
 ## 0.147.0 — 2026-11-04 · The garden's eight lamp posts burn, and a lamp may not spend a light slot beyond its reach
 - **The eight posts along the paving, the path and the borders are lamps now.** Each wore a glowing bead and threw
   nothing; six strengths between 9 units and 4000 had all measured as no change at all, and the reason was that no
