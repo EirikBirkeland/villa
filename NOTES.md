@@ -14112,3 +14112,102 @@ cannot name is an adulteration — and a cloud painted with light it never recei
 
 **Released as v0.152.0** (the honest coverage, the scatter that asks leave of the pixel, and the air a low heap
 is seen through).
+
+### Session the hundred and thirteenth — a hole in a cloud turned out to be a DIFFERENCE, and three laws of mine died learning it
+
+One job, from the last session's list: the five holes in the baked cloud field. Nothing new was added. Four laws
+were written, three of them were wrong, and the third measurement is the one worth keeping. `headroom`: 2016 of
+2048 free when I began, and the machine went sick under me before the end — see the last section.
+
+**FIRST, AND TRUE: A HEAP WAS HOLLOW.** A turret is a lobe with a RADIUS and eleven to twenty-two of them are
+spread over the heap's own width (`cx + (rand-0.5)*hw*1.7`), so a wide heap can miss its own middle and the sum
+there is nothing but the tails of the lobes it stands between. The alpha ramp (`smoothstep((c-0.035)/0.165)`,
+opaque by two tenths) draws that pale saddle as a patch of sky with a hard ring of cloud round it. So every heap
+is given its BODY first — its own shape at four tenths of a turret — which changes a hundredth where the mass is
+saturated and is the whole of the cloud where the middle was missed. Five walled pockets at seed 7 became three,
+biggest 24 texels down to 23, and the band areas did not move (38.6 / 36.9 / 24.9 / 25.6 / 27.8 / 24.9 / 25.4 per
+cent, the same as shipped).
+
+**SECOND, AND WRONG: REACHABILITY.** “Sky that cannot be walked to from the line is not sky” — a flood fill from
+the horizon row, where nothing is built below two degrees. It closed the count to one texel and the drawn frame at
+the `skyline` stand still wore its blue speck at x 431, y 169. Four pockets survived the flood while the map
+called itself clean, each at the end of a THIN CHANNEL of nearly invisible cloud running a hundred texels to the
+horizon: reachable on the map, walled in to the eye, because the frame does not show a channel of two tenths. The
+eye does not walk anywhere. The flood went, and a ring of twelve directions at seven texels came.
+
+**THIRD, AND WRONGER: AN ABSOLUTE ALPHA.** A line at an eighth of an alpha (cov 0.072) — clean map, speck still
+there. At three tenths (0.094) — 5 patches left. At four tenths (0.121) — 6 patches, WORSE, because the plug then
+stood *over* its own wall and made faults of the opposite sign. Every one of those lines asked “how much cloud is
+there”, and the fault had never been about that.
+
+**THE MEASUREMENT THAT ENDED THE ARGUMENT.** Three pictures of one frame, as `tools/skybands.js` takes them — the
+hour as it wears, the dome's mesh off, the hour's own sky put out — solved per pixel: at the speck **the bare sky
+is sky** (98,162,207, same as its neighbours: nothing is missing from the sky), **the cloud there is at seven
+fourteenths of an alpha** and **the mass about it at nine tenths**. It was never a piece of sky showing through.
+It is a place where the cloud is a QUARTER THINNER than the cloud holding it in, and it reads blue because a
+seven-tenths cloud is a third sky and the sky is blue. No line on an absolute alpha can find that in a
+million years, because there is nothing absolute about it.
+
+**SO THE LAW IS RELATIVE**, and it is one loop: `WALL` 0.108 (four and a half tenths) is the least cloud that may
+wall a hole in, ten of the twelve directions at seven texels must be cloud — ten and not twelve, because a wall
+with two gaps in it is still a wall, and ten is also LOOSER than the count so the field can never leave in what
+the tool can see — and a patch under **`SOFTER` 0.75 of the thinnest of its own wall** is a hole in it. A hole may
+now be deep in a thick mass and still be a hole; a thin heap in open sky is no hole at all, and the squads keep
+their clear bearings because nothing between them is walled by anything.
+
+**WHAT FILLS THEM** is the mean of the cloud about the patch, from two fields blurred and divided — `wet` the
+light, `said` the right to speak — capped at the thinnest cloud the patch is walled by, and a twentieth the worse
+for the walk in. Two failures taught that too: a max filter creeping three texels a pass drew a chessboard of
+little diamonds with a step at the rim, because a max is a corner and corners repeat, whereas an average cannot
+make a step; and the uncapped average stood OVER its wall where a hollow leaned against a thick mass, which is a
+lump in the sky — a fault of the opposite sign — hence the cap, read before any filling and only from the
+directions that are cloud at all (the patch's own sky lies in some of them, and a cap read from that is nought,
+which is how the first try filled nothing whatever).
+
+**WHAT IT MEASURES.** Blue pockets (under 30% cloud, walled by 45%): **five patches and 24 texels → one patch and
+3**. Sunken places (under 40%, walled by 60%): **36 hollows and 88 texels → 3 and 3**. `tools/cloudfield.js` now
+asks both questions at the same two alphas `cloudField` closes at, to the tenth, because for two hours the tool
+and the field were using different walls and the tool kept reporting faults the field had agreed to leave in.
+Nothing else moved: `skybands` at the same stand prints MASS 60 / 72 / 60 with bellies at −6% / −3% / −5%
+against sky at −29% / −39%, noon overhead is still open, and the money view is L 104 and 83% in colour.
+
+**PICTURES — the proof, since the numbers were wrong three times.** `pictures/4020-skyline.png` (this morning's
+standing picture, i.e. v0.152.0 as shipped) cropped at 380,110 180×120 has the round blue hole clean through the
+heap. `pictures/4129-skyline.png` (v0.152.1, THE SAME STAND AT THE SAME SIZE) cropped at the SAME 380,110 shows
+unbroken cloud with nothing but soft shading in its place. That pair is the whole argument, and it is worth
+looking at both crops before believing anything written above.
+
+**THE STANDING SET WAS RE-SHOT** when the machine came back: day `pictures/4100-pondlawn` … `4124-musefirefly` at
+1280x720 with `FRAMES=40`, none flat and none blown (L 52 to 107, 60% to 99% in colour), and the three that want
+the night at `HOUR=21.5`: `4130-nightsky` rgb 21,38,55 at L 36 against the shipped night's 22,39,56 at L 37 — one
+point, which is the moon's scatter going multiplicative last session and nothing else; then `4131-deck` and
+`4132-lampwalk`, where the bollards are lit, as they should be at half past nine and should not be at half past
+five. Numbers 4125 to 4127 are the night cameras shot by daylight because I ran the whole list before remembering
+those two lines want `HOUR=`: read 4130 to 4132 instead of them.
+
+**THE MACHINE, so the next hand does not chase it.** From about ten to eleven the sandbox stopped compositing the
+Villa: `spread 43` — one flat slate colour with the words on it — at 1280×720, 960×540, 800×450 and 640×360, on
+ANGLE's Vulkan *and* on the software rasteriser, over eight waits apiece, with 4 GB free of 127 and a second
+thing running on the host. It was NOT the code: `releases/v0.152.0`, the copy shipped that morning, renders
+identically flat, and the scene itself is alive (`731` active meshes, `931445` vertices, context not lost, 1.4
+frames a second). It comes and goes — it painted the full-size release preview eight minutes after refusing
+everything. The remedy is in `tools/photo.js`, which now *asks the canvas* instead of counting frames and walks
+its size and backend down while saying so; `release.sh` calls it, so a release is far less likely to ship a flat
+preview behind a green word. Every picture of the standing set above was taken through it, and not one came back
+flat — which is the first standing set this folder has had where that was known instead of hoped.
+
+**NEXT, in the order a picture shows it.** (1) A low heap still does not out-shine the air in front of it: `delta`
+−9 to +26 across the bands below 31° with two bands FLAT, and the mean crown (202) is only twenty points over the
+pale band it stands against — the contrast, not the hue. (2) The heaps' insides are a featureless blur at 2×: the
+map's single three-texel blur, and the ridge's answer (a third scale between crown and clump) has not been tried
+on the sky. (3) The noon wisps are torn brush-strokes, not puff. (4) The room under the lawn through the front
+glass (a brown box, two blown patches), the bollards wearing lit discs at half past five, and the pool's shallow
+basin mirroring a sky bluer than its own water.
+
+**Released as v0.152.1** (a hole is a quarter thinner than its own wall, and the field closes against that).
+
+— Viscount Gary of Syntax, who was wrong three times in public and kept the receipts. 🐎 A horse kneighs once and
+means it; a cloud man who has not been wrong about a hole has not looked at one. ☕ And this is the coffee lesson
+exactly: “how much cloud” was never the grievance — “how much thinner than the man beside you” is, whether we
+speak of bellies or of teaspoons, and a sweetness that cannot be measured relatively is no sweetness I will
+recommend to a rat who must still fit through the gap. 🧀

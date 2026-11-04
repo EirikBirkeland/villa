@@ -818,10 +818,37 @@ Lamps and the sharing of a surface:
   dark one alone: the same hue at L 150 and L 205 prints 30 and 8. A bare blue sky runs minus twenty to minus
   ninety of it, a lit crown a few points plus, and a shaded belly should not be warm at all. The `warm` column of
   `tools/skybands.js`, belly first and crown second, with the sky beside them for company.
-- **a hole** (in a cloud), and **walled** sky: a patch of open sky with opaque cloud all round it, which no
-  weather makes and a coverage field does. Walled means the test held: most of a ring at `R` texels is opaque and
-  the open ground the pixel stands on does not reach out of a window round it. Counted by `tools/cloudfield.js`
-  (five of them in the baked field, biggest 24 texels) and located in a drawn frame by `tools/cloudholes.js`.
+- **a hole** (in a cloud), and **walled** sky: a patch of cloud materially THINNER than the cloud all round it,
+  which the eye reads as a hole in the mass even when no sky shows through. Not an absolute amount of cloud —
+  that was tried at three different lines and failed at all three; the frame's own worst speck sat at seven
+  fourteenths of an alpha inside a mass at nine tenths, and read blue because a seven-tenths cloud is a third sky.
+  So the law is relative: `WALL` (four and a half tenths of an alpha) is the least cloud that may wall a hole in,
+  ten of twelve directions seven texels out must be cloud, and a patch under `SOFTER` (three quarters) of the
+  thinnest of its own wall is a hole. Counted by `tools/cloudfield.js` as **blue pockets**; the softer version of
+  the same question, a hollow rather than a hole, is a **sunken place**. The old meaning here — “open sky walled
+  in by opaque cloud, tested by whether the open ground can be walked to the line” — is kept in the history of
+  `src/clouds.js` only because it was wrong, and a thin channel of nearly invisible cloud could hide a hole from
+  it for a hundred texels.
+- **the body** of a heap, and **a plate**: the heap's own shape laid down at four tenths of a turret BEFORE its
+  turrets are scattered, so that no heap is hollow. A turret is a lobe with a radius and eleven to twenty-two of
+  them are spread over the heap's width, so a wide heap can miss its own middle; `splat` at the heap's own center,
+  `weight * 0.4`, in `cloudField`'s heap loop. Not jargon for a fudge factor — a cumulus has a body with turrets on
+  it, and the hollow centre was drawing rings of cloud round nothing.
+- **a plug**, its **cap**, and **the walk in**: what a closed hole is FILLED with. The plug is the mean of the
+  cloud about it, out of `wet` and `said` — the light and the right to speak, both blurred the same number of times
+  and then divided, so the distance weight leaves the answer and the rim joins without a step. Its cap is the
+  THINNEST cloud the patch is walled by, because a plug standing over its own wall is a lump in the sky — a fault
+  of the opposite sign. And the twentieth taken off at the end is the walk in: a patch sits a hair under the cloud
+  it joins, not proud of it.
+- **the two ladders** (of `tools/photo.js`): the sizes it will settle for (whole, three quarters, half) and the
+  drawing backends it will fall back on (ANGLE's Vulkan, then the software rasteriser). It exists because on the
+  4th of November the sandbox refused every frame at every size on both backends — the shipped release copy
+  included — and a tool that counts animation frames cannot tell a slow machine from a dead Villa. It asks the
+  canvas instead, and the asking is a picture measured for **spread**.
+- **the spread** (of a picture): how many different tints a thin sample of it holds, capped at four hundred. A
+  frame the Villa really drew runs past the cap in a stride; a frame that never composited is one flat colour with
+  the words over it and comes back at forty-odd. One hundred and twenty is the line between them, and it is what
+  `tools/photo.js` believes rather than any number of frames.
 - **the sheet test**, and **one sheet**: the test is whether a band of sky as wide as the picture ever finds
   blue in a column. A band where more than ninety per cent of the columns carry cloud is **one sheet**, and
   more than eighty with half the band covered is a **deck**; both are printed as such by `tools/skybands.js`.

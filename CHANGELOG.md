@@ -1,5 +1,48 @@
 # Changelog
 
+## 0.152.1 — 2026-11-04 · A hole in a cloud is a difference, and not an alpha
+- **The fault**: a round piece of blue clean through the middle of a heap, in the standing `skyline` picture at
+  about x 443, y 170. The field has no cloud there, and the eye calls it dirt on a lens.
+- **A heap is given a body before its turrets.** Eleven to twenty-two lobes with a radius are spread over the
+  heap's own width and can miss its middle, leaving nothing but the tails of the lobes it stands between; the
+  alpha ramp then draws that pale saddle as sky with a hard ring of cloud round it. Every heap now gets its own
+  shape at four tenths of a turret first — where the mass is saturated it changes a hundredth, where the middle
+  was missed it is the whole of the cloud there. Five walled pockets at seed 7 came to three, biggest 24 texels
+  down to 23.
+- **Three wrong laws for the rest of them, and the measurement that ended the argument.** Reachability was tried
+  first (walk the open ground from the line, call anything unreachable a hole): four pockets survived it while the
+  map called itself clean, each at the end of a thin channel of nearly invisible cloud running a hundred texels to
+  the horizon — reachable on the map, walled in to the eye. An absolute alpha line was tried next, at an eighth,
+  then three tenths, then four, and after each one the frame still wore its speck. So the frame was read with the
+  dome switched off and the hour's sky put out, which is the only way to ask the question: at the speck the bare
+  sky is sky, the cloud there is **seven fourteenths** of an alpha, and the mass about it stands at **nine
+  tenths**. It was never a piece of sky showing through. It is a place where the cloud is a quarter thinner than
+  the cloud holding it in, and it reads blue because a seven-tenths cloud is a third sky and the sky is blue.
+- **So the law is RELATIVE**: `WALL` four and a half tenths is the least cloud that may wall a hole in, ten of
+  twelve directions at seven texels must be cloud, and a patch under **three quarters** of the thinnest of its own
+  wall is a hole in it. It follows that a hole may be deep in a thick mass and still be a hole, and that a thin
+  heap in open sky is no hole at all — the wall test says so, and the squads keep their clear bearings because
+  nothing between them is walled by anything.
+- **What fills them**: the mean of the cloud about the patch, from two fields blurred and divided — the light,
+  and the right to speak — capped at the thinnest cloud the patch is walled by, and a twentieth the worse for the
+  walk in. A max filter with a radius was tried first and drew a chessboard of little diamonds with a step at the
+  rim, because a max is a corner and corners repeat; an average cannot make a step. And a plug standing over its
+  own wall is a fault of the opposite sign — a lump in the sky — hence the cap.
+- **What it measures**: blue pockets (under 30% cloud, walled by 45%) **five patches and 24 texels → one patch
+  and 3 texels**; sunken places **36 hollows and 88 texels → 3 and 3**. The sky's own numbers are untouched: the
+  bands hold at 38.6 / 36.9 / 24.9 / 25.6 / 27.8 / 24.9 / 25.4 per cent cover, the money view at L 104 and 83%
+  in colour, and `skybands` still prints MASS 60 / 72 / 60 with cool bellies (−6%, −3%, −5%) against cool sky.
+  Before and after, same stand and window: `pictures/4020-skyline.png` cropped at 380,110 against
+  `pictures/4080-skyline.png` cropped at 300,85.
+- **`tools/photo.js` was rewritten, and it matters to every release from here.** It used to wait for a number of
+  animation frames and then look at what it got, which is nonsense on a pinched machine: the Villa runs at one to
+  seven frames a second in here, so “forty frames” is anything from six seconds to half a minute, and while the
+  machine is short of memory every one of those frames can be blank. It now takes a picture, measures it for
+  colour, and asks again — and when the machine will not paint at all it walks its size down (whole, three
+  quarters, half) and its drawing backend down (ANGLE's Vulkan, then the software rasteriser), saying which of
+  each it ended up taking. This morning the sandbox refused every frame at every size on both backends, the
+  shipped v0.152.0 included, which is how a flat preview gets behind a green “Released”.
+
 ## 0.152.0 — 2026-11-04 · The clouds stop wearing a lamp they never received, and are seen through air
 - **The instrument was lying.** `tools/skybands.js` undid its own blend with `1 - (drawn - bare)/bare` where the
   answer is `1 - (drawn - black)/bare` — the difference from BLACK, which equals the difference from the sky only

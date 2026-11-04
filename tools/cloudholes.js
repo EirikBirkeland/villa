@@ -12,6 +12,12 @@
 // around it differs by MORE than that amount almost all the way round. Nought below is a genuine gap in the
 // field; a small number is a thin place, which is a soft edge and mostly honest.
 //
+// SINCE THE 4th OF NOVEMBER THIS IS THE ADDRESS-FINDER, not the count. `tools/cloudfield.js` counts holes on the
+// baked map at the same two lines `cloudField` closes against — under three tenths of an alpha, walled by four and
+// a half, and a quarter thinner than the thinnest of that wall — because the dome DRIFTS, so a hole in a frame is
+// somewhere else a second later, and because the map is where the fault lives. What this tool is for is the
+// address: it names the pixel in the picture the eye was looking at, which the map cannot tell you.
+//
 //	node tools/cloudholes.js "-23.6,1.62,1.5,1.57,-0.3"          the skyline stand at the standing hour
 //	node tools/cloudholes.js home --hour 12.4                    any camera in tools/cameras.txt or any numbers
 //	node tools/cloudholes.js home --radius 9 --need 0.85         a wider ring, a stricter ring
