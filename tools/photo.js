@@ -32,6 +32,18 @@
 // read the URL before you read the machine, and photograph the same hour with tools/skybands.js to find out
 // which of the two is lying.
 //
+// AND THE SECOND LESSON, learned an hour after the first and of the same kind. Learning the name lookup was not
+// enough, because the lookup was BROKEN and printed the opposite of what it did: it put the resolved numbers
+// into a variable the navigation never read, and even that variable was wrong — `url.replace("?view=name", "view=
+// numbers")` eats the `?`, which leaves a URL with no query at all. So `?view=skycrown&hour=12.4` loaded the
+// Villa at the opening hour on the opening stand, painted a beautiful villa where a noon crown was asked for, and
+// logged a line swearing the name had been looked up. `spread` could not catch it: the opening stand is a
+// something, not a flat slate. THAT is the hole in this file — it asked "did anything draw?" when the question is
+// "did the thing I asked for draw?" — and the answer is the stand check at `askedView` below: the live camera is
+// read off the page and compared with the numbers asked for (yaw and pitch to three degrees, x and z to half a
+// metre, height left out because `walk.settle()` legitimately puts a 1.6 m camera at 1.74 m), and a mismatch is
+// fatal. An unknown name is refused before a browser is even started.
+//
 //	<frames> is a LEGACY argument and is capped at four: it used to be how many animation frames to sit through,
 //	which is the unit that lied (see `glances` below). Every caller may keep passing it and it now means nothing
 //	stricter than "let the compositor have its first few frames".
@@ -61,22 +73,42 @@ const frames = Number(framesArg || 24);
 // not the machine's.
 const named = url.match(/[?&]view=([^&]*)/);
 let shot = url;
+let askedView = null;
+let unknownName = null;
 if (named) {
 	const asked = decodeURIComponent(named[1]);
 	const numbers = asked.split(",").map(Number);
-	if (!(numbers.length === 5 && numbers.every(Number.isFinite))) {
+	if (numbers.length === 5 && numbers.every(Number.isFinite)) {
+		askedView = numbers;
+	} else {
 		const line = fs.readFileSync(new URL("./cameras.txt", import.meta.url), "utf8")
 			.split("\n")
 			.map((l) => l.split(/\s+/))
 			.find((p) => p[0] === asked);
 		if (line) {
-			shot = url.replace(named[0], `view=${line[1]}`);
+			askedView = line[1].split(",").map(Number);
+			// The matched text carries the `?` or `&` in front of `view=`, and the FIRST version of this put the
+			// numbers in without it: `index.html?view=skycrown` became `index.htmlview=-4,1.6,...`, a URL with no
+			// query at all, which loads the Villa on its opening stand at the opening hour and paints a villa where
+			// a sky was asked for. It is kept in this shape on purpose, with the punctuation copied from what was
+			// matched, so the same trap cannot be rebuilt by a tired hand.
+			shot = url.replace(named[0], `${named[0][0]}view=${line[1]}`);
 			console.log(`photo: view "${asked}" is ${line[1]} in tools/cameras.txt`);
 		} else {
-			console.log(`photo: "${asked}" is not a camera in tools/cameras.txt and not x,y,z,yaw,pitch.`
-				+ " The Villa will open on the stand it always opens on; a flat picture from here is the address bar, not the machine.");
+			// REFUSED, and no picture is taken. The Villa will not understand a name it does not know, so the shot
+			// would be of the opening stand filed under this name — which is the lie this file spent a session
+			// telling by accident. A caller that wants the opening stand asks for it by number, like everything else.
+			unknownName = asked;
 		}
 	}
+}
+
+// REFUSED BEFORE A BROWSER IS STARTED, because a name nobody knows cannot be put in the address bar: the shot
+// would be of the opening stand filed under a name it never stood at, and a picture of the wrong stand gets
+// believed in a way that no picture never does.
+if (unknownName) {
+	console.log(`photo: "${unknownName}" is neither a camera in tools/cameras.txt nor x,y,z,yaw,pitch — no picture taken.`);
+	process.exit(3);
 }
 
 const backends = [
@@ -149,17 +181,56 @@ for (const a of attempts) {
 	const browser = await launch(a.extra);
 	const page = await browser.newPage({ viewport: { width: w, height: h } });
 	page.on("pageerror", (e) => console.log("pageerror:", e.message));
-	await page.goto(url, { waitUntil: "load", timeout: 120000 });
+	await page.goto(shot, { waitUntil: "load", timeout: 120000 });
 	await page
 		.waitForFunction(() => !!window.__villa || !(document.getElementById("oops") || { hidden: true }).hidden, {
 			timeout: 180000,
 		})
 		.catch(() => {});
-	// One short frame wait to get the compositor moving, with its timeout said out loud so a slow machine is
+	// ONE SHORT FRAME WAIT TO GET THE COMPOSITOR MOVING, with its timeout said out loud so a slow machine is
 	// normal here rather than a silent exception two lines below. The caller's <frames> is CAPPED at four on
 	// purpose: asking for forty on a machine that paints one frame a second is a thirty second stall on a promise
 	// that is about to be abandoned anyway.
 	await page.evaluate(sit, Math.min(4, frames || 2)).catch(() => {});
+	// THE STAND IS CHECKED BEFORE THE PICTURE IS TAKEN, and this is the paragraph that stops a tool lying.
+	// `photo.js` spent its whole life announcing that it had resolved a camera name and then navigating the URL
+	// it started with, so `?view=skycrown` reached the page as a name, the Villa refused it (as it now does, out
+	// loud), and the visitor was photographed standing where the Villa always opens — a villa, in a picture filed
+	// as a sky, at the opening hour, with a line in the log swearing the name had been looked up. Nothing was flat,
+	// so nothing was caught: the `spread` test asks whether ANYTHING was drawn, and the opening stand is a
+	// beautiful something. A picture of the wrong stand is worse than no picture, because it gets believed.
+	//
+	// So: read the live camera and compare it with the numbers asked for. Yaw and pitch are what decide WHAT is
+	// in the frame, so they are held tight (0.05 rad, under three degrees); x and z are held to half a metre; and
+	// HEIGHT is left out on purpose, because `walk.settle()` stands the visitor on the floor and a camera asked
+	// for 1.6 of a metre legitimately comes back at 1.74.
+	if (askedView) {
+		const live = await page.evaluate(() => {
+			const c = window.__villa && window.__villa.scene.activeCamera;
+			return c ? { x: c.position.x, z: c.position.z, yaw: c.rotation.y, pitch: c.rotation.x } : null;
+		}).catch(() => null);
+		const [ax, , az, ayaw, apitch] = askedView;
+		const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+		const off = live
+			? {
+					place: Math.max(Math.abs(live.x - ax), Math.abs(live.z - az)),
+					yaw: Math.abs(wrap(live.yaw - ayaw)),
+					pitch: Math.abs(live.pitch - apitch),
+				}
+			: null;
+		if (!off) {
+			console.log("photo: the page has no camera to read, so the stand cannot be checked — the picture is unverified.");
+		} else if (off.place > 0.5 || off.yaw > 0.05 || off.pitch > 0.05) {
+			console.log(`photo: ASKED for ${askedView.join(",")} but the villa is standing at `
+				+ `${live.x.toFixed(2)},${live.z.toFixed(2)} yaw ${live.yaw.toFixed(2)} pitch ${live.pitch.toFixed(2)}`
+				+ ` — that is not the stand that was asked for, so this picture is thrown away.`);
+			await browser.close();
+			process.exit(3);
+		} else {
+			console.log(`photo: the villa is on the stand asked for — yaw ${live.yaw.toFixed(2)}, pitch ${live.pitch.toFixed(2)}, `
+				+ `${live.x.toFixed(1)},${live.z.toFixed(1)} (${(live.pitch * 180 / Math.PI).toFixed(0)} degrees of elevation).`);
+		}
+	}
 	let wide = 0;
 	for (const wait of glances) {
 		await sleep(wait);
