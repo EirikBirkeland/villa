@@ -33,7 +33,8 @@
 // of a picture, and only one of those means the same thing in two cameras). Per band: how much of the sky is
 // cloud, how many of its columns carry cloud — the sheet test — the light of the cloud against the light of the
 // blue beside it, how far apart the light INSIDE the cloud is (a heap has a crown and a belly; a flat has one
-// number), and how blue that blue is.
+// number), how blue that blue is, and how warm the cloud's OWN light is — red minus blue of the heap with the
+// sky divided out of it, which is the only way to tell a lit heap from a bruise.
 //
 //	node tools/skybands.js                        the start view at the standing hour
 //	node tools/skybands.js eastlawn --hour 12.4   any camera in tools/cameras.txt, any hour
@@ -249,6 +250,7 @@ async function look() {
 	pack(black, Bk);
 	pack(bare, S);
 	const SKYRGB = bare.data; // the bare sky's own channels, for the colour column
+	const CLOUDRGB = black.data; // the dome's own channels, for the cloud's OWN colour below
 	for (let y = 0; y < height; y++) {
 		const gy = Math.min(grid.gridH - 1, Math.floor(y / step));
 		for (let x = 0; x < width; x++) {
@@ -274,10 +276,26 @@ async function look() {
 	//   a = 1 - (drawn - black) / bare      what the dome covers here
 	//   C = black / a                        the cloud's OWN light, no sky mixed in
 	//
-	// which is the only thing worth asking: does a heap have a bright crown and a dark belly, or one number? The
+	// AND MEAN IT. The first version of this divided by a coverage it computed as `1 - (drawn - bare)/bare`,
+	// which is the difference from the sky and NOT the difference from black — the two are only the same number
+	// where the cloud is opaque. Measured over the band ten degrees up at half past five, on pixels the tool
+	// itself called cloud:
+	//
+	//   drawn 156  black 41  bare 147   shipped coverage 0.94   true coverage 0.22
+	//   drawn 196  black 196 bare 163   shipped coverage 0.80   true coverage 1.00
+	//
+	// Thin edge cloud was therefore counted as solid, and its own light came out 43 where the heap's real light at
+	// that pixel is 185 — a dark pixel that is nothing but a gap in the weave. `belly` is a TENTH percentile, so a
+	// swarm of those pixels drags it down and MASS, the crown over the belly, becomes the spread of the weave and
+	// not of the shading; and the same wrong number gated which pixels counted as SOLID, so the fringe was inside
+	// the histogram as well. A tool that reads a heap's belly out of its own edges is the ruler measuring itself
+	// that this file warns about twice. The fix is the one line where `a` is computed below: the coverage is what
+	// the BLACK frame took away from the sky, and nothing else.
+	//
+	// Which is the only thing worth asking: does a heap have a bright crown and a dark belly, or one number? The
 	// bloom sits on top of all three frames and inflates C a little around a bright edge; the percentiles below
 	// are taken over pixels the dome really covers, where that is a fraction and not the story.
-	const per = bandList.map((b) => ({ ...b, sky: 0, cloud: 0, blocked: 0, Lcloud: 0, Lsky: 0, blue: 0, dL: 0, cov: 0, hist: new Int32Array(64), cols: new Map() }));
+	const per = bandList.map((b) => ({ ...b, sky: 0, cloud: 0, blocked: 0, Lcloud: 0, Lsky: 0, blue: 0, dL: 0, cov: 0, px: [], skyPx: [], hist: new Int32Array(64), cols: new Map() }));
 	for (let y = 0; y < height; y++) {
 		const b = per[rowBand[y]];
 		if (!b) continue;
@@ -298,16 +316,36 @@ async function look() {
 				b.dL += d;
 				col[1]++;
 				if (S[i] > 24) {
-					const a = Math.max(0, Math.min(1, 1 - d / S[i]));
+					const a = Math.max(0, Math.min(1, 1 - (A[i] - Bk[i]) / S[i]));
 					b.cov += a;
 					if (a > 0.7) {
 						const own = Bk[i] / a;
 						b.hist[Math.max(0, Math.min(63, own >> 2))]++;
+						// And the cloud's OWN warmth: red minus blue of `own`, not of the drawn pixel. The drawn
+						// pixel is a mix with a blue sky and always reads cool; what a visitor calls pink is a warm
+						// mass standing in front of a cool one, and only the unblended `own` can say which is there.
+						// Kept per pixel rather than averaged, because the mean tells nothing: the LIT face is
+						// entitled to be warm and the SHADED face is not (it sees the blue of the sky and nothing
+						// else), and the fault is a warm belly, which a mean hides.
+						//
+						// And measured as a SHARE of the pixel's own light, not in bytes of two hundred and
+						// fifty-five. A byte difference is not the same colour at two brightnesses: the tone curve's
+						// shoulder squeezes the channel gap of a bright pixel and leaves a dark one alone, so two
+						// pixels of the same hue at L 150 and L 205 print 30 and 8. That is the mistake this column
+						// made first, and it is why `?cloudscatter=0` moved the bellies three points and not twenty.
+						// Red minus blue over the pixel's light is the same number at either end of the frame, and
+						// a bare blue sky runs about minus twenty of it.
+						const p4 = i * 4;
+						const or = CLOUDRGB[p4] / a;
+						const og = CLOUDRGB[p4 + 1] / a;
+						const ob = CLOUDRGB[p4 + 2] / a;
+						b.px.push(own, ((or - ob) / Math.max(1, (or + og + ob) / 3)) * 100);
 					}
 				}
 			} else {
 				b.Lsky += S[i];
 				b.blue += SKYRGB[i * 4 + 2] - SKYRGB[i * 4];
+				if (b.skyPx.length < 4000) { b.skyPx.push(SKYRGB[i * 4], SKYRGB[i * 4 + 1], SKYRGB[i * 4 + 2], 0); }
 			}
 			b.cols.set(x, col);
 		}
@@ -346,6 +384,32 @@ async function look() {
 			p50: q(0.5),
 			p90: q(0.9),
 			mass: solid > 40 ? q(0.9) - q(0.1) : 0,
+			// The warmth of the two faces: the mean over the darkest quarter of the band's solid pixels (its
+			// bellies) and over the brightest quarter (its crowns). A heap lit by a warm lamp with a blue sky round
+			// it should read cool below and warm above; the two the same is one colour on a mass.
+			warmBelly: (() => {
+				const cut = q(0.25);
+				let s = 0, n = 0;
+				for (let k = 0; k < b.px.length; k += 2) if (b.px[k] <= cut) { s += b.px[k + 1]; n++; }
+				return n ? s / n : 0;
+			})(),
+			warmCrown: (() => {
+				const cut = q(0.75);
+				let s = 0, n = 0;
+				for (let k = 0; k < b.px.length; k += 2) if (b.px[k] >= cut) { s += b.px[k + 1]; n++; }
+				return n ? s / n : 0;
+			})(),
+			// The same share for the bare sky beside the band, so the two can be read against each other: a
+			// shaded face sees that sky and owes to sit near it.
+			skyWarm: (() => {
+				let s = 0, n = 0;
+				for (let k = 0; k < b.skyPx.length; k += 4) {
+					const r = b.skyPx[k], g = b.skyPx[k + 1], bl = b.skyPx[k + 2];
+					s += ((r - bl) / Math.max(1, (r + g + bl) / 3)) * 100;
+					n++;
+				}
+				return n ? s / n : 0;
+			})(),
 			Lsky: b.sky - b.cloud ? b.Lsky / (b.sky - b.cloud) : 0,
 			dL: b.cloud ? b.dL / b.cloud : 0,
 			blue: b.sky - b.cloud ? b.blue / (b.sky - b.cloud) : 0,
@@ -359,7 +423,7 @@ const pad = (v, n) => String(v).padStart(n);
 const line = (r) =>
 	`${pad(r.lo.toFixed(0), 3)}-${pad(r.hi.toFixed(0), 2)} deg ${pad((r.cover * 100).toFixed(0) + "%", 7)} ${pad((r.deck * 100).toFixed(0) + "%", 9)} ` +
 	`${pad(r.Lcloud.toFixed(0), 7)} ${pad(r.Lsky.toFixed(0), 6)} ${pad(r.dL.toFixed(0), 6)} ${pad(r.blue.toFixed(0), 8)} | ` +
-	`cover ${pad(r.cov.toFixed(2), 4)}  ${pad((r.solid / 1000).toFixed(1) + "k", 6)} px of its own light: belly ${pad(r.p10, 3)} crown ${pad(r.p90, 3)} MASS ${pad(r.mass, 3)}` +
+	`cover ${pad(r.cov.toFixed(2), 4)}  ${pad((r.solid / 1000).toFixed(1) + "k", 6)} px of its own light: belly ${pad(r.p10, 3)} crown ${pad(r.p90, 3)} MASS ${pad(r.mass, 3)} warm ${pad(r.warmBelly.toFixed(0), 4)}%/${pad(r.warmCrown.toFixed(0), 3)}% (sky ${pad(r.skyWarm.toFixed(0), 4)}%)` +
 	(r.deck > 0.9 && r.cover > 0.55 ? "  ONE SHEET" : r.deck > 0.8 && r.cover > 0.3 ? "  deck" : r.mass && r.mass < 30 ? "  FLAT" : "");
 
 const looks = [];
@@ -380,6 +444,7 @@ if (asJson) {
 } else {
 	console.log(`skybands — ${viewArg} at hour ${flags.hour || "17.5"}, ${width}x${height}, eye ${fov.toFixed(2)} rad, sight ${(sightElev / DEG).toFixed(1)} degrees up, sky luminance ${Number(skyLum).toFixed(3)}, bands of ${((maxElev - minElev) / bands).toFixed(1)} degrees`);
 	console.log("band      cloud %  columns  L cloud  L blue  delta   blue (b-r) | the cloud's OWN light, blend undone");
+	console.log("                                                                                          warm = the cloud's own red minus blue, as a share of its light: belly / crown, and the bare sky beside them");
 	if (looks.length === 1) {
 		for (const r of looks[0].rows) if (r) console.log(line(r));
 		const top = looks[0].rows.find((r) => r && r.blockers.length);
