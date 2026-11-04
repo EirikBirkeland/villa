@@ -782,3 +782,8 @@ Lamps and the sharing of a surface:
   side of the head — a cloud throws the sun's light on past itself rather than bouncing it back. `DAY_SCATTER` and
   `DAY_LOBE` in `src/clouds.js`; it stands down wherever the dusk's afterglow stands up, so the measured evening
   hours are untouched by it.
+- **the haze's own light**, and **lending** it: the light the air between a visitor and something far off adds to
+  that thing, as opposed to the light it takes away. A fog that only dims is half a fog. `RIDGE_HAZE` and
+  `RIDGE_HAZE_COOL` in `src/daylight.js` write it every frame into the self-light of any material that asks for a
+  share by carrying `hazeLend` in its `userData` (`mats.farTree` asks for one, `mats.ridgeFar` for 1.6), and
+  `?ridgehaze=` dials the whole business.

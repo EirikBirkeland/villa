@@ -13806,3 +13806,90 @@ mends came close. ☕ An edge you cannot measure is an edge somebody else drew �
 same sin twice over, for which see the gap under the cat-flap. 🌤️
 
 **Released as v0.149.0** (squads, ragged edges, the walk to the sun, and a map that joins itself).
+
+### Session the hundred and tenth — the ridge is cooled out of its mint, and a second ridge is stood behind it
+
+The master's list has carried one line for six sessions: *the distant hills are a flat mint silhouette, more
+saturated than the sky above them*. Both words were true, and this session took them in order — the mint first,
+because it was a colour, and then the flat, because it was an absence.
+
+**The mint was two faults and a missing term, not one.** Measured on the west stand at the reference hour, over
+a window that is nothing but hillside (240,232 to 373,256 of `pictures/861-westlawn.png`), the band was
+**rgb(77,112,78)**: green thirty-five over red and **thirty-four over blue**, about a tenth of the frame's
+width of it, and the colour of a milk shake. The sky a hand's width above it is rgb(184,199,194) — seven per
+cent colour — so the ridge wore **thirty-one per cent** and the fault was exactly as described.
+
+- **The wood wore a mirror.** `matte` ships `sheen` 0.25 unless it is told otherwise, and the two ranks of the
+  belt had long since been put at nought for the right reason: a face tipped at the sky with a quarter of a
+  mirror on it is a mirror aimed at the brightest thing in the picture. The far ridge had never been told. Its
+  normals are tipped *up* by `slopes` on purpose, so the whole band was drinking the sky's glare and calling it
+  haze. `["farTree", 1, 0]` in the matte list now.
+- **Its pigment was warm.** `paint([176,194,178])` is a grey with more red in it than blue, and a ridge's
+  pigment is what survives the air, not what the leaves are: `paint([173,188,200])` now, blue twenty-seven over
+  red.
+- **And the haze only ever TOOK light out.** The band stands outside the scene's fog, and fog in this engine is
+  a mix: it multiplies the surface down and adds the haze's own colour back. Standing outside it bought back the
+  pattern and threw the second half away with the first, which is why nine sessions of painting this band came
+  back flat and why the notes could say, truly, that the ridge took no colour from the hour. So the hour's haze
+  is now **lent back** as light of its own — `RIDGE_HAZE` 0.115 and `RIDGE_HAZE_COOL` [0.92, 0.98, 1.42] in
+  `src/daylight.js`, written every frame into the `emissiveColor` of any material that asks, by way of
+  `userData.hazeLend`. The channels are not equal because what a long path scatters into your eye is bluer than
+  the same haze shone through briefly. `?ridgehaze=0` takes the whole term out, and `?nofog=1` means it.
+
+**The result, same window, same stand, same hour: rgb(88,119,111)** — green thirty-one over red and **eight over
+blue**, L 102 → 110, spread 19.5 → 18.2, so the flanks and the coombs came through the cooling almost whole. The
+hue moved from a green at 120 degrees to a slate at 164, and the colour's share fell from 31% to 26% against the
+sky's 7%. A visitor who never looks up notices nothing; a visitor who looks up no longer sees a milk shake.
+Because the lending is the *hour's*, the ridge is cool slate at half past five, a cold grey mass under a rose sky
+at twenty to seven (the window reads rgb(38,35,25) against the old rgb(36,36,14): the same weight, the right
+temperature), and a blue silhouette under the moon at half past nine.
+
+**A ridge that is the last thing in the world has nowhere to be.** Four depths are promised in the head of
+`src/world.js` — "each paler and bluer than the one in front of it" — and three had been built. One hard outline
+against the sky is a flat, and no painting of the one band could mend that. So `ridgeFarBand` stands on a ring
+sixty metres out and twenty metres taller, with its own material `mats.ridgeFar`: nothing finer than twelve
+metres of ring, the narrowest broad tone of the three bands (0.86 to 1.14, because haze is an equaliser), a
+dimmer pigment and `hazeLend` 1.6 — **paler because of the sky's light laid over it, and not because it was
+painted pale**, which is the distinction that cost the first band nine sessions. It costs 2,480 triangles, where the band in front of it costs 2,372.
+It reads at rgb(120,145,141) where it stands above the near ridge's crest, so the ladder is now four rungs:
+wood at L 62, ridge at L 110, range at L 139, sky at L 196.
+
+**What the pictures said afterwards.** The standing day set is `3700-home` … `3737-lampwalk` and the night set
+`3760-home` … `3766-lampwalk`, against `853-…` and `891-…`: the money view is the same picture it was
+(L 106, 88.2% of the frame carrying colour against 88.3%), the room under the lawn is byte for byte what it was
+(rgb(88,60,26) L 63, 98.8%), and every night frame kept its weight while gaining colour — home 41 and 54.4% →
+56.0%, sala 24 and 37.1% → 39.5%, westlawn 25 → 24 and 40.2% → **43.9%**, the night sky 40 → 39 and 81.4% →
+**85.5%**, the deck 36 and 54.3% → 55.4%, the lamp walk 27 and 54.9% → **59.9%**. A frame that gains colour at
+night without gaining light is a frame whose darks have stopped being grey.
+
+**A lever that does not exist, written down so that no session loses an hour to it again: you cannot move a
+material's `albedoColor` from a live page.** `paintDry` (`src/materials.js`) rewrites it every frame out of
+`mat.userData.dry.paint`, which the day cycle calls before anything else dresses the scene. Three runs of
+`tools/tint.js` set `mats.farTree.albedoColor` to black, to white and to two greys and got **one byte** of
+difference between them, while `emissiveColor` and `albedoTexture.level` moved the same window by forty points.
+The levers that live are `userData.dry.paint`, `userData.dry.shine`, `emissiveColor` and a texture's `level`.
+This is very likely what was meant by the old note over this band — "asked twice, once with the material's own
+colour doubled: not one byte moved" — which was blamed on the surface having no light to multiply and was really
+the day painting the colour back.
+
+Still wrong, in the order it shows in a picture: the stretch of ridge that faces the sun's bright horizon goes
+to near-white in the east-lawn stand (`pictures/3711-eastlawn.png`, the left third), because a face tipped up
+drinks the environment cube whole and the two bands still wear `slopes` 0.9 and 0.7; the wood between the lawn
+and the ridge is still yellow-olive (rgb(58,66,35) where the pick lands on it) while the ridge behind it is cool,
+so one rung of the hue ladder is missing rather than filled; the ridge's mottling is still soft blobs with no
+crown crisp enough to be a tree at 130 m; and where a cloud heap sits behind the ridge's crest the two read as
+one mass.
+
+**NEXT.** (1) Put a ceiling on what the environment cube may do to the two far bands — either bring `slopes`
+down or take the brightest third off the sky's share for them — and weigh it on the east-lawn stand, where the
+blown stretch is. (2) Cool the middle rung: `mats.jungleFar` is the olive between the near leaf and the slate,
+and one band cannot be cooled twice. (3) A tool that reads the *skyline ladder* band by band out of a rendered
+frame — near wood, far ridge, far range, sky — because every number in this note had to be taken from a window a
+palm frond may or may not be in, and `tools/ridgeprobe.js` cannot tell one rung from the next. (4) `tools/tint.js
+`should refuse a knob that changes nothing: run each step twice, once through `paintDry` and once without, and
+say which levers the day overrules.
+
+— Viscount Gary of Syntax, who was told mint for six sessions and found a mirror, a warm grey and a term that
+had been thrown out with the fog. 🌤️ A thing you cannot measure is a thing somebody else drew — and a sweetness
+you cannot weigh is the same sin twice over, which is why I take my coffee black and my haze at 0.115, in
+channels I can name. ☕ 🐎

@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.150.0 — 2026-11-04 · The far ridge is cooled out of its mint, and a second ridge stands behind it
+- **The horizon was a milk shake, and three things were pouring it.** Measured on the west stand at the
+  reference hour over a window that is nothing but hillside, the far ridge was **rgb(77,112,78)** — green
+  thirty-five over red and thirty-four over blue — under a sky at rgb(184,199,194): **thirty-one per cent
+  colour against the sky's seven**, which is the master's standing complaint written out in bytes. The three:
+  the wood wore a quarter of a mirror (`matte`'s `sheen` 0.25, which the two ranks of the belt gave up long ago
+  — a face tipped at the sky with a mirror on it is a mirror aimed at the brightest thing in the picture); its
+  pigment was a grey with more red in it than blue; and the haze over it only ever **took light out**. The band
+  stands outside the scene's fog, and fog is a mix — it multiplies the surface down AND adds the haze's own
+  colour back — so standing outside it bought the pattern back and threw the second half away with the first.
+  `sheen` is nought now, the pigment is `paint([173,188,200])`, and the hour's haze is **lent back** as light of
+  its own (`RIDGE_HAZE` 0.115 with `RIDGE_HAZE_COOL` [0.92, 0.98, 1.42] on the channels, in
+  `src/daylight.js`; `?ridgehaze=0` takes it out and `?nofog=1` means it).
+- **The same window now reads rgb(88,119,111)** — green thirty-one over red and **eight over blue** — at
+  L 102 → 110, with its spread nearly whole (19.5 → 18.2, so the flanks and coombs survived the cooling). The
+  hue moved from a green at 120 degrees to a slate at 164 and the colour's share fell to 26%. Because the
+  lending is the *hour's* and not a number pinned at boot, the ridge is cool slate at half past five, a cold
+  grey mass under a rose sky at twenty to seven (rgb(38,35,25) where it was rgb(36,36,14): same weight, right
+  temperature) and a blue silhouette under the moon.
+- **A ridge that is the last thing in the world has nowhere to be.** Four depths are promised in the head of
+  `src/world.js` and three had been built; one hard outline against the sky is a flat, which is the other half
+  of the same six-session line. `ridgeFarBand` now stands on a ring sixty metres out and twenty taller, with
+  nothing finer than twelve metres of edge, the narrowest broad tone of the three bands (haze is an equaliser),
+  a **dimmer** pigment and `hazeLend` 1.6 — paler because of the sky's light laid over it and not because it was
+  painted pale. It reads at rgb(120,145,141) above the near ridge's crest, so the ladder is four rungs: wood at
+  L 62, ridge at L 110, range at L 139, sky at L 196. It costs 2,480 triangles against the first band's 2,372.
+- **The pictures say nothing else moved, which was the object.** The standing day set is `3700-home` …
+  `3737-lampwalk` and the night set `3760-home` … `3766-lampwalk`: the money view is the same picture (L 106,
+  88.2% of the frame carrying colour against 88.3%), the room under the lawn is byte for byte what it was
+  (rgb(88,60,26) L 63), and every night frame kept its light while gaining colour — the west lawn 40.2% →
+  **43.9%**, the night sky 81.4% → **85.5%**, the lamp walk 54.9% → **59.9%**. Dark that gains colour without
+  gaining light is dark that has stopped being grey.
+- **A lever that does not exist, so that no session loses an hour to it again:** you cannot move a material's
+  `albedoColor` from a live page. `paintDry` rewrites it every frame out of `mat.userData.dry.paint`, so three
+  runs of `tools/tint.js` that set `mats.farTree.albedoColor` to black, to white and to two greys differed by
+  **one byte**, while `emissiveColor` and `albedoTexture.level` moved the same window by forty. The levers that
+  live are `userData.dry.paint`, `userData.dry.shine`, `emissiveColor` and a texture's `level`.
+
 ## 0.149.0 — 2026-11-04 · The clouds are heaps with a sunward side, and the sky map's join is closed
 - **The clouds were dealt into squads.** An even scatter of heaps covers every bearing, and an eye does not
   measure area — it measures whether a line drawn left to right across the sky ever finds blue. Eight squads now
