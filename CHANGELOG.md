@@ -1,5 +1,46 @@
 # Changelog
 
+## 0.149.0 — 2026-11-04 · The clouds are heaps with a sunward side, and the sky map's join is closed
+- **The clouds were dealt into squads.** An even scatter of heaps covers every bearing, and an eye does not
+  measure area — it measures whether a line drawn left to right across the sky ever finds blue. Eight squads now
+  draw a bearing and a width of their own, nine heaps in ten take their bearing from one of them, and the tenth is
+  a stray; between the squads there is nothing but sky. The field weighs **20.3%** cloud and **23.5%** haze over
+  the visible sky by solid angle, **3.6%** in the band along the horizon (the ridge stands in sky) and 29-36%
+  between five degrees and forty (`tools/cloudfield.js`, which now refuses to write its map over an existing file).
+- **A cloud's loudness is the sun's, and no longer the sky's paleness.** `CLOUD_FLOOR`, `CLOUD_CLIMB`,
+  `CLOUD_SKY` and `CLOUD_DAY` in `src/clouds.js`; the noon lift (`CLOUD_HIGH`, `?cloudhigh=`) is gone and
+  **`?cloudshade=`** is in. The hour's tint runs **2.23** at noon, **2.23** at half past three, **1.99** at half
+  past five, **1.00** under the afterglow (whose own lamp is 1.20, on the sunward side only) and **0.214** at half
+  past nine — where it ran 1.54, 2.20 and **2.69**: a day that got louder towards evening. At the shipped hour the
+  money view reads L 109.1 → **105.8** with the cloud at **L 154** against a sky at **L 126**, and the share of the
+  frame carrying colour rises from **94.4%** to **95.9%**. Night is unmoved (`891-home` L **41.0** against
+  `730-home` L 41.1, `892-sala` 24.7 against 24.8, `897-lampwalk` 27.1 against 26.6), and so is the room under the
+  lawn (63.7 against 64.5) and the Museum (77.5 against 77.8).
+- **A heap knows which side the sun is on.** The baked map can only say how much cloud is OVERHEAD, so every cloud
+  was a white band over a grey slab however hard it was squeezed. The shader now walks five steps of a degree and a
+  half of sky toward the sun or moon and adds the cloud lying in the way: the sunward flank has walked through
+  nothing, the far flank has walked through the whole mass. Only the lamp's share of the light is walked — the blue
+  of the sky all round a cloud comes in from every direction at once, and walking that too left a shaded mass barely
+  brighter than the sky behind it (measured: cloud L 127 against a sky at L 112). The direction was wrong twice over
+  in the tangent plane — a minus sign on the compass term and a missing cosine — and a picture with the sun on the
+  right of the frame settles it: the walk lights the **right** (+184 px of signed moment) and `?cloudshade=-1`
+  lights the left (-203).
+- **Edges are ragged, and they are crisp.** A two-octave wobble is added to the coverage before anything reads it as
+  alpha or as depth (`RAG_BROAD`, `RAG_FINE`, `RAG_WAVE`), so the break is in the cloud's own body and not painted on
+  after it; and the field is softened once across and once down instead of twice across — the second pass was seven
+  texels, which is seven tenths of a degree of sky and four pixels of a 1280-wide picture, so the blur WAS the edge
+  and a heap with an edge a tenth of its own width is cotton wool by construction. The alpha ramp is cut narrower to
+  match (`EDGE_FROM`, `EDGE_SPAN`).
+- **Two bugs at the join**, which is where the map's last column meets its first — due north, the bearing a visitor
+  on the paving is most likely to face. A puff painted near it had its overhanging side clipped instead of wrapped
+  (`splat` clamped its loop to the map), so a heap straddling north was sawn in half with one straight edge down its
+  middle; and the wobble was sampled along a line of bearings instead of going round a circle (`spaceNoise` now),
+  which left a step where 360 meets 0. Measured along the centre of a north-facing frame, where the join sits: the
+  mean horizontal step is **1.4** at the join against **7 to 10** at a real cloud edge.
+- **A dusk cloud is not put in the shade of its own mass by the twilight.** The night cut falls on the lamp's share
+  and only a third as hard on the sky's, because twenty to seven is `night` 0.55 under a sky still lit by a sun an
+  inch below the line; cutting both by the old rule took the dusk cloud under the rose band behind it.
+
 ## 0.148.0 — 2026-11-04 · The sky is blue at noon, the clouds are heaps with blue between, and the pool's mirror stops clipping
 - **The villa was standing under a lid.** Weighed by solid angle rather than by pixels (`tools/cloudfield.js`,
   new — it builds the dome's own map in node and reports cover in bands of elevation), the cloud field laid

@@ -3,7 +3,7 @@
 
 import { createMaterials, DRY_SHINE, DRY_LIFT, MOON_WASH } from "./materials.js";
 import { sunDirection, buildSky, buildLights, buildFog, buildGround, buildBoundary, buildDistance } from "./world.js";
-import { buildClouds, GLOW_LOBE, BELT_LOBE, BELT_CROWN, CLOUD_HIGH } from "./clouds.js";
+import { buildClouds, GLOW_LOBE, BELT_LOBE, BELT_CROWN, SHADE_MIX } from "./clouds.js";
 import { buildVilla } from "./villa.js";
 import { buildPool } from "./pool.js";
 import { buildPond } from "./pond.js";
@@ -182,9 +182,11 @@ function boot() {
 	// air the moon lights (`src/clouds.js` dresses it at the moon's bearing in the hour table): nought takes the
 	// lit air away and leaves the stars and the moon's own body, which the sky draws itself. `?haze=0` takes the
 	// cloud field's haze out of the sky, and with it the dimming and the bloom the moon's body wears on a cloudy
-	// night (`src/daylight.js`). `?cloudhigh=` is the noon lift (`CLOUD_HIGH` in `src/clouds.js`): how much
-	// louder a cloud is when the sun is well up than when it is on the line — nought puts back the hour when a
-	// noon heap came out of the tone curve darker than the sky beside it.
+	// night (`src/daylight.js`). The cloud's loudness is the lamp's now and not the sky's (`CLOUD_FLOOR` in
+	// `src/clouds.js`), so there is no noon lift left to dial; `?cloudshade=` is the walk
+	// (`SHADE_MIX` in `src/clouds.js`): how much of a cloud's shading comes from which side the sun is on rather
+	// than from how much cloud is above it — nought puts back the well-shaded sky where every heap was a white
+	// band over a grey slab with no left or right about it.
 	const clouds = buildClouds(scene, {
 		cover: dial("clouds", 1),
 		seed: dial("cloudseed", 7),
@@ -200,7 +202,7 @@ function boot() {
 		beltLobe: dial("beltlobe", BELT_LOBE),
 		beltCrown: dial("beltcrown", BELT_CROWN),
 		moon: dial("moon", 1),
-		high: dial("cloudhigh", CLOUD_HIGH),
+		shade: dial("cloudshade", SHADE_MIX),
 	});
 	// Dressed in the hour before anything is allowed to look at it. The reflected sky a few lines below is
 	// baked once, here, and the day cycle does not redraw it when it is stood at the hour it was already

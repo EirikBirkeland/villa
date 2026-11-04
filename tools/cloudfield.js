@@ -23,8 +23,12 @@
 //
 // The picture is the whole map, top edge = zenith, the line half way down = the horizon; the lower half is
 // under the ground and always empty.
+//
+// That path is where the map GOES, and it is written over whatever stands there. One session handed it the
+// path of a standing picture and lost the picture; so an existing file now stops the run unless `force=1`
+// is on the command line.
 
-import { writeFileSync } from "node:fs";
+import { writeFileSync, existsSync, statSync } from "node:fs";
 
 // `src/clouds.js` opens with `const { ShaderMaterial, Color3, Constants } = BABYLON;`. Nothing under
 // `cloudField` touches them, so an empty object is enough to get the module loaded.
@@ -36,15 +40,24 @@ const { PNG } = await import("pngjs");
 let out = "";
 const opts = {};
 for (const a of process.argv.slice(2)) {
+	if (a.startsWith("-")) {
+		console.error(`cloudfield: \`${a}\` is not an option of this tool. It takes plain words only:`
+			+ " out.png to write the map, and key=number dials (seed=, cover=, force=1).");
+		process.exit(2);
+	}
 	if (!a.includes("=")) { out = a; continue; }
 	for (const kv of a.split(/\s+/)) {
 		const [k, v] = kv.split("=");
 		if (k && v !== undefined) opts[k] = Number(v);
 	}
 }
+if (out && existsSync(out) && !opts.force) {
+	console.error(`cloudfield: \`${out}\` is already a file (${(statSync(out).size / 1024).toFixed(0)} KB) and the map`
+		+ ` would be written over it. Name a path that is free, or say force=1 if you meant to replace it.`);
+	process.exit(2);
+}
 
-const { cov } = cloudField({ seed: opts.seed ?? 7, cover: opts.cover ?? 1 });
-const { width, height, data } = cloudBytes({ seed: opts.seed ?? 7, cover: opts.cover ?? 1 });
+const { cov } = cloudField({ seed: opts.seed ?? 7, cover: opts.cover ?? 1 });const { width, height, data } = cloudBytes({ seed: opts.seed ?? 7, cover: opts.cover ?? 1 });
 const horizon = height / 2;
 
 // Solid angle of one pixel: the sky closes up as you go up, by the cosine of the elevation.

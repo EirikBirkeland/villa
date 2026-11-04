@@ -749,7 +749,36 @@ Lamps and the sharing of a surface:
 - **solid angle** (weighing sky by): counting how much of the sky's inside surface a thing covers, instead of how
   many pixels of a picture. A level eye holds as much sky in its top row as at 40 degrees up, so counting pixels
   tells a lie about a cloud field; `tools/cloudfield.js` counts degrees of elevation instead, in bands of 5.
-- **the noon lift**: the extra brightness given to a cloud that is high over a bright sky, so that it reads
-  brighter than the air beside it instead of like a grey stain. `CLOUD_HIGH` in `src/clouds.js`, address bar
-  `?cloudhigh=`; it fades out below six degrees of elevation, so the clouds at the horizon keep their grey
-  bellies, and it is multiplied away at night, so a moonlit cloud is left as it was measured.
+- **the noon lift**: retired in the hundred and ninth session. It was the extra brightness given to a cloud
+  that is high over a bright sky (`CLOUD_HIGH` in `src/clouds.js`, address bar `?cloudhigh=`), and it existed only
+  because a cloud's loudness was then being measured off the sky's paleness instead of off the sun. The lamp law
+  under **how loud a cloud is** does that job now, and the constant and the dial are gone.
+- **how loud a cloud is**: the law that says what raw light a cloud top writes at a given hour — the sine of the
+  sun's height, floored so a cloud still catches light the garden does not, plus a share for the blue of the sky
+  all round it, all of it scaled by `CLOUD_DAY`. `CLOUD_FLOOR`, `CLOUD_CLIMB`, `CLOUD_SKY` and `CLOUD_DAY` in
+  `src/clouds.js`. It replaced the sky's paleness as the yardstick, which had made the villa's clouds loudest at
+  half past five and dullest at noon.
+- **squad** (of cloud): the heaps that share a bearing in the sky, dealt out together so that the compass has
+  clear sectors between them. A field of heaps spread evenly over the compass puts cloud at every bearing, and an
+  eye does not measure how much sky is covered, it measures whether a line drawn left to right ever finds blue —
+  so an even field is a deck. Eight of them per sky in `cloudField`, `src/clouds.js`.
+- **raggedness** (of a cloud's edge): the little break in a cloud's outline that stops it looking cut out with
+  scissors. A wobble of two octaves of noise is added to the coverage before it becomes alpha, in proportion to how
+  much cloud is already there, so the outline moves and the middle of a heap does not. `RAG_BROAD`, `RAG_FINE` and
+  `RAG_WAVE` in `src/clouds.js`.
+- **the walk**: how a cloud knows which side the sun is on. The shader walks out from the point it is shading
+  toward the sun, five steps of a degree and a half of sky, and adds up the cloud lying in the way: the side the
+  sun stands behind has walked through nothing and lights up, the far side has walked through the whole mass and
+  goes down to its floor. Only the sun's share of the light is walked — the blue of the sky all round a cloud comes
+  in from every direction at once, so a heap casts no shadow on that. `SHADE_MIX` (address bar `?cloudshade=`) and
+  `MARCH_STEP` in `src/clouds.js`.
+- **the join** (of the cloud map): the line where the sky map's last column meets its first, since the map is a
+  wrap of the compass — due north at one end and due north at the other. Anything drawn on it that is not periodic
+  in bearing leaves a straight cut down the sky at that bearing, and the bearing in question is the one a visitor
+  standing on the paving is most likely to be facing. Two things caused one here: a puff painted near the join had
+  its overhanging side clipped instead of wrapped, and the wobble was sampled along a line instead of going round.
+  `splat` and the wobble in `cloudField`, `src/clouds.js`.
+- **forward scatter**: the reason the part of the sky the sun stands in is louder than the same sky on the far
+  side of the head — a cloud throws the sun's light on past itself rather than bouncing it back. `DAY_SCATTER` and
+  `DAY_LOBE` in `src/clouds.js`; it stands down wherever the dusk's afterglow stands up, so the measured evening
+  hours are untouched by it.

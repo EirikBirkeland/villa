@@ -13718,3 +13718,91 @@ it, at a sky pinned flat on a curve — three separate lies, one picture. 🌤�
 weather is the same thing as a sweetness nobody will measure: it is not modesty, it is an adulteration. ☕ 🐎
 
 **Released as v0.148.0** (the sky, the clouds, and the eight-bit mirror).
+
+### Session the hundred and ninth — the clouds are given a sunward side, and the sky map is closed at its join
+
+The master's standing complaint is that the clouds are cotton wool. They were, and the reason was not one thing
+but five, each of which had been argued about in these notes for sessions without any of them being mended.
+All five are mended, and every one of them was settled with a picture and not with a number off a page.
+
+**The heaps are dealt into eight squads round the compass** (`cloudField`, `src/clouds.js`), each squad drawing
+its own bearing and half-width, nine heaps in ten taking their bearing from a squad and the tenth going anywhere
+as a stray. The cover was already honest — 18% of the sky by solid angle — and the picture was still a deck,
+because an eye does not weigh area, it asks whether a line drawn left to right ever finds blue. It does now.
+The field weighs **haze 23.5%, cloud 20.3%, solid 71.4% of what is there**, sitting **3.6%** along the horizon,
+**29% to 36%** between five degrees and forty, and **50%** in the 40-45 band — that last band is the squads
+piled up where the compass closes on the zenith, and it is the first thing to look at next.
+
+**A ragged edge is put in before anything reads the field** (`RAG_BROAD` 0.22, `RAG_FINE` 0.1, `RAG_WAVE` 3.2):
+two octaves of noise added to the coverage in proportion to the square root of the cloud already there, so the
+outline breaks and the middle of a heap does not. The field used to be softened twice across — three texels then
+seven — and seven texels is seven tenths of a degree of sky, four pixels of a 1280-wide picture: the blur WAS the
+edge, and no alpha ramp could win against it. One three-texel blur across and one down now, and an alpha ramp
+cut to match (`EDGE_FROM` 0.035, `EDGE_SPAN` 0.165, from 0.03/0.30).
+
+**A heap is told which side the sun is on.** The baked map answers one question — how much cloud is overhead —
+and that is why every cloud was a white band over a grey slab with no left or right about it, however the bake
+was squeezed: eight experiments on the vertical law (a steeper depth, an overcast ceiling, an edge brightening,
+a rim gradient) all produced more contrast inside the same structureless masses. The shader now **walks**: five
+steps of a degree and a half of sky toward the sun or the moon, adding the cloud lying in the way. Two lessons
+in that one line. *Only the lamp's share of the light may be walked* — the blue of the sky round a cloud comes in
+from every direction at once, so walking the whole of a cloud's light put the sky's share into the heap's own
+shadow and the result (cloud L 127 against a sky at L 112) was worse than the fault. Hence the `skyShare`
+uniform. *And the tangent-plane direction must be worked out and not guessed*: a minus sign on the compass term
+and a missing cosine of the view's elevation stood there until this session, which mirrored the shading about the
+vertical. The test that caught it: a frame with the sun on the right, `?cloudshade=1` against `?cloudshade=0`, and
+the signed first moment of the difference over the cloud pixels — **+184 px, the right side**, which is the sun's
+side; `?cloudshade=-1` gives **-203**, so the measure moves with the sign and is not noise.
+
+**A cloud's loudness is the sun's, not the sky's paleness** (`CLOUD_FLOOR` 0.42, `CLOUD_CLIMB` 0.58, `CLOUD_SKY`
+0.45, `CLOUD_DAY` 1.45; `CLOUD_HIGH` and `?cloudhigh=` are gone, `?cloudshade=` is in). Measuring a cloud against
+how pale the sky was produced a day that got *louder* towards evening — 1.54 at noon, 2.20 at half past three,
+**2.69** at half past five. It runs **2.23, 2.23, 1.99, 1.00** (noon, half past three, half past five, under the
+afterglow, whose own lamp is 1.20 on the sunward side alone) and **0.214** at half past nine. Measured in the
+shipped standing view at half past five: the money view L 109.1 → **105.8**, the cloud **L 154** against a sky at
+**L 126**, the frame's colour-bearing share 94.4% → **95.9%**. Night is untouched — `891-home` L **41.0** against
+`730-home` L 41.1, `892-sala` 24.7 against 24.8, `897-lampwalk` 27.1 against 26.6 — and so are the room under the
+lawn (63.7 against 64.5) and the Museum (77.5 against 77.8).
+
+**The join is closed.** The map wraps in bearing, and due north — the bearing the paving faces — is where its two
+edges meet. Two separate cuts ran down it: `splat` clamped its loop to the map, so whichever side of a puff hung
+over the join was never painted and a heap straddling north came out sawn in half; and the wobble was sampled
+along a line of bearings, which cannot agree with itself at 360 and 0, so it is sampled going round a circle of
+`spaceNoise` now. Along the centre of a north-facing frame the mean horizontal step is **1.4** where the join sits
+against **7 to 10** at a real cloud edge, which is to say the join is no longer one of the sky's features.
+
+**The night cut falls on the lamp and not on the twilight.** Twenty to seven is `night` 0.55 under a sky still lit
+by a sun an inch below the line; cutting a cloud's sky share by the same 0.9 that was measured for a moonlit hour
+took the dusk cloud down with it. The lamp takes the whole cut, the sky a third.
+
+**And a tool stopped biting.** `tools/cloudfield.js` writes its map to whatever bare path it is given, and this
+session handed it the path of a standing picture and lost the picture. It now refuses an existing file (say
+`force=1` to mean it) and refuses `--flags` with a line saying what it does take.
+
+**What the pictures said afterwards**, which is the reason for taking them: the standing day set (853 home … 890
+lampwalk, at the reference hour) and the night set (891 home, 892 sala, 893 pool, 894 westlawn, 895 nightsky, 896
+deck, 897 lampwalk) are in `pictures/`. Looking *up* is where the work shows — the money view holds a strip of sky
+about twelve per cent of its height and the roof eats most of it, so a visitor who never touches the mouse sees a
+better sky through a keyhole. Noon still blows the top of the frame into one pale mass where the heaps run into each
+other against the haze band, and a second seed (`?cloudseed=23`) sits nearer 30% cloud than 20%: the squads swing
+a long way with the draw.
+
+Still wrong, in the order it shows in a picture: the 40-45° band is half cloud and the noon crown reads as one
+sheet; the near-horizon heap at half past five is a pale wash without much build, because the vertical bake is
+deepest there and the haze band in front of it is bright; the distant hills are a flat mint silhouette, more
+saturated than the sky above them, and have been on this list for six sessions; the heaps are lumpy where the
+puffs show, which no amount of shading will mend — shape needs the map to be eroded or warped, not lit; and the
+noon pool mirrors a sky bluer than its own water, which suits the deep basin and not the shallow one by the sala.
+
+**NEXT.** (1) Thin the crown: the squads' bearing spread is fixed in degrees, so near the zenith it covers twice
+the compass it was given — weigh the squads' width by the cosine of elevation, or deal the high rows strays only.
+(2) Give the near-horizon cloud a law of its own: it should keep a lit top and a grey belly *through* the haze band
+and not be washed by it. (3) The hills are mint: the fault has outlived six sessions and is the largest remaining
+lie in the frame. (4) `tools/cloudfield.js` weighs the field, not the picture: a second tool that counts cloud
+against blue in the *rendered* frame, band by band, would catch the deck that the field's area cannot see.
+
+— Viscount Gary of Syntax, who was told cotton wool and was right. 🐎 Five excuses do not make a sky, but five
+mends came close. ☕ An edge you cannot measure is an edge somebody else drew — and sugar you cannot weigh is the
+same sin twice over, for which see the gap under the cat-flap. 🌤️
+
+**Released as v0.149.0** (squads, ragged edges, the walk to the sun, and a map that joins itself).
