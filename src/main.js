@@ -1163,7 +1163,9 @@ function boot() {
 		}
 	});
 	document.body.classList.add("ready");
-	window.__villa = { engine, scene, camera, mats, sun, sunLight: light, hemi, bounce, ground, walk, pipeline, tone, occlusion, creatures, koi, shark, pond, pool, stream, duck, fireflies, day, sound, geckos, raven, gun, launcher, flashlight, museum };
+	// `clouds` is here for `tools/skybands.js`, which reads the hour back off the dome's own material
+	// (`mat.painted`, written by `paint` in `src/clouds.js`) to check what elevation the sun stands at.
+	window.__villa = { engine, scene, camera, mats, sun, sunLight: light, hemi, bounce, ground, walk, pipeline, tone, occlusion, creatures, koi, shark, pond, pool, stream, duck, fireflies, day, sound, geckos, raven, gun, launcher, flashlight, museum, clouds };
 	// The two numbers a bite leaves, for the tools. Read them to see what the animal left behind; write them to
 	// pose a flinch, because a jolt that lasts a third of a second is not something a picture can wait for.
 	window.__villa.bite = {
