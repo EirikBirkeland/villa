@@ -127,7 +127,8 @@ function boot() {
 	//   ?ridgehaze=0                how much of the hour's haze the far ridge is lit by; 0 leaves the ridge lit
 	//                               by the sky alone, which is how it stood before the air was counted (src/daylight.js)
 	//   ?ridgeenv=1                 how much of the sky's cube the two far bands are given (src/materials.js puts
-	//                               5.6 on each, because the sky is their only light); 0 leaves them the hemisphere
+	//                               2.6 on each, because the sky is their only light); 0 leaves them the
+	//                               hemisphere and their own lent haze, which is how a rung is weighed dry
 	//   ?ridgeslope=0.5             how far the faces of those two bands are tipped about, as a fraction of what
 	//                               they are built with (0.9 and 0.7 radians, `slopes` in src/world.js)
 	//                               — a flank turned flat at the sky drinks the whole dome, and the sun in it

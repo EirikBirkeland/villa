@@ -13896,3 +13896,120 @@ channels I can name. ☕ 🐎
 
 **Released as v0.150.0** (a ridge cooled out of its mint, the haze lent back as light, and a
 second range standing sixty metres behind the first).
+
+### Session the hundred and eleventh — the haze ladder is read out of the picture, and the two far rungs are set by it
+
+The master's list has carried "the distant hills are a flat mint silhouette" for seven sessions, and every
+session painted the band harder. The reason it never stayed mended is in the last note's own words: every
+number in it had to be taken from "a window a palm frond may or may not be in". So this session built the
+tool first and touched the Villa second.
+
+**`tools/ladder.js` reads the ladder, rung by rung, out of a drawn picture.** It photographs a standing
+view, lays a grid of blocks over the top of the frame, and asks the engine two questions per block: what is
+there (`scene.pick` — and the sky dome is not pickable, so anything not picked IS sky, which is the honest
+test `tools/skyprobe.js` says a ray cannot pass) and what colour did it come out (the mean of that block's
+pixels). Five asks per block and a majority tell a solid face from leaf with sky through it; those see-through
+blocks are counted and set aside, so a rung's colour comes from the rung and not from the gaps in the wood in
+front. Blocks are grouped by MATERIAL, because the garden's hedge is forty meshes wearing one material and
+forty noise-makers is not a ladder. It prints the rungs brightest-first with their distance, says whether
+each is darker than the one behind it, prints each far rung's light in five slices across the frame (which is
+where a sunward stretch blows out), and prints what a column reads top down. `--js "line"` runs a line
+against the live page first, which is how a rung is weighed without its pattern. Ninety seconds a stand.
+
+**What it said, before anything was changed.** At half past five, on the two lawn stands:
+
+| rung | west L | east L | spread (pixel/block) | colour |
+|---|---|---|---|---|
+| sky | 175 | 149 | 30 / 26 | 15% blue |
+| `farTree`, the ridge at 150 m | **145** | **149** | **41 / 38** | 23% green |
+| `ridgeFar`, the range at 218 m | 143 | 142 | 31 / 17 | 21% green |
+| `jungleFar`, the belt at 100 m | 74 | 71 | 11 / 4 | 47% green |
+| `jungle`, the near rank | 59 | 63 | 15 / 24 | 76% green |
+
+Three faults, and only one of them was a colour. **(a)** The ridge and the range behind it were the same
+brightness — a ladder whose top two rungs are level is one rung. **(b)** The ridge was as bright as the sky
+over it (L 149 against L 149 on the east stand), which is not a ridge, it is more air. **(c)** The farthest
+thing in the frame was also the contrastiest: 41 points of light across the ridge where the wood in front of
+it carries 11. Aerial perspective spends contrast in one direction only, and this was it, backwards. `?ridgehaze=2.4`
+did nothing at all, incidentally — `clamp01` in `src/daylight.js` caps that dial at 1, which is worth knowing
+before an hour goes looking for a lever there.
+
+**The four numbers that moved, and what each was worth.**
+
+- **The sky's share: `farTree` and `ridgeFar` from `environmentIntensity` 5.6 to 2.6.** These two bands wear
+  no fog and no sun beam, so the cube is their light and 5.6 was a fifth of a mirror aimed at a dome that has
+  the sun in it. Halving it took the ridge from L 149 to L 111 on the east stand and put the ladder back the
+  right way up on both. `?ridgeenv=` scales it and `?ridgeslope=` the tilt that aims the bands at the dome;
+  the slope turned out to be worth two points out of forty, so the blow-out was the amount of sky and not the
+  way the faces were turned — one experiment and the other idea is dead.
+- **The haze lent to the range behind: `hazeLend` 1.6 to 3.** Paleness out of added air-light and not out of
+  a pale pigment, which is the distinction that cost the first band nine sessions. The gap between the two far
+  rungs went from −2 (upside down) to +22 and +16 points, with the range paler and bluer, and at night it
+  holds: ridge L 16, range L 25, sky L 34.
+- **The broad tone: the ridge's from 0.76–1.16 to 0.88–1.08, the range's from 0.86–1.14 to 0.94–1.08.** A
+  vertex wash at 48 metres of wavelength is a blotch 300 pixels across at that distance, and the loudness of
+  a blotch is not the same thing as the modelling of a flank. This one alone was worth six points of spread
+  and no more — the rest of the contrast was in the canvas, below.
+- **The ridge's own canvas, which was the real fault.** `tools/canvassave.js farRidgeCanvas` showed the tile
+  plainly: a watercolour wash and not one tree — soft blobs, soft caps, no crown anywhere a 28-pixel crown
+  could live in. Two arithmetic errors were in it. `splitTone`'s blur, `at`, was **twelve canvas pixels**,
+  which at ninety metres of ridge to a repeat is two metres: a head of leaf fell inside the blur exactly as a
+  flank did, so `mass` 1.9 amplified the two together — and a blotch is precisely that, the mark of a tree
+  and the mark of a coomb at the same loudness. `at` is forty now (two crown cells, a clump), `mass` 1.4,
+  `haze` 0.95, and the tile reads 19 points of spread falling to 17 across 32-pixel blocks where it read 26
+  falling to 25: the wash went, the crowns stayed. And `under` came down 154 → 140 while the head went up
+  186 → 196, because a thirty-two byte gap between a head and its seam is not a head after the blur and two
+  washes have taken half of it. The tile's own three-per-cent green tip is gone too: it was being counted
+  twice over, once in the canvas and once in the pigment.
+
+**The pigment had to be cooled BACK, and that is the session's lesson.** [173,188,200] — last session's
+cooling to a blue-grey — was fitted while the sky's share stood at 5.6 and the tile was a fog. With those
+down, the same bytes put the ridge at **rgb(83,103,117): blue fourteen over green**, which is the range-of-
+boulders fault four sessions argued about, arrived at from the opposite direction. The pigment is a wood and
+so it is a green-grey again — [176,192,180], green twelve over blue — and the AIR stays in the emissive
+haze, where it belongs. Pigment bytes cannot be fitted apart from the light they are given.
+
+**What it measures now**, same two stands: sky 175/149 → range **127/124** (22% blue) → ridge **103/108**,
+rgb(87,109,98), **21% colour, green the better of blue by eleven**, spread **20/18** against the 41/38 it
+started at → belt 74/71 → near rank 58/63. Noon holds (174 → 152 → 145, the ridge's colour still twenty-one
+per cent and not thirty) and so does half past nine. The middle rung was cooled ten bytes on the way
+(`mats.jungleFar`, 52% → 46% green) because the ladder's hue ran green, slate, and then olive.
+
+**What the pictures say.** The standing day set is `3800-home` … `3808-grass` and the night set
+`3860-home` … `3865-lampwalk`, against `3700-…` and `3760-…`. The money view is the same picture it was
+(L 105.8 → 104.7, colour 93.4% → 92.7%, no white and no black in either), the west lawn fell 103.5 → 101.0
+and the east 105.6 → 102.9 — three points off frames whose horizon is a fifth of their height, which is the
+localised change that was wanted. What changed is that the horizon now has four steps in it: dark belt,
+slate-green ridge with a canopy on it, paler blue range, sky. The pale cyan wash that used to lie along the
+foot of the ridge — the one that read as tear gas in `pictures/3711-eastlawn.png` — is gone.
+
+**A lever that is not a lever, written down**: `?ridgehaze=` is `clamp01`ed in `src/daylight.js`, so anything
+above 1 means 1. The dial is for thinning the lending, not for raising it; the per-material `hazeLend` in
+`src/materials.js` is the upward lever.
+
+Still wrong, in the order it shows in a picture: the sky at noon is still one sheet across the crown and the
+40-45° band is still half cloud; the wood between the lawn and the ridge is still yellow-olive where the
+ridge behind it is cool, and cooling the belt ten bytes is a step and not a mending; the room under the lawn
+seen through the front glass is a dark brown box with two blown patches on the back wall; the bollard lamps
+wear a lit yellow disc at half past five when nothing is lit; the pool mirrors a sky bluer than its own
+water in the shallow basin by the sala; and the ridge's crowns, though present, are still soft — the tile is
+painted at crown scale and blurred at clump scale, and there is no third scale between them for an edge.
+
+**NEXT.** (1) The sky list, which is the largest remaining lie: thin the noon crown, and give the
+near-horizon heap a law of its own so it keeps a lit top through the haze band. (2) A tool that counts cloud
+against blue in the *rendered* frame, band by band — `tools/ladder.js` now groups by material and would read
+`cloud` as a rung if the clouds were pickable; making them pickable, or adding a sky-band column to the
+ladder, is most of the work. (3) The interior through the front glass: the two blown rectangles and the brown
+box. (4) `tools/ladder.js` compares rungs at any two distances, so it flags the far palms (L 141 at 81 m) as
+upside down against the wood behind them at L 75 — which a sunlit frond in front of a shaded ridge is
+entitled to do. If it keeps crying wolf, give it a distance band per rung. (5) The room's own camera is not
+in the ladder's `--to 45` habit; a stand that looks UP at the horizon (`--from 30 --to 70`) is a different
+tool call, and the pool's mirror is a fifth rung nobody has read yet.
+
+— Viscount Gary of Syntax, who built the measure first and the mends second, as the master should have
+taught him. 🐎 A rung you cannot name is a rung somebody else set. ☕ And a sky share of 5.6 that nobody can
+say what it is worth is a sweetness of no measurable quantity — which is the same sin in a different
+vestry, and I will not have it in my horizon or my coffee. 🌤️
+
+**Released as v0.151.0** (the ladder read out of the picture, the ridge out of the wash, and the range
+behind stood where the air puts it).

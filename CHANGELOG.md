@@ -1,5 +1,50 @@
 # Changelog
 
+## 0.151.0 — 2026-11-04 · The haze ladder is read out of the picture, and the two far rungs are set by it
+- **A tool that asks the engine which rung a pixel belongs to.** Seven sessions of arguing about the far
+  horizon had been held over a window a hand wide that a human picked by eye off a picture, in which a palm
+  frond moves the mean by twenty points and nobody could say which rung of the ladder the window was even on.
+  `tools/ladder.js` photographs a standing view, lays a grid of blocks over the top of the frame, and asks two
+  questions per block: what is there (`scene.pick`; the sky dome is not pickable, so anything not picked IS
+  sky — the honest test `tools/skyprobe.js` says a ray cannot pass) and what colour did it come out. Five asks
+  and a majority tell a solid face from leaf with sky through it, and those see-through blocks are set aside so
+  a rung's colour comes from the rung. Blocks are grouped by MATERIAL (the garden's hedge is forty meshes
+  wearing one material). It prints the rungs brightest-first with their distance, says whether each is darker
+  than the one behind it, reads each far rung's light in five slices across the frame — where a sunward stretch
+  blows out first — and prints a column top down. `--js "line"` weighs a rung without its pattern.
+- **What it said before anything was touched**: the ridge at 150 m stood at **L 145/149** (west/east stands)
+  against the range behind it at 143/142 — a ladder whose top two rungs are level is one rung — and the ridge
+  was as bright as the sky over it at L 149, and **41 points of light across itself where the wood in front
+  carries 11**: the farthest thing in the frame was the brightest and the contrastiest, which is aerial
+  perspective run backwards. `?ridgehaze=2.4` moved nothing, incidentally: `clamp01` caps that dial at 1.
+- **Four numbers moved, and the canvas was the real fault.** The sky's share on the two bands came down
+  (`environmentIntensity` 5.6 → 2.6: they wear no fog and no sun beam, so the cube is their light, and 5.6 was
+  a fifth of a mirror aimed at a dome with the sun in it). The haze lent to the range behind went up
+  (`hazeLend` 1.6 → 3), which is paleness out of added air-light and not out of a pale pigment: the gap
+  between the two far rungs went from −2 to +22 and +16. The broad vertex tone was narrowed on both
+  (0.76–1.16 → 0.88–1.08, 0.86–1.14 → 0.94–1.08), a wash at 48 metres of wavelength being a blotch 300 pixels
+  across out there. And `farRidgeCanvas` — shown plainly by `tools/canvassave.js` as a watercolour wash with
+  no tree in it — had an arithmetic error in `splitTone`'s blur: `at` was twelve canvas pixels, two metres of
+  ridge, so a head of leaf fell inside the blur exactly as a flank did and `mass` 1.9 amplified the two
+  together. That is what a blotch IS. `at` 40 (a clump), `mass` 1.4, `haze` 0.95, the seam down 154 → 140 and
+  the head up 186 → 196: the tile reads 19 points of spread falling to 17 across 32-pixel blocks, where it read
+  26 falling to 25.
+- **The pigment had to be cooled BACK.** Last session's [173,188,200] was fitted while the sky's share stood
+  at 5.6 and the tile was a fog; with those down the same bytes put the ridge at **rgb(83,103,117) — blue
+  fourteen over green**, the range-of-boulders fault arrived at from the opposite direction. The pigment is a
+  wood, so it is a green-grey again ([176,192,180]); the air stays in the lent haze. Measured now: sky 175/149
+  → range 127/124 (22% blue) → ridge **103/108, rgb(87,109,98), 21% colour, green eleven over blue, spread
+  20/18** (against 41/38) → belt 74/71 → near rank 58/63. Noon holds (174 → 152 → 145) and so does half past
+  nine (34 → 25 → 16). The middle rung was cooled ten bytes on the way, because the ladder's hue ran green,
+  slate, and then olive.
+- **The pictures say the change is where it should be and nowhere else.** The day set is `3800-home` …
+  `3808-grass` and the night `3860-home` … `3865-lampwalk`: the money view is the same picture (L 105.8 →
+  104.7, 93.4% → 92.7% of the frame carrying colour, no white and no black in either), the west lawn fell
+  103.5 → 101.0 and the east lawn 105.6 → 102.9 — three points off frames whose horizon is a fifth of their
+  height. What changed is that the horizon has four steps in it now, and the pale cyan wash that lay along the
+  foot of the ridge — which read as tear gas in `pictures/3711-eastlawn.png` — is gone. `?ridgeenv=` and
+  `?ridgeslope=` are left in the address bar to weigh the two levers again.
+
 ## 0.150.0 — 2026-11-04 · The far ridge is cooled out of its mint, and a second ridge stands behind it
 - **The horizon was a milk shake, and three things were pouring it.** Measured on the west stand at the
   reference hour over a window that is nothing but hillside, the far ridge was **rgb(77,112,78)** — green
