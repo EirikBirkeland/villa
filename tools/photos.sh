@@ -53,6 +53,10 @@ while read -r name cam fov extra; do
 	# A fourth column on the line is more address bar — see tools/cameras.txt. The Museum cameras are under
 	# the lawn and need `down=1` before there is anything in the frame to photograph.
 	[ -n "$extra" ] && url="$url&$extra"
+	# `EXTRA='belt=0' tools/photos.sh --from 5000 skyline` puts the same switch on EVERY camera in the run.
+	# It exists for before-and-after pairs of the standing set: the same stand, the same hour, one dial
+	# turned, so the two pictures differ only by the thing being argued about.
+	[ -n "$EXTRA" ] && url="$url&$EXTRA"
 	printf '%s %s ... ' "$num" "$name"
 	node tools/photo.js "http://localhost:8090/villa/$url" "pictures/$num-$name.png" 1280 720 $FRAMES || {
 		echo "FAILED (no browser, or the page did not stand up)"

@@ -113,3 +113,9 @@ lampwalk    -8.4,1.7,15.5,3.14,-0.12  -
 # and both are photographable with the rest: `./tools/photos.sh skycrown skyline`.
 skycrown    -4,1.6,10,3.1416,-1.05     -
 skyline     -23.6,1.62,1.5,1.57,-0.3   -
+# The night sky's own stand, and the one the output dithering was weighed on: from the lamp walk, facing
+# south and tipped up enough that the moon's glow fills the upper half of the frame and the ridge keeps out
+# of it. A gradient is the only thing in it, which is the point — with nothing to draw but air, the air is
+# what you are looking at, and at half past nine it is faint enough to run out of bytes. `tools/pixels.js`
+# cannot see the terraces; `tools/terraces.js moonsky --hour 21.5 --more "clouds=0"` does, and the why of it is under OUTPUT DITHERING in src/main.js.
+moonsky     -8.4,1.7,15.5,3.14,-0.45    -

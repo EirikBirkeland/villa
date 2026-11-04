@@ -577,6 +577,90 @@ function boot() {
 				: ImageProcessingConfiguration.TONEMAPPING_KHR_PBR_NEUTRAL;
 	pipeline.imageProcessing.exposure = dial("exposure", 0.76);
 	pipeline.imageProcessing.contrast = dial("contrast", 1.1);
+	// OUTPUT DITHERING — a few bytes of ordered noise over the finished picture, because a night sky is too
+	// faint for eight bits without it.
+	//
+	// THE FAULT. Measured down three columns of the night sky, clouds switched out so nothing but the
+	// atmosphere is in the way (x 220/300/420, rows 64 to 420, `pictures/4181-band-nocloud.png`): TWO steps in
+	// 356 rows, the worst of them 4.5 points of luminance, and a FLAT RUN OF 189 ROWS — the nine columns
+	// `tools/terraces.js` reads by default give 249 rows, and it is the nine-column number that is quoted from
+	// here on, the three columns being only how the fault was first caught. Three plateaus where a sky should
+	// be — rings about the moon and a shelf across the top of the frame, and they are plain in the picture. The
+	// same columns at noon give 158 steps of about one point and a longest flat run of 7: a smooth ramp,
+	// because the day's light is big enough to fill eight bits. And it is not the atmosphere's mathematics
+	// either: the same hour driven at `?sky=1.0` — bright, wrong, and exactly the test — came back with 157
+	// steps and a longest run of 8.
+	//
+	// WHY NOT THE OBVIOUS SWITCH. `scene.imageProcessingConfiguration.ditheringEnabled` is the engine's own
+	// knob, and this folder tried it first. The define it sets makes the ATMOSPHERE MATERIAL compile a branch
+	// that calls a helper its raw-light path never includes — `rawHdrOutput` skips `imageProcessingCompatibility`,
+	// which is where `dither()` is declared — so the material came back `isReady() === false` and the sky
+	// stopped drawing: 16% pure black where 4.5 points of terracing used to be.
+	//
+	// WHY HERE INSTEAD. The pipeline's own `imageProcessing` is a SEPARATE configuration, and the same switch
+	// on it puts the noise at the END of the image-processing pass — which is where output dithering belongs:
+	// after the curve, in byte space, symmetric about nought. That matters three times over, and each of the
+	// three was measured, because this folder built the sky-shader version first and threw it away only when
+	// the numbers told it to:
+	//
+	//   * Sanding the sky's RAW output lifts the darkest sky by four points — rgb 2,15,29 became 0,21,32 at an
+	//     amplitude of only 0.004 — because the toe of a tone curve is convex, so the up half of a symmetric
+	//     noise is amplified more than the down half is damped. A night sky that will not keep the colour you
+	//     measured is worse than a terraced one.
+	//   * It clipped as well: red went 2 -> 0 while blue went 29 -> 32, the negative half of the noise thrown
+	//     away at the bottom of the range and nowhere else.
+	//   * And after the curve one byte is one byte wherever it lands — no toe to bend it, no clamp to cut it —
+	//     so a single amplitude serves the whole picture instead of one amplitude per surface.
+	//
+	// The engine's own default amplitude is 1/255 — half a step — and it does NOTHING here: measured across the
+	// night air the plateau was 249 rows wide with half a byte of dither and 249 rows wide without any. The
+	// ladder that chose the shipped number is reproducible —
+	//	node tools/terraces.js moonsky --hour 21.5 --more "clouds=0" --ladder 0,0.0039,0.0078,0.0117,0.0156
+	//
+	// — nine columns of the night sky, clouds switched out, rows 40 to 340, and it reads:
+	//
+	//     amplitude    steps found   longest flat run   grain (points of luminance)
+	//     0            10            249 rows           0.07
+	//     1 byte       10            249 rows           0.39
+	//     2 bytes      259           76 rows            0.63
+	//     3 bytes      769           22 rows            0.94
+	//     4 bytes      1115          12 rows            1.20   <- ships
+	//
+	// Note the first two lines: one byte of noise makes the wobble four times bigger and breaks NOT ONE
+	// plateau, because the plateaus here are four points tall — a noise smaller than the step it has to straddle
+	// only fizzes inside the step. Four bytes is the smallest amplitude that turns the terraces into a ramp,
+	// and past it the picture stops gaining and starts costing: at eight bytes the night air, looked at close,
+	// is no longer air but a texture.
+	//
+	// The proof crops are banked, all three of them the SAME 150x110 patch of the night air at four times size,
+	// shot from `pictures/tmp-bands-*.png` by the ladder above — so the argument can be had by looking at them
+	// instead of by trusting this paragraph:
+	//
+	//   pictures/4182-sand-none.png     0 bytes. A dead field: the sky here does not change at all for two
+	//                                   hundred rows, which is what a plateau looks like when you are close
+	//                                   enough to see its pixels.
+	//   pictures/4183-sand-2bytes.png   2 bytes. Grain, and the ghost of the contour still showing through it.
+	//   pictures/4184-sand-4bytes.png   4 bytes, as it ships. An even, fine field with nothing left in it.
+	//
+	// Wider ones from the top-left corner, where the HUD sits, for the SHAPE of the thing rather than its
+	// texture: `pictures/4185-sand-none-wide.png` (staircases, plain as blocks — this is the picture that ended
+	// the argument), `pictures/4186-sand-4bytes-wide.png` (gone) and `pictures/4187-sand-8bytes.png` (gone, and
+	// you can see for yourself why eight bytes is too much).
+	//
+	// Four bytes was then checked where it could do most harm: in daylight, on the money view, where every one
+	// of the sixty colour tiles of `tools/pixels.js` came back IDENTICAL to the undithered frame, and the grain
+	// on a flat shaded plaster wall moved 5.83 -> 5.84 and on the sunlit lawn 5.16 -> 5.18. The villa's own
+	// texture swamps the noise by two orders of magnitude; only a faint night sky is smooth enough to feel it.
+	// The night's own level is untouched for the same reason — dithering is a redistribution and not a source:
+	// `pictures/4160-nightsky.png` is rgb 21,38,55 and L 36, which is `pictures/4150-nightsky.png` to the point,
+	// the picture banked before this existed.
+	//
+	// `?pdither=` is the amplitude in BYTES; nought is the terraced sky as it shipped, which is how the before
+	// and the after in the changelog were weighed against one another. `tools/terraces.js` is the instrument: a
+	// terrace is invisible to `tools/pixels.js`, which saw L 36, 82.9% in colour and 767 tints in a sky drawn in
+	// three plateaus.
+	pipeline.imageProcessing.ditheringEnabled = switches.has("pdither") ? Number(switches.get("pdither")) > 0 : true;
+	pipeline.imageProcessing.ditheringIntensity = dial("pdither", 4 / 255);
 	pipeline.imageProcessing.vignetteWeight = dial("vignette", 1.2);
 	pipeline.imageProcessing.vignetteEnabled = true;
 	// The vignette was turned up far too high, and it was not a matter of taste. Measured in Chromium
