@@ -946,10 +946,15 @@ export function createMaterials(scene) {
 	// is where a wood between two others belongs.
 	mats.jungleFar = pbr(scene, "jungleFar", { roughness: 0.94 });
 	const jungleFarLeaf = texture(scene, farCanopyCanvas(384, { seed: 947 }), { name: "jungleFarLeaf", scale: 1 });
-	mats.jungleFar.albedoColor = paint([193, 230, 175]);
+	// The middle rung, and it is COOLED by ten bytes of red and seven of green. `tools/ladder.js` measured
+	// this curtain at fifty-two per cent colour — green over blue by thirty-seven — under a ridge behind it
+	// at twenty-one and a sky at fifteen: the ladder's hue went green, slate, and then OLIVE, which is the
+	// one rung that cannot be cooled twice, since cooling the ridge is what made the gap. Ten bytes is the
+	// whole of the step: green still leads by miles, because this is a wood and not a mountain.
+	mats.jungleFar.albedoColor = paint([183, 223, 182]);
 	mats.jungleFar.albedoTexture = jungleFarLeaf;
 	mats.jungleFar.emissiveTexture = jungleFarLeaf;
-	mats.jungleFar.emissiveColor = new Color3(0.11, 0.21, 0.12);
+	mats.jungleFar.emissiveColor = new Color3(0.1, 0.2, 0.135);
 	// The curtain is wound to look at the garden, which is the only side a visitor is ever on, but it is
 	// not culled: three of the tools stand a camera outside the ring, and a hole in the horizon where a
 	// wood stands would be photographed instead of the wood.
@@ -990,41 +995,60 @@ export function createMaterials(scene) {
 	//
 	// Three numbers, and they stand or fall together:
 	//
-	//   environmentIntensity 5.6 — the sky is the light, asked of ONE material so that no other surface in
+	//   environmentIntensity 2.6 — the sky is the light, asked of ONE material so that no other surface in
 	//     the Villa moves by a byte. The dome over the garden at half past five is what the environment cube
 	//     holds, and the band's faces are tipped up into it by `slopes` in `world.js`, so the share of sky
-	//     they are given is a share they really have and not one borrowed.
-	//   albedoColor — the wood's own pigment, which is a cool grey because a hundred and thirty metres of air
-	//     is doing the colouring and not the leaves. The haze's own LIGHT is not here: it used to arrive as fog
-	//     sprayed over the wood, which spent the picture along with the pigment, and it is now lent back by the
-	//     hour through `emissiveColor` (`RIDGE_HAZE` in src/daylight.js). See `farBelt`, where the band stands
-	//     outside the fog.
+	//     they are given is a share they really have and not one borrowed. It was 5.6 until `tools/ladder.js`
+	//     measured the rung at L 149 under a sky at L 149; see the note where it is set below.
+	//   albedoColor — the wood's own pigment, a green-grey, because the wood is what the pigment is and the
+	//     AIR is not: the haze's own LIGHT is not here, it is lent back by the hour through `emissiveColor`
+	//     (`RIDGE_HAZE` in src/daylight.js). See `farBelt`, where the band stands outside the fog.
 	//   farRidgeCanvas — the hillside: stands, clumps and crown grain at the sizes that survive the distance,
 	//     with its own mean light near white so that it does not eat the little light there is to have.
 	//
-	// The net, measured on the standing west camera across 270 pixels of skyline: rgb(69,101,75), against
-	// rgb(74,98,69) before any of this, so the rung the ladder of greens has always kept between the near
-	// wood and the sky is the same rung it was — and the dark wood in front of it sits at rgb(45,81,18),
-	// twenty-four points below, which is the depth the whole exercise was for. The spread across those same
-	// pixels went from 9.3 points to 34.1, which is the entire point: flanks, coombs and a wood on them, at
-	// the same distance, in the same hour. Green still has the best of blue (0.74 of it, where slate would
-	// have them level), and the hour ladder holds: rgb(38,54,34) at 06:30, rgb(81,120,95) at noon, rgb(3,18,13)
-	// at nine at night — pale in haze at midday and a black edge after dark, as a far ridge is.
+	// The net, measured rung by rung by `tools/ladder.js` on the two lawn stands at the standing hour:
+	// the ridge rgb(89,110,100) at L 105 on the west and rgb(91,113,101) at L 108 on the east, with the range
+	// behind it at L 127/124, the wood in front at L 74/71 and the near wood at L 59/63 — a ladder that stands
+	// from the sky (L 175 west, 149 east) down to the grass, which is what the band has always been for. Its
+	// own colour is twenty-one per cent against the sky's fifteen, and green the better of blue by ten, so it
+	// is a wood and not a slab of slate. The hour ladder holds too: L 145 at noon under a sky at 174, and a
+	// blue-black edge at L 16 under a sky at 34 at half past nine.
 	mats.farTree = pbr(scene, "farTree", { roughness: 1 });
-	mats.farTree.environmentIntensity = 5.6;
-	// A COOLED grey, and cooled because a picture said so and not because grey-blue looked tidy.
+	// The sky's share, and it came DOWN from 5.6. That number was fitted when the band was the palest thing on
+	// the horizon and needed all the help it could get; `tools/ladder.js` then read the rung back at L 149 under
+	// a sky at L 149 — a ridge as bright as the air over it is not a ridge, it is more air — and the same run
+	// gave it 38 points of light across the band where the wood in front carries 11, so the farthest thing in
+	// the frame was also the brightest and the contrastiest, which is aerial perspective backwards.
+	// `?ridgeenv=` scales this and `?ridgeslope=` the tilt that aims the band at the dome.
+	mats.farTree.environmentIntensity = 2.6;
+	// A COOLED grey — and then cooled BACK, because a grey with too much blue in it is a stone.
 	//
-	// The bytes above stood at [176,194,178] — a warm grey-green — and the band came off the screen as
-	// rgb(111,152,113) on the standing west stand: green forty-one points over its red and thirty-nine over
-	// its blue, which is mint. Asked beside it, the sky a hand's width above the ridge is rgb(184,199,194):
-	// seven per cent colour, where the ridge wore twenty-seven. A ridge that is more coloured than the sky
-	// over it is the lie six sessions kept to the list and never mended, and two things were paying for it:
-	// this pigment, and the mirror the material wore (see `sheen` under the mattes below).
+	// The bytes stood at [176,194,178] (a warm grey-green) and the band came off the screen as
+	// rgb(111,152,113): mint, thirty-nine points greener than its blue, under a sky at seven per cent colour.
+	// They were cooled to [173,188,200] for that, and for a while the rung read rgb(88,119,111) — green eight
+	// over blue, slate, honest.
 	//
-	// These bytes put blue over red by twenty-seven and let green lead blue by only thirteen. Measured after
-	// that and after the mirror came off: rgb(110,141,137) — green thirty-one over red and four over blue —
-	// at L 134 under a sky at L 196. Green still leads, as it must for a wood; it no longer shouts.
-	mats.farTree.albedoColor = paint([173, 188, 200]);
+	// Then the sky's share came down (see above) and the tile stopped being a fog, and the SAME bytes put the
+	// rung at rgb(83,103,117): blue fourteen over green. Four sessions of this band's history were spent
+	// arguing that a blue-led ridge is a range of boulders, and here it was again, arrived at from the opposite
+	// direction — which is the lesson: the bytes of a pigment cannot be fitted apart from the light they are
+	// given, and 5.6 of sky was doing most of the colouring while it stood there.
+	//
+	// So the pigment is the WOOD again (a green-grey, green twelve over blue) and the air stays where it
+	// belongs, in the lent haze below. Measured: rgb(89,110,100) on the west stand and rgb(91,113,101) on the
+	// east — green the better of blue by ten, twenty-one per cent colour, at L 105 under a sky at 175.
+	// The ridge's own pigment, and this is the one number on the two bands that was fitted in a regime that
+	// no longer exists: it was cooled to a blue-grey while `environmentIntensity` stood at 5.6 and the tile
+	// was washed out to a pale fog, and both of those have now come down. Asked with `tools/ladder.js` at
+	// the cooled sky share, the bytes above put the rung at rgb(83,103,117) — BLUE twenty-three points over
+	// its red and fourteen over its green, which is the range-of-boulders fault this band has been called
+	// four times over, arrived at from the other direction.
+	//
+	// The decomposition that works is the physical one: the PIGMENT is the wood, which is a green-grey, and
+	// the AIR is the haze's own light, which is blue and arrives through `emissiveColor` below. Green the
+	// better of blue by twelve bytes here, and the rung comes out green the better of blue by about six after
+	// the dome, the tone curve and a hundred and fifty metres of air have had their say.
+	mats.farTree.albedoColor = paint([176, 192, 180]);
 	mats.farTree.albedoTexture = texture(scene, farRidgeCanvas(512), { name: "farRidge", scale: 1 });
 	// The air between a visitor and a ridge is not an empty tube: it lends the ridge a little of its own
 	// light, and that light is the sky's. The day cycle writes this colour every frame from the hour's own
@@ -1052,14 +1076,21 @@ export function createMaterials(scene) {
 	// than `farTree`'s, not paler, on purpose: what makes the farthest ridge the palest thing on the horizon is
 	// the haze's ADDED light and not its own, and a ridge painted pale in the first place loses its flanks the
 	// way the first one did.
+	//
+	// The lending is THREE times what the band in front is given, and it is the whole of the gap between the
+	// two: at 1.6 the range came out at L 143 against the ridge's L 145 — a ladder with its top two rungs the
+	// same height is one rung— and at 3 it stands at L 127 to the ridge's L 105 on the west lawn and 124 to
+	// 108 on the east, with the sky over it at 175 and 149. That is the only honest way to put a pale band
+	// behind a dark one: this rung is paler because there is more air in front of it, and the picture can say
+	// so channel by channel.
 	mats.ridgeFar = pbr(scene, "ridgeFar", { roughness: 1 });
-	mats.ridgeFar.environmentIntensity = 5.6;
+	mats.ridgeFar.environmentIntensity = 2.6;
 	mats.ridgeFar.albedoColor = paint([142, 162, 178]);
 	mats.ridgeFar.albedoTexture = texture(scene, farRidgeCanvas(512), { name: "farRidgeFar", scale: 1 });
 	mats.ridgeFar.specularIntensity = 0;
-	mats.ridgeFar.emissiveColor = new Color3(0.088, 0.112, 0.131);
+	mats.ridgeFar.emissiveColor = new Color3(0.165, 0.21, 0.246);
 	mats.ridgeFar.backFaceCulling = false;
-	(mats.ridgeFar.userData || (mats.ridgeFar.userData = {})).hazeLend = 1.6;
+	(mats.ridgeFar.userData || (mats.ridgeFar.userData = {})).hazeLend = 3;
 
 	// ---- glass, metal, cloth, odds and ends --------------------------------
 	// Glass that is a mirror is a bad picture: at roughness 0.03 and full reflection the whole wall

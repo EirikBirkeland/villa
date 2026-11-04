@@ -137,11 +137,15 @@ sense, so they are set down here:
   drawing one long arc (`clump()` in `src/world.js`). Also the way a wood grows in height: a patch of
   trees of one height, then a gap, then a taller patch, which is what `lump()` wanders along the ring to
   do.
-- **haze ladder**: the four steps of green between the garden and the sky — hedge, near rank, far rank,
-  far tree line — each one lighter, bluer and flatter in itself than the step in front of it, because that
-  is what haze does to a thing: it lifts its darks towards the sky and it takes the blue in. The numbers
-  are measured with `tools/cover.js` on one camera and written down in the notes; the materials are
-  `hedge`, `jungle`, `jungleFar` and `farTree` in `src/materials.js`.
+- **haze ladder**: the four steps of green between the garden and the sky — hedge, near rank, far rank, far
+  tree line, and the range behind it — each one lighter, bluer and flatter in itself than the step in front
+  of it, because that is what haze does to a thing: it lifts its darks towards the sky and it takes the blue
+  in. The materials are `hedge`, `jungle`, `jungleFar`, `farTree` and `ridgeFar` in `src/materials.js`; the
+  rungs are read out of a drawn picture, one per rung, by `tools/ladder.js`.
+- **rung**: one step of the haze ladder — one surface, at one distance, with one mean light and one spread
+  of light across it. `tools/ladder.js` prints a row per rung (it groups by material, since the garden's
+  hedge is forty meshes wearing one material), and says whether the ladder is standing — each rung darker
+  than the one behind it — or upside down.
 - **far tree line**: the band of dark treetops on the horizon, 100-150 m out and further at the
   corners, whose colour the haze has already half taken away. The merged mesh `farBelt` in
   `src/world.js`, with the `farTree` material.

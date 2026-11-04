@@ -126,6 +126,11 @@ function boot() {
 	//                               (see the head of src/materials.js; both fade out as the night comes up)
 	//   ?ridgehaze=0                how much of the hour's haze the far ridge is lit by; 0 leaves the ridge lit
 	//                               by the sky alone, which is how it stood before the air was counted (src/daylight.js)
+	//   ?ridgeenv=1                 how much of the sky's cube the two far bands are given (src/materials.js puts
+	//                               5.6 on each, because the sky is their only light); 0 leaves them the hemisphere
+	//   ?ridgeslope=0.5             how far the faces of those two bands are tipped about, as a fraction of what
+	//                               they are built with (0.9 and 0.7 radians, `slopes` in src/world.js)
+	//                               — a flank turned flat at the sky drinks the whole dome, and the sun in it
 	//   ?museum=0                   leave the Museum out of the build (see src/museum.js); `B` is the key that
 	//   ?down=1                       goes down into it and back, and this starts the visitor standing there
 	//   ?daylen=360                 seconds of real time for a whole day; 0 pins the sun and the lamps, and
@@ -345,7 +350,10 @@ function boot() {
 
 	buildGround(scene, mats);
 	buildBoundary(scene, mats);
-	buildDistance(scene, mats);
+	// The two far bands are lit by the sky's cube and by nothing else, and both of those levers are here so
+	// that `tools/ladder.js` can weigh them: `?ridgeenv=` scales the cube's share of the two materials and
+	// `?ridgeslope=` scales how far their faces are tipped into it. Both at 1 is what ships.
+	buildDistance(scene, mats, { env: dial("ridgeenv", 1), slope: dial("ridgeslope", 1) });
 	const villaParts = buildVilla(scene, mats, shadows);
 	// A dial for the lamps inside the house, so a room can be weighed in a picture and not guessed at.
 	// One number sets the pair over the room; the lamp in the floor lamp keeps its ratio to them.

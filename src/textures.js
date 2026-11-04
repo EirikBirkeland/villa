@@ -2664,10 +2664,13 @@ export function greyNoiseCanvas(size = 256, cells = 24, seed = 301, low = 0.55, 
  *            largest piece of modelling a far ridge can get, and it has to come out of the paint because
  *            this band stands outside both the haze and the sun's beam. Half a stand either side, and not
  *            half a clump: at a clump the light and shade arrive ten metres across, which is the size of a
- *            blotch.
- *   under    the tone of the seam between one crown and the next, and it is SHALLOW. See the first block
- *            below: at 112 bytes under a body of 186 the wood gathered into islands over a visible floor and
- *            the ridge came over the screen spotted.
+ *            blotch. It came down from 1.1 because at 1.1 the shoulder and the coomb were the loudest thing
+ *            on the tile and the ridge came over the screen as weather, not as wood.
+ *   under    the tone of the seam between one crown and the next. It came DOWN from 154 to 140 while the head
+ *            went up from 186 to 196, and the two together are the reason: `tools/canvassave.js` showed a
+ *            thirty-two byte gap between a head and its seam, and the blur and the two washes take half of
+ *            those, so a head twenty-eight screen pixels across arrived with nothing crisp in it. Still
+ *            shallow enough that the seam is a seam and not a floor (see the first block below).
  *   gap      how often a head is left out of the grid at all. A head or two missing is a gap in a canopy;
  *            half the grid missing, which is what the old rule did in a thin clump, is a clearing.
  *   haze, mass, at
@@ -2676,9 +2679,13 @@ export function greyNoiseCanvas(size = 256, cells = 24, seed = 301, low = 0.55, 
  *            scales everything the blur keeps — the flanks, the coombs, wood against wood — and `haze`
  *            scales what it loses — the heads, the flecks, the grain. Both work about the tile's own mean,
  *            so the ridge keeps the rung of brightness `materials.js` fitted it to whatever the two are.
- *            `at` is twelve canvas pixels: about two metres, wide enough that a head of leaf falls inside
- *            the blur and a wood's flank does not, and that is the whole of the trick. What it buys is in
- *            the last paragraph below.
+ *            `at` is forty canvas pixels: two crown cells, which is a clump of heads and NOT one — at twelve
+ *            pixels the blur was two metres of ridge wide, so a head of leaf fell inside it exactly as a
+ *            flank did, and `mass` 1.9 therefore amplified the two together. That is what a blotch is: the
+ *            mark of a tree and the mark of a coomb at the same loudness, thirty metres apart in meaning.
+ *            With the blur at a clump and `mass` down to 1.4, `tools/canvasstats.js` reads the tile at 26
+ *            points of spread falling to 25 across 32-pixel blocks — a wash — against 19 falling to 17: a
+ *            hillside with crowns on it.
  *   stretch  the blunt tool the three above replace: one number pulling the WHOLE tile off its mean. Left
  *            in, defaulted to nothing, so an old call still means what it meant.
  *
@@ -2714,7 +2721,7 @@ export function greyNoiseCanvas(size = 256, cells = 24, seed = 301, low = 0.55, 
  * the tile is painted at almost exactly the size it is shown, which is why a DRAWN crown survives the
  * journey to the screen and a soft noise field does not.
  */
-export function farRidgeCanvas(size = 512, { seed = 2203, stands = 3, clumps = 9, crowns = 34, grain = 4200, fuse = 1, relief = 1.1, stretch = 1, under = 154, gap = 0.14, haze = 0.7, mass = 1.9, at = 12 } = {}) {
+export function farRidgeCanvas(size = 512, { seed = 2203, stands = 3, clumps = 9, crowns = 34, grain = 4200, fuse = 1, relief = 0.75, stretch = 1, under = 140, gap = 0.14, haze = 0.95, mass = 1.4, at = 40 } = {}) {
 	const canvas = canvasOfSize(size);
 	const ctx = context2d(canvas);
 	const rand = randomGenerator(seed);
@@ -2787,9 +2794,12 @@ export function farRidgeCanvas(size = 512, { seed = 2203, stands = 3, clumps = 9
 		}
 	};
 	// Grey, and grey on purpose: the ridge's colour belongs to the material and a colour painted here as
-	// well is counted twice. The faint green in the grey is only so that a crown does not arrive paler and
-	// stone-colder than the wood it stands in.
-	const grey = (v, a) => `rgba(${Math.round(v)},${Math.round(v * 1.03)},${Math.round(v * 0.97)},${a})`;
+	// well is counted twice. The grey used to be tipped three per cent green, "so that a crown does not
+	// arrive paler and stone-colder than the wood it stands in" — but that three per cent is counted twice
+	// over, once here and once in the pigment that paints this tile, and `tools/ladder.js` read the rung
+	// back twenty-three per cent coloured against the sky's fifteen. The tile now keeps its nose out of
+	// the colour altogether and leaves it to `farTree` in src/materials.js.
+	const grey = (v, a) => `rgba(${Math.round(v)},${Math.round(v)},${Math.round(v)},${a})`;
 	// Two lattices and not one, the second tipped half a cell sideways and half a cell up and laying the
 	// smaller heads. One jittered grid still counts its crowns in rows, and a canopy that counts in rows is
 	// a plantation; two of them, interleaved and of unequal size, do not read as anything but a wood.
@@ -2815,7 +2825,14 @@ export function farRidgeCanvas(size = 512, { seed = 2203, stands = 3, clumps = 9
 				// missing is a clearing, and a far ridge has no clearings in it.
 				if (rand() < gap - lumped[spot] * 0.26) continue;
 				const r = cell * (0.62 + rand() * 0.34) * scale;
-				const body = 186 + clumpOf * 44 + (rand() - 0.5) * 22;
+				// The head's own tone, and it came UP from 186 while `under` came down to 140. The two bands
+				// were measured through `tools/ladder.js` at 28 points of light across the rung where the wood in
+				// front of it carries 11, and the band's own canvas said why: `tools/canvassave.js` on the tile
+				// showed a watercolour wash and not one tree — a head 28 screen pixels across had nothing crisp
+				// in it, because a body of 186 over a seam of 154 is 32 bytes and the blur and the two washes
+				// below take half of those back. The seam is still shallow (no cow-hide: see the note above) but
+				// it is now the darkest thing on the tile by name, and the head is a head.
+				const body = 196 + clumpOf * 44 + (rand() - 0.5) * 22;
 				// Every head hung at its own lean. Without this the caps and the skirts are all horizontal and
 				// the wood rows up in courses of little dark dashes, which is wallpaper and not a canopy
 				// (`pictures/tmp/n4-ridge.png`). A hillside of trees leans every which way, because a tree
@@ -2835,7 +2852,7 @@ export function farRidgeCanvas(size = 512, { seed = 2203, stands = 3, clumps = 9
 						lr,
 						lr * (0.76 + rand() * 0.4),
 						rand() * Math.PI,
-						grey(body * (0.96 + rand() * 0.09), 1)
+						grey(body * (0.9 + rand() * 0.14), 1)
 					);
 				}
 				// The cap: the top of the head, where the sky falls on it. Wide, flat, and a third of the
@@ -2845,7 +2862,7 @@ export function farRidgeCanvas(size = 512, { seed = 2203, stands = 3, clumps = 9
 				// blur-s.png`) — the same fault as the old round dark gaps, only turned the other way round. A
 				// crown a hundred and thirty metres off is worth a tenth of its own light, and no more.
 				const [capX, capY] = shift(0, -r * 0.26);
-				blob(capX, capY, r * 0.66, r * 0.24, lean0, grey(Math.min(255, body * (1.16 + rand() * 0.14)), 0.36));
+				blob(capX, capY, r * 0.66, r * 0.24, lean0, grey(Math.min(255, body * (1.26 + rand() * 0.16)), 0.5));
 				// And no painted shade-band under the head. Every version that laid one came back a field of
 				// little dark dashes — at 0.4 alpha and a fifth of a crown deep, `pictures/tmp/n7-wide.png`
 				// showed the ridge worn a leopard again, which is the old round-hole fault with the long way

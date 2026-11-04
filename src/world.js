@@ -562,8 +562,18 @@ function hedgeCrest(scene, mats, runs, crestAt, rand) {
  *
  * Nothing here is solid, and nothing casts a shadow: it is scenery, a hundred-odd metres out.
  * Each layer is merged into one mesh, so the whole distance costs the browser five draws.
+ *
+ * `options` holds the two levers the far horizon is weighed with, both at 1 unless the address bar says
+ * otherwise (`?ridgeenv=`, `?ridgeslope=` in src/main.js):
+ *
+ *   `env`   how much of the sky's cube the two far bands are given. The sky is the only light either of
+ *     them has, so this is not a polish on top of a light — take it to 0 and the two bands are the
+ *     hemisphere and their own self-glow and nothing else;
+ *   `slope` how far the faces of those two bands are swung and tipped. A face tipped flat at the dome
+ *     drinks the whole of it, the sun's disc included, which is how one stretch of one ridge goes to
+ *     near-white while the stretch beside it stays a wood.
  */
-export function buildDistance(scene, mats) {
+export function buildDistance(scene, mats, { env = 1, slope = 1 } = {}) {
 	const rand = seededRandom(4242);
 	const meshes = [];
 
@@ -908,6 +918,11 @@ export function buildDistance(scene, mats) {
 	// This pale step is meant to BE the skyline; the dark wood in front of it is meant to stop being one.
 	// That is also what a ridge of jungle does, and what a tree line 110 m out never managed to look like
 	// while it was made of trees.
+	// The share of the sky's cube these two bands are given, before either is built. `?ridgeenv=0` is the
+	// experiment that says how much of the ridge is sky-light and how much is the rest: with the cube taken
+	// out the two bands are the hemisphere and their own lent haze, and a picture can then be asked which of
+	// the two is doing the painting.
+	for (const mat of [mats.farTree, mats.ridgeFar]) mat.environmentIntensity *= env;
 	const far = skylineBand(scene, mats.farTree, "farBelt", {
 		centre: hedgeCentre,
 		half: [116, 106],
@@ -952,12 +967,15 @@ export function buildDistance(scene, mats) {
 		// the dome of the sky a hundred different shares to fall across. Shoulders for the LOW SUN was what this
 		// number used to be for; the sun's beam is taken off this mesh further down, and what the slopes now
 		// buy is the light and shade of flanks out of the sky alone.
-		slopes: 0.9,
+		slopes: 0.9 * slope,
 		haze: 1,
-		// 0.76 to 1.16 of light across the ridge: see the note over the tint inside `skylineBand`. The
-		// rank in front keeps the narrower range it was measured with, because that one is lit and wears a
-		// canopy of its own — wide tone on top of a wide canopy is blotches.
-		tone: [0.76, 0.40],
+		// 0.88 to 1.08 of light across the ridge: see the note over the tint inside `skylineBand`. The band used
+		// to ask 0.76 to 1.16 — a fifth of the light either side of its middle — and `tools/ladder.js` measured
+		// what that bought: 38 points of light across the band, against 11 for the wood in front of it, so the
+		// farthest thing in the picture was the contrastiest. Haze is an equaliser, and the equaliser now shows.
+		// The wood belt in front of it keeps the wide default range (0.62 to 1.34), because that one is lit by
+		// the sun and stands near enough for one stand of trees to differ in light from the next.
+		tone: [0.88, 0.20],
 	});
 	// The haze on this band is painted into it and not sprayed over it, and that is the last half of the
 	// fault this session went to the root of. Measured: with the material's colour, pattern and self-glow
@@ -992,9 +1010,13 @@ export function buildDistance(scene, mats) {
 	// the same amount of it.
 	//
 	// After it, the same two windows read L144 and L92 instead of 157 and 84: closer, and the ridge's mean was
-	// put back on its rung by the sky (`farTree`'s environmentIntensity, 5.6) with the broad tone brought in to
-	// 0.76-1.16 so that no flank is sprayed to nothing. Some compass inequality stays, and it should: a wood is
-	// lighter on one side of a valley than the other. What is gone is the factor of two.
+	// put back on its rung by the sky (`farTree`'s environmentIntensity) with the broad tone kept narrow so that
+	// no flank is sprayed to nothing. Some compass inequality stays, and it should: a wood is lighter on one
+	// side of a valley than the other. What is gone is the factor of two — `tools/ladder.js` now reads the two
+	// stretches of the same rung at L 104 and L 111 on the west stand and 102 to 132 on the east, at one hour
+	// and one distance. The sunward stretch is still the loud one, and `?ridgeenv=` says how much of that is
+	// the sky's cube: the same stretch falls eleven points when the cube is halved, which is why the whole
+	// band's share of it came down from 5.6 to 2.6 in `src/materials.js`.
 	for (const light of scene.lights) {
 		if (light instanceof DirectionalLight) light.excludedMeshes.push(far);
 	}
@@ -1019,7 +1041,7 @@ export function buildDistance(scene, mats) {
 	//   its edge works at longer wavelengths only. Nothing finer than twelve metres of ring here: at that
 	//     distance a crown is under the size a curtain can carry, and the last band that forgot this came back
 	//     as a range of green mountains;
-	//   its broad tone is the narrowest of the three bands (0.86 to 1.14 against the far wood's 0.76 to 1.16),
+	//   its broad tone is the narrowest of the three bands (0.94 to 1.08 against the far wood's 0.88 to 1.08),
 	//     because haze is an equaliser: stands of different trees a hundred and eighty metres off do not differ
 	//     by half as much as they do at a hundred and thirty, and a ridge behind a ridge that is more contrasty
 	//     than the one in front of it is a stuck-on flat in a week.
@@ -1042,11 +1064,11 @@ export function buildDistance(scene, mats) {
 			[15, 0.24, 37], // a clump of crowns, which is as fine as this distance can go
 			[12, 0.1, 53], // and the tallest heads, to keep the line from ever running straight
 		],
-		slopes: 0.7,
+		slopes: 0.7 * slope,
 		// The haze that lies down in the valley: the same ramp the band in front wears, so the foot of this one
 		// goes pale and its crest keeps its edge against the sky.
 		haze: 1,
-		tone: [0.86, 0.28],
+		tone: [0.94, 0.14],
 	});
 	ridgeFar.applyFog = false;
 	for (const light of scene.lights) {
@@ -1195,15 +1217,13 @@ function skylineBand(scene, mat, name, { centre, half, step = 3, spread = 16, lo
 	// ridge instead of metres of garden.
 	tintFromGround(mesh, (x, z) => {
 		// A patch of ridge gets between `tone[0]` and `tone[0]+tone[1]` of the light its neighbours get, and
-		// the far band now asks for 0.76 to 1.16 where the rank in front keeps 0.62 to 1.34. The reason the
-		// far band's range was widened from its old 0.62-1.34 is in the note by `slopes` below: for most of the
-		// Villa's life the far ridge was lit by nothing, so a tint of any width arrived on the screen at a
-		// twentieth of its size. Now the sky lights it, a browser measured the band flat to 5 points of spread
-		// across 270 pixels of frame, and a ridge whose flanks do not differ in light is a board however good
-		// its edge is. It was widened further than it now stands and had to come back: at 0.62-1.42 the sunward
-		// stretch of one ridge came out a full half brighter than the shaded stretch, and a far ridge that is
-		// two different greens at one distance is a ridge with a weather front over it. The middle of the range
-		// is kept at one, so the mean of the band does not move when its spread does.
+		// the two far bands now ask for 0.88 to 1.08 and 0.94 to 1.08 where the rank in front keeps 0.62 to
+		// 1.34. The reason the far bands' range came DOWN is a picture and not a preference: a broad tone is a
+		// blotch at the size of a stand, and `tools/ladder.js` measured the farthest rung of the frame carrying
+		// 38 points of light across itself while the wood in front of it carried 11. A ridge a hundred and fifty
+		// metres off is not allowed to be the contrastiest thing in a picture — the air spends contrast in one
+		// direction only. The middle of the range is kept at one, so the mean of the band does not move when its
+		// spread does, and the light-and-dark of a flank is left to the slopes and to the canvas's own stands.
 		//
 		// The warmth rides on it: a bright patch is a slope leaned to the light, and light is warm, so the
 		// red goes up with the tone and the blue comes down. Blue over green on a far ridge is the old fault
