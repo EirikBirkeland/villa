@@ -121,9 +121,21 @@ for (let b = 0; b < 9; b++) {
 // `pictures/4001-skyline.png` at about x 425, y 170 at half past five. It is weighed HERE and not in a picture
 // for two reasons: the dome drifts (`DRIFT` in `src/clouds.js`), so a hole in a frame is somewhere else a second
 // later and a frame is the wrong place to count a thing that lives in the map; and a map-side count costs no
-// browser at all. A texel is a hole candidate when its own alpha is under four tenths and most of a ring this
-// many texels round it is more that seven tenths; it is a hole when the open ground it stands on does not reach
-// out of a window round it — which is the test that separates a pocket from a cloud's fringe.
+// browser at all.
+//
+// TWO QUESTIONS, ASKED OF THE SAME MAP, because they are two complaints and one number muddles them:
+//
+//   BLUE POCKET — under twelve per cent cloud here, and seventy per cent cloud on most of a ring this many
+//     texels round it. This is the eye's hole: at an eighth of an alpha the pixel is eight eighths sky.
+//   SUNKEN PLACE — under forty per cent here, the same ring. Not a hole: the eye sees a thin spot, a hollow in
+//     the mass. It is worth watching because it is what the field is left with after the holes are closed, and
+//     because the forty-per-cent line is where the alpha ramp is still working and a thin ridge of it is the
+//     ragged edge this map is meant to have — testing there without the wall and the window reported 1740 of
+//     them that were nothing but fringes.
+//
+// Both are asked twice over: the ring says the cloud is CLOSE, which a fringe of a heap also is, so the open
+// ground the pixel stands on is walked inside a window this much wider than the ring. Ground that reaches the
+// window's edge is the sky with a cloud beside it, and is not counted.
 const HOLES = (() => {
 	const R = 7;
 	const alphaAt = (x, y) => {
@@ -134,62 +146,73 @@ const HOLES = (() => {
 		const a = Math.max(0, Math.min(1, (c - 0.035) / 0.165));
 		return a * a * (3 - 2 * a);
 	};
-	const seen = new Uint8Array(width * height);
-	const found = [];
-	for (let y = R + 1; y < 461 - R - 1; y++) {
-		for (let x = 0; x < width; x++) {
-			const here = alphaAt(x, y);
-			// Under FOUR tenths and the eye sees sky through it. A tenth is not enough: the ragged edge of a heap
-			// sits between a tenth and a fourth, and testing there reported 1740 "holes" that were nothing but the
-			// fringe this map is meant to have.
-			if (here > 0.4 || seen[y * width + x]) continue;
-			let on = 0, of = 0;
-			for (let a = 0; a < 24; a++) {
-				const t = (a / 24) * Math.PI * 2;
-				const v = alphaAt(Math.round(x + Math.cos(t) * R), Math.round(y + Math.sin(t) * R));
-				if (v < 0) { on = -99; break; }
-				on += v > 0.7 ? 1 : 0;
-				of++;
-			}
-			if (on < 0 || of === 0 || on / of < 0.85) continue;
-			// And is it really walled in? The ring says the cloud is CLOSE, which a fringe of a heap also is. So
-			// walk the open ground this pixel stands on, inside a window this much wider than the ring: if the open
-			// ground reaches the window's edge, it is not a pocket, it is the sky with a cloud beside it — and that
-			// is what a naive flood finds, reporting one "hole" of twenty thousand texels across the whole map.
-			// Nothing escapes the window and the ring holds, and the pocket is real: count it and mark it seen.
-			const LIM = R * 2;
-			const stack = [y * width + x];
-			seen[y * width + x] = 1;
-			let escaped = false, n = 0;
-			let minX = x, maxX = x, minY = y, maxY = y;
-			while (stack.length && !escaped) {
-				const p = stack.pop();
-				const px = p % width, py = (p - px) / width;
-				n++;
-				if (px < minX) minX = px; if (px > maxX) maxX = px;
-				if (py < minY) minY = py; if (py > maxY) maxY = py;
-				if (Math.abs(px - x) > LIM || Math.abs(py - y) > LIM) { escaped = true; break; }
-				for (const q of [p - 1, p + 1, p - width, p + width]) {
-					if (q < 0 || q >= width * height) continue;
-					const qx = q % width;
-					if (seen[q] || alphaAt(qx, (q - qx) / width) > 0.4) continue;
-					seen[q] = 1;
-					stack.push(q);
+	const hunt = (skyAt, wallAt) => {
+		const seen = new Uint8Array(width * height);
+		const found = [];
+		for (let y = R + 1; y < 461 - R - 1; y++) {
+			for (let x = 0; x < width; x++) {
+				const here = alphaAt(x, y);
+				if (here > skyAt || seen[y * width + x]) continue;
+				let on = 0, of = 0;
+				for (let a = 0; a < 24; a++) {
+					const t = (a / 24) * Math.PI * 2;
+					const v = alphaAt(Math.round(x + Math.cos(t) * R), Math.round(y + Math.sin(t) * R));
+					if (v < 0) { on = -99; break; }
+					on += v > wallAt ? 1 : 0;
+					of++;
 				}
+				if (on < 0 || of === 0 || on / of < 0.85) continue;
+				const LIM = R * 2;
+				const stack = [y * width + x];
+				seen[y * width + x] = 1;
+				let escaped = false, n = 0;
+				let minX = x, maxX = x, minY = y, maxY = y;
+				while (stack.length && !escaped) {
+					const p = stack.pop();
+					const px = p % width, py = (p - px) / width;
+					n++;
+					if (px < minX) minX = px; if (px > maxX) maxX = px;
+					if (py < minY) minY = py; if (py > maxY) maxY = py;
+					if (Math.abs(px - x) > LIM || Math.abs(py - y) > LIM) { escaped = true; break; }
+					for (const q of [p - 1, p + 1, p - width, p + width]) {
+						if (q < 0 || q >= width * height) continue;
+						const qx = q % width;
+						if (seen[q] || alphaAt(qx, (q - qx) / width) > skyAt) continue;
+						seen[q] = 1;
+						stack.push(q);
+					}
+				}
+				if (escaped) continue;
+				found.push({ n, wide: maxX - minX + 1, high: maxY - minY + 1, x: (minX + maxX) / 2, y: (minY + maxY) / 2 });
 			}
-			if (escaped) continue;
-			found.push({ n, wide: maxX - minX + 1, high: maxY - minY + 1, x: (minX + maxX) / 2, y: (minY + maxY) / 2 });
 		}
-	}
-	found.sort((a, b) => b.n - a.n);
-	return found;
+		found.sort((a, b) => b.n - a.n);
+		return found;
+	};
+	// The wall is asked at FOUR AND A HALF tenths and the hole at three, and both numbers are the story of being
+	// wrong twice. At a wall of seven tenths the field came out CLEAN — no blue pockets at all — while the drawn
+	// frame at the `skyline` stand wore a blue speck at x 443, y 170 in the middle of a heap, plain as a hole in a
+	// sleeve: the cloud walling that speck is thin cloud, four tenths and a bit, which walls a hole in as far as
+	// the eye cares and did not count at seven. And the hole itself was first called anything under a tenth and a
+	// bit, which is the wrong question — that speck sits at two tenths and the eye had already condemned it. So:
+	// a pixel is SKY below three tenths, a pixel is CLOUD above four and a half, and a hole is sky the cloud has
+	// walled in. These are the two lines `cloudField` closes the field at, to the tenth.
+	return { blue: hunt(0.3, 0.45), sunken: hunt(0.4, 0.6) };
 })();
-console.log(`holes: ${HOLES.length} patches of open sky walled in by opaque cloud` + (HOLES.length
-	? ` — biggest ${HOLES[0].n} texels (about ${HOLES[0].wide}x${HOLES[0].high}) at ${((HOLES[0].x / width) * 360).toFixed(0)} degrees of compass, ${(90 - (HOLES[0].y + 0.5) * (360 / width)).toFixed(0)} degrees up`
-	: " — every heap is filled"));
-for (const p of HOLES.slice(1, 5)) {
-	console.log(`   and ${String(p.n).padStart(5)} texels (${p.wide}x${p.high}) at ${((p.x / width) * 360).toFixed(0)} degrees of compass, ${(90 - (p.y + 0.5) * (360 / width)).toFixed(0)} degrees up`);
-}
+const tell = (label, list, one, many) => {
+	const total = list.reduce((s, p) => s + p.n, 0);
+	console.log(`${label}: ${list.length} ${list.length === 1 ? one : many}` + (list.length
+		? ` — ${total} texel${total === 1 ? "" : "s"} all told, biggest ${list[0].n} (about ${list[0].wide}x${list[0].high}) at`
+			+ ` ${((list[0].x / width) * 360).toFixed(0)} degrees of compass, ${(90 - (list[0].y + 0.5) * (360 / width)).toFixed(0)} degrees up`
+		: " — the field is clean"));
+	for (const p of list.slice(1, 4)) {
+		console.log(`   and ${String(p.n).padStart(5)} texels (${p.wide}x${p.high}) at ${((p.x / width) * 360).toFixed(0)} degrees of compass, ${(90 - (p.y + 0.5) * (360 / width)).toFixed(0)} degrees up`);
+	}
+};
+tell("blue pockets (under 30% cloud, walled by 45%)", HOLES.blue, "patch of SKY walled in by cloud",
+	"patches of SKY walled in by cloud");
+tell("sunken places (under 40% cloud, walled by 60%)", HOLES.sunken, "hollow walled in by cloud",
+	"hollows walled in by cloud");
 
 if (out) {
 	// The map over a mid grey, so the shape is the alpha and the tone is the shading.

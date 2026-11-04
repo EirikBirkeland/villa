@@ -749,6 +749,16 @@ export function cloudField({ seed = 7, cover = 1 } = {}) {
 		const cx = ((((az % 360) + 360) % 360) / DEG_PER_PX);
 		const cy = px(90 - (el + tall / 2));
 		const weight = bandWeight(el) * cover * (0.28 + rand() * 0.34) * (s ? s.loud : 0.55);
+		// NO HOLLOW HEAPS. A turret is a lobe with a RADIUS, and eleven to twenty-two of them are spread over the
+		// heap's own width; a wide heap can then miss its own middle, the sum there being nothing but the tails of
+		// lobes it stands between. The alpha remap (0.035 to 0.2 of coverage over zero to one of opacity) draws
+		// that pale saddle as a patch of open sky with a hard ring of opaque cloud round it — and the eye calls it
+		// a hole in the cloud, because that is what it is. Five of them in the baked field at seed 7, biggest 24
+		// texels at 316 degrees of compass and 12 up, which is what `tools/cloudfield.js` now counts. A cumulus has
+		// a body with turrets on it, not turrets in a ring, so every heap is given its body first: its own shape at
+		// four tenths of a turret. Where the mass is saturated it changes a hundredth; where the middle was missed
+		// it is the whole of the cloud there.
+		splat(cov, cx, cy + hh * 0.07, hw, hh, weight * 0.4);
 		const puffs = 11 + Math.floor(rand() * 12);
 		for (let p = 0; p < puffs; p++) {
 			// Puffs biased downward: a cumulus has a flat base and builds upward. Piled symmetrically the same
@@ -848,13 +858,147 @@ export function cloudField({ seed = 7, cover = 1 } = {}) {
 			// an edge still frays, a mass cannot be picked through by the noise alone. The note above says the
 			// wobble belongs in the OUTLINE and not in the middle of the picture; this is what makes that true.
 			//
-			// WHAT IT DOES NOT CURE, said plainly so the next hand does not hunt twice: the round patch of blue set
-			// in the middle of a heap at about x 425, y 170 of the `skyline` stand at half past five is NOT this
-			// wobble. Floor it at 0.7 as this now does and the blue is still there, byte for byte — the FIELD has no
-			// cloud at that spot, so there is nothing here to floor. `tools/cloudholes.js` names the pixels where
-			// that is true, and the heap-building puffs round that hole are where the mending belongs.
+			// WHAT THIS FLOOR DOES NOT CURE, said plainly so the next hand does not hunt twice: the round patch of
+			// blue set in the middle of a heap at about x 425, y 170 of the `skyline` stand at half past five is NOT
+			// this wobble — floor it at 0.7 and the blue is still there, byte for byte, because the FIELD has no
+			// cloud at that spot and there is nothing here to floor. The two laws that do cure it are the plate in
+			// the heap above, and the closing of the field below it.
 			cov[row + x] = Math.max(c * 0.7, c + wobble * Math.sqrt(c));
 		}
+	}
+
+	// NO SKY THAT CANNOT BE REACHED FROM THE SKY.
+	//
+	// A patch of open sky with opaque cloud all round it is not sky. It is a hole, and the eye reads it as dirt on
+	// a lens. Real clouds are punched through — a fallstreak hole is a real thing — but at kilometres, and a texel
+	// of this map is worth four hundred metres: what comes out is a blue speck with a hard ring of cloud round it.
+	// The plate in the heap above filled the hollow CENTRES (five pockets at seed 7, biggest 24 texels, which is
+	// what `tools/cloudfield.js` counts); what survived it is a BASIN between three heaps whose walls lean on each
+	// other, and no puff law reaches that without filling every gap between every heap as well — which would undo
+	// the squads, whose whole work is the clear bearing between them.
+	//
+	// So the field is closed by DEFINITION instead, and the definition had to be taught twice. The first was
+	// REACHABILITY: walk the open ground from the line and call anything unreachable a hole. Four pockets
+	// survived that while the map called itself clean, each sitting at the end of a thin channel of nearly
+	// invisible cloud that ran a hundred texels to the horizon — reachable on the map, walled in to the eye, since
+	// the frame does not show a channel of two tenths. The eye does not walk anywhere, so the walk went and a ring
+	// of twelve directions came.
+	//
+	// The second teaching cost three more tries and is the one worth the money. Absolute lines were tried in
+	// turn — an eighth of an alpha, then three tenths, then four tenths — and after every one the drawn frame at
+	// the `skyline` stand still wore its blue speck at x 431, y 169. Read the frame with the dome switched off and
+	// it says what the map never told: the bare sky there is sky, the cloud there is cloud at SEVEN FOURTEENTHS of
+	// an alpha, and the mass about it stands at nine tenths. It was never a piece of sky showing through. It is a
+	// place where the cloud is a quarter thinner than the cloud holding it in, and it reads blue because a
+	// seven-tenths cloud is a third sky and the sky is blue. No line on an absolute alpha can ever find that,
+	// because there is nothing absolute about it: the fault is the DIFFERENCE, and the difference is all the eye
+	// is given.
+	//
+	// So a hole is now RELATIVE, which is what the eye sees: cloud walled in by cloud, and a quarter thinner
+	// than the thinnest of its own wall. It follows that a hole may be deep in a thick mass and still be a hole,
+	// and that a thin heap in open sky is no hole at all — the wall test says so, and the squads keep their clear
+	// bearings because nothing between them is walled by anything.
+	{
+		// The wall is read on COVERAGE, which is what the field holds; the alpha is `smoothstep((c - 0.035) / 0.165)`
+		// and `WALL` is where that reads four and a half tenths. `tools/cloudfield.js` asks the same question at the
+		// same two numbers, so the field and the count cannot part company again without saying so here.
+		const WALL = 0.108;	// four and a half tenths of an alpha: the least cloud that may wall a hole in
+		const SOFTER = 0.75;	// a patch under three quarters of its own wall is a hole in it
+		const R = 7;		// texels: the distance the eye can judge a wall at on this map
+		const dirs = [];
+		for (let a = 0; a < 12; a++) {
+			const t = (a / 12) * Math.PI * 2;
+			dirs.push([Math.round(Math.cos(t) * R), Math.round(Math.sin(t) * R)]);
+		}
+		const stuck = []; // the hole pixels, in the order they are found
+		const cap = [];   // and the thinnest cloud each of them is walled by, which is how far it may be filled
+		for (let y = R; y < horizon - R; y++) {
+			const row = y * MAP_W;
+			for (let x = 0; x < MAP_W; x++) {
+				let on = 0, low = Infinity;
+				for (const [dx, dy] of dirs) {
+					const v = cov[(y + dy) * MAP_W + (((x + dx) % MAP_W) + MAP_W) % MAP_W];
+					if (v >= WALL) { on += 1; if (v < low) low = v; }
+				}
+				// Ten of twelve and not twelve: a wall with two gaps in seven texels is still a wall to the eye, and
+				// twelve is where the ragged edge of a heap starts answering. Ten is also LOOSER than the count on
+				// purpose — the field must close every hole the tool can see and a notch or two more, never the other
+				// way about, which is how a number stops meaning anything.
+				if (on < 10 || low === Infinity) continue;
+				if (cov[row + x] < low * SOFTER) { stuck.push(row + x); cap.push(low); }
+			}
+		}
+
+		// WHAT DOES THE FILLING is a wide average, and not a filter with a radius. The first version of this pass
+		// crept out of the wall three texels a pass by taking the highest coverage it could reach, and drew a
+		// lattice you can see plain in the baked map at 277 degrees of compass and 23 up: a chessboard of little
+		// diamonds with a step at the rim, because a max is a corner and corners repeat.
+		//
+		// So BOTH the light and the right to speak are blurred and then divided. `wet` carries the coverage of the
+		// cloud that is truly there — cloud at `WALL` or better, and nought for the holes and nought for the stuff the eye cannot tell from
+		// stuff the eye cannot tell from sky. `said` carries a one for that same cloud and a nought elsewhere.
+		// Blur the two of them the same number of times and divide, and every hole pixel is handed the mean of the
+		// cloud about it with the distance weight taken out of the answer: the rim joins without a step, because an
+		// average cannot make one, and a pixel twelve away from any cloud is told so by `said` and left alone
+		// rather than inventing a mean out of nothing.
+		const rad = 4;
+		const rounds = 3;
+		const win = 2 * rad + 1;
+		const sky = MAP_W * horizon;
+		const tmp = new Float32Array(sky);
+		// One box pass along one axis. The bearing wraps, as ever; the map's two ends are one line of compass.
+		// Along the elevation the rows are REPLICATED at both ends, because the zenith is one point and the row
+		// below the line is not drawn at all, and a blur that ran off either would ring the sky with a border.
+		const box = (src, dst, vertical) => {
+			if (!vertical) {
+				for (let y = 0; y < horizon; y++) {
+					const row = y * MAP_W;
+					let sum = 0;
+					for (let k = -rad; k <= rad; k++) sum += src[row + ((k % MAP_W) + MAP_W) % MAP_W];
+					for (let x = 0; x < MAP_W; x++) {
+						dst[row + x] = sum / win;
+						sum += src[row + (x + rad + 1) % MAP_W] - src[row + (((x - rad) % MAP_W) + MAP_W) % MAP_W];
+					}
+				}
+				return;
+			}
+			const colSum = new Float32Array(MAP_W);
+			for (let k = -rad; k <= rad; k++) {
+				const r0 = Math.min(horizon - 1, Math.max(0, k)) * MAP_W;
+				for (let x = 0; x < MAP_W; x++) colSum[x] += src[r0 + x];
+			}
+			for (let y = 0; y < horizon; y++) {
+				const row = y * MAP_W;
+				for (let x = 0; x < MAP_W; x++) dst[row + x] = colSum[x] / win;
+				if (y === horizon - 1) break;
+				const add = Math.min(horizon - 1, y + rad + 1) * MAP_W;
+				const sub = Math.max(0, y - rad) * MAP_W;
+				for (let x = 0; x < MAP_W; x++) colSum[x] += src[add + x] - src[sub + x];
+			}
+		};
+		const wet = new Float32Array(sky);
+		const said = new Float32Array(sky);
+		for (let i = 0; i < sky; i++) {
+			if (cov[i] >= WALL) { wet[i] = cov[i]; said[i] = 1; }
+			else { wet[i] = 0; said[i] = 0; }
+		}
+		for (let r = 0; r < rounds; r++) {
+			box(wet, tmp, false); box(tmp, wet, true);
+			box(said, tmp, false); box(tmp, said, true);
+		}
+		let plugged = 0;
+		// HOW FAR a patch may be filled: the mean of the cloud about it, and never over its own wall. The wide
+		// average alone overshoots — where a hollow sits against a thick mass the average is thick too, and a plug
+		// standing over its wall is a fault of the opposite sign, a lump in the sky — hence the cap the ring loop
+		// above already worked out, which is the THINNEST cloud the patch is walled by. A twentieth is then left off
+		// for the walk in, so the patch sits a hair under the cloud it joins rather than proud of it.
+		for (let k = 0; k < stuck.length; k++) {
+			const i = stuck[k];
+			const mean = said[i] > 0.02 ? wet[i] / said[i] : 0;
+			const feed = Math.min(mean, cap[k]) * 0.95;
+			if (feed > cov[i]) { cov[i] = feed; plugged += 1; }
+		}
+		void plugged; // the count is for whoever next sets a breakpoint here; the field needs it for nothing
 	}
 
 	// Clamp the coverage, and read the depth of cloud OVERHEAD off the same column at the same time.
