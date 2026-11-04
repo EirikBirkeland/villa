@@ -602,25 +602,28 @@ export function buildDayCycle(scene, rig) {
 			scene.fogColor = new Color3(...s.fog);
 			scene.fogDensity = s.fogD;
 		}
-		// The share of the sky's light that the air between a visitor and the far wood lends back to it.
+		// The share of the sky's light that the air between a visitor and the far country lends back to it.
 		//
-		// The band stands outside the scene's haze on purpose (`far.applyFog = false` in src/world.js): the fog
-		// used to be eighty-five per cent of every pixel out there and no pattern could survive it. What standing
-		// outside it costs is the haze's OWN light — a ridge seen through a hundred and thirty metres of air is
-		// lit by the sky AND by that air, and the second half was simply missing. So the hour's haze colour is
-		// added to the band, at `RIDGE_HAZE` of itself, with `RIDGE_HAZE_COOL` on the channels: what a long path
-		// scatters into your eye is bluer than the same haze shone through briefly, which is why the three numbers
-		// are not one number. Weighed on the standing west stand at half past five, where the band measures
-		// rgb(110,141,137) with it and rgb(111,152,113) — mint, forty-one of green over red — without.
+		// Two bands stand outside the scene's haze on purpose (`far.applyFog` and `ridgeFar.applyFog` in
+		// src/world.js): the fog used to be eighty-five per cent of every pixel out there and no pattern could
+		// survive it. What standing outside it costs is the haze's OWN light — a ridge seen through a hundred and
+		// thirty metres of air is lit by the sky AND by that air, and the second half was simply missing. So the
+		// hour's haze colour is added to every material that asks for it (`hazeLend` on the material, which is how
+		// loud), with `RIDGE_HAZE_COOL` on the channels: what a long path scatters into your eye is bluer than the
+		// same haze shone through briefly, which is why the three numbers are not one number. Weighed on the
+		// standing west stand at half past five, where the near ridge measures rgb(88,119,111) with it and
+		// rgb(77,112,78) — mint, thirty-five of green over red and thirty-four over blue — without.
 		//
-		// The hour rides along for nothing, which is the part worth having: the band has taken no colour from the
-		// hour since it left the fog. At twenty to seven the haze is a dull rose and the ridge goes a cold grey
-		// mass under a bright sky, which is what hills do at sunset; at half past nine the haze is nearly black
-		// and the ridge is a black edge on a black sky again. `?ridgehaze=0` takes the whole term out, and so
-		// does `?nofog=1`, which is meant to mean the air is gone and not half gone.
-		if (mats.farTree) {
-			const lend = rig.noFog ? 0 : RIDGE_HAZE * clamp01(rig.ridgeHaze === undefined ? 1 : rig.ridgeHaze);
-			mats.farTree.emissiveColor.set(
+		// The hour rides along for nothing, which is the part worth having: the bands have taken no colour from
+		// the hour since they left the fog. At twenty to seven the haze is a dull rose and the ridges go cold grey
+		// masses under a bright sky, which is what hills do at sunset; at half past nine the haze is nearly black
+		// and they are black edges on a black sky again. `?ridgehaze=0` takes the whole term out, and so does
+		// `?nofog=1`, which is meant to mean the air is gone and not half gone.
+		for (const mat of Object.values(mats)) {
+			const ask = mat && mat.userData && mat.userData.hazeLend;
+			if (!ask || !mat.emissiveColor) continue;
+			const lend = rig.noFog ? 0 : RIDGE_HAZE * ask * clamp01(rig.ridgeHaze === undefined ? 1 : rig.ridgeHaze);
+			mat.emissiveColor.set(
 				s.fog[0] * RIDGE_HAZE_COOL[0] * lend,
 				s.fog[1] * RIDGE_HAZE_COOL[1] * lend,
 				s.fog[2] * RIDGE_HAZE_COOL[2] * lend

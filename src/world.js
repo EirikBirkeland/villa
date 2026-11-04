@@ -973,9 +973,12 @@ export function buildDistance(scene, mats) {
 	// its crest — which the scene's fog could never do, because the foot and the crest are a metre apart in
 	// distance and a world apart in haze.
 	//
-	// What it costs: the band no longer takes the colour of the hour's haze, because the sky it reflects is
-	// the cube drawn at the start and the fog is the number of the hour. It darkens with the hour all the
-	// same, since the light goes with it, and at night a far ridge SHOULD be a black edge on a black sky.
+	// What it costs: the band takes the hour's colour through the sky it can see (the cube drawn at the start)
+	// and not through the fog, and it darkens with the hour since the light goes with it — at night a far ridge
+	// SHOULD be a black edge on a black sky. The haze's own light is put back by the day cycle every frame
+	// (`hazeLend` on `mats.farTree`, `RIDGE_HAZE` in src/daylight.js), which is how the ridge gets its cool
+	// slate at half past five, its cold grey mass under a rose sky at twenty to seven, and its blue silhouette
+	// under the moon.
 	far.applyFog = false;
 	// And the sun's own beam is taken off this one mesh, which is the other half of standing outside the haze.
 	// Measured at half past five with the band out of the fog: the stretch of ridge that faces the sun came out
@@ -996,6 +999,60 @@ export function buildDistance(scene, mats) {
 		if (light instanceof DirectionalLight) light.excludedMeshes.push(far);
 	}
 	meshes.push(far);
+
+	// ---- the ridge behind the ridge (`ridgeFarBand`)
+	//
+	// The ladder this file promises in its header is four depths, each paler and bluer than the one in front of
+	// it. Three had been built — the near dark wood, the pale wood on the far ridge, and the sky — and the eye
+	// got one hard outline out of it. A ridge that is the last thing in the world has nowhere left to be, and a
+	// skyline of one edge is a flat: the fault has been on the list as "the distant hills are a flat silhouette"
+	// for six sessions, and no amount of painting the one band could mend the fact that behind it there was
+	// nothing but sky.
+	//
+	// So: one more curtain, sixty metres further out and twenty taller, standing a degree or two of sky above
+	// the first where its own waves let it. Three things keep it from reading as a second flat laid behind the
+	// first:
+	//
+	//   it is paler than the band in front and bluer, and it is paler because of the sky's light LENT over it
+	//     (`hazeLend` 1.6 on `mats.ridgeFar`) and not because it was painted pale — see that material for why
+	//     the distinction matters;
+	//   its edge works at longer wavelengths only. Nothing finer than twelve metres of ring here: at that
+	//     distance a crown is under the size a curtain can carry, and the last band that forgot this came back
+	//     as a range of green mountains;
+	//   its broad tone is the narrowest of the three bands (0.86 to 1.14 against the far wood's 0.76 to 1.16),
+	//     because haze is an equaliser: stands of different trees a hundred and eighty metres off do not differ
+	//     by half as much as they do at a hundred and thirty, and a ridge behind a ridge that is more contrasty
+	//     than the one in front of it is a stuck-on flat in a week.
+	const ridgeFar = skylineBand(scene, mats.ridgeFar, "ridgeFarBand", {
+		centre: hedgeCentre,
+		half: [176, 164],
+		step: 1.1,
+		spread: 24,
+		low: 34,
+		high: 64,
+		// One hundred and thirty metres of ridge to a repeat. At ninety — the number in front of it — the same
+		// canvas repeats five times across a wide view out there, and five alike shapes in one line is the
+		// thing the eye is built to notice.
+		tile: 130,
+		vTile: 130,
+		seed: 2903,
+		waves: [
+			[86, 0.34, 3], // a whole wood: the mass of the range, and the reason it is a ridge and not a wall
+			[34, 0.32, 19], // a stand
+			[15, 0.24, 37], // a clump of crowns, which is as fine as this distance can go
+			[12, 0.1, 53], // and the tallest heads, to keep the line from ever running straight
+		],
+		slopes: 0.7,
+		// The haze that lies down in the valley: the same ramp the band in front wears, so the foot of this one
+		// goes pale and its crest keeps its edge against the sky.
+		haze: 1,
+		tone: [0.86, 0.28],
+	});
+	ridgeFar.applyFog = false;
+	for (const light of scene.lights) {
+		if (light instanceof DirectionalLight) light.excludedMeshes.push(ridgeFar);
+	}
+	meshes.push(ridgeFar);
 
 	// Fold the palms into two meshes. The browser draws a handful of things out there instead of a
 	// hundred and thirty, and the drawing tool reads them just as easily. The two ranks of the belt are

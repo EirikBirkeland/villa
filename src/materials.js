@@ -994,9 +994,11 @@ export function createMaterials(scene) {
 	//     the Villa moves by a byte. The dome over the garden at half past five is what the environment cube
 	//     holds, and the band's faces are tipped up into it by `slopes` in `world.js`, so the share of sky
 	//     they are given is a share they really have and not one borrowed.
-	//   albedoColor — a pale, greyed, slightly cool green, which IS the haze: it used to arrive as fog sprayed
-	//     over the wood, and now it is painted into the wood, because fog sprayed over a wood spends the
-	//     picture along with the pigment. See `farBelt`, where the band stands outside the fog.
+	//   albedoColor — the wood's own pigment, which is a cool grey because a hundred and thirty metres of air
+	//     is doing the colouring and not the leaves. The haze's own LIGHT is not here: it used to arrive as fog
+	//     sprayed over the wood, which spent the picture along with the pigment, and it is now lent back by the
+	//     hour through `emissiveColor` (`RIDGE_HAZE` in src/daylight.js). See `farBelt`, where the band stands
+	//     outside the fog.
 	//   farRidgeCanvas — the hillside: stands, clumps and crown grain at the sizes that survive the distance,
 	//     with its own mean light near white so that it does not eat the little light there is to have.
 	//
@@ -1033,6 +1035,31 @@ export function createMaterials(scene) {
 	// culled: a tool camera stood outside the ring — and there are three of them in `tools/` — would
 	// otherwise see a hole in the horizon and photograph the sky where a wood stands.
 	mats.farTree.backFaceCulling = false;
+	// The band stands outside the scene's haze, so the day cycle lends this material the hour's haze as light
+	// of its own; the number is how loud that lending is, one being what this band was weighed at.
+	// See `RIDGE_HAZE` in src/daylight.js.
+	(mats.farTree.userData || (mats.farTree.userData = {})).hazeLend = 1;
+
+	// ---- the ridge behind the ridge -----------------------------------------
+	//
+	// This file's own promise, in `buildDistance`, is four depths, "each paler and bluer than the one in front
+	// of it". Three were built. The dark wood, the pale wood, and then nothing: one hard outline against the
+	// sky, which is why a picture of the horizon reads as a painted flat and not as country — a ridge that is
+	// the last thing in the world has no room left to be anywhere.
+	//
+	// So here is the fourth rung, and it costs one more curtain: twenty metres taller and sixty further out,
+	// with less of its own colour left to see and more of the sky's light laid over it. Its pigment is dimmer
+	// than `farTree`'s, not paler, on purpose: what makes the farthest ridge the palest thing on the horizon is
+	// the haze's ADDED light and not its own, and a ridge painted pale in the first place loses its flanks the
+	// way the first one did.
+	mats.ridgeFar = pbr(scene, "ridgeFar", { roughness: 1 });
+	mats.ridgeFar.environmentIntensity = 5.6;
+	mats.ridgeFar.albedoColor = paint([142, 162, 178]);
+	mats.ridgeFar.albedoTexture = texture(scene, farRidgeCanvas(512), { name: "farRidgeFar", scale: 1 });
+	mats.ridgeFar.specularIntensity = 0;
+	mats.ridgeFar.emissiveColor = new Color3(0.088, 0.112, 0.131);
+	mats.ridgeFar.backFaceCulling = false;
+	(mats.ridgeFar.userData || (mats.ridgeFar.userData = {})).hazeLend = 1.6;
 
 	// ---- glass, metal, cloth, odds and ends --------------------------------
 	// Glass that is a mirror is a bad picture: at roughness 0.03 and full reflection the whole wall

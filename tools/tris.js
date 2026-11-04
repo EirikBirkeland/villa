@@ -43,7 +43,7 @@ buildProps(scene, mats, noShadows);
 
 // The same family of meshes, by the name its builder gives it: every mesh whose name starts with these
 // words is counted as one plant part.
-const FAMILIES = ["bananaLeaves", "bananaStems", "bananaBud", "palmLeaves", "palmTrunk", "shrub", "hedgeCrest", "hedge", "jungleBelt", "jungleHighBelt", "farPalmFronds", "farBelt", "grassTufts", "bush", "tuft", "canopy"];
+const FAMILIES = ["bananaLeaves", "bananaStems", "bananaBud", "palmLeaves", "palmTrunk", "shrub", "hedgeCrest", "hedge", "jungleBelt", "jungleHighBelt", "farPalmFronds", "farBelt", "ridgeFarBand", "grassTufts", "bush", "tuft", "canopy"];
 
 const tris = (mesh) => {
 	const idx = mesh.getTotalIndices();
