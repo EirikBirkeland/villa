@@ -194,7 +194,12 @@ function boot() {
 	// `src/clouds.js`), so there is no noon lift left to dial; `?cloudshade=` is the walk
 	// (`SHADE_MIX` in `src/clouds.js`): how much of a cloud's shading comes from which side the sun is on rather
 	// than from how much cloud is above it — nought puts back the well-shaded sky where every heap was a white
-	// band over a grey slab with no left or right about it.
+	// band over a grey slab with no left or right about it. `?cloudscatter=` is the forward scatter — the sun's
+	// own light thrown on past the drops toward the eye — and nought takes it out, which is the A/B that shows
+	// whether a heap's shaded side is being painted warm by a lamp it never saw (`src/clouds.js`). `?wash=` is
+	// the aerial perspective of clouds: how much of a low heap's light and colour belongs to the air you are
+	// looking through rather than to the cloud (`WASH_K` in `src/clouds.js`), nought being the sky with no depth
+	// in it at all — every heap equally near, and the ones along the line reading as bruises.
 	const clouds = buildClouds(scene, {
 		cover: dial("clouds", 1),
 		seed: dial("cloudseed", 7),
@@ -211,6 +216,8 @@ function boot() {
 		beltCrown: dial("beltcrown", BELT_CROWN),
 		moon: dial("moon", 1),
 		shade: dial("cloudshade", SHADE_MIX),
+		scatter: dial("cloudscatter", 1),
+		wash: dial("wash", 1),
 	});
 	// Dressed in the hour before anything is allowed to look at it. The reflected sky a few lines below is
 	// baked once, here, and the day cycle does not redraw it when it is stood at the hour it was already

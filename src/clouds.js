@@ -172,15 +172,74 @@ const CLOUD_DAY = 0.95;
 // were the same loudness at every bearing, and the half of the sky the sun stood in was the dullest half of the
 // picture.
 //
-// HOW IT IS CUT: one broad lobe about the sun's own bearing (the exponent is on the half-cosine, so 1.6 puts it
-// past forty degrees either side and keeps the far side of the sky clear) and it stands down wherever the dusk's
-// afterglow stands up — `gather` takes it out — so the measured hours of the evening, whose glow has been weighed
-// to pieces, are not touched by a new lamp.
+// HOW IT IS CUT — and it is cut by ANGLE, not by bearing, which is this session's mending.
+//
+// It used to be `pow(0.5 + 0.5*cos(az - sunAz), 1.6)`: a lobe in the compass alone, ignoring how high either
+// party stands. Two faults came out of that, and the second is the pink bruise the master's eye caught in
+// `pictures/4001-skyline.png`:
+//
+//   the ANGLE between the eye's ray and the lamp is what forward scatter answers, not the gap in bearing. A heap
+//     overhead with the sun fifteen degrees from the zenith on the far side is 25 degrees from the lamp and ought
+//     to glow; the compass lobe read it as 180 degrees away and gave it nought, while a heap on the horizon
+//     seventy degrees off in bearing but sixty-four degrees off in ANGLES got half the peak.
+//   and the add was added to every pixel the dome covers, in the sun's undiluted colour, whatever the heap
+//     thought of that light. A belly in its own mass's shadow kept the whole of it — light it never received.
+//     `tools/skybands.js`, with its coverage arithmetic mended, read the result out of the half-past-five frame:
+//     the cloud's OWN red minus blue was **+30 on the shaded quarter and +8 on the lit quarter**, in the band
+//     ten to sixteen degrees up. Backwards. A shaded face sees the blue of the sky and nothing else, so it owes
+//     to be COOL; a warm belly is forward scatter lying about a lamp that light never reached.
+//
+// So the lobe is now the phase angle (`towards` — the cosine of the angle between this patch of sky and the
+// lamp, which the dome already computes for the moon's glow), and its exponent went 1.6 → 3 because a phase lobe
+// measured in true angles has to be narrower to claim the same quarter: forward scatter is strongly peaked, and
+// at a right angle from the lamp it should be a sixth of the peak and not a third. And the whole add is gated by
+// SCATTER_LIT below, so a face turned away from the lamp scatters only what it was given.
 //
 // 0.35 of the hour's cloud light is what was looked at: at 0.7 the quarter round the sun went to a white sheet
-// that took the heaps out of it, and at 0.15 there was no bearing to the sky at all.
+// that took the heaps out of it, and at 0.15 there was no bearing to the sky at all. Address bar
+// `?cloudscatter=` scales it, nought being the A/B that shows what this lamp is worth on its own.
 const DAY_SCATTER = 0.35;
-const DAY_LOBE = 1.6;
+const DAY_LOBE = 3;
+
+// How much of the forward scatter a face turned away from the lamp keeps. Nought is the physics: a pixel in the
+// shadow of its own heap scatters none of the light it is shadowed from. One is what the Villa shipped, and it
+// is the pink bruise. What it now wears is the lamp's own lit fraction of the pixel, so a shaded quarter of a
+// heap keeps a little (real clouds are not opaque slabs, and a belly does glow at its rim) and a gut keeps
+// almost nothing.
+export const SCATTER_LIT = 0.85;
+
+// AERIAL PERSPECTIVE FOR CLOUDS: a heap low in the sky is seen through a long reach of air, and that air has a
+// colour and a light of its own.
+//
+// WHY IT EXISTS. Nine sessions were spent giving the RIDGE this law — the far bands lent the hour's haze, the
+// contrast spent with distance, the pigment kept out of the air's business — and the cloud dome has never had a
+// word of it. Every heap in the Villa wears its full noon modelling whether it is overhead or along the line.
+// The picture that produced is in `pictures/4001-skyline.png`: heaps fifteen to twenty-five degrees up that read
+// as bruises — a warm grey mass in front of a pale cool sky, darker than the air they are standing in.
+// `tools/skybands.js` put numbers on it: in the band ten to sixteen degrees up the cloud's OWN light ran +15 per
+// cent warm (red over blue, as a share of its own light) where the sky beside it ran MINUS 29, and its mean light
+// was fifteen points BELOW the sky at the same pixel. A cloud near the line is forty to a hundred kilometres of
+// air away; the air between is what the eye is really looking at, and it is pale and it is cool.
+//
+// HOW IT IS CUT. The air between the eye and a heap goes as the secant of the zenith angle — the same secant the
+// atmosphere is built on — so the share of the wash is `1 - exp(-WASH_K / sinEl)`, which is what WASH_K sets:
+//
+//   45 degrees up   0.12 of the wash      20 degrees up   0.23       8 degrees up   0.48      3 degrees up   0.78
+//
+// and it is capped at WASH_CAP so the farthest heap on the line keeps a sixth of its own modelling. Below the
+// cap the cloud takes the air's OWN light and the air's own colour: paler than the cloud was, cooler than the
+// cloud was, and less contrasty — which is the same three things the ridge ladder says a distant thing owes.
+//
+// The night is left out (the factor `(1 - night)` where the uniform is set), because the night's cloud floor is
+// measured to pieces already and a wash into a dark sky would take the moonlit heaps out with it.
+//
+// WASH_PALE is how far the air's colour is washed towards white from the fill's blue. `hemiD` alone is fifty-five
+// per cent blue; the horizon air as drawn is twenty-nine, so the fill mixed half-way to white is the colour the
+// eye is actually looking through. Address bar `?wash=` scales the whole law, nought being the picture without it.
+const WASH_K = 0.09;
+const WASH_SHARE = 0.75;
+const WASH_CAP = 0.85;
+const WASH_PALE = 0.32;
 
 // How much of a noon cloud top's light a moonlit cloud's darkest part writes. Tasted from six settings
 // photographed at half past nine (`pictures/tmp/fl-002.png` through `fl-01.png`, live-set through the
@@ -782,7 +841,19 @@ export function cloudField({ seed = 7, cover = 1 } = {}) {
 			const nz = Math.sin(bearing) * r;
 			const wobble = (spaceNoise(nx, ny, nz, RAG_WAVE, 913) - 0.5) * RAG_BROAD
 				+ (spaceNoise(nx, ny, nz, RAG_WAVE * 0.31, 4231) - 0.5) * RAG_FINE;
-			cov[row + x] = Math.max(0, c + wobble * Math.sqrt(c));
+			// The dip may not open a HOLE. The alpha this coverage is turned into is `a*a*(3-2a)` and the ramp is
+			// opaque by two tenths, so a wobble of this size landing on a coverage of 0.3 takes nine points off and
+			// puts that pixel halfway out of the sky — while the same dip on the outline, where the ramp is working,
+			// is exactly the ragged edge this wobble was written for. The floor keeps seven tenths of what is there:
+			// an edge still frays, a mass cannot be picked through by the noise alone. The note above says the
+			// wobble belongs in the OUTLINE and not in the middle of the picture; this is what makes that true.
+			//
+			// WHAT IT DOES NOT CURE, said plainly so the next hand does not hunt twice: the round patch of blue set
+			// in the middle of a heap at about x 425, y 170 of the `skyline` stand at half past five is NOT this
+			// wobble. Floor it at 0.7 as this now does and the blue is still there, byte for byte — the FIELD has no
+			// cloud at that spot, so there is nothing here to floor. `tools/cloudholes.js` names the pixels where
+			// that is true, and the heap-building puffs round that hole are where the mending belongs.
+			cov[row + x] = Math.max(c * 0.7, c + wobble * Math.sqrt(c));
 		}
 	}
 
@@ -917,7 +988,7 @@ export function cloudBytes({ seed = 7, cover = 1 } = {}) {
  * can be weighed against a sky with nothing in it. `stars` of nought takes the star field out, and nought is
  * cheap: the map is not painted at all and one white texel is bound in its place.
  */
-export function buildClouds(scene, { seed = 7, cover = 1, light = 1, stars = 1, starGain = 1, starSeed = 31, dust = 1, nightFloor = 1, glow = 1, lobe = GLOW_LOBE, belt = 1, beltLobe = BELT_LOBE, beltCrown = BELT_CROWN, moon = 1, shade = SHADE_MIX } = {}) {
+export function buildClouds(scene, { seed = 7, cover = 1, light = 1, stars = 1, starGain = 1, starSeed = 31, dust = 1, nightFloor = 1, glow = 1, lobe = GLOW_LOBE, belt = 1, beltLobe = BELT_LOBE, beltCrown = BELT_CROWN, moon = 1, shade = SHADE_MIX, scatter = 1, wash = 1 } = {}) {
 	if (!(cover > 0)) return null;
 
 	// What the card is handed: the bytes, and not a canvas. See `cloudBytes` above — a canvas
@@ -1016,8 +1087,13 @@ uniform float sunLobe;
 uniform float shadeMix;
 // How much of a cloud's light comes from the sky all round it rather than from the lamp: 0..1. See the walk.
 uniform float skyShare;
-// The day's forward scatter: how loud, and in what colour. See DAY_SCATTER at the head of this file.
-uniform vec3 dayLight;
+// The day's forward scatter: how loud, and in what colour. See DAY_SCATTER at the head of this file. It is a
+// SHARE of the pixel's own light and not a light in its own right, so it arrives as a colour and a number.
+uniform vec3 dayColour;
+uniform float dayScatter;
+// The air between the eye and a heap: its light and its colour in one. The shader decides how much of a cloud it
+// claims, by how low the heap sits — see WASH_K at the head of this file.
+uniform vec3 washLight;
 // The Belt of Venus: the rose wash over the horizon OPPOSITE the gone sun, where it stands in compass and how
 // wide its quarter is. It is added where the sky is bare and not where a cloud is, because it is light the
 // cloud is standing in front of. See BELT_LOBE at the head of this file.
@@ -1109,11 +1185,34 @@ void main(void) {
 	float face = clamp(0.5 + (crossed2 - 1.0) * 0.8, 0.0, 1.0);
 	light *= mix(vec3(1.0), mix(vec3(0.84, 0.93, 1.10), vec3(1.10, 1.0, 0.88), face), 0.8 * shadeMix);
 	// FORWARD SCATTER: the air and the drops in a cloud throw the sun's light on past themselves, so a heap the
-	// sun stands behind is louder than the same heap seen on the far side of the sky. This is a broad lobe and it
-	// is a day thing: gather is the dusk's own afterglow, which does the same work with its own measured numbers
-	// once the sun is on the line, and this stands down wherever it stands up.
-	float scatter = pow(0.5 + 0.5 * cos(az - sunAz), ${DAY_LOBE.toFixed(2)});
-	light += dayLight * scatter * (0.35 + 0.65 * cloud.a);
+	// eye is looking at with the lamp behind it is louder than the same heap seen from the side. It is a day
+	// thing: gather is the dusk's own afterglow, which does the same work with its own measured numbers once the
+	// sun is on the line, and this stands down wherever it stands up.
+	//
+	// TWO FIXES HERE, both written out at DAY_SCATTER up the file.
+	//
+	// One: the lobe is the PHASE ANGLE — the uniform named towards, the cosine of the angle between this patch of
+	// sky and the lamp, which the dome already works out for the moon's glow — and not the gap in bearing. The
+	// compass-only version lit a horizon heap sixty-four degrees from the lamp and left a zenith heap twenty-five
+	// degrees from it dark, which is the same lamp answering two different questions.
+	//
+	// Two: a heap may only scatter forwards the light it was GIVEN, which is now said TWICE over.
+	//
+	//   The whole scatter MULTIPLIES the light already in the pixel, where it used to ADD. A gut with a tenth of
+	//     a flank's light therefore gets a tenth of a flank's scatter, and cannot be painted into the sun's colour
+	//     by a coat meant for a flank.
+	//   and crossed2 above is the lamp's own fraction reaching this pixel — one where the walk toward the lamp
+	//     found nothing, a third on the far side of the heap's own mass — so a face turned clean away keeps a sixth
+	//     of the share and a lit flank keeps the whole of it.
+	//
+	// Before both of those the add lay on the shaded face in the sun's undiluted colour and outweighed the little
+	// light that face has: +15 to +20 per cent warm on the bellies against +5 per cent on their own crowns, which
+	// is a bruise and not a cloud. See DAY_SCATTER for the numbers and tools/skybands.js for how they are read.
+	//
+	// (No backticks in this comment: it is inside the shader's own string, and one closes the string.)
+	float scatter = pow(0.5 + 0.5 * towards, ${DAY_LOBE.toFixed(2)});
+	light *= vec3(1.0) + dayColour * (dayScatter * scatter * (0.35 + 0.65 * cloud.a)
+		* mix(1.0, clamp(crossed2, 0.0, 1.0), ${SCATTER_LIT.toFixed(2)}));
 	// The anti-solar band. Same lobe arithmetic as the afterglow and on the other side of the sky, cut to a
 	// band that hugs the line: nought at the horizon itself (the ridge and the haze own that), fullest a few
 	// degrees up, and gone by the time the sky is thirty odd degrees overhead.
@@ -1129,6 +1228,12 @@ void main(void) {
 	// A cloud lying near the moon is lit harder than one away from it, and the floor below is where that
 	// shows: at night it is the floor and not the cloud's own shading that decides how bright the mass is.
 	float glow = pow(max(towards, 0.0), ${MOON_SHARP.toFixed(1)}) * moon.w;
+	// AERIAL PERSPECTIVE. The reach of air between the eye and this heap goes as the secant of the zenith angle,
+	// and the share of the cloud's light that air claims is 1 - exp(-K/sinEl): a twelfth at forty-five degrees up,
+	// half of it at eight degrees, four fifths of it along the line. The air's light and the air's colour are both
+	// in washLight. See WASH_K at the head of this file for the bruise this was written against.
+	float reach = min(1.0 - exp(-${WASH_K.toFixed(3)} / max(sinEl, 0.05)), ${WASH_CAP.toFixed(2)});
+	light = mix(light, washLight, reach);
 	// And a cloud is never darker than the sky it is standing in front of.
 	light = max(light, floorLight * (1.0 + glow));
 	vec3 stars = toLight(texture2D(starMap, vUV).rgb) * starLight;
@@ -1158,7 +1263,7 @@ void main(void) {
 		{ vertex: "villaCloud", fragment: "villaCloud" },
 		{
 			attributes: ["position", "uv"],
-			uniforms: ["worldViewProjection", "tint", "floorLight", "starLight", "moon", "moonPos", "moonAmp", "underLight", "dayLight", "sunAz", "sunLobe", "shadeMix", "skyShare", "beltLight", "beltAz", "beltLobe", "beltCrown"],
+			uniforms: ["worldViewProjection", "tint", "floorLight", "starLight", "moon", "moonPos", "moonAmp", "underLight", "dayColour", "dayScatter", "sunAz", "sunLobe", "shadeMix", "skyShare", "beltLight", "beltAz", "beltLobe", "beltCrown", "washLight"],
 			samplers: ["cloudMap", "starMap"],
 		}
 	);
@@ -1311,12 +1416,19 @@ void main(void) {
 			mat.setFloat("sunLobe", lobe);
 			// The scatter wears the sun's own colour and stands down with the dusk's afterglow, which is the same
 			// work done with measured numbers once the sun is on the line. See DAY_SCATTER at the head of this file.
+			//
+			// It goes to the shader as a COLOUR and a SHARE, and that split is the mending. It used to go as one
+			// premultiplied light which the shader ADDED, so a pixel got the same flat coat of sun colour whether it
+			// was a lit flank or the gut of a heap — and on a gut, which holds almost no light of its own, a coat of
+			// that size IS the whole of its colour. Measured out of the half-past-five frame with tools/skybands.js
+			// (red minus blue as a share of the cloud's OWN light, belly first): the shipped add wrote **+15%, +20%,
+			// +14%** on the shaded faces against +5% on the crowns over them, and ?cloudscatter=0 brought the sky to
+			// +5%, +7%, +1%. A drop can only throw on past itself the light it was handed, so the share of what is
+			// already in the pixel is the honest arithmetic. Note what cancels: the hour's loudness scales the tint
+			// as well, so a SHARE of it needs none of the `light`/`cloudDay` factors this uniform used to carry.
 			const speak = Math.max(s.sunD[0], s.sunD[1], s.sunD[2]) || 1;
-			const scat = CLOUD_LIGHT * CLOUD_DAY * DAY_SCATTER * light * cloudDay * (1 - gather);
-			mat.setColor3("dayLight", new Color3(
-				(s.sunD[0] / speak) * scat,
-				(s.sunD[1] / speak) * scat,
-				(s.sunD[2] / speak) * scat));
+			mat.setColor3("dayColour", new Color3(s.sunD[0] / speak, s.sunD[1] / speak, s.sunD[2] / speak));
+			mat.setFloat("dayScatter", DAY_SCATTER * scatter * (1 - gather));
 			// How much of the cloud's shading to take from the walk toward the lamp instead of from straight
 			// above. Overhead the two are the same road, so the vertical law keeps the whole of it; the nearer the
 			// lamp comes to the line, the more of the heap's own shadow is sideways. At night it goes out: the moon
@@ -1324,6 +1436,18 @@ void main(void) {
 			// picture is decided by `floorLight`, which was measured and is left alone.
 			mat.setFloat("shadeMix", shade * clamp01((SHADE_FULL - s.el) / SHADE_FULL) * (1 - clamp01(s.night)));
 			mat.setFloat("skyShare", skyShare);
+			// The air between the eye and a heap. Its colour is the fill's blue washed towards white — the
+			// horizon's air as the eye draws it is far less blue than `hemiD` on its own — and its loudness is the
+			// sky's, in the cloud's own yardstick: `w` is the sky over the shipped hour, and a noon crown is the
+			// unit, so WASH_SHARE of it lands the wash where the pale band along the line actually sits. Nought by
+			// night: the night's floor is measured already and washing moonlit heaps into a black sky would take
+			// them out with the haze. See WASH_K at the head of this file.
+			const wpk = Math.max(s.hemiD[0], s.hemiD[1], s.hemiD[2]) || 1;
+			const washLoud = CLOUD_LIGHT * WASH_SHARE * w * (1 - clamp01(s.night)) * wash;
+			mat.setColor3("washLight", new Color3(
+				(s.hemiD[0] / wpk + WASH_PALE * (1 - s.hemiD[0] / wpk)) * washLoud,
+				(s.hemiD[1] / wpk + WASH_PALE * (1 - s.hemiD[1] / wpk)) * washLoud,
+				(s.hemiD[2] / wpk + WASH_PALE * (1 - s.hemiD[2] / wpk)) * washLoud));
 			// The Belt of Venus, on the far side of the sky from all of the above. It is worn by the dome and not
 			// by the cloud — it is the sky's own back-scatter, and it is added where there is no cloud — so it
 			// takes the day's rose straight from the table and is scaled by the sky's loudness and not by the
@@ -1344,7 +1468,7 @@ void main(void) {
 			// What this hour asked for, kept where a probe can read it back (`tools/cloudprobe.js`). The uniform
 			// buffer is not legible from JavaScript, and a dusk that will not change is usually a number that
 			// never arrived.
-			mat.painted = { hour: s.hour, el: s.el, az: s.az, lum: s.lum, night: s.night, w, gather, given, bright, under, beltLoud, shadeMix: shade * clamp01((SHADE_FULL - s.el) / SHADE_FULL) * (1 - clamp01(s.night)) };
+			mat.painted = { hour: s.hour, el: s.el, az: s.az, lum: s.lum, night: s.night, w, gather, given, bright, under, beltLoud, washLoud, shadeMix: shade * clamp01((SHADE_FULL - s.el) / SHADE_FULL) * (1 - clamp01(s.night)) };
 
 			// The floor wears the sky's own colour — the fill's blue, which is what the air next to it is — and
 			// it arrives only with the night: by day the cloud's own shading is the whole of its picture, and the
