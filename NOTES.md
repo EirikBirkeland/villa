@@ -14013,3 +14013,102 @@ vestry, and I will not have it in my horizon or my coffee. 🌤️
 
 **Released as v0.151.0** (the ladder read out of the picture, the ridge out of the wash, and the range
 behind stood where the air puts it).
+
+### Session the hundred and twelfth — the sky's own instrument was lying, and what the honest one said
+
+One job, taken from the last session's list: the sky. Nothing new was added to the Villa; three laws were mended
+and one of them was in a tool. `tools/headroom.js`: 2016 of 2048 free, so the eyes were in the room all session.
+
+**FIRST, THE RULER. `tools/skybands.js` undid its own blend with the wrong coverage.** It computed
+`1 - (drawn - bare)/bare` where the answer is `1 - (drawn - black)/bare` — the difference from BLACK, not the
+difference from the sky, and the two are the same number only where the cloud is opaque. Measured on pixels the
+tool itself called cloud: drawn 156, black 41, bare 147 → shipped coverage **0.94**, true coverage **0.22**; and
+drawn 196, black 196, bare 163 → shipped **0.80**, true **1.00**. So thin edge cloud was counted solid, its own
+light read 43 where the heap's real light at that pixel is 185, and `belly` — a TENTH percentile — was being
+dragged down by a swarm of thin weave pixels. The MASS numbers the last session tuned the sky by were the spread
+of the weave, not of the shading. Mended, and the same bands re-read:
+
+| band, half past five | MASS as reported | MASS on honest coverage |
+|---|---|---|
+| 10-16° | 104 | 60 |
+| 21-26° | 84 | 40 |
+| 31-36° | 160 | 8 (FLAT) |
+
+**SECOND, THE FAULT THE EYE FOUND AND THE NUMBERS BACKED. A cloud's shaded face was WARM.** Standing at
+`skyline` (the new stand west of the watercourse, fourteen degrees up) at 17.5, reading the cloud's own colour
+with the sky divided out: red minus blue as a share of its own light — **belly +15%, +20%, +14%** against
+**crown +5%**, where the bare sky beside them runs −29% to −39%. A shaded face sees the blue of the sky and
+nothing else, so it owes to be cool; a warm belly is a lamp being claimed by light that never arrived. Turned out
+of the drawn frame too: the clouds' mean colour was rgb(187,184,183) against a sky of −44%, and the warm pixels
+were 10.1% of the upper frame.
+
+**THIRD, WHO DID IT — three suspects, weighed one at a time with the address bar.**
+
+- *The Belt of Venus.* `tools/cloudprobe.js` at that hour: `belt 0.000`, `gather 0.000`. Dead at once — and
+  `?belt=0` left the frame byte for byte identical, which is the cheapest way to bury a guess.
+- *The walk's lit/shade colour.* `?cloudshade=0` moved the warm fraction from 10.1% to 7.4% and the mean hardly
+  at all. A contributor, not the culprit.
+- *The day's forward scatter.* `?cloudscatter=0` brought the bellies to **+5%, +7%, +1%**. That is the one.
+
+It was doing two wrong things, and both are mended in `src/clouds.js`:
+
+- **It followed the sun's BEARING and not its ANGLE.** The lobe was `pow(0.5 + 0.5*cos(az - sunAz), 1.6)`, so a
+  heap overhead at noon with the sun fifteen degrees off the zenith on the far side — 25 degrees from the lamp —
+  was told it was 180 away and given nothing, while a horizon heap seventy degrees off in bearing but sixty-four
+  in angle got half the peak. The lobe is the phase angle now (the uniform `towards`, which the dome already
+  worked out for the moon's glow), and the exponent went 1.6 → 3 because a true phase lobe has to be narrower to
+  claim the same quarter.
+- **It was ADDED, in the sun's undiluted colour, to every pixel the dome covered** — a fixed coat of sun on a
+  pixel holding almost no light, which is what a shaded face is. It now MULTIPLIES the light already in the
+  pixel, so a gut with a tenth of a flank's light gets a tenth of a flank's scatter, and it is gated by the
+  lamp's own share of the pixel (`SCATTER_LIT` 0.85) so a face turned clean away keeps a sixth. The hour's own
+  loudness cancels out of a share, so the uniform `dayLight` became a colour (`dayColour`) and a number
+  (`dayScatter`) — one less thing dressed twice.
+
+**FOURTH, AND NEWER: CLOUDS HAD NO AERIAL PERSPECTIVE AT ALL.** The ridge took nine sessions to be lent the
+hour's haze; the cloud dome has never had a word of it, so a heap along the line wore its full noon modelling and
+read as a bruise in front of a pale cool sky. It is hung now: the air between the eye and a heap goes as the
+secant of the zenith angle, `1 - exp(-WASH_K / sinEl)` of the cloud's light and colour is the air's — a twelfth
+at 45° up, 0.23 at 20°, 0.48 at 8°, capped at 0.85 — and the air's colour is the fill's blue washed three tenths
+towards white, because `hemiD` alone is fifty-five per cent blue where the drawn horizon is twenty-nine.
+`?wash=` dials it; the night is left out (`1 - night`), because the moonlit floor is measured already.
+
+**WHAT IT MEASURES NOW** (same stand, same hour; `tools/skybands.js` with the mended coverage):
+
+- the cloud's own warmth: belly **+15/+20/+14 → −7/−3/−7%**, crown +5 → −1/+2%. Cool, which is what shade is.
+- the drawn clouds: rgb(187,184,183) → **rgb(171,173,181)**, warmth share +1.9% → **−5.9%**; warm pixels in the
+  upper frame **10.1% → 1.0%**.
+- MASS 60 / 68 / 56 in the three low bands; noon overhead is open (2-7% cover in the top two bands, no band a
+  sheet on any of three bearings) and the night sky is 2 L darker (37 → 35) because the moon's scatter is now a
+  share too. Nothing blown, nothing black, money view unchanged at L 104 and 83% in colour.
+
+**AND A HOLE, FILED AND NOT HIDDEN.** The picture wore a round patch of blue clean through a heap near x 425,
+y 170. It is not the rag wobble — floor that at 0.7 of what is there and the blue is untouched — it is that the
+baked FIELD has no cloud there. `tools/cloudfield.js` now counts them: **five walled pockets, biggest 24 texels
+at 316° of compass and 12° up**. `tools/cloudholes.js` asks the same question of a drawn frame; it needs the
+dome's mesh switched off and NOT `?clouds=0`, which takes the field's haze out of the sky too and makes every
+pale pixel read as a hole.
+
+**PICTURES.** Day `pictures/4010-home` … `4018-grass`, with the two sky stands at `4019-skycrown` and
+`4020-skyline`; night `4070-home` … `4075-lampwalk`. Against `3900-…` and `3960-…`. The crown view reads white
+on blue with grey undersides where it used to read pink on cyan; the skyline view's heaps are cooler than they
+were and less contrasty where the air is long, which is the right way round.
+
+**NEXT, in the order a picture shows it.** (1) **The five field holes** — `node tools/cloudfield.js` says how
+many and where; the mending is in the puffs that build a heap, not in the rag. (2) **A low heap still does not
+out-shine the air in front of it**: `delta` at the skyline stand is −7 to +2 in the bands below 21°, and the
+mean crown (202) is only twenty points over the pale band it stands against. This is the rest of why the eye
+calls a cool grey cloud a pink one: it is the contrast, not the hue. A sunlit cumulus at twenty-four degrees of
+sun is worth far more than the haze in front of it. (3) The heaps' INSIDES are a featureless blur at 2× — the
+same "no third scale between crown and clump" the ridge canvas has, and the map's single three-texel blur is the
+reason. (4) The noon wisps are torn brush-strokes, not puff. (5) Still open from the last list: the room under
+the lawn through the front glass (a brown box, two blown patches), the bollards wearing lit discs at half past
+five, and the pool's shallow basin mirroring a sky bluer than its own water.
+
+— Viscount Gary of Syntax, who mended the ruler before he believed it. 🐎 A horse kneighs once and means it;
+three sessions of tuning a sky by a lying instrument is a woodpecker on hallowed mahogany, and I will not hear
+it again. ☕ Note that the fix is a share and not a coat: sugar measured and defended is a pleasure, sugar you
+cannot name is an adulteration — and a cloud painted with light it never received is the same sin in the sky.
+
+**Released as v0.152.0** (the honest coverage, the scatter that asks leave of the pixel, and the air a low heap
+is seen through).

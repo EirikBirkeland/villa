@@ -791,3 +791,50 @@ Lamps and the sharing of a surface:
   `RIDGE_HAZE_COOL` in `src/daylight.js` write it every frame into the self-light of any material that asks for a
   share by carrying `hazeLend` in its `userData` (`mats.farTree` asks for one, `mats.ridgeFar` for 1.6), and
   `?ridgehaze=` dials the whole business.
+- **belly** and **crown** (of a cloud in a picture): the two lights one heap writes — the shaded underside
+  (belly) and the sunlit top (crown). They are read out of a drawn frame, not out of the map, by
+  `tools/skybands.js`, and a heap is asked to show forty of two hundred and fifty-five between the two.
+- **MASS** (of a cloud in a picture): the crown's light over the belly's, in the same frame — the number that
+  says whether a cloud is a mass or a paste. Measured on honest coverage it runs 52 to 84 for the heaps along the
+  line at half past five and 40 for a noon band; a flat white sheet prints a dozen. The last column of
+  `tools/skybands.js`. It used to print 84 to 160 for those same heaps, because the coverage underneath it was
+  wrong — see **the three pictures**.
+- **forward scatter**: the sun's light thrown on PAST the drops in a cloud, so a heap the eye is looking at with
+  the lamp behind it is louder than the same heap seen from the side — which is why a thin wisp in front of the
+  sun glows. Ordinary optics, and `DAY_SCATTER` in `src/clouds.js` is the Villa's share of it. Two laws it did
+  not obey until today: it answers the ANGLE to the lamp, not the bearing, and a drop can only throw on what it
+  was handed, so it is a share of the light already in the pixel.
+- **the phase angle** (of a cloud): the angle at the eye between the ray to a heap and the ray to the lamp. The
+  same arithmetic as the moon's glow, and the uniform `towards` carries it; bearing alone is not it — a heap
+  overhead with the sun fifteen degrees from the zenith on the far side is 25 degrees from the lamp, whatever its
+  bearing says.
+- **the air's share**, and **washing** a cloud: how much of a low heap's light and colour belongs to the air you
+  are looking THROUGH rather than to the cloud. `1 - exp(-WASH_K / sinEl)` — the secant of the zenith angle, the
+  same reach of air the atmosphere and the ridge ladder are built on — so a twelfth at forty-five degrees up and
+  four fifths of it along the line. `WASH_K`, `WASH_SHARE`, `WASH_CAP`, `WASH_PALE` and `washLight` in
+  `src/clouds.js`, and `?wash=` to take it out and see the flat, near sky it replaces.
+- **the warmth share** (of a cloud in a picture): its red minus blue, over its own light, in per cent. Measured
+  as a SHARE and not in bytes, because the tone curve's shoulder squeezes the gap of a bright pixel and leaves a
+  dark one alone: the same hue at L 150 and L 205 prints 30 and 8. A bare blue sky runs minus twenty to minus
+  ninety of it, a lit crown a few points plus, and a shaded belly should not be warm at all. The `warm` column of
+  `tools/skybands.js`, belly first and crown second, with the sky beside them for company.
+- **a hole** (in a cloud), and **walled** sky: a patch of open sky with opaque cloud all round it, which no
+  weather makes and a coverage field does. Walled means the test held: most of a ring at `R` texels is opaque and
+  the open ground the pixel stands on does not reach out of a window round it. Counted by `tools/cloudfield.js`
+  (five of them in the baked field, biggest 24 texels) and located in a drawn frame by `tools/cloudholes.js`.
+- **the sheet test**, and **one sheet**: the test is whether a band of sky as wide as the picture ever finds
+  blue in a column. A band where more than ninety per cent of the columns carry cloud is **one sheet**, and
+  more than eighty with half the band covered is a **deck**; both are printed as such by `tools/skybands.js`.
+  It exists because area lies: a field can cover fifteen per cent of the sky and still paint a deck.
+- **the memory** (of a cloud column), and **erasing** it: how far down the sky a heap's depth still counts
+  towards the shading of the cloud below it. Clear sky spends it — a gap of `CLEAR_AT` degrees of nothing
+  halves what the column remembers — so a heap shades itself instead of being shaded by the heap forty degrees
+  above it in the same bearing, and the darkness a turret throws stops a degree or two under the turret instead
+  of falling to the horizon like rain. `CLEAR_AT`, and the accumulator in `cloudField`, `src/clouds.js`.
+- **the three pictures**: how `tools/skybands.js` reads a cloud's OWN light out of a drawn frame. One picture
+  as the hour wears it, one with the cloud dome switched off, and one with the hour's sky put out; the second
+  and third give the sky behind, and the third gives coverage, so the blend can be undone and the cloud's own
+  light divided out. Two pictures cannot do this — one equation, two unknowns, and a tool that guesses its own
+  answer. The coverage is `1 - (drawn - black)/bare` and NOT the difference from the sky over the sky: that
+  mistake counted a coverage of 0.22 as 0.94, and every MASS in this folder before the 4th of November was read
+  through it.
