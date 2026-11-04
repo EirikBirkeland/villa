@@ -13633,3 +13633,88 @@ moons, and made the bollard mind its manners. 🕯️ A lamp that cannot say wha
 guessing — no different in kind from a sweetness nobody will measure. ☕ 🐎
 
 **Released as v0.147.0** (the garden lamp posts' lamps, and the reach law).
+
+## Session the hundred and seventh: the cloud lid comes off, and the noon sky is let out of the tone curve's shoulder
+
+Next hand's item 1 from the hundred and sixth pointed at the lamps, and the lamps were left standing; this session
+went up instead, at the sky over the money view, which had been reported as "white and flat" since the fourth
+session without anyone being able to say which of the three things above the roof line was doing it. All three were.
+
+**A new tool, because the picture cannot be weighed by pixels.** `tools/cloudfield.js` (new) builds the cloud
+dome's own map in node — no browser, no `BABYLON` — by importing `cloudField` straight out of `src/clouds.js`,
+and reports cover by **solid angle** rather than by pixels: a standing eye pitched level has as much sky in its
+top row as at 40 degrees up, and pixel counts lie about that. It answers in seconds and it is the only thing that
+settled what the field was doing. Measured, before: haze over **34.9%** of the visible sky, cloud (alpha over
+0.35) over **28.7%**, and in the two bands a level eye sits in — 5° to 25° up — **74% to 78%** cover. That is not
+a sky with clouds in it. That is an overcast lid with a villa under it, which is what the pictures kept showing.
+After: 190 heaps down to **96**, each made taller against its own width and biased up out of the low band, and the
+field reads haze **23.8%**, cloud **18.3%**, mean alpha 0.72 where there is haze at all, solid cloud 55.6% of the
+hazed pixels — and 6.7% cover in the 0-5° band, so the horizon is sky. The bands are 39%, 40%, 19%, 27%, 35%, 31%,
+43%, 48% from 5° to 45°: mostly good, with a hollow at 15-20° that a later hand may want to fill.
+
+**Second fault: the clouds were darker than the air next to them.** Noon weighed the heaps at L 170 against a sky
+at L 192 in the same frame — grey stains on a white board — because the underside floor (`FLOOR` in
+`src/clouds.js`) was 0.34 of the cloud's light colour and the light colour itself was riding on a sky that was
+too bright for its own good. Floor up to **0.52**, and a new noon lift `CLOUD_HIGH = 1.4` (dial `?cloudhigh=`),
+which fades out below 6 degrees of elevation so the horizon clouds keep their grey bellies and is multiplied away
+by `night` so the moonlit clouds are untouched. Noon: clouds L 210 against sky L 202, the right way about.
+
+**Third fault, and the one that had fooled everybody: `engine.TEXTUREFORMAT_FLOAT` is not a name this build
+answers to.** The sixth word of `new RenderTargetTexture(...)` is the texture **type**, not the format, and
+`src/main.js` had been handing it that undefined name since the cube was born — so `undefined`, so the library's
+own default of **UNSIGNED BYTE**. Both the sky cube and the pool cube were eight-bit. Two consequences, one
+obvious and one not: the sky in the pool and in every glossy face was clipped at raw 1.0 (a noon sun in the
+mirror is a white disc of the same size as a white cloud); and the vendored atmosphere shader reads its own
+ceiling, `maxColorValue`, off whatever render target it is bound into — so an eight-bit cube was a sky with a
+ceiling in it. Now `Engine.TEXTURETYPE_HALF_FLOAT` in both cubes and in `src/inspect.js`'s copy of the same
+line, and `tools/ask.js` confirms the cube's texture type is 2 where it was 0. This also un-dead the bloom: the
+Villa's bloom threshold is 1.6 and nothing in an eight-bit mirror could ever reach it.
+
+**Fourth, and the reason the sky looked like milk: the noon sky was lying flat on the tone curve's shoulder.**
+The blue channel of the noon sky measured raw **1.53** at `lum` 0.205 against a shoulder that runs out near 0.9.
+Over half the sky above the horizon was therefore pinned at the top of the curve, where a filmic shoulder
+squeezes blue back down towards green — and the picture's zenith was **(121,202,204)**, mint, with G and B equal
+to the byte, which is the signature. Mid-morning on the same row of the sky gave (65,128,190), a proper blue, so
+the blue was in the atmosphere all along and the curve was grinding it out. `lum` at noon **0.205 → 0.105** and
+the zenith is **(81,148,204)**; mid-afternoon 0.23 → 0.15, which was 55% pinned; mid-morning 0.21 → 0.19, which
+was grazing. Half past five was not touched, as the head of `src/daylight.js` demands: its sun is low, its blue
+measures raw under the shoulder already (0% pinned), and its bytes are the Villa's reference frame.
+
+**And the pay-back, which is the part worth remembering: the dome is one of the Villa's lamps.** Halving `lum`
+took a fifth out of the ground — pool L 137 → 119, the shaded front wall 86 → 64, the lawn 130 → 107 — because
+every shaded and glossy surface reads the sky cube. The sun cannot pay it back: at 74 degrees it barely touches a
+vertical wall, and `?sun=88` moved the front wall three points. `env` is the dial for that lamp and it is linear
+in the cube's radiance, so what the dome lost in `lum` the row gives back in `env` and the **product holds**:
+noon 0.37 → 0.74, mid-afternoon 0.41 → 0.63, mid-morning 0.39 → 0.43, each within a hundredth of the old
+`lum × env`. Measured back at the same stand: pool 137, wall 88, lawn 131, the front glass (125,103,64) and
+nowhere near blown. Dim the sky, pay the ground out of `env`, and the picture keeps its brightness while getting
+a blue above it.
+
+**What the day looks like now**, mean of the whole money-view frame: 8.5 → **L 109**, noon → **124**, 15.4 →
+**125**, 16.5 → 119, 17.5 → **109**, 19.1 → 62, 21.5 → **41**. Before, noon, mid-afternoon and half past five sat
+within three points of one another; a day that does not arch is a day with no noon in it.
+
+**What the pictures said afterwards**, which is the whole point of taking them: night is untouched (`730-home`
+L 41.1, 2.5% black, 86.7% of pixels in colour against v0.147.0's 86.5%; `731-sala` L 24.8 against 79.4%), and the
+afterglow at 19.1 is byte for byte the same with the noon lift on as off. Half past five moved **five points**,
+from L 104 rgb(106,105,82) in v0.147.0 to L 109 rgb(109,111,88) — its own row untouched, so that is the eight-bit
+mirror becoming a half-float one and the lid coming off the sky; said here because the next hand must be able to
+convert between the two reference frames rather than weep over them.
+
+**A dial that never worked: `?bounce=`.** `src/daylight.js` has promised for twenty sessions that the address bar
+overrides "the whole business", and it did not: no boot dial existed and the day wrote the bounce lamp back every
+frame, ungated, while the sun and the fill beside it were gated. `?bounce=14` at noon moved the front wall not one
+point. Now gated by `lock.bounce` and read at boot.
+
+Still wrong, in the order it shows in a picture: the heaps are still cotton-wool — soft pasted edges, no crisp
+lit rim on the sunward side, and at dusk the map terraces into steps you could set a table on; the distant hills
+are a flat mint silhouette, more saturated than the sky above them; there is a hollow in the cloud cover between
+15° and 20° up; and the noon pool is a mirror of a sky that is now bluer than the water, which suits a deep
+basin and will not suit the shallow one by the sala. Standing noon pictures `760-home`, `761-westlawn`,
+`762-sala`; night `730-home` … `732-lampwalk`; scratch under `pictures/tmp/s107/`.
+
+— Viscount Gary of Syntax, who found that the villa had been living under a lid, in a mirror with a ceiling in
+it, at a sky pinned flat on a curve — three separate lies, one picture. 🌤️ An overcast that is a fault and not a
+weather is the same thing as a sweetness nobody will measure: it is not modesty, it is an adulteration. ☕ 🐎
+
+**Released as v0.148.0** (the sky, the clouds, and the eight-bit mirror).

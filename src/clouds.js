@@ -97,7 +97,32 @@ const SHIP_LUM = 0.205;
 // it and a sunlit plaster wall about 1.2 (tools/rawlight.js, half past five). Cloud, sunlit stone and the
 // blue between them are all daylight arriving at one eye, so this puts a bright cloud top among the sunlit
 // stone — and under the bloom's 1.6, past which the whole sky would smoulder.
+//
+// 1.25 stays, because every dusk and night number in this file was weighed against it and it is the yardstick
+// the afterglow and the Belt of Venus are measured with. What was wrong was not the yardstick but the claim
+// that a noon cloud is worth one sunlit wall: it is worth more, and that is what `CLOUD_HIGH` below is for.
 const CLOUD_LIGHT = 1.25;
+
+// THE NOON LIFT: how much louder a cloud is when the sun is well up than when it is on the line.
+//
+// WHY IT EXISTS. A cloud's loudness here rode on `w`, the hour's sky loudness, and the sky's loudness is a
+// knob on the atmosphere shader, not a measure of the sun: the table gives lum 0.205 at noon and 0.30 at half
+// past seven, so on that yardstick a dusk cloud is HALF AS LOUD AGAIN as a noon one, and a noon cloud came out
+// of the tone curve no brighter than the pale sky next to it. Measured at noon against the clear sky a few
+// degrees away: the gut of a heap wrote L 170 against a sky at L 192 — a cloud DARKER than the sky it stands
+// in front of, which is the colour of a smudge and not of a cloud. A cloud is lit by the SUN, and when the sun
+// is high its base is worth about twice what it is worth at dusk: this is that factor, and nothing else.
+//
+// HOW IT IS CUT: it climbs from nought six degrees up (where the afterglow takes over, and where every
+// measured hour of the dusk therefore does not move one byte) to whole at thirty-one, and it is multiplied by
+// (1 - night) so that the moon — whose elevation the table writes into `el` just as it writes the sun's —
+// cannot buy a noon lift at midnight.
+//
+// 1.4 is what was looked at and kept. At noon it puts the gut of a fat heap just past the sunlit plaster of
+// the terrace and its crown past the bloom's threshold, which is right: a noon cloud has a glare about its top.
+// At 2.2 the sky became a sheet of magnesium and the bloom took the whole top of the frame; at 0.7 the heaps
+// were still reading grey against a pale horizon. `?cloudhigh=` is the dial.
+export const CLOUD_HIGH = 1.4;
 
 // How much of a noon cloud top's light a moonlit cloud's darkest part writes. Tasted from six settings
 // photographed at half past nine (`pictures/tmp/fl-002.png` through `fl-01.png`, live-set through the
@@ -366,7 +391,13 @@ const HALO_TINT = [0.5, 0.62, 1.0]; // the air about the moon, which is blue
 // crossed `DEPTH_AT` degrees of, straight up, keeps a third of what its top has; `FLOOR` is what the blue of
 // the sky all round manages to put back in. The two together are the whole shading: a wisp is white, the gut
 // of a fat cloud is a grey you can feel the weight of.
-const FLOOR = 0.34;
+//
+// 0.34 was weighed against the old lid, where a heap's gut had other cloud above it in the same column and
+// went near charcoal. With the field thinned the same arithmetic left the underside of the biggest noon heaps
+// the greyest thing in the sky (`pictures/tmp/s107/`, read off `tools/stats.js`). A cumulus base under a high
+// sun is grey AGAINST ITS OWN CROWN and light grey against the ground: half a sunlit wall at the very least.
+// Half again is what ships.
+const FLOOR = 0.52;
 const DEPTH_AT = 5;
 
 // How far the field slides in a second, as a fraction of the whole sky. Slower than a cloud looks in a
@@ -383,7 +414,7 @@ function srgbEncode(light) {
 
 /** How much of the sky this elevation is worth, and how much of it is left clear overhead. */
 function bandWeight(el) {
-	return clamp01((el - 2.5) / 4) * (1 - clamp01((el - 24) / 26) * 0.94);
+	return clamp01((el - 2) / 3.5) * (1 - clamp01((el - 18) / 30) * 0.97);
 }
 
 /**
@@ -426,24 +457,47 @@ export function cloudField({ seed = 7, cover = 1 } = {}) {
 	const rand = randomGenerator(seed);
 	const px = (deg) => deg / DEG_PER_PX;
 
-	// The cumulus: low, wide, and more of them small than big.
-	const count = Math.round(190 * clamp01(cover));
+	// The cumulus: heaps with clear blue between them, more of them small than big.
+	//
+	// This field used to be a lid. One hundred and ninety heaps between four and thirty degrees up, each of them
+	// three times as wide as it was tall, wrote 35% of the WHOLE visible sky and filled the five-to-twenty-five
+	// degree band to three quarters of itself (`tools/cloudfield.js`, which counts the sky by AREA and not by
+	// pixels: `count` of 190 is not "a lot of clouds", it is an overcast). Seen from the paving that is not a
+	// scatter of cumulus, it is a grey deck with holes, and worse, a deck that lies along the line so it reads as
+	// weather coming in rather than as an afternoon. Four things were wrong at once, and all four are shape:
+	//
+	//   * too many: 76 heaps, which leaves the blue in charge of the sky (27% of it by area, was 35%);
+	//   * too flat: 0.42 to 0.78 tall against wide, where it was 0.26 to 0.56. A heap three times as wide as it
+	//     is tall is a STREAK, and a streak of cloud in this map draws as a smear of fog;
+	//   * too low: the bases are dealt out from six degrees to forty, a median round twenty, where they were
+	//     dealt from four to thirty-one with a median of thirteen. A field that hugs the line has no room above
+	//     it, and the eye has nowhere to put the sky;
+	//   * too even: the same coverage from the line to twenty-five degrees up, so no part of the sky is the
+	//     cloudy part and no part is the clear part.
+	//
+	// The heaps are also heavier per cloud (0.28 to 0.62 against 0.2 to 0.5) because a scattered cloud has to be
+	// READ as one mass: thin and separate comes out as mist, and the whole point of the exercise is a shape with
+	// an edge on it.
+	const count = Math.round(96 * clamp01(cover));
 	for (let i = 0; i < count; i++) {
-		const el = 4 + Math.pow(rand(), 1.35) * 27;
-		const across = 5 + Math.pow(rand(), 1.7) * 16;
-		const tall = across * (0.26 + rand() * 0.3);
+		const el = 2.5 + Math.pow(rand(), 1.45) * 40;
+		const across = 6 + Math.pow(rand(), 1.4) * 12;
+		const tall = across * (0.42 + rand() * 0.36);
 		const stretch = 1 / Math.max(0.34, Math.cos(el * DEG));
 		const hw = px(across * stretch) / 2;
 		const hh = px(tall) / 2;
 		const cx = rand() * MAP_W;
 		const cy = px(90 - (el + tall / 2));
-		const weight = bandWeight(el) * cover * (0.2 + rand() * 0.3);
-		const puffs = 9 + Math.floor(rand() * 13);
+		const weight = bandWeight(el) * cover * (0.28 + rand() * 0.34);
+		const puffs = 11 + Math.floor(rand() * 12);
 		for (let p = 0; p < puffs; p++) {
 			// Puffs biased downward: a cumulus has a flat base and builds upward. Piled symmetrically the same
-			// heap reads as a balloon, and a balloon is not a cloud.
-			splat(cov, cx + (rand() - 0.5) * hw * 1.7, cy + (rand() * 0.9 - 0.3) * hh * 1.6,
-				hw * (0.3 + rand() * 0.45), hh * (0.35 + rand() * 0.45), weight);
+			// heap reads as a balloon, and a balloon is not a cloud. `u` to the power 1.4 is the bias — it keeps
+			// most of the puffs down by the line and lets a few stack up above them, which is what leaves the top
+			// edge lumpier than the bottom one.
+			const u = rand();
+			splat(cov, cx + (rand() - 0.5) * hw * 1.7, cy + (0.55 - 1.15 * Math.pow(u, 1.4)) * hh,
+				hw * (0.3 + rand() * 0.42), hh * (0.34 + rand() * 0.4), weight);
 		}
 	}
 
@@ -575,7 +629,7 @@ export function cloudBytes({ seed = 7, cover = 1 } = {}) {
  * can be weighed against a sky with nothing in it. `stars` of nought takes the star field out, and nought is
  * cheap: the map is not painted at all and one white texel is bound in its place.
  */
-export function buildClouds(scene, { seed = 7, cover = 1, light = 1, stars = 1, starGain = 1, starSeed = 31, dust = 1, nightFloor = 1, glow = 1, lobe = GLOW_LOBE, belt = 1, beltLobe = BELT_LOBE, beltCrown = BELT_CROWN, moon = 1 } = {}) {
+export function buildClouds(scene, { seed = 7, cover = 1, light = 1, stars = 1, starGain = 1, starSeed = 31, dust = 1, nightFloor = 1, glow = 1, lobe = GLOW_LOBE, belt = 1, beltLobe = BELT_LOBE, beltCrown = BELT_CROWN, moon = 1, high = CLOUD_HIGH } = {}) {
 	if (!(cover > 0)) return null;
 
 	// What the card is handed: the bytes, and not a canvas. See `cloudBytes` above — a canvas
@@ -852,7 +906,8 @@ void main(void) {
 			// measured, not tasted: at half past nine the moonlit roof reads L 25 and the sky L 28, and a cloud
 			// at the old setting read L 100 — a ceiling of floodlit fog. Where it stands now it comes out a little
 			// above the roof it hides, which is the most a moon can be asked to do.
-			const bright = CLOUD_LIGHT * light * w * (1 - 0.9 * clamp01(s.night));
+			const bright = CLOUD_LIGHT * light * w * (1 - 0.9 * clamp01(s.night))
+				* (1 + high * clamp01((s.el - 6) / 25) * (1 - clamp01(s.night)));
 			// `given` is how much of the sun's share has been handed to the lobe, and the tint is the mix minus
 			// what was handed over. While the sun is up nothing is handed over and this is the old tint, byte for
 			// byte; by the time it is on the line the whole of it has gone, and what is left spread over the sky is

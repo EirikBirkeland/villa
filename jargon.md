@@ -739,3 +739,17 @@ Lamps and the sharing of a surface:
 - **bollard**: a short post set in the ground to keep people and wheels off somewhere. Used here for the garden
   lamp post — a metre of dark metal under a brass mushroom shade, `makeLamp` in `src/garden.js`, and `lampPost`,
   `lampBulb` and `lampShade` in a picture.
+- **heap** (of cloud): one cloud body — a dozen or so overlapping puffs of the same height and drift, built
+  together so it reads as one thing with one shadowed underside, not as a flock of cotton wool. `heap` in
+  `src/clouds.js`, and the count of them is what the field's first parameter says.
+- **the cloud lid**: the fault of a cloud field that has spread itself into an even sheet over the whole sky, so
+  there is no blue anywhere and the ground is lit like a photographed courtyard. Weighed by `tools/cloudfield.js`
+  as cover by solid angle, and what the villa's noon looked like until the hundred and seventh session took the lid
+  off (28.7% of the sky in cloud down to 18.3%, and 6.7% cover in the band along the horizon).
+- **solid angle** (weighing sky by): counting how much of the sky's inside surface a thing covers, instead of how
+  many pixels of a picture. A level eye holds as much sky in its top row as at 40 degrees up, so counting pixels
+  tells a lie about a cloud field; `tools/cloudfield.js` counts degrees of elevation instead, in bands of 5.
+- **the noon lift**: the extra brightness given to a cloud that is high over a bright sky, so that it reads
+  brighter than the air beside it instead of like a grey stain. `CLOUD_HIGH` in `src/clouds.js`, address bar
+  `?cloudhigh=`; it fades out below six degrees of elevation, so the clouds at the horizon keep their grey
+  bellies, and it is multiplied away at night, so a moonlit cloud is left as it was measured.

@@ -115,8 +115,11 @@ for (const dialName of ["key"]) {
 }
 
 // The reflected sky, one cube, exactly as `src/main.js` makes it: without this every glossy surface on the
-// bench reads a flat grey and the eyes of the animal stop being eyes.
-const envCube = new RenderTargetTexture("skyCube", { width: 256, height: 256 }, scene, true, true, engine.TEXTUREFORMAT_FLOAT, true);
+// bench reads a flat grey and the eyes of the animal stop being eyes. HALF FLOAT, for the reason written out
+// at length by the cube beside it in `src/main.js` — the sixth word of this constructor is the texture TYPE,
+// and `engine.TEXTUREFORMAT_FLOAT` is not a name this build answers to, so the cube used to be eight-bit and
+// the sky in the mirror was clipped.
+const envCube = new RenderTargetTexture("skyCube", { width: 256, height: 256 }, scene, true, true, Engine.TEXTURETYPE_HALF_FLOAT, true);
 envCube.renderList = [dome];
 const skyCamera = new ArcRotateCamera("skyCamera", 0, 1.2, 10, Vector3.Zero(), scene);
 skyCamera.minZ = 1;

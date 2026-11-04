@@ -127,7 +127,7 @@ const DAY = [
 		moonAz: 288, moonEl: -14,
 		hemi: 6.4, hemiD: [0.4, 0.57, 0.86], hemiG: [0.42, 0.34, 0.24],
 		bounce: 5.6, bounceD: [0.62, 0.5, 0.36],
-		lum: 0.21, rayl: 4, turb: 2, fog: [0.51, 0.61, 0.51], fogD: 0.005, env: 0.39, night: 0,
+		lum: 0.19, rayl: 4, turb: 2, fog: [0.51, 0.61, 0.51], fogD: 0.005, env: 0.43, night: 0,
 	},
 	// Noon: near overhead, the shadows under the things that cast them, and the hardest light the Villa ever
 	// gets — but not the whitest, and 61 and not 70. The first noon was 70 at (1,.94,.85) with the fill up at
@@ -145,23 +145,39 @@ const DAY = [
 	// because the dome keeps its sun; switched the room's own lamps off (`?room=0`) at half past five and the
 	// same pixel falls to (58,53,39), which is what the room is then. A glazed south front at noon in this
 	// climate is a mirror and a glare, and you do not see into it: leave it. The pixel sits on the tone curve's
-	// shoulder, which is also why lowering the dome from 0.24 to 0.205 moved it not at all — a number already
-	// past the ceiling does not care about being reduced. Note for whoever comes next and is tempted to chase
-	// it: the trail leads to `mieCoefficient` in `src/world.js` and to the sky cube's raw HDR, not to this row.
+	// shoulder, which is also why lowering the dome from 0.24 to 0.205 moved it not at all. THAT NOTE IS NOW
+	// ANSWERED, and the answer is this row's `lum`. The blue channel of the noon sky measured raw 1.53 at 0.205
+	// and the curve's shoulder runs out at about 0.9, so over half the sky above the horizon was sitting flat on
+	// the top of the curve, where the curve squeezes blue back down towards green: a zenith that should have been
+	// (65,128,190) — the same blue mid-morning gives — came through as (121,202,204), a mint wash, and every
+	// cloud in the frame was a darker grey than the air next to it. Halving `lum` puts the sky back UNDER the
+	// shoulder: measured at the zenith, noon is now (81,148,204), a blue again.
+	//
+	// The dome is also one of the Villa's LAMPS (every glossy and shaded surface reads the sky cube), so halving
+	// it took a fifth out of the ground: the pool L137 -> L119, the shaded front wall L86 -> L64, the lawn
+	// L130 -> L107. `env` is the dial for that lamp, and it is linear in the cube's radiance, so what the dome lost
+	// in `lum` the row pays back in `env`: 0.37 -> 0.74, and the product (lum x env, the sky's ambient) is within
+	// a hundredth of what it was. Measured back at the same stands: pool 135, wall 86, lawn 130, the front glass
+	// (125,103,64) and nowhere near blown. That is the whole trick, and it is worth writing down for whoever
+	// next is tempted to dim a dome: dim the SKY, and pay the ground back out of `env`, and the picture keeps its
+	// brightness while getting a blue above it. Half past five is untouched, as it must be: its sun is low, its
+	// blue measured raw under the shoulder already, and its bytes are the Villa's reference.
 	{
 		h: 12, az: 150, el: 74, sun: 61, sunD: [1, 0.9, 0.78], sunS: [1, 0.93, 0.82],
 		moonAz: 305, moonEl: -18,
 		hemi: 7.1, hemiD: [0.44, 0.6, 0.9], hemiG: [0.44, 0.36, 0.26],
 		bounce: 6.1, bounceD: [0.64, 0.54, 0.4],
-		lum: 0.205, rayl: 4.0, turb: 1.9, fog: [0.55, 0.64, 0.56], fogD: 0.0042, env: 0.37, night: 0,
+		lum: 0.105, rayl: 4.0, turb: 1.9, fog: [0.55, 0.64, 0.56], fogD: 0.0042, env: 0.74, night: 0,
 	},
-	// Mid-afternoon: the light begins to lean again and to warm.
+	// Mid-afternoon: the light begins to lean again and to warm. Its dome came down with noon's for the same
+	// reason — 0.23 was 55 per cent past the shoulder at the zenith — but it stays a shade above noon, because
+	// the air is thicker and the horizon band is what a visitor at this hour is looking at.
 	{
 		h: 15.4, az: 156, el: 46, sun: 66, sunD: [1, 0.85, 0.66], sunS: [1, 0.91, 0.76],
 		moonAz: 330, moonEl: -16,
 		hemi: 7, hemiD: [0.41, 0.58, 0.88], hemiG: [0.42, 0.34, 0.24],
 		bounce: 6, bounceD: [0.62, 0.5, 0.36],
-		lum: 0.23, rayl: 4, turb: 2, fog: [0.53, 0.62, 0.51], fogD: 0.0046, env: 0.41, night: 0,
+		lum: 0.15, rayl: 4, turb: 2, fog: [0.53, 0.62, 0.51], fogD: 0.0046, env: 0.63, night: 0,
 	},
 	// ---- HALF PAST FIVE. Do not move this row; see the head of this file. ----------------
 	{
@@ -536,7 +552,10 @@ export function buildDayCycle(scene, rig) {
 
 		// The same vector `src/world.js` built once at boot, so half past five gets what it always had.
 		bounce.direction.set(-dir.x * 0.7 - 0.3, -0.4, -dir.z * 0.7);
-		bounce.intensity = s.bounce * fillNow;
+		// Gated like the sun and the fill: the head of this block promises that `?bounce=` overrides the whole
+		// business, and it did not — the day wrote this lamp back every frame, so the dial was read once at boot
+		// and then overwritten. Measured: `?bounce=14` at noon moved the front wall not one point.
+		if (!lock.bounce) bounce.intensity = s.bounce * fillNow;
 		bounce.diffuse = new Color3(...s.bounceD);
 		// The numbers the day last wrote, kept. Something standing between the sun and the garden — a blast's
 		// cloud — has to shade from the day's own value and not from whatever the lamp happens to be holding,

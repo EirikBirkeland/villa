@@ -3,7 +3,7 @@
 
 import { createMaterials, DRY_SHINE, DRY_LIFT, MOON_WASH } from "./materials.js";
 import { sunDirection, buildSky, buildLights, buildFog, buildGround, buildBoundary, buildDistance } from "./world.js";
-import { buildClouds, GLOW_LOBE, BELT_LOBE, BELT_CROWN } from "./clouds.js";
+import { buildClouds, GLOW_LOBE, BELT_LOBE, BELT_CROWN, CLOUD_HIGH } from "./clouds.js";
 import { buildVilla } from "./villa.js";
 import { buildPool } from "./pool.js";
 import { buildPond } from "./pond.js";
@@ -182,7 +182,9 @@ function boot() {
 	// air the moon lights (`src/clouds.js` dresses it at the moon's bearing in the hour table): nought takes the
 	// lit air away and leaves the stars and the moon's own body, which the sky draws itself. `?haze=0` takes the
 	// cloud field's haze out of the sky, and with it the dimming and the bloom the moon's body wears on a cloudy
-	// night (`src/daylight.js`).
+	// night (`src/daylight.js`). `?cloudhigh=` is the noon lift (`CLOUD_HIGH` in `src/clouds.js`): how much
+	// louder a cloud is when the sun is well up than when it is on the line — nought puts back the hour when a
+	// noon heap came out of the tone curve darker than the sky beside it.
 	const clouds = buildClouds(scene, {
 		cover: dial("clouds", 1),
 		seed: dial("cloudseed", 7),
@@ -198,6 +200,7 @@ function boot() {
 		beltLobe: dial("beltlobe", BELT_LOBE),
 		beltCrown: dial("beltcrown", BELT_CROWN),
 		moon: dial("moon", 1),
+		high: dial("cloudhigh", CLOUD_HIGH),
 	});
 	// Dressed in the hour before anything is allowed to look at it. The reflected sky a few lines below is
 	// baked once, here, and the day cycle does not redraw it when it is stood at the hour it was already
@@ -222,6 +225,11 @@ function boot() {
 	});
 	light.intensity = dial("sun", light.intensity);
 	hemi.intensity = dial("hemi", hemi.intensity);
+	// The ground's bounce has no dial of its own here, though `src/daylight.js` has always promised `?bounce=`
+	// at the head of its block of lamps: the address-bar value was read nowhere, and the day wrote the lamp back
+	// every frame besides. Measured: `?bounce=14` at noon moved the front wall not one point.
+	const bounceDial = dial("bounce", 0);
+	if (bounceDial > 0) scene.getLightByName("bounce").intensity = bounceDial;
 	if (switches.has("noshadow")) scene.shadowsEnabled = false;
 	// The shadow lamp's depth range lives in `src/world.js` with the lamp, and `?shminz=` / `?shmaxz=` put it
 	// on the address bar so a different range can be looked at rather than argued with. Bias rides with it —
@@ -284,7 +292,16 @@ function boot() {
 	// samples one of this cube's low levels, and the fewer pixels it starts with, the softer the sky it reads back.
 	// That is the whole question about the comb of marks on the store's panel — see NOTES.md, session eighty-four.
 	const ENV_PX = dial("envpx", 256);
-	const envCube = new RenderTargetTexture("skyCube", { width: ENV_PX, height: ENV_PX }, scene, true, true, engine.TEXTUREFORMAT_FLOAT, true);
+	// HALF FLOAT, and that is not a nicety. The sixth word of this constructor is the TEXTURE TYPE, not the
+	// format, and this file used to hand it `engine.TEXTUREFORMAT_FLOAT` — a name that does not exist on this
+	// build, so `undefined`, so the library's default of UNSIGNED BYTE. An eight-bit cube clips the sky at raw
+	// 1.0 twice over: once in the cube (every glossy surface and the pool mirror the clipped sky), and once in
+	// the eye, because the atmosphere shader's own ceiling (`maxColorValue`) is read off whatever render target
+	// it happens to be drawn into first — which is this cube — and an eight-bit target answers 1. Measured at
+	// noon looking straight up, the zenith came out (0.45, 0.91, 0.91): green and blue pinned together at the
+	// ceiling, which is why a tropical noon sky looked like milk and why no highlight anywhere in the Villa has
+	// ever reached the bloom's 1.6 threshold. Half float answers 65504 and the sky is allowed to be bright.
+	const envCube = new RenderTargetTexture("skyCube", { width: ENV_PX, height: ENV_PX }, scene, true, true, Engine.TEXTURETYPE_HALF_FLOAT, true);
 	// What the water and every glossy face mirror is the sky the visitor is under, clouds and all: one sky,
 	// seen one way by the eye and another by the mirror. `?clouds=0` leaves the dome out of the list, so the
 	// control picture mirrors the bare atmosphere shader it is really standing under.
@@ -442,7 +459,7 @@ function boot() {
 		// the basin's own walls is a mirror of the thing the mirror is drawn ON, and it darkens the far half
 		// of the water for nothing.
 		const skip = /^(pool|coping|water|caustics|wire|wet|splash)/;
-		poolCube = new RenderTargetTexture("poolCube", { width: 256, height: 256 }, scene, true, true, engine.TEXTUREFORMAT_FLOAT, true);
+		poolCube = new RenderTargetTexture("poolCube", { width: 256, height: 256 }, scene, true, true, Engine.TEXTURETYPE_HALF_FLOAT, true);
 		poolCube.renderList = scene.meshes.filter((m) => m.isEnabled() && m.isVisible && !skip.test(m.name));
 		const poolCamera = new FreeCamera("poolCamera", new Vector3(0, -0.1, 4.6), scene);
 		poolCamera.minZ = 0.35;
@@ -971,6 +988,7 @@ function boot() {
 		locks: {
 			sun: switches.has("sun"),
 			hemi: switches.has("hemi"),
+			bounce: switches.has("bounce"),
 			sky: switches.has("sky"),
 			rayl: switches.has("rayl"),
 			turb: switches.has("turb"),
