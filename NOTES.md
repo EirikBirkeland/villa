@@ -14434,3 +14434,26 @@ owned, because all my instruments asked "what colour is this?" and a terrace is 
 *absence of change*. I fixed it with a knob the library shipped with, after first building a cleverer wrong
 thing in the sky's shader and measuring my way out of that. Four bytes of noise, one line, and a new pair of
 eyes. 🌌🐀
+
+**ADDENDUM, twenty minutes later, and it matters to every picture in this folder.** To be sure the release was
+the tree, I photographed `releases/v0.152.3` at the night stand: rgb 33,43,43, L 41 — five points of luminance
+away from `pictures/4188-nightsky.png`, shot forty minutes earlier, at rgb 21,38,55 L 36. Alarm. Then the
+working tree itself, photographed again, came back rgb 33,43,43 too — the release and the tree agree to the
+byte, and it was the *forty minutes* that moved the picture. One sample tells the story: mid-frame was
+rgb 32,47,77 (open blue sky) and is now rgb 147,107,60 (a moonlit heap, warm and three times the light).
+
+**The cloud field slides in real time** (`src/clouds.js:1711`, and `?still=1` stands it still), so **a standing
+picture is a moment and not a measurement.** Averages can move five points of luminance between two runs of the
+same camera at the same pinned hour, and a comparison made an hour after the change is mostly weather. What
+that means for this folder, in order of use: (a) an A or B pair must be taken back to back, or with
+`EXTRA='still=1'` on both — that is what the new `EXTRA=` in `tools/photos.sh` is for, and it is why
+`tools/terraces.js` reports a *table of one dial* from one run rather than trusting two pictures from two;
+(b) a five-point swing in a night average, seen across a session, is NOT a regression until the same hour is
+re-shot next to itself; (c) `still=1` also freezes the water, so it is the right dial for a measurement pair
+and the wrong one for judging how the Villa looks — the money view's pool is doing something interesting in the
+standing set precisely because nothing was frozen.
+
+**Caught by the same token**: this is the second time in two sessions that clouds drifted into a number I was
+about to believe. The first was the 298-row "plateau" that was really a soft heap. The rule is worth writing on
+the wall: **point the instrument at the air with `clouds=0`, or pin the sky with `still=1`, and say which you
+did.** 🌙🐀
