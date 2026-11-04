@@ -1757,8 +1757,22 @@ function makeLamp(scene, mats, { x, z, height = 1.05, y = 0 }) {
 	return parts;
 }
 
-/** A string of bulbs slung between two points, sagging in the middle. */
-function makeStringLights(scene, mats, a, b, bulbs = 9, sag = 0.7) {
+/** A string of bulbs slung between two points, sagging in the middle.
+ *
+ * The bulbs are `lampGlow`, which the day cycle turns from a grey bead to a flame at dusk, and for a long
+ * while that was all they were: twenty-nine painted beads with no lamp behind any of them
+ * (`tools/lamplight.js` still counts them). Real lights were given to them once before and measured as a null
+ * change at 9, 45, 115 and 4000 units — and the reason, now known, was the six-light budget (see `LIGHT_SLOTS`
+ * in `src/materials.js`): every festoon lamp built after the pool fittings and the back-door lanterns was being
+ * dropped before it reached a shader.
+ *
+ * One lamp per span now, at the low point of the sag, and it is a span and not a bulb because nine lamps on a
+ * four-metre wire is nine lights fighting for the same eight chairs. It wears the sconce law — thin out to
+ * nothing at `range`, not one over distance squared — for the same reason the back-door lanterns do: a festoon
+ * is a long shallow lamp meant to wash the boards and the posts under it, and a bare point under a square law
+ * blazes the eave it hangs from and never reaches the deck.
+ */
+function makeStringLights(scene, mats, a, b, bulbs = 9, sag = 0.7, { lamp = 0 } = {}) {
 	const parts = [];
 	const points = [];
 	const steps = 22;
@@ -1788,6 +1802,21 @@ function makeStringLights(scene, mats, a, b, bulbs = 9, sag = 0.7) {
 				mat: mats.lampGlow,
 			}),
 		);
+	}
+	if (lamp > 0) {
+		// The low point of the sag, which is where a span's light actually is.
+		const mid = Vector3.Lerp(a, b, 0.5);
+		mid.y -= sag + 0.1;
+		const string = new BABYLON.PointLight(`festoonLight${Math.round(a.x)}_${Math.round(a.z)}`, mid, scene);
+		string.diffuse = new Color3(1, 0.72, 0.38); // the same amber the bulbs are painted to at night
+		string.specular = new Color3(0.14, 0.1, 0.05);
+		string.range = 5;
+		string.falloffType = 3; // only heard when the lamp is built: see the note by the back-door lanterns in src/villa.js
+		string.intensity = lamp;
+		string.baseIntensity = lamp;
+		// `scene.nightLamps` is the Villa's list of every lamp that is dark by day and burns by night. The day
+		// cycle takes it by that name in `src/daylight.js` and gives each one its flame with the night.
+		scene.nightLamps = (scene.nightLamps || []).concat(string);
 	}
 	return parts;
 }
@@ -2013,11 +2042,12 @@ export function buildGarden(scene, mats, shadows, { clip = SHRUB_CLIP } = {}) {	
 	// from the east post down to the near post of the sala. The third old string, the one that ran west
 	// over the lawn, had nothing to run to and is gone.
 	const post = (px) => new Vector3(px, 3.9, -1.85); // the four terrace posts: 4.3 m tall, faces at z -2.2..-1.9
+	// One real lamp per span, at 22 units. Weighed, not assumed: see the note on `makeStringLights`.
 	add(
-		...makeStringLights(scene, mats, post(-6.85), post(-2.2), 7, 0.34),
-		...makeStringLights(scene, mats, post(-2.2), post(2.2), 7, 0.34),
-		...makeStringLights(scene, mats, post(2.2), post(6.85), 7, 0.34),
-		...makeStringLights(scene, mats, post(6.85), new Vector3(8.8, 3.0, 3.6), 8, 0.5), // to the sala's near post, whose top is 3.16
+		...makeStringLights(scene, mats, post(-6.85), post(-2.2), 7, 0.34, { lamp: 22 }),
+		...makeStringLights(scene, mats, post(-2.2), post(2.2), 7, 0.34, { lamp: 22 }),
+		...makeStringLights(scene, mats, post(2.2), post(6.85), 7, 0.34, { lamp: 22 }),
+		...makeStringLights(scene, mats, post(6.85), new Vector3(8.8, 3.0, 3.6), 8, 0.5, { lamp: 22 }), // to the sala's near post, whose top is 3.16
 	);
 
 	// A few boulders in the lawn, so the ground is not bare everywhere. West of the watercourse now, at x -24.5
