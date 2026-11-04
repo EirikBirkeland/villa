@@ -124,6 +124,8 @@ function boot() {
 	//   ?dryshine=0.22              the mirror a dry surface keeps, and ?drylift=1.8 the paint paid back for it
 	//   ?moonwash=0.4               how far the garden's colours go towards the moonlight when the night is up
 	//                               (see the head of src/materials.js; both fade out as the night comes up)
+	//   ?ridgehaze=0                how much of the hour's haze the far ridge is lit by; 0 leaves the ridge lit
+	//                               by the sky alone, which is how it stood before the air was counted (src/daylight.js)
 	//   ?museum=0                   leave the Museum out of the build (see src/museum.js); `B` is the key that
 	//   ?down=1                       goes down into it and back, and this starts the visitor standing there
 	//   ?daylen=360                 seconds of real time for a whole day; 0 pins the sun and the lamps, and
@@ -1005,6 +1007,8 @@ function boot() {
 		cloudCover: dial("clouds", 1),
 		// How loud that haze is. `?haze=0` is the look that shipped before it, and a fraction of one thins it.
 		haze: dial("haze", 1),
+		// The far ridge's share of the hour's haze, as a multiplier on `RIDGE_HAZE` (`src/daylight.js`).
+		ridgeHaze: dial("ridgehaze", 1),
 		refreshSky: () => envCube.render(),
 		refreshView: () => { if (poolCube) poolCube.render(); },
 		prefilter: () => hdrFilter.prefilter(envCube).catch(() => {}),

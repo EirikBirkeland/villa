@@ -1010,9 +1010,25 @@ export function createMaterials(scene) {
 	// at nine at night — pale in haze at midday and a black edge after dark, as a far ridge is.
 	mats.farTree = pbr(scene, "farTree", { roughness: 1 });
 	mats.farTree.environmentIntensity = 5.6;
-	mats.farTree.albedoColor = paint([176, 194, 178]);
+	// A COOLED grey, and cooled because a picture said so and not because grey-blue looked tidy.
+	//
+	// The bytes above stood at [176,194,178] — a warm grey-green — and the band came off the screen as
+	// rgb(111,152,113) on the standing west stand: green forty-one points over its red and thirty-nine over
+	// its blue, which is mint. Asked beside it, the sky a hand's width above the ridge is rgb(184,199,194):
+	// seven per cent colour, where the ridge wore twenty-seven. A ridge that is more coloured than the sky
+	// over it is the lie six sessions kept to the list and never mended, and two things were paying for it:
+	// this pigment, and the mirror the material wore (see `sheen` under the mattes below).
+	//
+	// These bytes put blue over red by twenty-seven and let green lead blue by only thirteen. Measured after
+	// that and after the mirror came off: rgb(110,141,137) — green thirty-one over red and four over blue —
+	// at L 134 under a sky at L 196. Green still leads, as it must for a wood; it no longer shouts.
+	mats.farTree.albedoColor = paint([173, 188, 200]);
 	mats.farTree.albedoTexture = texture(scene, farRidgeCanvas(512), { name: "farRidge", scale: 1 });
-	mats.farTree.emissiveColor = new Color3(0.004, 0.006, 0.005);
+	// The air between a visitor and a ridge is not an empty tube: it lends the ridge a little of its own
+	// light, and that light is the sky's. The day cycle writes this colour every frame from the hour's own
+	// haze (`RIDGE_HAZE` in src/daylight.js); what stands here is the half past five row, so a still frame is
+	// dressed before the first tick.
+	mats.farTree.emissiveColor = new Color3(0.055, 0.07, 0.082);
 	// The band is wound to face the garden, which is the only side a visitor is ever on, but it is not
 	// culled: a tool camera stood outside the ring — and there are three of them in `tools/` — would
 	// otherwise see a hole in the horizon and photograph the sky where a wood stands.
@@ -1364,7 +1380,12 @@ export function createMaterials(scene) {
 		["palmBark", 1],
 		["earth", 1],
 		["soil", 1],
-		["farTree", 1],
+		// No mirror on the far ridge, for the reason the two ranks of the belt already give: a face tipped at
+		// the sky and wearing 0.25 of shine is a mirror aimed at the brightest thing in the picture, and what
+		// a hundred and thirty metres of air leaves of a wood's shine is a wash over the whole mass. That wash
+		// was most of the paleness the master calls mint: switching it out took four points off the band's
+		// mean and put the pattern's own light and shade back in their place.
+		["farTree", 1, 0],
 		// The boulders and the terracotta. Boulders by the west lawn were the worst of the whole lot:
 		// (198,175,136) in the sun, four cream eggs laid on the grass, and (136,120, 90) once the varnish
 		// came off — too dark for a stone with the sun on it, so a quarter of the brightness went back.
