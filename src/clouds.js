@@ -221,24 +221,52 @@ export const SCATTER_LIT = 0.85;
 // was fifteen points BELOW the sky at the same pixel. A cloud near the line is forty to a hundred kilometres of
 // air away; the air between is what the eye is really looking at, and it is pale and it is cool.
 //
-// HOW IT IS CUT. The air between the eye and a heap goes as the secant of the zenith angle — the same secant the
-// atmosphere is built on — so the share of the wash is `1 - exp(-WASH_K / sinEl)`, which is what WASH_K sets:
+// HOW IT IS CUT. The air between the eye and a heap is NOT the secant. The secant — `1 / sin(el)`, the law the
+// atmosphere itself is built on — is how much air lies under a ray that never stops; it is the right law for the
+// LINE, whose ray skims the whole planet, and the wrong one for a heap whose ray stops at the heap. Cut the ray
+// off at the end of the field and the pile stops growing: the air's share of a path of length L under a slab of
+// scale height h is `(1 - exp(-L sin(el)/h)) / sin(el)`, which is 1 overhead and SLAB = L/h at the line instead of
+// the secant's infinity. So the share of the wash is
 //
-//   45 degrees up   0.12 of the wash      20 degrees up   0.23       8 degrees up   0.48      3 degrees up   0.78
+//	reach = 1 - exp(-WASH_K * (1 - exp(-SLAB * sinEl)) / sinEl)
 //
-// and it is capped at WASH_CAP so the farthest heap on the line keeps a sixth of its own modelling. Below the
-// cap the cloud takes the air's OWN light and the air's own colour: paler than the cloud was, cooler than the
-// cloud was, and less contrasty — which is the same three things the ridge ladder says a distant thing owes.
+// and with WASH_K at 0.09 and SLAB at 6 that is:
 //
-// The night is left out (the factor `(1 - night)` where the uniform is set), because the night's cloud floor is
-// measured to pieces already and a wash into a dark sky would take the moonlit heaps out with it.
+//   90 degrees up   0.09      30 degrees up   0.16       8 degrees up   0.31       3 degrees up   0.37
+//
+// against the secant's 0.09 / 0.16 / 0.48 / 0.78. Overhead and at thirty degrees the two laws agree to a
+// hundredth — the whole of the difference is near the line, which is exactly where the fault was. Two things
+// follow. WASH_CAP is GONE: a law that caps itself at a little over a third wants no second lid, and a lid that
+// never bites is a number waiting to be trusted. And the far heap keeps two thirds of its own modelling, which is
+// what a thing standing in FRONT of the horizon owes: the horizon's ray keeps its full pallor, so the heap in
+// front of it should be pale AND solid, and not pale INSTEAD of solid.
+//
+// Why the fault was missed by the eye as a colour and is really a weight: `tools/skybands.js` says the heaps below
+// twenty-two degrees sit NINE points UNDER the sky at the same pixel (their mean 173 against the 182 the sky has
+// behind them) while the heaps above twenty-two ride eight to sixteen points OVER it. A thing darker than the air
+// in front of it reads as a hole in the sky — and the standing picture had been saying that for two sessions while
+// I was arguing about the hue of it.
+//
+// The night is left out of the wash, and NOT by turning its light to nought. That was the first attempt and it is
+// a trap worth writing down: `mix(light, BLACK, reach)` is not "no air", it is a multiplier, and with the reach
+// four tenths along the line it was quietly taking nearly half of every moonlit heap's light away. The share is
+// therefore scaled by its own uniform `washMix`, which is one by day, nought by night, and the dial `?wash=` on
+// both.
 //
 // WASH_PALE is how far the air's colour is washed towards white from the fill's blue. `hemiD` alone is fifty-five
 // per cent blue; the horizon air as drawn is twenty-nine, so the fill mixed half-way to white is the colour the
 // eye is actually looking through. Address bar `?wash=` scales the whole law, nought being the picture without it.
 const WASH_K = 0.09;
+// WASH_SHARE: how much of the day's cloud light the air's light is built from, because the wash uniform is a LIGHT
+// and not a colour — the air's brightness has to be stated, not just its tint. Measured against the pale band along
+// the line, which is where the law does its work: the fill's peak times three quarters lands the wash on that band.
 const WASH_SHARE = 0.75;
-const WASH_CAP = 0.85;
+// SLAB: how far the air's pile grows before it stops, in scale heights — the field's reach divided by the height
+// the haze is piled through. It is the ONLY thing that parts this law from the secant: overhead the two agree to a
+// hundredth, and along the line the secant asks for eleven times the air overhead while this asks for six. Chosen
+// from the two numbers that are actually true of the air here: the couple of kilometres haze is piled through, and
+// the twenty or thirty a standing eye can follow the field before the ridge takes it.
+const SLAB = 6;
 const WASH_PALE = 0.32;
 
 // How much of a noon cloud top's light a moonlit cloud's darkest part writes. Tasted from six settings
@@ -1132,7 +1160,7 @@ export function cloudBytes({ seed = 7, cover = 1 } = {}) {
  * can be weighed against a sky with nothing in it. `stars` of nought takes the star field out, and nought is
  * cheap: the map is not painted at all and one white texel is bound in its place.
  */
-export function buildClouds(scene, { seed = 7, cover = 1, light = 1, stars = 1, starGain = 1, starSeed = 31, dust = 1, nightFloor = 1, glow = 1, lobe = GLOW_LOBE, belt = 1, beltLobe = BELT_LOBE, beltCrown = BELT_CROWN, moon = 1, shade = SHADE_MIX, scatter = 1, wash = 1 } = {}) {
+export function buildClouds(scene, { seed = 7, cover = 1, light = 1, stars = 1, starGain = 1, starSeed = 31, dust = 1, nightFloor = 1, nightShape = 1, glow = 1, lobe = GLOW_LOBE, belt = 1, beltLobe = BELT_LOBE, beltCrown = BELT_CROWN, moon = 1, shade = SHADE_MIX, scatter = 1, wash = 1 } = {}) {
 	if (!(cover > 0)) return null;
 
 	// What the card is handed: the bytes, and not a canvas. See `cloudBytes` above — a canvas
@@ -1238,6 +1266,13 @@ uniform float dayScatter;
 // The air between the eye and a heap: its light and its colour in one. The shader decides how much of a cloud it
 // claims, by how low the heap sits — see WASH_K at the head of this file.
 uniform vec3 washLight;
+// How much of the wash to apply at all. The LIGHT of the air goes to nought at night on its own, and that used to
+// be the whole of the night's excuse — but mixing toward a BLACK air is not the same as having no air: it is a
+// multiplier, and near the line it was taking eight tenths of a moonlit heap's light away. See washMix where it is
+// set, and WASH_K at the head of this file.
+uniform float washMix;
+// How much of the night's SHAPE to put back over the floor. See NIGHT_SHAPE at the head of this file.
+uniform float nightShape;
 // The Belt of Venus: the rose wash over the horizon OPPOSITE the gone sun, where it stands in compass and how
 // wide its quarter is. It is added where the sky is bare and not where a cloud is, because it is light the
 // cloud is standing in front of. See BELT_LOBE at the head of this file.
@@ -1372,14 +1407,28 @@ void main(void) {
 	// A cloud lying near the moon is lit harder than one away from it, and the floor below is where that
 	// shows: at night it is the floor and not the cloud's own shading that decides how bright the mass is.
 	float glow = pow(max(towards, 0.0), ${MOON_SHARP.toFixed(1)}) * moon.w;
-	// AERIAL PERSPECTIVE. The reach of air between the eye and this heap goes as the secant of the zenith angle,
-	// and the share of the cloud's light that air claims is 1 - exp(-K/sinEl): a twelfth at forty-five degrees up,
-	// half of it at eight degrees, four fifths of it along the line. The air's light and the air's colour are both
-	// in washLight. See WASH_K at the head of this file for the bruise this was written against.
-	float reach = min(1.0 - exp(-${WASH_K.toFixed(3)} / max(sinEl, 0.05)), ${WASH_CAP.toFixed(2)});
+	// AERIAL PERSPECTIVE. The pile of air between the eye and this heap is the secant CUT OFF at the end of the
+	// field: (1 - exp(-SLAB sinEl)) / sinEl, which is one overhead and SLAB along the line, instead of the
+	// secant's run to infinity — and the share of the cloud's light that air claims is one minus e to the minus
+	// WASH_K times that pile. A twelfth at forty-five degrees up, a third at eight degrees, four tenths along the
+	// line, where the secant wanted four fifths. See WASH_K and SLAB at the head of this file for the bruise.
+	float reach = (1.0 - exp(-${WASH_K.toFixed(3)} * (1.0 - exp(-${SLAB.toFixed(1)} * sinEl)) / max(sinEl, 0.05))) * washMix;
 	light = mix(light, washLight, reach);
 	// And a cloud is never darker than the sky it is standing in front of.
 	light = max(light, floorLight * (1.0 + glow));
+	// THE FLOOR SETS THE NIGHT'S LEVEL AND MUST NOT ALSO SET ITS SHAPE. A max is a lid, and wherever the lid is
+	// above the modelled light every heap comes out at the same number: measured at half past nine on the terrace
+	// stand, belly 38 and crown 38 in every band below 31 degrees, MASS nought — a flat sheet with holes in it, in
+	// a sky the visitor can see the shape of by day. face is the moon's own geometry (the walk above goes toward
+	// the moon at night, since the moon is the lamp the row names), and it still spans nought on the gut side and
+	// one on the moonward flank; it was being thrown away because its colour rides on shadeMix, which the night
+	// turns off for the very good reason that the moon cannot throw a cloud's shadow about. Value is a different
+	// question from colour, and the answer here is a modulation about one, so the mean the floor was measured to
+	// stand at does not move: the gut keeps three quarters and the flank a fifth more.
+	//
+	// The two sides are also not the same COLOUR at night, and the way round is the day's way round: the flank the
+	// moon stands behind wears the moon's white, and the gut is lit by nothing but the blue of the sky all round.
+	light *= mix(vec3(1.0), mix(vec3(0.76, 0.80, 0.88), vec3(1.22, 1.20, 1.14), face), nightShape);
 	vec3 stars = toLight(texture2D(starMap, vUV).rgb) * starLight;
 	// The air the moon lights. "towards" above is the cosine of the angle between this part of the sky and the
 	// lamp; this is the same arithmetic against the moon's OWN bearing, in degrees, because the shape wanted is
@@ -1407,7 +1456,7 @@ void main(void) {
 		{ vertex: "villaCloud", fragment: "villaCloud" },
 		{
 			attributes: ["position", "uv"],
-			uniforms: ["worldViewProjection", "tint", "floorLight", "starLight", "moon", "moonPos", "moonAmp", "underLight", "dayColour", "dayScatter", "sunAz", "sunLobe", "shadeMix", "skyShare", "beltLight", "beltAz", "beltLobe", "beltCrown", "washLight"],
+			uniforms: ["worldViewProjection", "tint", "floorLight", "starLight", "moon", "moonPos", "moonAmp", "underLight", "dayColour", "dayScatter", "sunAz", "sunLobe", "shadeMix", "skyShare", "beltLight", "beltAz", "beltLobe", "beltCrown", "washLight", "washMix", "nightShape"],
 			samplers: ["cloudMap", "starMap"],
 		}
 	);
@@ -1588,6 +1637,10 @@ void main(void) {
 			// them out with the haze. See WASH_K at the head of this file.
 			const wpk = Math.max(s.hemiD[0], s.hemiD[1], s.hemiD[2]) || 1;
 			const washLoud = CLOUD_LIGHT * WASH_SHARE * w * (1 - clamp01(s.night)) * wash;
+			// The wash's SHARE of the pixel, which is a different question from the air's light and has to be said
+			// separately: the night wants no air laid over the clouds at all, and getting that out of the LIGHT alone
+			// is impossible, because mixing toward nought is the same as multiplying by nought minus the share.
+			mat.setFloat("washMix", (1 - clamp01(s.night)) * wash);
 			mat.setColor3("washLight", new Color3(
 				(s.hemiD[0] / wpk + WASH_PALE * (1 - s.hemiD[0] / wpk)) * washLoud,
 				(s.hemiD[1] / wpk + WASH_PALE * (1 - s.hemiD[1] / wpk)) * washLoud,
@@ -1619,11 +1672,16 @@ void main(void) {
 			// day was measured to pieces on that and is left exactly as it was.
 			const hpeak = Math.max(s.hemiD[0], s.hemiD[1], s.hemiD[2]) || 1;
 			const floor = CLOUD_LIGHT * NIGHT_SHARE * clamp01(s.night) * (1 + 1.6 * w) * nightFloor;
+			// How much of the moon's own shape to put back over that lid. One is the whole of it and nought is the
+			// flat sheet as it shipped; `?nightshape=` is the taste-test. It goes out with the night and it goes out
+			// with the moon, because with the moon under the ridge the walk in the shader is pointing at the ground
+			// and there is no flank to speak of — the same three-tenths ramp the moon's own glow uses for going down.
 			mat.setColor3("floorLight", new Color3(
 				(s.hemiD[0] / hpeak) * floor,
 				(s.hemiD[1] / hpeak) * floor,
 				(s.hemiD[2] / hpeak) * floor
 			));
+			mat.setFloat("nightShape", nightShape * clamp01(s.night) * clamp01(moon) * clamp01((s.moonEl + 0.5) / 3));
 			// The stars come out as the sky goes dark, and go back in before the sun is properly up: at the last
 			// light of evening and the first of morning a bright star or two is still to be seen, which is what
 			// the ramp rather than a switch is for.

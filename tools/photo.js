@@ -25,7 +25,9 @@
 // each it ended up taking. A preview a quarter smaller than asked is a preview; a flat one is a lie, and one has
 // already been shipped behind a green "Released".
 //
-//	<frames> is how many frames to sit through before the first ask; 24 is enough on a quiet machine.
+//	<frames> is a LEGACY argument and is capped at four: it used to be how many animation frames to sit through,
+//	which is the unit that lied (see `glances` below). Every caller may keep passing it and it now means nothing
+//	stricter than "let the compositor have its first few frames".
 
 import { chromium } from "playwright-core";
 import fs from "node:fs";
@@ -50,9 +52,8 @@ const backends = [
 // Whole, three quarters, half. The middle step is there because a machine that refuses a third more pixels than
 // this one will often take these.
 const steps = [1, 0.75, 0.5];
-// How many times one combination asks the canvas, and how long it sits between asks. This is the real patience.
-const polls = 8;
-const framesPerPoll = 12;
+// How many times one combination looks at the canvas, and how long it sits between looks. This is the real
+// patience, and it is in milliseconds — see `glances` above for why it is not in frames.
 
 const launch = (extra) =>
 	chromium.launch({
@@ -85,6 +86,22 @@ const sit = (count) => new Promise((done) => {
 	requestAnimationFrame(tick);
 });
 
+// Waiting on WALL CLOCK and not on animation frames. This is the whole reason this file was rewritten twice.
+// The first version asked the page for N animation frames and took the picture, which is a fine question only
+// while the page can answer it: this Villa draws two or three frames a second in software, and Playwright gives
+// an `evaluate` thirty seconds before it gives up. At three frames a second forty of them is thirteen seconds
+// and all is well; at one frame a second it is forty, the evaluate REJECTS, the reject is caught and thrown away,
+// and the screenshot goes off immediately after the load — a flat slate with the words on it. Which is exactly
+// the fault this tool was written to catch, and for a whole session it was catching itself: every "the machine
+// will not paint" this afternoon was this timeout, and the SAME address photographed by `tools/skybands.js`,
+// which waits on its own clock, came out at 401 colours the same minute.
+//
+// So the ask is now in SECONDS, which is the unit the renderer is actually slow in. The first glance is early
+// and the glances are close together, because a warm machine paints in three seconds; the patience is all at the
+// end, for a cold one.
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+const glances = [1500, 2000, 2000, 3000, 3000, 4000, 5000, 5000, 8000, 8000, 10000];
+
 const attempts = [];
 for (const [backend, extra] of backends) {
 	for (const step of steps) attempts.push({ backend, extra, step });
@@ -104,13 +121,17 @@ for (const a of attempts) {
 			timeout: 180000,
 		})
 		.catch(() => {});
-	await page.evaluate(sit, frames).catch(() => {});
+	// One short frame wait to get the compositor moving, with its timeout said out loud so a slow machine is
+	// normal here rather than a silent exception two lines below. The caller's <frames> is CAPPED at four on
+	// purpose: asking for forty on a machine that paints one frame a second is a thirty second stall on a promise
+	// that is about to be abandoned anyway.
+	await page.evaluate(sit, Math.min(4, frames || 2)).catch(() => {});
 	let wide = 0;
-	for (let poll = 0; poll < polls; poll++) {
+	for (const wait of glances) {
+		await sleep(wait);
 		await page.screenshot({ path: out });
 		wide = spread(out);
 		if (wide >= 120) break;
-		await page.evaluate(sit, framesPerPoll).catch(() => {});
 	}
 	await browser.close();
 	if (wide >= 120) {
@@ -120,7 +141,7 @@ for (const a of attempts) {
 		console.log(`${out} — ${w}x${h}${where}${how}, ${wide} colours in the sample${again}`);
 		process.exit(0);
 	}
-	console.log(`${out} stayed flat at ${w}x${h} on ${a.backend} through ${polls} asks (${wide} distinct colours`
+	console.log(`${out} stayed flat at ${w}x${h} on ${a.backend} through ${glances.length} asks (${wide} distinct colours`
 		+ " sampled) — moving down the ladder");
 }
 console.log(`${out} is still flat after ${attempts.length} combinations of size and backend:`

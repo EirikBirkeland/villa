@@ -199,7 +199,12 @@ function boot() {
 	// whether a heap's shaded side is being painted warm by a lamp it never saw (`src/clouds.js`). `?wash=` is
 	// the aerial perspective of clouds: how much of a low heap's light and colour belongs to the air you are
 	// looking through rather than to the cloud (`WASH_K` in `src/clouds.js`), nought being the sky with no depth
-	// in it at all — every heap equally near, and the ones along the line reading as bruises.
+	// in it at all — every heap equally near, and the ones along the line reading as bruises. It stands down by
+	// night by the same lever, and it has to be a lever on the SHARE and not only on the air's light: mixing toward
+	// a black air switches the clouds off, it is not the same thing as having no air in front of them. See
+	// `washMix` in `src/clouds.js`. `?nightshape=` is the other half of the night's picture — the moon's own shape
+	// put back over the night's floor, which is a lid and so erases belly and crown alike (MASS nought in every
+	// band before this existed). Nought is the flat sheet as it shipped.
 	const clouds = buildClouds(scene, {
 		cover: dial("clouds", 1),
 		seed: dial("cloudseed", 7),
@@ -218,6 +223,7 @@ function boot() {
 		shade: dial("cloudshade", SHADE_MIX),
 		scatter: dial("cloudscatter", 1),
 		wash: dial("wash", 1),
+		nightShape: dial("nightshape", 1),
 	});
 	// Dressed in the hour before anything is allowed to look at it. The reflected sky a few lines below is
 	// baked once, here, and the day cycle does not redraw it when it is stood at the hour it was already
