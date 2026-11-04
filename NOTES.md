@@ -14325,3 +14325,112 @@ was polite about a bad address and a camera name went in as `NaN`. The fix took 
 day, and would have taken longer if I had not eventually photographed the same hour twice — once through my own
 tool and once through `skybands`, which looks a name up. When two tools disagree about whether the world is
 working, the difference is in the tools. 🔎🐀
+
+---
+
+## Session the hundred and fifteenth — the night sky was drawn in three plates, and the byte was the one who drew them
+
+**THE FAULT, as the last hand left it.** At half past nine the air about the moon is ringed — four or five
+distinct rings where a gradient should be — and the upper sky at half past seven has the same steps in it. The
+standing night pictures show it if you look at the corner rather than at the villa.
+
+**WHAT IT WAS NOT, measured rather than guessed.** It was not the clouds: `&clouds=0` left the rings exactly
+where they were. It was not the tone curve: `src/tone.js` is a straight line below its knee, so a curve cannot
+put a stair in a dark ramp. And it was not the atmosphere's mathematics — which is the test I would want on the
+record, because it settles the whole question in one photograph: the same hour at `?sky=1.0`, a luminance
+thirty-four times the night's and utterly wrong as weather, came back with **157 steps and a longest flat run
+of 8 rows**, a smooth ramp. Same numbers, same shader, one input changed. The mathematics is innocent; the
+ladder of eight bits simply runs out under it.
+
+**How that was seen at all**: `tools/pixels.js` looked at the terraced sky and reported L 36, 82.9 per cent in
+colour, nothing blown, nothing black, 767 distinct tints — a clean bill of health for a picture drawn in three
+plates. A terrace is not a colour fault. It is a *run of pixels that are exactly alike*, so that is what has to
+be counted, and nothing in this folder counted it until now.
+
+**THE FIX: output dithering, at the end of the image-processing pass.** Half a byte of ordered noise on the
+finished picture, so the eye averages the ramp the bytes could not hold. Measured across nine columns of the
+night air, clouds out, rows 40 to 340:
+
+| `?pdither=` | steps found | longest flat run | grain (L) |
+|---|---|---|---|
+| 0 (as it shipped) | 10 | **249 rows** | 0.07 |
+| 1 byte | 10 | 249 rows | 0.39 |
+| 2 bytes | 259 | 76 rows | 0.63 |
+| 3 bytes | 769 | 22 rows | 0.94 |
+| **4 bytes (ships)** | **1115** | **12 rows** | **1.20** |
+
+Read the first two lines together: one byte makes the grain four times bigger and breaks **not one** plateau,
+because the plateaus are four points tall and a noise smaller than the step it has to straddle only fizzes
+inside the step. This is why the engine's own default amplitude was useless here and why four bytes is the
+number, and eight is too many (`pictures/4187-sand-8bytes.png` is that argument in one picture).
+
+**What it costs: nothing where it could be felt.** Daylight money view with and without: every one of the sixty
+colour tiles of `tools/pixels.js` IDENTICAL, grain on a flat shaded plaster wall 5.83 → 5.84, on the sunlit
+lawn 5.16 → 5.18. The night's level is untouched — `pictures/4188-nightsky.png` is rgb 21,38,55, L 36, which is
+`4150-nightsky` to the point — because dithering is a redistribution and not a lamp. The money view stands at
+`pictures/4192-home.png`: L 104, 82.9 per cent in colour, nothing blown, nothing black.
+
+**THE VERSION I THREW AWAY, and the two numbers that threw it.** The same dither can be put into the *sky's own
+shader*, on its raw light, before the curve. This folder built that, wired a `?skydither=` for it, and measured
+it: **rgb 2,15,29 became 0,21,32** at an amplitude of only 0.004. Two faults in one number. (1) The toe of a
+tone curve is CONVEX, so the up half of a symmetric noise is amplified more than the down half is damped, and
+the darkest sky rose four points — a night sky that will not keep the colour you measured is worse than a
+terraced one. (2) It CLIPPED: red 2 → 0 while blue 29 → 32, the negative half of the noise thrown away at the
+bottom of the range and nowhere else. The same noise *after* the curve has no toe to bend it and no clamp to
+cut it, which is the whole reason output dithering is normally done last. `src/main.js` has all of this at the
+knob itself.
+
+**AND THE SWITCH THAT ALMOST WORKED, which is written down so nobody tries it twice.**
+`scene.imageProcessingConfiguration.ditheringEnabled` is the engine's obvious knob. It sets a define; the define
+makes the atmosphere material compile a branch that calls `dither()`; and the sky's `rawHdrOutput` path — the
+one that lets the sky hand its light to the ONE tone curve instead of two — skips
+`imageProcessingCompatibility`, which is where that helper is declared. `sky.isReady()` came back `false` and
+the sky stopped drawing: **16 per cent pure black** where 4.5 points of terracing had been. The pipeline's own
+`imageProcessing` is a separate configuration and does not touch material defines, which is why the switch
+works there and kills the sky there ✗ not both.
+
+**A SECOND TIME THE SAME TRAP, in the same session.** My first "after" measurement of the standing night
+picture reported a 298-row plateau *with* the dither on, and I began reading the vignette's shader. The corner
+was not terraced: it is where the moon's glow and a soft heap cross the frame, and a cloud is genuinely flat,
+so it reads as a plateau when nothing is quantised — and clouds drift with the wall clock, so the number is a
+different cloud tomorrow. The instrument says so in its own header now: **point it at the air with
+`clouds=0`**. That is also why `4163`-era crops are not the proof pictures; `4182`–`4187` are, and they were
+cut from frames shot through the ladder.
+
+**NEW TOOL: `tools/terraces.js`.** `node tools/terraces.js moonsky --hour 21.5 --more "clouds=0" --ladder
+0,0.0039,0.0156` photographs a stand once per amplitude and prints steps, worst step, longest flat run and
+grain. `--measure pictures/foo.png` reads a picture you already have. It looks a camera NAME up in
+`tools/cameras.txt` before it speaks to the Villa, the lesson of the last session being cheap and mine twice
+over. A new stand is banked for it: `moonsky -8.4,1.7,15.5,3.14,-0.45`, from the lamp walk, tipped up until
+the moon's glow fills the top of the frame and the ridge keeps out of it.
+
+**A FAULT OF MINE, told plainly.** I wrote the new tool with `write` and did not notice that **`tools/bands.js`
+already existed** — it has been in this repo since the Initial commit and averages named rectangles in a
+picture — so I overwrote it. `git status` said `M` and not `??`, which is the tell, and I saw it only when I
+went to commit. It is restored from HEAD, verbatim, and the new tool is `tools/terraces.js`. `write` over a
+path in this folder needs a `git status` first, always.
+
+**AND A MISTAKE IN MY OWN NUMBERS, caught before it shipped.** The comment at the knob argued for four bytes
+while the line under it still read `dial("pdither", 1 / 255)`, so the standing pictures `4160`–`4163` had been
+shot at half a byte — the exact dose the table says does nothing. Re-shot as `4188`–`4192` at the shipped
+value. A paragraph that argues for one number and a line of code that ships another is the oldest bug there is
+and I still made it; read your own diff.
+
+**WHAT THE PICTURES SAY NOW.** `4188-nightsky` L 36 (was L 36), `4189-deck` L 35, `4190-lampwalk` L 27,
+`4191-moonsky` L 23, `4192-home` L 104 at 82.9 per cent in colour. The air itself:
+`pictures/tmp-bands-0.png` (249-row plateau) against `pictures/tmp-bands-0p0156.png` (12 rows), and the three
+crops `4182`/`4183`/`4184` at four times size, which show flat, ghost, and clean.
+
+**NEXT, in the order a picture shows it.** (1) The noon wisps are torn brush-strokes and flat: overhead at
+noon, MASS 8 to 20 and every band FLAT. (2) The heaps' insides are a featureless blur at 2x — the map's single
+three-texel blur, and the third scale between crown and clump has never been tried on the sky. (3) The room
+under the lawn through the front glass (a brown box with two blown patches). (4) The bollards wearing lit
+discs at half past five when nothing should be lit, and the pool's shallow basin mirroring a sky bluer than
+its own water. (5) Now that the sky's own gradient is honest, look again at the *cloud* gradient against it: a
+heap that is smoother than the air behind it will read as paste.
+
+**Said plainly, for the ledger.** The most visible fault in this Villa was invisible to every instrument I
+owned, because all my instruments asked "what colour is this?" and a terrace is not a colour — it is an
+*absence of change*. I fixed it with a knob the library shipped with, after first building a cleverer wrong
+thing in the sky's shader and measuring my way out of that. Four bytes of noise, one line, and a new pair of
+eyes. 🌌🐀

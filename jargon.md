@@ -884,3 +884,27 @@ Lamps and the sharing of a surface:
   answer. The coverage is `1 - (drawn - black)/bare` and NOT the difference from the sky over the sky: that
   mistake counted a coverage of 0.22 as 0.94, and every MASS in this folder before the 4th of November was read
   through it.
+
+- **terracing**, **a plateau**, **a flat run** (of a gradient): a gradient drawn in steps instead of a ramp,
+  because the change per pixel is smaller than one byte and gets rounded away. The plain-words test is the
+  **flat run**: the longest stretch of pixels down a column that are all exactly alike. A smooth sky moves a
+  little every row and has short runs; a terraced one has two cliffs with two hundred rows of nothing between
+  them. The reason a new instrument was needed is that no existing one could see this at all — a plateau is not
+  a colour, so `tools/pixels.js` reported L 36, 82.9% in colour and 767 tints on a sky drawn in three plates.
+  Counted by `tools/terraces.js`, and explained at the knob itself in `src/main.js`. Note that a soft CLOUD is
+  genuinely flat and reads as a plateau when nothing is quantised: point the tool at the air with `clouds=0`.
+- **output dithering**: half a step of ordered noise put on the FINISHED picture, right at the end, so that the
+  eye averages the gradient the bytes could not hold. "Output" means the last moment before the pixel becomes a
+  byte — after the tone curve, after the vignette — which is the whole point: at that moment one byte is one
+  byte everywhere, with no curve toe to bend the noise and no clamp to cut its bottom half off. The Villa's
+  amplitude is four bytes and the dial is `?pdither=`, in bytes, `?pdither=0` being the terraced sky as it
+  shipped. `pipeline.imageProcessing.ditheringEnabled` in `src/main.js`; the SCENE's copy of that switch is a
+  different thing and takes the sky's shader down with it, as written at the knob.
+- **sanding** (a surface): putting dithering into one material's own shader instead of at the end of the pass,
+  so that only that surface is broken up. The Villa tried it on the atmosphere and threw it away: sanding a
+  surface whose light is still RAW — before the curve — is not the same operation at all, because a convex toe
+  amplifies the up half of a symmetric noise and leaves the down half cut off at nought, and the darkest sky
+  went rgb 2,15,29 → 0,21,32 at an amplitude of 0.004. Sand what comes out; do not sand what goes in.
+- **an amplitude ladder**: one stand, one hour, one dial walked across its values, and the table printed — the
+  shape of `tools/terraces.js --ladder 0,0.0039,0.0156`. Not to be confused with **the two ladders** of
+  `tools/photo.js`, which are sizes and drawing backends and have nothing to do with amplitude.

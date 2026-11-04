@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.152.3 — 2026-11-04 · The night sky stopped being drawn in three plates
+
+- **A terrace is not a colour, and every instrument here was asking about colour.** At half past nine the air
+  about the moon was ringed in four or five distinct rings and the upper sky stepped. `tools/pixels.js` called
+  that picture clean: L 36, 82.9% in colour, nothing blown, nothing black, 767 tints. What a terrace actually
+  is, is a RUN OF PIXELS THAT ARE EXACTLY ALIKE — so that is the thing to count, and `tools/terraces.js` now
+  counts it: steps, worst step, longest flat run, and the grain a dither trades the plateaus for.
+- **The byte ran out, not the atmosphere's mathematics.** The same hour driven at `?sky=1.0` — a luminance
+  thirty-four times the night's, and wrong as weather — came back with 157 steps and a longest flat run of 8
+  rows, against 10 steps and **249 rows** as it ships. Not the clouds either (`&clouds=0` left the rings where
+  they were), and not the tone curve, which is a straight line below its knee.
+- **Four bytes of output dithering, at the END of the image-processing pass.** Measured across nine columns of
+  the night air, clouds out: 0 → 249-row plateau, 1 byte → 249 rows (a noise smaller than the four-point step
+  it has to straddle breaks nothing at all), 2 → 76 rows, 3 → 22, **4 → 12 rows**, and 8 smooth but the night
+  air has become a texture. Cost, measured where it could be felt: in daylight every one of the sixty colour
+  tiles came back IDENTICAL, grain on shaded plaster 5.83 → 5.84 and on the sunlit lawn 5.16 → 5.18, and the
+  night's own level is untouched (rgb 21,38,55, L 36, the same picture as before) because dithering is a
+  redistribution and not a lamp. `?pdither=` is the amplitude in BYTES; `pictures/4182`–`4187` are the crops
+  that prove it at four times size.
+- **Two ways of doing this, tried and measured out.** Sanding the sky's RAW light in its own shader, before the
+  curve, lifted the darkest sky four points — rgb 2,15,29 became 0,21,32 at an amplitude of only 0.004 —
+  because the toe of a tone curve is convex, so the up half of a symmetric noise is amplified more than the
+  down half is damped; and it clipped, red 2 → 0 while blue went up. And the engine's obvious switch,
+  `scene.imageProcessingConfiguration.ditheringEnabled`, sets a define that makes the atmosphere material call
+  a helper its `rawHdrOutput` path never includes: `sky.isReady()` came back `false` and the sky stopped
+  drawing, 16% pure black where the terracing used to be. The pipeline's own `imageProcessing` is a SEPARATE
+  configuration, so the noise lands after the curve and no material's defines are touched.
+- **Tools, so the next hand gets there faster.** `tools/terraces.js` (with `--measure` for a picture already in
+  the folder and `--ladder` for an amplitude sweep, and it looks a camera NAME up rather than feeding the Villa
+  a NaN); a new stand `moonsky` in `tools/cameras.txt`, at the moon's glow with the ridge out of the frame; and
+  `EXTRA='pdither=0' tools/photos.sh ...` to put one switch on every camera in a run, which is how an honest
+  before-and-after pair gets made. The standing night set is re-shot at the shipped amplitude — `4188-nightsky`
+  L 36, `4189-deck` L 35, `4190-lampwalk` L 27, `4191-moonsky` L 23 — and the money view `4192-home` is L 104,
+  82.9% in colour, nothing blown and nothing black.
+
 ## 0.152.2 — 2026-11-04 · The night's air stopped eating its clouds, and a bad address stopped emptying the house
 - **Mixing toward a BLACK air is a multiplier, not an absence.** The clouds' aerial perspective was "left out at
   night" by setting the air's LIGHT to nought — and `mix(light, black, reach)` therefore took `(1 - reach)` of
