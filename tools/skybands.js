@@ -7,7 +7,7 @@
 // a line drawn left to right that never finds blue. A field can be fifteen per cent of the sky and still paint
 // a deck, which is exactly what the squads note in `src/clouds.js` says happened. And a mass of cloud can have
 // a perfect mean light and still be a flat: what makes it a mass is the difference BETWEEN its lit crown and its
-// shaded belly, which no mean can show. So the spread of light inside the cloud is printed as its own column.
+// shaded belly, which no mean can show. So the crown's light over the belly's is printed as its own column.
 //
 // WHAT IT ASKS, AND HOW IT KNOWS. Two questions per patch of frame, and each has an honest answer:
 //
@@ -15,12 +15,20 @@
 //                          (`src/clouds.js`, and the reason written out in `tools/skyprobe.js`), so a patch
 //                          that picks nothing has nothing solid in the way: it is sky, ridge, roof or leaf,
 //                          and the picked mesh's name says which of the last three were kept out.
-//   IS THERE CLOUD IN IT?  the same picture twice, once with the dome on and once with it switched off
+//   IS THERE CLOUD IN IT?  the same picture with the dome on and with it switched off
 //                          (`mesh.setEnabled(false)` on the live page). Where the two differ the dome put
 //                          something there; where they are byte for byte the same there is open air. No colour
 //                          thresholds, no guessing whether a pale horizon is haze or cloud — the difference IS
 //                          the cloud, at the pixel where it landed.
 //
+// A THIRD PICTURE puts the hour's sky out (`sky.luminance` to nought on the live page, which holds because the
+// day is stood still), which is what makes a cloud's OWN light readable — see the note where the three are
+// taken. Without it
+// the tool can measure how much cloud there is and how much light arrives, and cannot say whether a heap has a
+// lit crown and a shaded belly or one flat value; and `MASS` — the crown's light over the belly's — is the one
+// number that says whether a cloud in the picture is a mass or a paste. It is the successor to twenty sessions
+// of "the clouds are cotton wool" as a measurable thing: a heap is asked to show forty of two hundred and
+// fifty-five between its top and its underside, and a paste shows ten.
 // So the report is per band of ELEVATION (not per row of pixels: a band is a slice of sky and a row is a slice
 // of a picture, and only one of those means the same thing in two cameras). Per band: how much of the sky is
 // cloud, how many of its columns carry cloud — the sheet test — the light of the cloud against the light of the
@@ -37,7 +45,7 @@
 //	                              This is the run that catches a deck: eight squads with clear sectors between
 //	                              them means one bearing can be a sheet while the bearing forty degrees round
 //	                              is bare, and a single-bearing tool cannot see the difference.
-//	node tools/skybands.js home --keep            leave the two pictures of the first look on disk
+//	node tools/skybands.js home --keep            leave the three pictures of the first look on disk
 //	node tools/skybands.js home --more clouds=0.5  any other address-bar word
 //
 // The bands follow the frame by default (a level frame tops out twenty-four degrees up and a frame pitched at
@@ -146,6 +154,14 @@ const waitFrames = (count) =>
 
 await waitFrames(frames);
 
+// What the hour's table set the sky's luminance to, remembered once, so the black-sky picture can be put back
+// exactly as it was found instead of to a number typed into this file.
+const skyLum = await page.evaluate(() => {
+	const m = window.__villa.scene.getMaterialByName("sky");
+	window.__skyLum = m ? m.luminance : 0.22;
+	return window.__skyLum;
+});
+
 /** Turn the sight to a bearing of the compass, on the live page. */
 const turnTo = async (deg) => {
 	await page.evaluate((d) => {
@@ -154,15 +170,21 @@ const turnTo = async (deg) => {
 	await waitFrames(4);
 };
 
-/** One frame of the drawn Villa, with the cloud dome on or off. */
-const shoot = async (cloudOn) => {
-	await page.evaluate((on) => {
+/** One frame of the drawn Villa: the dome on or off, and the hour's own sky on or out. */
+const shoot = async ({ cloud, blackSky }) => {
+	await page.evaluate((o) => {
 		const c = window.__villa.clouds;
-		if (c) c.mesh.setEnabled(on);
-	}, cloudOn);
-	await waitFrames(cloudOn ? 6 : 3);
-	const png = PNG.sync.read(await page.screenshot());
-	return png;
+		if (c) c.mesh.setEnabled(o.cloud);
+		const m = window.__villa.scene.getMaterialByName("sky");
+		if (m) {
+			// The address bar already stands the day still (`daylen=0`), and while it stands still nothing
+			// writes the sky's luminance back — `apply` in `src/daylight.js` only runs when the hour moves — so
+			// this holds for the picture. Put `--more daylen=360` on the command line and it will not.
+			m.luminance = o.blackSky ? 0 : (window.__skyLum === undefined ? 0.22 : window.__skyLum);
+		}
+	}, { cloud, blackSky });
+	await waitFrames(cloud ? 6 : 3);
+	return PNG.sync.read(await page.screenshot());
 };
 
 /** Which patch of the frame has nothing solid in the way, on a grid of `step` pixels. */
@@ -202,46 +224,90 @@ for (let y = 0; y < height; y++) {
 	rowBand[y] = e < bandList[0].lo || e > bandList[bands - 1].hi ? -1 : Math.min(bands - 1, Math.floor((e - bandList[0].lo) / (bandList[0].hi - bandList[0].lo)));
 }
 
-/** One look: two pictures, one pick grid, and the numbers per band. */
+/** One look: THREE pictures, one pick grid, and the numbers per band. */
 async function look() {
-	const withCloud = await shoot(true);
-	const bare = await shoot(false);
+	const drawn = await shoot({ cloud: true });
+	const black = await shoot({ cloud: true, blackSky: true });
+	const bare = await shoot({ cloud: false });
 	await page.evaluate(() => {
 		const c = window.__villa.clouds;
 		if (c) c.mesh.setEnabled(true);
+		const m = window.__villa.scene.getMaterialByName("sky");
+		if (m) m.luminance = window.__skyLum;
 	});
 	await waitFrames(2);
 	const grid = await pickGrid();
-	const per = bandList.map((b) => ({ ...b, sky: 0, cloud: 0, blocked: 0, Lcloud: 0, Lsky: 0, blue: 0, dL: 0, sq: 0, cols: new Map() }));
+	const n = width * height;
+	const A = new Float32Array(n); // sky as the hour wears it, cloud over it
+	const Bk = new Float32Array(n); // black behind, cloud over it: the dome's own light, times its coverage
+	const S = new Float32Array(n); // the bare sky, no cloud
+	const isSky = new Uint8Array(n);
+	const pack = (png, into) => {
+		for (let i = 0, p = 0; i < into.length; i++, p += 4) into[i] = (png.data[p] + png.data[p + 1] + png.data[p + 2]) / 3;
+	};
+	pack(drawn, A);
+	pack(black, Bk);
+	pack(bare, S);
+	const SKYRGB = bare.data; // the bare sky's own channels, for the colour column
 	for (let y = 0; y < height; y++) {
-		const b = per[rowBand[y]];
-		if (!b) continue;
 		const gy = Math.min(grid.gridH - 1, Math.floor(y / step));
 		for (let x = 0; x < width; x++) {
 			if (x < 440 && y < 64) continue; // the Villa's own name, painted over the sky
 			const gx = Math.min(grid.gridW - 1, Math.floor(x / step));
-			if (!grid.sky[gy * grid.gridW + gx]) {
+			isSky[y * width + x] = grid.sky[gy * grid.gridW + gx];
+		}
+	}
+
+	// THREE PICTURES, not two, and the third one is the whole point.
+	//
+	// A pixel of a drawn frame is `a*C + (1-a)*S`: the cloud's own light C, its coverage a, and the sky S behind
+	// it. Two pictures — with the dome on and off — give ONE equation and leave BOTH a and C unknown, so the
+	// light of a cloud cannot be read out of them: undo the blend with a coverage guessed from the same equation
+	// and you get the guess back, identity for identity, and a "spread" of nought. A previous run of this tool
+	// did exactly that and printed belly = crown = 214 in every band, which is the sound of a ruler measuring
+	// itself.
+	//
+	// So the third picture puts the sky out. The sky's own luminance is dialled to nought on the live page (with
+	// the day cycle told to leave it alone — `day.locks.sky`), the cloud dome is untouched, and what is drawn is
+	// `a*C` against black. Then:
+	//
+	//   a = 1 - (drawn - black) / bare      what the dome covers here
+	//   C = black / a                        the cloud's OWN light, no sky mixed in
+	//
+	// which is the only thing worth asking: does a heap have a bright crown and a dark belly, or one number? The
+	// bloom sits on top of all three frames and inflates C a little around a bright edge; the percentiles below
+	// are taken over pixels the dome really covers, where that is a fraction and not the story.
+	const per = bandList.map((b) => ({ ...b, sky: 0, cloud: 0, blocked: 0, Lcloud: 0, Lsky: 0, blue: 0, dL: 0, cov: 0, hist: new Int32Array(64), cols: new Map() }));
+	for (let y = 0; y < height; y++) {
+		const b = per[rowBand[y]];
+		if (!b) continue;
+		for (let x = 0; x < width; x++) {
+			const i = y * width + x;
+			if (!isSky[i]) {
 				b.blocked++;
 				continue;
 			}
-			const p = (y * width + x) * 4;
-			const A = withCloud.data;
-			const B = bare.data;
-			const La = (A[p] + A[p + 1] + A[p + 2]) / 3;
-			const Lb = (B[p] + B[p + 1] + B[p + 2]) / 3;
+			const d = A[i] - S[i];
 			b.sky++;
 			const col = b.cols.get(x) || [0, 0];
 			col[0]++;
 			// Eight of two hundred and fifty-five is the least difference an eye in a picture is asked for.
-			if (Math.abs(La - Lb) > 8) {
+			if (Math.abs(d) > 8) {
 				b.cloud++;
-				b.Lcloud += La;
-				b.sq += La * La;
-				b.dL += La - Lb;
+				b.Lcloud += A[i];
+				b.dL += d;
 				col[1]++;
+				if (S[i] > 24) {
+					const a = Math.max(0, Math.min(1, 1 - d / S[i]));
+					b.cov += a;
+					if (a > 0.7) {
+						const own = Bk[i] / a;
+						b.hist[Math.max(0, Math.min(63, own >> 2))]++;
+					}
+				}
 			} else {
-				b.Lsky += Lb;
-				b.blue += B[p + 2] - B[p];
+				b.Lsky += S[i];
+				b.blue += SKYRGB[i * 4 + 2] - SKYRGB[i * 4];
 			}
 			b.cols.set(x, col);
 		}
@@ -256,6 +322,16 @@ async function look() {
 			if (c / s > 0.25) sheetCols++;
 		}
 		const mean = b.cloud ? b.Lcloud / b.cloud : 0;
+		const solid = b.hist.reduce((s, v) => s + v, 0);
+		const q = (f) => {
+			if (!solid) return 0;
+			let want = f * (solid - 1);
+			for (let i = 0; i < 64; i++) {
+				want -= b.hist[i];
+				if (want <= 0) return i * 4 + 2;
+			}
+			return 255;
+		};
 		return {
 			lo: b.lo,
 			hi: b.hi,
@@ -264,21 +340,27 @@ async function look() {
 			cover: b.sky ? b.cloud / b.sky : 0,
 			deck: skyCols ? sheetCols / skyCols : 0,
 			Lcloud: mean,
-			spread: b.cloud > 2 ? Math.sqrt(Math.max(0, b.sq / b.cloud - mean * mean)) : 0,
+			cov: b.cloud ? b.cov / b.cloud : 0,
+			solid,
+			p10: q(0.1),
+			p50: q(0.5),
+			p90: q(0.9),
+			mass: solid > 40 ? q(0.9) - q(0.1) : 0,
 			Lsky: b.sky - b.cloud ? b.Lsky / (b.sky - b.cloud) : 0,
 			dL: b.cloud ? b.dL / b.cloud : 0,
 			blue: b.sky - b.cloud ? b.blue / (b.sky - b.cloud) : 0,
 			blockers: [...grid.blockers.entries()].sort((a, c) => c[1] - a[1]).slice(0, 4),
 		};
 	});
-	return { rows, withCloud, bare };
+	return { rows, drawn, black, bare };
 }
 
 const pad = (v, n) => String(v).padStart(n);
 const line = (r) =>
 	`${pad(r.lo.toFixed(0), 3)}-${pad(r.hi.toFixed(0), 2)} deg ${pad((r.cover * 100).toFixed(0) + "%", 7)} ${pad((r.deck * 100).toFixed(0) + "%", 9)} ` +
-	`${pad(r.Lcloud.toFixed(0), 7)} ${pad(r.spread.toFixed(0), 6)} ${pad(r.Lsky.toFixed(0), 6)} ${pad(r.dL.toFixed(0), 6)} ${pad(r.blue.toFixed(0), 8)}` +
-	(r.deck > 0.9 && r.cover > 0.55 ? "  ONE SHEET" : r.deck > 0.8 && r.cover > 0.3 ? "  deck" : r.spread < 12 && r.cover > 0.3 ? "  FLAT" : "");
+	`${pad(r.Lcloud.toFixed(0), 7)} ${pad(r.Lsky.toFixed(0), 6)} ${pad(r.dL.toFixed(0), 6)} ${pad(r.blue.toFixed(0), 8)} | ` +
+	`cover ${pad(r.cov.toFixed(2), 4)}  ${pad((r.solid / 1000).toFixed(1) + "k", 6)} px of its own light: belly ${pad(r.p10, 3)} crown ${pad(r.p90, 3)} MASS ${pad(r.mass, 3)}` +
+	(r.deck > 0.9 && r.cover > 0.55 ? "  ONE SHEET" : r.deck > 0.8 && r.cover > 0.3 ? "  deck" : r.mass && r.mass < 30 ? "  FLAT" : "");
 
 const looks = [];
 const allBearings = bearings.length ? bearings : [null];
@@ -287,7 +369,8 @@ for (const bearing of allBearings) {
 	const l = await look();
 	looks.push({ bearing, rows: l.rows });
 	if (keep && bearing === allBearings[0]) {
-		fs.writeFileSync("pictures/tmp/skybands-with.png", PNG.sync.write(l.withCloud));
+		fs.writeFileSync("pictures/tmp/skybands-drawn.png", PNG.sync.write(l.drawn));
+		fs.writeFileSync("pictures/tmp/skybands-black.png", PNG.sync.write(l.black));
 		fs.writeFileSync("pictures/tmp/skybands-bare.png", PNG.sync.write(l.bare));
 	}
 }
@@ -295,8 +378,8 @@ for (const bearing of allBearings) {
 if (asJson) {
 	console.log(JSON.stringify({ view: viewArg, spec, hour: flags.hour || "17.5", fov, sightElev, looks }, null, 1));
 } else {
-	console.log(`skybands — ${viewArg} at hour ${flags.hour || "17.5"}, ${width}x${height}, eye ${fov.toFixed(2)} rad, sight ${(sightElev / DEG).toFixed(1)} degrees up, bands of ${((maxElev - minElev) / bands).toFixed(1)} degrees`);
-	console.log("band      cloud %  columns  L cloud  spread  L blue  delta   blue (b-r)");
+	console.log(`skybands — ${viewArg} at hour ${flags.hour || "17.5"}, ${width}x${height}, eye ${fov.toFixed(2)} rad, sight ${(sightElev / DEG).toFixed(1)} degrees up, sky luminance ${Number(skyLum).toFixed(3)}, bands of ${((maxElev - minElev) / bands).toFixed(1)} degrees`);
+	console.log("band      cloud %  columns  L cloud  L blue  delta   blue (b-r) | the cloud's OWN light, blend undone");
 	if (looks.length === 1) {
 		for (const r of looks[0].rows) if (r) console.log(line(r));
 		const top = looks[0].rows.find((r) => r && r.blockers.length);
@@ -312,22 +395,20 @@ if (asJson) {
 			let n = 0;
 			let sumCover = 0;
 			let sumDeck = 0;
-			let sumSpread = 0;
 			for (const l of looks) {
 				const r = l.rows[i];
 				if (!r || r.sky < 200) continue;
 				n++;
 				sumCover += r.cover;
 				sumDeck += r.deck;
-				sumSpread += r.spread;
 				if (!worst || r.deck * r.cover > worst.deck * worst.cover) {
 					worst = r;
 					from = l.bearing;
 				}
 			}
 			if (!worst || !n) continue;
-			const mean = { ...worst, cover: sumCover / n, deck: sumDeck / n, spread: sumSpread / n };
-			console.log(`${line(worst)} worst at ${pad(from.toFixed(0), 3)} deg  |  ${pad((mean.cover * 100).toFixed(0) + "%", 4)} mean cover, ${pad((mean.deck * 100).toFixed(0) + "%", 4)} mean columns, ${mean.spread.toFixed(0)} mean spread`);
+			const mean = { ...worst, cover: sumCover / n, deck: sumDeck / n };
+			console.log(`${line(worst)}\n                                     worst at ${pad(from.toFixed(0), 3)} deg  |  ${pad((mean.cover * 100).toFixed(0) + "%", 4)} mean cover, ${pad((mean.deck * 100).toFixed(0) + "%", 4)} mean columns over ${n} bearings`);
 		}
 		console.log(`compass: ${allBearings.map((b) => b + " deg").join(", ")}; per band the worst of them is printed, then the mean of them all`);
 	}

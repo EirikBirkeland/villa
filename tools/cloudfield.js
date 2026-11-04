@@ -64,7 +64,7 @@ const horizon = height / 2;
 const weightOf = (y) => Math.cos(((90 - (y + 0.5) * (360 / width)) * Math.PI) / 180);
 
 let skyArea = 0, cloudArea = 0;
-const bands = new Array(18).fill(0).map(() => ({ sky: 0, cloud: 0 }));
+const bands = new Array(18).fill(0).map(() => ({ sky: 0, cloud: 0, hist: new Int32Array(32), solid: 0 }));
 let alphaSum = 0, alphaAt = 0, solid = 0, cloudArea0 = 0;
 for (let y = 0; y < horizon; y++) {
 	const w = weightOf(y);
@@ -80,7 +80,14 @@ for (let y = 0; y < horizon; y++) {
 			band.cloud += w;
 			alphaSum += a;
 			alphaAt += 1;
-			if (a > 0.9) solid += 1;
+			if (a > 0.9) {
+				solid += 1;
+				// THE SHADE, NOT JUST THE SHAPE. A cloud is a mass because its crown is bright and its belly
+				// is not, so the spread of the colour byte across SOLID cloud is the flatness test, and it is
+				// read out of the bake where no renderer, mip chain or tone curve can hide a fault in it. The
+				// byte that means "the floor of the law" is `srgbEncode(FLOOR)` with the cool off it: 140.
+				band.hist[Math.min(31, data[p] >> 3)]++;
+			}
 		}
 	}
 }
@@ -88,12 +95,25 @@ for (let y = 0; y < horizon; y++) {
 const pct = (v) => (100 * v).toFixed(1) + "%";
 console.log(`haze (alpha>0.04): ${pct(cloudArea / skyArea)} of the visible sky by area`);
 console.log(`cloud (alpha>0.35): ${pct(cloudArea0 / skyArea)} of the sky   |   mean alpha where there is haze ${(alphaSum / Math.max(1, alphaAt)).toFixed(2)}, solid ${pct(solid / Math.max(1, alphaAt))}`);
-console.log("where the haze sits (degrees up, share of that band's sky):");
+console.log("where the haze sits (degrees up, share of that band's sky, and the SHADE across solid cloud in it):");
+console.log("   band   share   the byte across solid cloud:  p10  p50  p90   on the floor");
 for (let b = 0; b < 9; b++) {
 	const band = bands[b];
 	if (band.sky <= 0) continue;
 	const share = band.cloud / band.sky;
-	console.log(`  ${String(b * 5).padStart(2)}-${b * 5 + 5}\u00b0  ${pct(share).padStart(6)}  ${"#".repeat(Math.round(share * 60))}`);
+	const n = band.hist.reduce((s, v) => s + v, 0);
+	const q = (f) => {
+		if (!n) return 0;
+		let want = f * (n - 1);
+		for (let i = 0; i < 32; i++) {
+			want -= band.hist[i];
+			if (want <= 0) return i * 8 + 4;
+		}
+		return 255;
+	};
+	const onFloor = n ? (band.hist[17] / n) : 0; // 136..143: the floor of the absorption law
+	console.log(`  ${String(b * 5).padStart(2)}-${b * 5 + 5}\u00b0  ${pct(share).padStart(6)}  ${"#".repeat(Math.round(share * 40))}`
+		+ `  ${String(q(0.1)).padStart(6)} ${String(q(0.5)).padStart(4)} ${String(q(0.9)).padStart(4)}   ${pct(onFloor).padStart(6)}`);
 }
 
 if (out) {

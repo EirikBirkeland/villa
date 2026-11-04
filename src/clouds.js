@@ -138,21 +138,31 @@ const CLOUD_LIGHT = 1.25;
 // half past three and 2.69 at half past five — a day that gets louder towards evening, which is nonsense. It is
 // now 2.23, 2.23 and 1.99: a cloud is brightest between noon and half past three and a shade down at five, and
 // it stands out MORE as the hours go on because the sky behind it is going down faster than it is. Under the
-// afterglow it falls to 1.00, where the dusk's own lamp (1.20, on the sunward side only) takes over.
-// The figures were weighed against a picture and not against arithmetic: `CLOUD_DAY` below is the scale that
-// puts a shaded cloud foot at L 152 against a sky at L 112 in the shipped hour, and at 0.45 for `CLOUD_SKY` the
-// dusk heaps kept their copper rims and lost their soot.
+// afterglow it falls to 0.43, where the dusk's own lamp (0.30, on the sunward side only) takes over. Those five
+// figures are `tools/cloudprobe.js` read off this build at noon, half past three, half past five and half past
+// seven; the last row is the only one with `gather` up, which is why its `to the lobe` is 0.720 of the sun's
+// share and not nought. The sky's part of a cloud's light, `CLOUD_SKY` below, was set at 0.45 because at that
+// share the dusk heaps kept their copper rims and lost their soot.
 const CLOUD_FLOOR = 0.42;  // what a lamp on the line is worth on the top of a cloud
 const CLOUD_CLIMB = 0.58;  // and what more a lamp sixty degrees up or higher adds to it
 const CLOUD_SKY = 0.45;    // the blue all round the cloud, in hours of pale sky
 
 // THE SCALE. The three shares above say how a cloud's light is DIVIDED — between the lamp and the blue all round
-// it — and this says how much light there is, in the units the tone curve reads. It was set by measuring the
-// shaded face of a heap against the sky beside it in the shipped hour: at 1.0 that face came out L 124 against a
-// sky at L 112, which is a smudge; at 1.8 it was L 171 and the tops began to run into one another; at 1.45 the
-// foot sits at L 152 and the crown at the top of the curve, with the whole of the curve's working range between
-// them. That is the shape of a cloud: a bright top, a grey-blue foot, and room to tell them apart.
-const CLOUD_DAY = 1.45;
+// it — and this says how much light there is, in the units the tone curve reads. It was fitted at 1.45 against
+// the shaded face of a heap in the shipped hour, and 1.45 is what the Villa wore while the belly shading was
+// broken: a cloud whose own light ran from 0.26 to 0.9 came out of the curve at L 202 to L 254, which is a pale
+// wash with a clipped top, and the fitted "L 152 foot against a sky at L 112" was never actually what a picture
+// showed (`tools/skybands.js` reads that picture and says 202 against 140).
+//
+// Nought point nine five is the number that puts the crown under the clip and leaves the belly below the sky
+// beside it. On the west stand at half past five the cloud's own light runs 150 to 250 against a sky at 148 to
+// 160; at 1.30 the crown was pinned at 254 in every band and the foot came up with it; at 0.80 the noon heaps
+// went the colour of wet slate. `tools/cloudfield.js` weighs the same thing in the bake, where no curve is
+// involved, in about three seconds.
+//
+// What it does NOT touch is the night. `NIGHT_SHARE` and `floorLight` hang off `CLOUD_LIGHT` and not off this,
+// which is why half past nine came through this change byte for byte where it was.
+const CLOUD_DAY = 0.95;
 
 // FORWARD SCATTER: how much louder the part of the sky the sun stands in is, and how wide that quarter is.
 //
@@ -436,24 +446,50 @@ const MOON_LAMP = 8;
 const HALO_TINT = [0.5, 0.62, 1.0]; // the air about the moon, which is blue
 
 // What the light coming back out of a thick cloud is worth, and how thick is thick. A cloud the light has
-// crossed `DEPTH_AT` degrees of, straight up, keeps a third of what its top has; `FLOOR` is what the blue of
+// crossed `DEPTH_AT` degrees of, straight up, keeps two fifths of what its top has; `FLOOR` is what the blue of
 // the sky all round manages to put back in. The two together are the whole shading: a wisp is white, the gut
 // of a fat cloud is a grey you can feel the weight of.
 //
-// 0.34 was weighed against the old lid, where a heap's gut had other cloud above it in the same column and
-// went near charcoal. It is 0.30 now, and `DEPTH_AT` three and a half degrees of cloud, for a reason that took
-// twenty sessions of "the clouds are cotton wool" to find: the whole baked range of a heap was 0.62 at its foot
-// to 0.97 at its crown — a spread of a half — and the day writes a cloud at TWO TO THREE times raw light at the
-// shipped hour against a tone curve that runs out at a third above one. Multiplied out, every cloud in the frame
-// sat between 1.6 and 2.9: above the top of the curve, where 0.62 and 0.97 are the SAME BYTE. The shading was
-// there and the curve threw it away, which is the whole of the complaint, in arithmetic.
+// THE STORY OF THESE THREE NUMBERS, so that the next hand does not fit them blind.
 //
-// So the spread is widened to where the curve can read it. A four-degree heap now runs 0.40 at its foot against
-// 0.97 at its crown, two and a half times over, and it arrives in the picture as a white crown above a grey-blue
-// foot with the steps between them intact. The lid is gone (see the squads below), so nothing else is stacked
-// above a heap to drag its foot to charcoal, which is the only thing the old half was protecting.
-const FLOOR = 0.30;
-const DEPTH_AT = 2.4;
+// They shipped at 0.30 / 2.4 / nothing, with a note here claiming "a four-degree heap now runs 0.40 at its foot
+// against 0.97 at its crown". That claim was untrue and the bake says so: `tools/cloudfield.js` now prints the
+// SHADE across solid cloud band by band, straight out of `cloudBytes` with no renderer in the way, and the
+// middle byte of solid cloud was 140 — which IS the floor, the sRGB of FLOOR 0.30 with the cool off it — in
+// every band from five degrees up to forty, with ninety per cent no further than 163. One byte over the whole
+// mass. The map was flat before the tone curve ever got it.
+//
+// Two faults made that byte, and they pulled in opposite directions, which is why nine sessions of "sharpen the
+// absorption" moved nothing:
+//
+//   the depth was a running total of the whole column above, and a compass column through this field crosses
+//     half a dozen heaps over fifty degrees of sky. Five to ten absorption lengths by mid-sky: floor.
+//     Cured by `CLEAR_AT` below — clear sky erases what the column remembers, so a heap shades itself.
+//   the day wrote a cloud at two to three times raw light, so the whole mass sat in the shoulder of the tone
+//     curve where 0.40 and 0.97 are the same byte. Cured by `CLOUD_DAY`, which came down 1.45 to 0.95.
+//
+// What that is worth, measured with `tools/skybands.js` on the stand west of the watercourse at half past five
+// (the cloud's OWN light, the sky subtracted out of three pictures, against a sky of 148 to 160):
+//
+//   as shipped   belly 182 to 202, crown 250 to 254 — the crown clipped and the belly five points off it
+//   as it ships now   belly 150 to 162, crown 238 to 250 — darker than the sky beside it and lit on top
+//
+// and the bake's middle byte across solid cloud runs 124 to 228 band by band instead of 140 flat, with the
+// floor byte shared by 2 to 11 per cent of solid cloud where it was shared by 70 to 79. The master's list has
+// carried "the clouds are cotton wool" for twenty sessions; the number to watch is `MASS` in that tool.
+const FLOOR = 0.20;
+// How thick is thick, in degrees of solid cloud to the absorption length. Three and a fifth was set by the
+// picture and not by arithmetic: at six the belly came back the colour of the sky behind it, at one and a half
+// a heap was a column of smoke, and at three and a fifth a four-degree heap runs light 0.38 at its foot against
+// its crown at 0.9 and the underside reads as the underside of a mass.
+const DEPTH_AT = 3.2;
+
+// How many degrees of CLEAR sky it takes to halve what a column remembers of the cloud above it. Three is the
+// setting that separates a heap from the heap over it while letting a stack of two read as one mass: at one the
+// crown forgets its own shoulder and the top goes grey; at ten the column is a running total again and every
+// byte is back on the floor. It is short on purpose — the longer it is, the further a turret's darkness falls
+// down the sky under it, which is the virga streak the picture shows at three and disappears by one and a half.
+const CLEAR_AT = 3;
 
 // RAGGED EDGES. A puff ends on a smooth slope and two box blurs smooth it again, so every outline in this
 // map is a curve you could trace with a pair of compasses — and a heap with a traced outline and no break in it is
@@ -632,11 +668,20 @@ export function cloudField({ seed = 7, cover = 1 } = {}) {
 	const count = Math.round(88 * clamp01(cover));
 	for (let i = 0; i < count; i++) {
 		const stray = rand() < 0.1;
-		const s = stray ? null : squadAt(rand());
+		const el = 2.5 + Math.pow(rand(), 1.35) * 40;
+		// HIGH HEAPS ARE DEALT AS STRAYS, OUT OF THEIR SQUAD. A squad's width is a width in COMPASS, and up near
+		// forty degrees the same twenty degrees of compass is worth half the sky it is at ten; the heaps are
+		// individually widened by one over the cosine for that reason, which means a squad's high members spread
+		// over twice the bearing it was given and lean on their neighbours. Measured on the noon crown with
+		// `tools/skybands.js --bearings`, the 36-41 degree band came to 56% cloud with cloud in 83% of the frame's
+		// columns at the worst bearing: the clear sectors were still there on the paper and gone in the picture,
+		// which is the deck the squads were written to stop, smuggled back in at height. Out of the squad and
+		// scattered thin, the high cloud keeps the gaps.
+		const high = el > 30;
+		const s = stray || high ? null : squadAt(rand());
 		// Two draws minus one is a bump about the squad's own middle with a tail to either side, and not a brick:
 		// a squad whose heaps are dealt flat across its width is a wall with ends.
 		const az = s ? s.az + (rand() + rand() - 1) * s.half : rand() * 360;
-		const el = 2.5 + Math.pow(rand(), 1.35) * 40;
 		const across = 6.5 + Math.pow(rand(), 1.35) * 13;
 		const tall = across * (0.42 + rand() * 0.36);
 		const stretch = 1 / Math.max(0.34, Math.cos(el * DEG));
@@ -644,7 +689,7 @@ export function cloudField({ seed = 7, cover = 1 } = {}) {
 		const hh = px(tall) / 2;
 		const cx = ((((az % 360) + 360) % 360) / DEG_PER_PX);
 		const cy = px(90 - (el + tall / 2));
-		const weight = bandWeight(el) * cover * (0.28 + rand() * 0.34) * (s ? s.loud : 0.6);
+		const weight = bandWeight(el) * cover * (0.28 + rand() * 0.34) * (s ? s.loud : 0.55);
 		const puffs = 11 + Math.floor(rand() * 12);
 		for (let p = 0; p < puffs; p++) {
 			// Puffs biased downward: a cumulus has a flat base and builds upward. Piled symmetrically the same
@@ -657,16 +702,23 @@ export function cloudField({ seed = 7, cover = 1 } = {}) {
 		}
 	}
 
-	// The high thin stuff above the band, with no vertical extent to speak of: it is there so the sky over
-	// the cumulus is not bare. Kept narrow in compass on purpose — out there the sky is closing up on the
-	// zenith, and a wide thin wisp at fifty degrees up comes down as a spoke off a wheel.
-	for (let i = 0; i < Math.round(70 * clamp01(cover)); i++) {
-		const el = 33 + rand() * 17;
-		const across = 4 + rand() * 11;
+	// The high thin stuff above the cumulus, with no vertical extent to speak of: it is there so the sky over
+	// the heaps is not bare. Two things were wrong with the first layer and both made the crown a sheet: it was
+	// dealt from thirty-three degrees up, which is where the cumulus tops already are, and it was dealt evenly
+	// round the whole compass, which fills in the clear sectors the squads left. It now starts at forty-two, and
+	// three quarters of it stands in a squad, so the bearing that is bare at five degrees is bare at fifty too.
+	// Kept narrow in compass on purpose — out there the sky is closing up on the zenith, and a wide thin wisp at
+	// fifty degrees up comes down as a spoke off a wheel.
+	for (let i = 0; i < Math.round(34 * clamp01(cover)); i++) {
+		const wstray = rand() < 0.25;
+		const ws = wstray ? null : squadAt(rand());
+		const el = 42 + rand() * 18;
+		const across = 3 + rand() * 8;
 		const stretch = 1 / Math.max(0.4, Math.cos(el * DEG));
-		const cx = rand() * MAP_W;
+		const waz = ws ? ws.az + (rand() + rand() - 1) * ws.half * 1.5 : rand() * 360;
+		const cx = ((((waz % 360) + 360) % 360) / DEG_PER_PX);
 		const cy = px(90 - el);
-		const weight = cover * (0.04 + rand() * 0.09) * (1 - clamp01((el - 42) / 14) * 0.8);
+		const weight = cover * (0.04 + rand() * 0.09) * (1 - clamp01((el - 42) / 14) * 0.8) * (ws ? ws.loud : 0.6);
 		const strokes = 3 + Math.floor(rand() * 4);
 		for (let p = 0; p < strokes; p++) {
 			splat(cov, cx + (rand() - 0.5) * px(across * stretch) * 0.8, cy + (rand() - 0.5) * px(2.2),
@@ -734,16 +786,34 @@ export function cloudField({ seed = 7, cover = 1 } = {}) {
 		}
 	}
 
-	// Clamp the coverage, and sum the depth of cloud overhead down every column at the same time.
+	// Clamp the coverage, and read the depth of cloud OVERHEAD off the same column at the same time.
+	//
+	// The column's memory has a length, and it did not use to have one. This used to be a plain running total
+	// from the zenith down, which is the depth of EVERYTHING above — and a compass column through this field
+	// crosses half a dozen heaps spread over fifty degrees of sky, so by the time it reached the middle of the
+	// sky the total was five or ten times the absorption length and every byte in the map sat on the floor. The
+	// story of that byte, and of the three numbers that now fix this law, is at `FLOOR` at the head of the file;
+	// `tools/cloudfield.js` prints it band by band out of the bake.
+	//
+	// So the accumulator is now ERASED by clear sky: a gap of `CLEAR_AT` degrees of nothing halves what the
+	// column remembers, and a heap therefore shades itself instead of being shaded by the heap forty degrees
+	// above it in the same bearing. Stacked heaps still blend into one mass, because there is no clear sky
+	// between them to do the erasing.
 	const depth = new Float32Array(MAP_W * MAP_H);
 	const perPx = DEG_PER_PX / DEPTH_AT;
+	// `erase[c]` is how much of the column's memory survives one texel that is `c` covered — nought covered
+	// spends the whole half-life, full coverage spends none of it. A table of sixty-four because `pow` at two
+	// million texels is not free and the coverage has no more precision in it than that.
+	const eraseHalf = Math.pow(0.5, DEG_PER_PX / CLEAR_AT);
+	const erase = new Float32Array(65);
+	for (let i = 0; i <= 64; i++) erase[i] = Math.pow(eraseHalf, 1 - i / 64);
 	for (let x = 0; x < MAP_W; x++) {
 		let d = 0;
 		for (let y = 0; y < horizon; y++) {
 			const i = y * MAP_W + x;
 			const c = Math.min(1, cov[i]);
 			cov[i] = c;
-			d += c * perPx;
+			d = d * erase[(c * 64) | 0] + c * perPx;
 			depth[i] = d;
 		}
 	}
@@ -760,6 +830,25 @@ export function cloudField({ seed = 7, cover = 1 } = {}) {
 			const l = ease[(x - 1 + MAP_W) % MAP_W];
 			const r = ease[(x + 1) % MAP_W];
 			depth[row + x] = (l + r + ease[x] * 2) / 4;
+		}
+	}
+	// SIDEWAYS TWICE MORE, and only sideways.
+	//
+	// One pass each way takes the stair-step out but leaves the streaks, and the streaks are the fault the
+	// picture shows: a turret at the head of a column spends its depth down the whole column under it, so a
+	// heap grows grey bars falling out of its own crown and reads as virga, or as a brush dragged down the
+	// sky. The streak is a difference between two compass columns a degree apart, so what cures it is
+	// averaging ACROSS the compass and not along the height — one more each way smooths half a degree, which
+	// is half a turret, and two more smooths about a degree, which is a turret. Down the height the same blur
+	// would iron out the very crown-and-belly difference the depth was put there to make, which is why the
+	// extra passes go one way only.
+	for (let pass = 0; pass < 2; pass++) {
+		for (let y = 0; y < horizon; y++) {
+			const row = y * MAP_W;
+			for (let x = 0; x < MAP_W; x++) {
+				ease[x] = (depth[row + ((x - 1 + MAP_W) % MAP_W)] + depth[row + x] * 2 + depth[row + ((x + 1) % MAP_W)]) / 4;
+			}
+			depth.set(ease, row);
 		}
 	}
 	return { cov, depth };
