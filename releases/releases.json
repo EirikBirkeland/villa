@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.152.3",
+    "date": "2026-11-04",
+    "released": "2026-11-04T13:15:40.126Z",
+    "summary": "the night sky stops being drawn in three plates: four bytes of output dithering, and a new instrument that can see a terrace at all"
+  },
+  {
     "version": "0.152.2",
     "date": "2026-11-04",
     "released": "2026-11-04T12:11:36.058Z",
