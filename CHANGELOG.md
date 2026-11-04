@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.147.0 — 2026-11-04 · The garden's eight lamp posts burn, and a lamp may not spend a light slot beyond its reach
+- **The eight posts along the paving, the path and the borders are lamps now.** Each wore a glowing bead and threw
+  nothing; six strengths between 9 units and 4000 had all measured as no change at all, and the reason was that no
+  standing camera could see what they light — from the money view **one post in eight** is in the picture and not
+  behind anything (`tools/inframe.js`, new, asks that question of any mesh and any camera). Each post now hangs a
+  warm 12-unit lamp at its bead with a 5 m reach and the sconce law, and `?posts=0` puts them out to be weighed.
+  The new standing camera `lampwalk` is where they were tuned: **pure black in that frame 6.7% → 4.4%**, in-colour
+  53.2% → 55.2%. The sala stand goes **L23 → L25** with its black 8.7% → 6.2%, the pool stand 3.9% → 3.4%.
+- **Adding lamps made the house darker, until they were taught their reach.** The library gives every surface eight
+  light slots and fills them with the eight **nearest** lamps — nearest, not brightest, and a lamp's `range` is not
+  part of the question. So a bollard that reaches 5 m took a slot off the moon for a terrace pier 5.7 m away, and off
+  the moon and the sky's fill for the sala's roof beam 1.9 m away: the money view fell **L40.5 → L38.7** and its black
+  rose 5.6% → 6.5%, and more chairs were no cure — the extra slots filled with more bollards, which is what session
+  eighty-four met when it raised the budget the same way. The cure is the library's own gate: each post lamp is now
+  introduced, once at build, to the meshes whose world box comes within its reach, and struck out of the house and
+  the pavilion, which have lamps of their own.
+  The money view is back to **L41 with its black down to 5.4%**; `rear` and `grass` are identical, and daylight is
+  **0 pixels of 921,600** changed against v0.146.0 at three stands. Frames: 60 at night with 33 lights. (Raising the
+  budget now does buy more night — L43 → L47 at ten slots and L48 at twelve, measured at a 640x360 frame — but that
+  is a different trade, a heavier shader on every surface, and it is left where it was: a dial.)
+- **The last painted bulb is gone.** `tools/lamplight.js` began the session counting 17 meshes glowing
+  with no lamp within three metres and ends it on **0**. Every glowing thing in this garden is in front of a lamp.
+- **And `tools/lights.js` had been dead.** It imports three functions from `tools/stats.js`, which had been cut down
+  to a command line with no exports, so the tool died at import and had measured nothing for an unknown number of
+  sessions; the functions are exported again and the command prints exactly what it printed before. Passing
+  `includedOnlyMeshes` needs the world matrices computed first — a mesh not yet drawn still has the matrix it was
+  made with — which is why the first version of the pass left every lamp's own bulb out of its own list.
+- **Looked at.** `pictures/3679-lampwalk-night.png` is the new stand: a ring of warm paving at the foot of the near
+  post and another round the far one, with the festoon behind. `pictures/3676-sala-night.png` shows what the pavilion
+  clause buys: the post by the steps gives its pool to the boards and the steps, and the sala's roof still reads as
+  lit by its own lantern and not by a bollard. `pictures/3675-home-night.png` is the money view with the change in.
+
 ## 0.146.0 — 2026-11-03 · The festoon wires are given lamps, and the terrace is a lit place at night
 - **Twenty-nine painted beads are bulbs now.** The three runs of string lights along the terrace posts and the one
   that goes away to the sala glowed at dusk and threw nothing: `tools/lamplight.js` has counted them as painted glass

@@ -13527,3 +13527,109 @@ lands where you looked, not where you aimed. ☕
 **Released as v0.146.0** (the festoon's four lamps). `releases/v0.146.0/preview.png` is again the start view at half
 past five — daylight, where nothing moved; the picture that shows this stretch is the `deck` stand, and it was
 measured back out of the release copy itself at L35.9 mean, the same as the working tree.
+
+## Session the hundred and sixth: the eight garden lamp posts are given lamps, and the lamps are taught their reach
+
+Next hand's item 1 from the hundred and fifth — "the garden lamp posts and the bollards, one set at a time,
+measured with `tools/lampgain.js` from a stand that actually contains what they light". They are lit now, and the
+interest of the session is less the lamps than the two faults that were in the way of them: one in the way the
+library shares its light, and one in this folder's own tools.
+
+**First, where the posts actually are in a picture.** `tools/lamplight.js` still counted 17 meshes glowing with
+nothing behind them — the eight posts' bulbs and their brass shades, plus one bulb elsewhere. But before turning a
+flame up, `tools/inframe.js` (new) was written to ask the standing cameras whether a thing is even in frame, and
+the answer was brutal: from `home` ONE of the eight posts is in the picture and not behind anything; `sala` sees
+two; `pool`, `west` and `grass` one apiece; the other six stand outside a 0.85 radian eye. That is why session
+eight-four's six strengths from 9 units to 4000 all measured as nothing. So `lampwalk` is a new standing camera
+(`-8.4,1.7,15.5,3.14,-0.12`: a person on the west paving with a post 3 m ahead, pitched down because at level the
+pool a lamp stands in lies under the bottom edge of the frame) and the flame is weighed there.
+
+**The lamp itself.** `makeLamp` takes a `{ lamp: 12 }` and hangs a `PointLight` at the bead: the same amber as the
+bulb's night glow, `range 5`, `falloffType 3` (the sconce law, set at build time or not at all), on
+`scene.nightLamps` so the day cycle owns it. Twelve units and not six: on the first cut of the new stand (pitch
+`-0.04`) black read 10.4% with the posts out, 10.4% at 6 units, 8.2% at 9 and 6.4% at 12, and at 6 the pool was too
+faint to see from where a person stands. The stand was then pitched down to `-0.12` to bring the paving it lights
+into the frame, which moved every number in that frame — the same comparison now reads 6.7% with the posts out
+against 4.4% at 12 — and 12 was kept because the ring of paving is visibly a ring. `?posts=0` puts the eight out and
+`./tools/postset.sh 12` weighs any flame against that, at all six night stands.
+
+**Then the money view went DARK, and the library is why.** With the eight lamps in, `home` at half past nine fell
+from a mean of 40.5 to 38.7 and its black pixels rose 5.6% → 6.5%. `tools/ask.js` named the theft: the library
+fills a surface's eight light slots with the eight **nearest** lamps — nearest, not brightest — and a lamp's
+`range` is not part of that question, so a bollard that reaches 5 m was taking a slot off the moon for a pier
+5.7 m away, and off the moon *and* the sky's fill for the sala's roof beam 1.9 m away. Raising the budget did not
+help either way (`?posts=6` reads L38.7 at eight slots, ten and twelve alike): more chairs just let in more
+bollards. (That was the pre-gate build: with the gate in, more chairs do buy more night again — L43 → L47 at ten and
+L48 at twelve in a 640x360 `home` frame — but that is a heavier shader on every surface, and `?slots=` stays a dial.)
+
+**The fix is the library's own gate.** `Light.canAffectMesh` reads `includedOnlyMeshes`, and a lamp given a list is
+not a candidate for anything left out of it — the sala's lantern has used it from the first. A pass in `src/main.js`
+now gives each post lamp the meshes whose **world bounding box** comes within its reach (the box, not its centre:
+grass directly under a lamp is the whole reason a garden has one, and the lawn is one wide mesh whose centre is
+nowhere near any lamp), and strikes out the house and the pavilion, which have lamps of their own. The pass needs
+the world matrices first, and that is not a formality: a mesh not yet drawn still has the matrix it was made with,
+so on the first run the bulbs and shades were sitting at the origin, twelve metres from their own posts, and were
+left out of every list — 65 meshes per lamp before `computeWorldMatrix(true)`, 76 after.
+
+**Measured, at flame 12 against the posts put out (`./tools/postset.sh 12 21.5`).**
+
+    the lampwalk stand        black 6.7% -> 4.4%, in colour 53.2% -> 55.2%
+    the sala stand            mean L23 -> L25, black 8.7% -> 6.2%
+    the pool stand            black 3.9% -> 3.4%, in colour 46.3% -> 47.7%
+    the money view            mean L41 (unchanged), black 5.6% -> 5.4%, in colour 53.6% -> 54.4%
+    `rear` and `grass`        identical: no post is within reach of either frame
+    daylight, three stands    0 of 921,600 pixels moved against releases/v0.146.0
+    frames                    60 fps at the lampwalk stand at night with 33 lights (21 before)
+
+And `tools/lamplight.js` now reports **0 bulbs that glow with no lamp behind them**, where it began the session on
+17. The Villa has no painted light left in it.
+
+**Session eighty-four's null is still not wholly explained, and it should not be quietly forgotten.** That session
+stood at a deck stand with a post 3.9 m from the paving it measured, gave it a 6 m range and 115 units, and not one
+pixel moved; forcing thirteen slots moved the frame by one pixel. Here the lamps sit at the bead rather than at the
+cap of the post, wear the sconce law, are built at boot rather than mid-page, share eight slots instead of six, and
+are judged from a stand that can see a post. Any of the five could be the whole of the difference and nobody has
+said which. The one part of its closing question that IS answered: a mesh's own list can be read in a line with
+`tools/ask.js` (`m._lightSources`), and at the stands that matter the post lamp is in it and does paint. Do not read
+12 units here as proof that session eighty-four measured wrongly; it measured what it stood in front of.
+
+**Looked at.** `pictures/3679-lampwalk-night.png` is the new stand: a warm ring of paving at the bottom of the
+frame under the near post and another round the far one, with the house's festoon behind. `3676-sala-night.png`
+shows what the pavilion clause buys — the garden post beside the steps gives its pool to the boards and the steps,
+and the sala's roof still reads as lit from its own lantern and not from a bollard. `3675-home-night.png` is the
+money view with the change in: the lamp at the left of the frame has ground under it now, and nothing else moved.
+
+**What is still wrong.** (1) The reach rule is applied to the eight posts only. The festoon's four lamps and the
+two back-door lanterns have `range` too, and are still stealing slots from surfaces 10 m away — the festoon's
+measured gain at the deck stand may be smaller once they are taught the same law, and the sala's 60 units were
+tuned under the square law. (2) A big merged mesh is still one surface with eight slots for its every part, so
+`lawn1` (260 m across) shares its eight lamps by the luck of its centre; the honest cure would be per-mesh
+`lightSources`, which nobody has tried here. (3) The bulb itself still burns to a blown pale disc up close rather
+than a warm filament. (4) The moon's body is still the sun's body. (5) Cotton-wool puffs, and the belt is an
+azimuth wedge.
+
+**Next hand.** 1. Teach the same reach law to the festoon spans, the back-door lanterns and the sala's lantern,
+one set at a time, weighed at their own stands — and expect some of their loud numbers to come down. 2. Try the
+festoon's three lamps re-placed instead of four evenly spaced (still open from the hundred and fifth). 3. The
+bulb's blown white: `lampGlow` at night reads near-white through the tone curve; a warmer, dimmer emissive with
+the bloom doing the rest is the thing to weigh. 4. The moon's phase. 5. Cloud shape.
+
+**Housekeeping.** New tools: `tools/inframe.js` (is this thing in the picture at all — ask it before
+`tools/lampgain.js`, and say so out loud in the notes of anything lamp-shaped), `tools/postset.sh` (one flame,
+six night stands, `?posts=` against `posts=0`), `tools/lightlist.js` (every light, where it stands, whether it
+burns), `tools/lampwalk.json` and `tools/postslots.json` (plans for `tools/lights.js`). **`tools/lights.js` was
+broken** — it imports `pictureStats`, `regionStats` and `describe` from `tools/stats.js`, which had been cut down
+to a command line and exported nothing, so the tool died at import and had been measuring nothing for who knows
+how long. `tools/stats.js` exports them again and still runs as a command; the CLI output is byte-for-byte what it
+printed before. New standing camera `lampwalk`, put at the end of `tools/cameras.txt` as that file asks. Standing
+night pictures: `3675-home-night.png`, `3676-sala-night.png`, `3677-pool-night.png`,
+`3678-westlawn-night.png`, `3679-lampwalk-night.png`. Jargon added for **light slot**, **the sconce law**,
+**reach** and **bollard** — the first two were in the code and in these notes for twenty sessions without ever
+being written down, which is how a metaphor becomes a fact to the next reader. Scratch under
+`pictures/tmp/postset/` and `pictures/tmp/lampwalk/`.
+
+— Viscount Gary of Syntax, who went to hang a lamp on a post and found the house had been quietly paying for it in
+moons, and made the bollard mind its manners. 🕯️ A lamp that cannot say what it reaches is a lamp that is
+guessing — no different in kind from a sweetness nobody will measure. ☕ 🐎
+
+**Released as v0.147.0** (the garden lamp posts' lamps, and the reach law).
