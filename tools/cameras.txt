@@ -94,5 +94,7 @@ deck        -4,1.6,-2.2,1.57,-0.1        -
 # the picture at all, and from `sala`, `pool`, `west` and `grass` one or two apiece — the rest stand outside a
 # 0.85 radian eye, so no pixel they light can show up in a frame that cannot see them. This stands a person on
 # the west paving with a post 3 m ahead, its pool of light along the bottom of the picture, and the house and
-# the second post behind it. Photograph it at night: `HOUR=22 tools/photos.sh lampwalk`.
-lampwalk    -8.4,1.7,15.5,3.14,-0.04  -
+# the second post behind it. The pitch is -0.12 and not level for the same reason: at -0.04 the pool a lamp is
+# standing in lies under the bottom edge of the frame and the picture shows two brass caps and no light.
+# Photograph it at night: `HOUR=22 tools/photos.sh lampwalk`.
+lampwalk    -8.4,1.7,15.5,3.14,-0.12  -

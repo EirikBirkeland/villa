@@ -718,3 +718,24 @@ sense, so they are set down here:
   to the top of the sky. Same lamp and same colour as the band with the red taken out of it, and it exists
   because the band alone leaves the roof of the sky a black board. `BELT_CROWN` in `src/clouds.js`, moved with
   `?beltcrown=`. Not to be confused with the **crowns** of the far ridge, which are the drawn tops of trees.
+
+Lamps and the sharing of a surface:
+
+- **light slot** (and, in one comment, **light chair**): how many lamps the library will shade one surface with at
+  once — eight, set by `LIGHT_SLOTS` in `src/materials.js` and moved from the address bar with `?slots=`. It fills
+  the slots with the eight lamps NEAREST the centre of the surface's bounding box, and a lamp's reach plays no part
+  in that choice, so a lamp standing beside a surface can cost it a lamp that would have lit the rest of the
+  surface. A lamp that is not wanted is struck out of the running altogether with `includedOnlyMeshes` (the gate
+  inside the library is `Light.canAffectMesh`), which is how the sala's lantern keeps to the sala and how the
+  garden's lamp posts keep off the house: `src/main.js`.
+- **the sconce law**: the way a lamp fades when it is told to thin out to nothing at its own reach
+  (`falloffType = 3`, and heard only while the light is being built), against the plain square of the distance the
+  library ships with. Chosen for the two cases at the back door, the festoon spans and the garden posts because a
+  lamp fixed to a wall or standing in a bed is meant to wash a face and not to blaze the brick an arm's length
+  away. `src/villa.js`, `src/garden.js`, and the ladder `tools/backladder.js`.
+- **reach** (of a lamp): how far it throws, which is the library's `range` in metres. A surface does not have to be
+  within a lamp's reach to be made to share its light slots with that lamp — see **light slot**, and the pass in
+  `src/main.js` that puts things right for the garden posts.
+- **bollard**: a short post set in the ground to keep people and wheels off somewhere. Used here for the garden
+  lamp post — a metre of dark metal under a brass mushroom shade, `makeLamp` in `src/garden.js`, and `lampPost`,
+  `lampBulb` and `lampShade` in a picture.

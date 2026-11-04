@@ -881,6 +881,11 @@ function boot() {
 	//   * neither is the pavilion, for the same reason and with a lantern of its own.
 	{
 		const house = new Set(villaParts);
+		// The world matrices first, and not as a formality. A mesh's WORLD bounding box is what the test below
+		// measures, and a mesh built and never yet drawn still has the matrix it was made with — so on the first
+		// run of this pass the lamps' own bulbs and shades (and anything else the renderer had not been round to)
+		// were sitting at the origin, twelve metres from their own post, and were left out of every list.
+		scene.meshes.forEach((m) => m.computeWorldMatrix(true));
 		for (const lamp of scene.lights) {
 			if (lamp.name.indexOf("lampPostLight") !== 0) continue;
 			const at = lamp.getAbsolutePosition();
