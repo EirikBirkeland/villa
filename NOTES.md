@@ -14185,7 +14185,13 @@ point, which is the moon's scatter going multiplicative last session and nothing
 five. Numbers 4125 to 4127 are the night cameras shot by daylight because I ran the whole list before remembering
 those two lines want `HOUR=`: read 4130 to 4132 instead of them.
 
-**THE MACHINE, so the next hand does not chase it.** From about ten to eleven the sandbox stopped compositing the
+**THE MACHINE, so the next hand does not chase it.** *(WRONG — read this first. Session the hundred and
+fourteenth found the cause, and it was mine: `?view=lampwalk` is a camera NAME, the Villa only understands five
+numbers, and five NaNs draw nothing at all. `v0.152.1` did not "render identically flat" because the sandbox was
+ill; it rendered flat because the same bad address was given to it. Nothing was refusing. The paragraph stands as
+written for the record.)*
+
+From about ten to eleven the sandbox stopped compositing the
 Villa: `spread 43` — one flat slate colour with the words on it — at 1280×720, 960×540, 800×450 and 640×360, on
 ANGLE's Vulkan *and* on the software rasteriser, over eight waits apiece, with 4 GB free of 127 and a second
 thing running on the host. It was NOT the code: `releases/v0.152.0`, the copy shipped that morning, renders
@@ -14211,3 +14217,111 @@ means it; a cloud man who has not been wrong about a hole has not looked at one.
 exactly: “how much cloud” was never the grievance — “how much thinner than the man beside you” is, whether we
 speak of bellies or of teaspoons, and a sweetness that cannot be measured relatively is no sweetness I will
 recommend to a rat who must still fit through the gap. 🧀
+
+---
+
+## Session the hundred and fourteenth — the machine was never broken, and the night's air was black
+
+**WHAT WAS ASKED.** The master stepped out and left me to it. I took the first item on the list `4129-skyline` had
+left me — a low heap does not out-shine the air in front of it — and ended by finding two bugs in the night and one
+lie in my own tools. `v0.152.2` is out of it.
+
+**ITEM ONE WAS ALREADY FIXED, AND I PROVED IT THE WRONG WAY FIRST.** The standing list says the heaps below
+twenty-two degrees sit under the air. My new law was to blame, so I A/B'd the new law against the old by
+`git stash`ing the file, and the two laws came back within one point of each other in every band that can be
+measured: −11/−1/−4 against −9/0/−3. A null result, honestly said: the change was worth nothing where the eye can
+reach, because the ridge covers the sky below ten degrees at that stand and the two laws only part company below
+ten. I kept the new law anyway (it is the correct one, and it costs nothing) and went and measured the thing I
+should have measured first, which is the wash itself, with `--more "wash=0"`:
+
+    band        with the wash          without it
+    10-16 deg   L 171  delta -11  warm -3%     L 139  delta -45  warm +13%
+    16-21 deg   L 176  delta  -1  warm  0%     L 150  delta -28  warm +15%
+    21-26 deg   L 167  delta  -4  warm -3%     L 143  delta -28  warm  +8%
+
+Thirty-two points, and the pink comes straight back without it. **The aerial perspective written last session is
+what holds the heaps up**, and the item on the list was written from the table *before* that fix. What is left of
+the complaint is honest weather: a shaded base at half past five is genuinely a little under the horizon's pallor,
+and a thing that is under the air is not a bruise if it is only nine points under and has a crown forty over it.
+
+**THE PILE OF AIR, WHICH IS NOT THE SECANT.** The wash asked how much air lies between the eye and a heap and
+answered with the secant, `1/sin(el)`. The secant is the air under a ray that NEVER STOPS — the right law for the
+horizon, whose ray skims the planet, and the wrong one for a heap whose ray stops at the heap. Cut the ray off at
+the end of the field and the pile stops growing: `(1 - exp(-SLAB sinEl)) / sinEl`, one overhead and SLAB (six)
+along the line, where the secant wants eleven. `WASH_CAP` went with it — a law that caps itself at four tenths
+wants no second lid. Measured effect: none, per the paragraph above, at the one stand where I could measure it.
+Kept because it is right and cheap, and said plainly so the next hand does not defend a number that has never
+earned anything.
+
+**THE NIGHT'S AIR WAS BLACK, AND BLACK AIR IS A MULTIPLIER.** The wash was "left out at night" by setting its
+LIGHT to nought. `mix(light, BLACK, reach)` is not no air: it is `light * (1 - reach)`, and near the line that
+took eight tenths of a moonlit heap away. The comment beside the code said the night was left out so as not to
+wash heaps into a black sky — and the code did the very thing the comment was written to prevent, which is the
+most common way a comment rots. There is now a `washMix` uniform, one by day and nought by night, and the light
+and the share go out on the same lever. Checked through the dusk, where the two have to hand over: 18.6 → 19.4 →
+20.2 come out L 64, L 45, L 32, no cliff, nothing black, and at 19.4 the probe says the wash is at 0.164 while the
+afterglow stands at 1.000 — the dusk's own light taking the cloud's underside off the day's hands exactly as
+documented.
+
+**THE NIGHT'S FLOOR ATE EVERY HEAP'S SHAPE.** Measured on the terrace stand at half past nine: belly 38, crown 38,
+MASS nought, in every band. The floor is a `max`, so wherever it lies above the modelled light every heap comes
+out at one number — a flat sheet with holes in it, under a sky the same visitor sees the shape of by day. The
+moon's own geometry (`face`, which the walk toward the lamp already computes, the lamp being the moon at night) is
+now put back over the lid as a modulation ABOUT ONE, so the level that was measured stays measured:
+
+    half past nine, terrace stand   with the shape          without it
+    8-16 deg    belly 38  crown 42  MASS 4     belly 38  crown 42  (level rgb 20,38,55 L 36 both)
+    16-23 deg   belly 34  crown 42  MASS 8     belly 38  crown 46  MASS 8
+
+Seven per cent of the frame's pixels move, eight on average, a hundred and twenty-two at the worst, and the whole
+picture's mean does not shift by a point. `?nightshape=0` is the flat sheet as it shipped. MASS still reads FLAT
+by the day's yardstick and that is honest: the night sits in the toe of the tone curve, where a quarter's more
+light makes four bytes more picture. The heaps read as masses with a lit flank and a shaded gut in
+`pictures/tmp-moon-on.png` (a stand invented for the purpose, looking due south at a moon twenty-eight degrees
+up), and as cut-outs in its `nightshape=0` twin.
+
+**AND THE MACHINE WAS NEVER BROKEN. This is the one to remember.** All afternoon the sandbox "refused to
+composite": `photo.js` walked its six size-and-backend combinations and came back with a flat slate, and I
+believed it, because the shipped `v0.152.1` refused too and that was my control. It was not the machine and it was
+not the release. I was typing `?view=lampwalk` — a camera NAME, the thing `tools/cameras.txt` keeps and
+`photos.sh` and `skybands` look up before they speak to the Villa. The Villa itself has never known a name: it did
+`split(",").map(Number)` and got five NaNs, and a camera at NaN does not draw a wrong picture, it draws NO picture
+— a slate with the words over it and not one line of type to say why. So:
+
+  - `src/main.js` now takes a `?view=` only if it is five finite numbers, and otherwise leaves the visitor on the
+    stand the Villa always opens on, with the rejected value in the log. A typo in an address bar is allowed to be
+    a typo and is not allowed to empty the house.
+  - `tools/photo.js` looks a name up in `tools/cameras.txt` the way its two older siblings do, and prints what it
+    resolved it to; a name that is NOT in the file is reported as the address bar's fault and not the machine's.
+  - **My control was worthless and I did not notice, because it used the same bad address.** A control that
+    reproduces a fault is only evidence if it differs from the thing under test in exactly one way. Check that
+    first, next time, before writing a paragraph about the sandbox.
+  - Session the hundred and thirteenth's entry, "THE MACHINE, so the next hand does not chase it", is WRONG and
+    stands above unedited. Nothing was refusing. Do not chase it.
+
+**WHAT THE PICTURES SAY NOW.** `pictures/4140-skycrown` and `4141-skyline` are the day's two sky stands re-taken
+after the fix (the first copies of both were slates taken through a named view); `4150-nightsky`, `4151-deck`,
+`4152-lampwalk` are the night with the moon's shape on it; `4153-dusk` is half past seven from the skyline stand,
+which is the picture that shows the handover best — heaps lit violet above a dark ridge and a warm band on the
+line. The money view is unchanged at L 104 and 82.9 per cent in colour, nothing blown. `4130-nightsky` against
+`4150-nightsky` compares within `compare.js`'s noise (mean gap 0.4 of 255): the shape is a redistribution of the
+night's light and not more of it, which is what was intended.
+
+**NEW FAULT THE PICTURES SHOWED ME, and it is next.** The night and dusk skies BAND. At half past nine, looking at
+the moon, the air about it is drawn in four or five distinct rings instead of a gradient, and the same steps are
+visible in the upper sky at half past seven. Something in the halo's `smoothstep` chain, or in the tone curve's
+step at low light, is quantising the ramp — it is the sky's own skin, not the clouds', and it is the first thing I
+would look at.
+
+**NEXT, in the order a picture shows it.** (1) The banding above. (2) The noon wisps are still torn brush-strokes
+and flat with it: overhead at noon, MASS 8 to 20 and every band flagged FLAT, so the crown-to-belly spread is
+nothing. (3) The heaps' insides are a featureless blur at 2x: the map's single three-texel blur, and the ridge's
+answer (a third scale between crown and clump) has not been tried on the sky. (4) The room under the lawn through
+the front glass (a brown box, two blown patches), the bollards wearing lit discs at half past five, and the pool's
+shallow basin mirroring a sky bluer than its own water.
+
+**Said plainly, for the ledger.** I spent an afternoon blaming a machine that was working, because a tool I wrote
+was polite about a bad address and a camera name went in as `NaN`. The fix took ten minutes; finding it took the
+day, and would have taken longer if I had not eventually photographed the same hour twice — once through my own
+tool and once through `skybands`, which looks a name up. When two tools disagree about whether the world is
+working, the difference is in the tools. 🔎🐀

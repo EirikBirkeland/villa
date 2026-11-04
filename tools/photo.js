@@ -16,14 +16,21 @@
 // words on it, so four or five distinct tints means nothing was drawn and a hundred and twenty means it was.
 // The first picture with colour in it is the one that is kept.
 //
-// TWO LADDERS, because the machine fails in two ways, both seen on the 4th of November. From mid-morning the
-// Villa stopped painting anything at all through ANGLE's Vulkan backend — every size, every number of frames, a
-// sheet of wet slate — while the selfsame page drew properly on the software rasteriser. And a big frame of the
-// whole villa costs so much that the software rasteriser too refused it at 1280x720 while the machine had 7 GB
-// free, though the same scene at 640x360 came out rich as ever a moment later. So the tool walks the picture
-// down — whole, three quarters, half — and the backend down — Vulkan, then software — and TELLS you which of
-// each it ended up taking. A preview a quarter smaller than asked is a preview; a flat one is a lie, and one has
-// already been shipped behind a green "Released".
+// TWO LADDERS, because a picture can fail to arrive for more than one reason: a big frame of the whole villa
+// costs a good deal more than a small one on the software rasteriser, and ANGLE's Vulkan has its own bad hours.
+// So the tool walks the picture down — whole, three quarters, half — and the backend down — Vulkan, then
+// software — and TELLS you which of each it ended up taking. A preview a quarter smaller than asked is a
+// preview; a flat one is a lie, and one has already been shipped behind a green "Released".
+//
+// ONE WARNING, written the hard way. A frame that stays flat at EVERY rung is far more likely to be the ADDRESS
+// BAR than the machine. The worst hour of this file's life concluded that the sandbox had stopped compositing
+// altogether, on the strength of six flat rungs plus a control run on a shipped release that came back flat too
+// — and the control was worthless, because it asked the same address, and the address was ?view=lampwalk: a
+// camera NAME, which only this tool and its two siblings know how to resolve, and which the Villa turned into
+// five NaNs. A camera at NaN draws nothing, everywhere, without a word of complaint, and the sandbox was blamed
+// for two sessions over it. The name lookup below is what was missing. So if a flat frame survives the lookup,
+// read the URL before you read the machine, and photograph the same hour with tools/skybands.js to find out
+// which of the two is lying.
 //
 //	<frames> is a LEGACY argument and is capped at four: it used to be how many animation frames to sit through,
 //	which is the unit that lied (see `glances` below). Every caller may keep passing it and it now means nothing

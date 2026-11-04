@@ -808,11 +808,24 @@ Lamps and the sharing of a surface:
   same arithmetic as the moon's glow, and the uniform `towards` carries it; bearing alone is not it — a heap
   overhead with the sun fifteen degrees from the zenith on the far side is 25 degrees from the lamp, whatever its
   bearing says.
-- **the air's share**, and **washing** a cloud: how much of a low heap's light and colour belongs to the air you
-  are looking THROUGH rather than to the cloud. `1 - exp(-WASH_K / sinEl)` — the secant of the zenith angle, the
-  same reach of air the atmosphere and the ridge ladder are built on — so a twelfth at forty-five degrees up and
-  four fifths of it along the line. `WASH_K`, `WASH_SHARE`, `WASH_CAP`, `WASH_PALE` and `washLight` in
-  `src/clouds.js`, and `?wash=` to take it out and see the flat, near sky it replaces.
+- **the air's share**, **the pile of air**, and **washing** a cloud: how much of a low heap's light and colour
+  belongs to the air you are looking THROUGH rather than to the cloud. It is NOT the secant. The secant,
+  `1 / sinEl`, is the air under a ray that never stops — right for the horizon, whose ray skims the planet, wrong
+  for a heap whose ray stops at the heap. Cut off at the end of the field the pile stops growing:
+  `1 - exp(-WASH_K * (1 - exp(-SLAB * sinEl)) / sinEl)`, which is 0.09 overhead, 0.16 at thirty degrees, 0.31 at
+  eight and 0.37 along the line, where the secant wanted 0.78. `SLAB` is that pile's ceiling in scale heights —
+  the field's reach over the height haze is piled through — and is the only thing parting the two laws, since
+  overhead they agree to a hundredth. `WASH_K`, `WASH_SHARE`, `WASH_PALE`, `SLAB`, `washLight` and `washMix` in
+  `src/clouds.js`, and `?wash=` to take it out and see the flat, near sky it replaces: worth 32 points of picture
+  and 16 of pink ten to sixteen degrees up.
+- **a black air**: what happens when a wash is "left out" by setting its LIGHT to nought and nothing is said about
+  its SHARE. `mix(light, black, reach)` is `light * (1 - reach)`, which is not no air but air that has been put
+  out — and by night it was taking four tenths of a heap's light at eight degrees up and eight tenths along the
+  line. The rule it taught: a thing switched OFF has to be switched out of the MIX as well as out of the LIGHT.
+- **the night's shape**: the moon's own geometry put back over the night's floor, which is a `max` and so a lid —
+  wherever a lid lies above the modelled light, every heap comes out at the same number, which is what measured
+  (belly 38, crown 38, MASS nought below 31 degrees). It is a modulation ABOUT ONE, so the level that was measured
+  stays measured. `nightShape` in `src/clouds.js`, `?nightshape=` to see the flat sheet as it shipped.
 - **the warmth share** (of a cloud in a picture): its red minus blue, over its own light, in per cent. Measured
   as a SHARE and not in bytes, because the tone curve's shoulder squeezes the gap of a bright pixel and leaves a
   dark one alone: the same hue at L 150 and L 205 prints 30 and 8. A bare blue sky runs minus twenty to minus
@@ -841,14 +854,20 @@ Lamps and the sharing of a surface:
   of the opposite sign. And the twentieth taken off at the end is the walk in: a patch sits a hair under the cloud
   it joins, not proud of it.
 - **the two ladders** (of `tools/photo.js`): the sizes it will settle for (whole, three quarters, half) and the
-  drawing backends it will fall back on (ANGLE's Vulkan, then the software rasteriser). It exists because on the
-  4th of November the sandbox refused every frame at every size on both backends — the shipped release copy
-  included — and a tool that counts animation frames cannot tell a slow machine from a dead Villa. It asks the
-  canvas instead, and the asking is a picture measured for **spread**.
+  drawing backends it will fall back on (ANGLE's Vulkan, then the software rasteriser). It walks them when a
+  picture comes back with no **spread** to it, and says which rung it ended up on. Worth reading with *a named
+  view* below: the afternoon it was written, every refusal it reported was the address bar and not the machine, so
+  the ladders have earned their keep by proving a tool honest rather than by proving a machine ill.
 - **the spread** (of a picture): how many different tints a thin sample of it holds, capped at four hundred. A
   frame the Villa really drew runs past the cap in a stride; a frame that never composited is one flat colour with
   the words over it and comes back at forty-odd. One hundred and twenty is the line between them, and it is what
   `tools/photo.js` believes rather than any number of frames.
+- **a named view**: a `?view=` that is a camera's NAME (`lampwalk`, `skyline`) instead of the five numbers
+  `x,y,z,yaw,pitch`. `tools/cameras.txt` is where names live and `tools/photos.sh`, `tools/skybands.js` and
+  `tools/photo.js` each look a name up there before speaking to the Villa, which has never known one — given a
+  name it made five NaNs, and a camera at NaN draws NOTHING at all, silently, which is how a whole afternoon went
+  into blaming a sandbox for a typo. A `?view=` that is not five finite numbers is now refused in `src/main.js`
+  with a line in the log, and the visitor stands where the Villa always opens.
 - **the sheet test**, and **one sheet**: the test is whether a band of sky as wide as the picture ever finds
   blue in a column. A band where more than ninety per cent of the columns carry cloud is **one sheet**, and
   more than eighty with half the band covered is a **deck**; both are printed as such by `tools/skybands.js`.
