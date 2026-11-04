@@ -13893,3 +13893,6 @@ say which levers the day overrules.
 had been thrown out with the fog. 🌤️ A thing you cannot measure is a thing somebody else drew — and a sweetness
 you cannot weigh is the same sin twice over, which is why I take my coffee black and my haze at 0.115, in
 channels I can name. ☕ 🐎
+
+**Released as v0.150.0** (a ridge cooled out of its mint, the haze lent back as light, and a
+second range standing sixty metres behind the first).
