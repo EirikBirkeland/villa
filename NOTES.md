@@ -14457,3 +14457,64 @@ standing set precisely because nothing was frozen.
 about to believe. The first was the 298-row "plateau" that was really a soft heap. The rule is worth writing on
 the wall: **point the instrument at the air with `clouds=0`, or pin the sky with `still=1`, and say which you
 did.** 🌙🐀
+
+---
+
+## Session the hundred and sixteenth — the noon cloud had a lid, not a want of detail
+
+**WHERE THE LAST HAND LEFT IT, and what I did with it.** The tree came with uncommitted work in `src/clouds.js`:
+a "lump" painted into the cloud map's light, and a diffuse tail in the depth law. The map said it worked
+(spread across the opaque texels 71 → 116 bytes, distinct 97 → 126, no pile on one byte). The picture said
+otherwise: the noon crown, shot back to back with `still=1`, changed by **one byte**. That is the whole session
+in one number, and it undid a session's worth of baking. The code is gone; the reason is written at `LUMP`.
+
+**WHY THE MAP'S LIGHT CANNOT BE SEEN.** `light *= mix(1.0, skyShare + (1.0 - skyShare) * crossed2, shadeMix)`
+with `crossed2 = slant / baked`. With the lamp overhead `skyShare` is nought and that line SUBSTITUTES the
+walked light for the baked one — and divides by the baked one to get there. Paint anything into `baked` and it
+cancels on the way to the pixel. `?shade=0` (the substitution off) moved fifteen bytes, which is the map's own
+voice, thin. The rule for the wall: **a change to the map's colour must be checked against the shader's
+arithmetic, not against the map.**
+
+**THE LUMPS, NOW IN THE SHADER.** Two three-dimensional value noises on the sky's own direction (so the shape is
+round overhead, closes at the compass join, and drifts with the field), gated by coverage at the point the
+canvas turns opaque, multiplicative so a core never lands on a floor. Same dose, moved into the shader:
+**47,738 pixels of the frame moved, largest channel change 31**. `?lump=3` is the picture that says the dose is
+right at 0.30 — at three the cores go blue, because a darkened cloud lets the belt's sky colour through
+(`light * a + belt * (...)`, premultiplied).
+
+**THE REAL FAULT UNDER IT: the tone curve's shoulder.** `skybands` on the noon crown read belly 190, crown 198,
+MASS 8 to 24 everywhere, FLAT. `cloudprobe` says the noon tint is 1.466 — the cloud sits deep above the knee
+(0.5 in `src/tone.js`), where a fifth more light is worth two bytes. The ladder on `?cloudlit=`, band 41-47:
+
+| cloudlit | cloud L | belly | crown | MASS | against its own blue |
+|---|---|---|---|---|---|
+| 1.0 | 181 | 178 | 206 | 28 | +39 |
+| 0.8 | 172 | 162 | 194 | 32 | +30 |
+| 0.6 | 161 | 150 | 178 | 28 | +18 |
+| 0.45 | 140 | 118 | 162 | 44 | **-2** |
+
+A sweet spot, not a direction: dimmer buys mass until the cloud is no longer brighter than the sky it stands in.
+So `NOON_CUT` takes 15 per cent off the cloud's light only while the sun is above 38 degrees (nought by 38, whole
+by 67) and leaves every measured hour alone — half past five has the sun at 24 degrees, the night at nought.
+After it: noon MASS 28 to 32 with the cloud thirty above its blue; eight o'clock and half past five unchanged at
+36 to 40; the night still rgb 21,37,55, L 35.
+
+**WHAT THE PICTURES SAY.** `pictures/4225-nooncrown-with-noonlid.png` — the noon heaps now have grey cores and
+white rims instead of one cream wash. `4226-home-noon-with-noonlid.png` — the cloud over the roof shows its
+lumps; `4227-home-noon-oldlook.png` is the same hour with both fixes stood down, for the pair. The money view
+`4230-home` and `4232-lampwalk` are as they shipped; `4228-nightsky-after` is the night, unmoved.
+
+**MISTAKES OF MINE, told plainly.** (1) `mat.painted.lumpMix = ...` was written into `paint()` before
+`mat.painted` is made; the import check caught it, and it is out. (2) I shell-arithmetic'd a filename with `0.8`
+in it and lost a picture. (3) The scratch files the last hand left untracked (`tmp-lump-check.mjs`, four
+`tmp-*.png`) are out of the tree.
+
+**NEXT, in the order a picture shows it.** (1) The noon wisps' EDGES are still a wide soft halo: a cumulus has a
+firmer rim than this, and the edge ramp is worth a measured look next. (2) The `skyline` clouds read as pale
+slabs with spikes along their tops. (3) The room under the lawn through the front glass (a brown box with two
+blown patches), the bollards wearing lit discs at half past five, and the pool's shallow basin mirroring a sky
+bluer than its own water — all still standing from earlier lists.
+
+**Said plainly, for the ledger.** The most expensive kind of fix in this folder is the one you can measure in a
+map and not in a photograph; this session paid for one and learned to check the shader before believing the
+bake. 🔨🐀

@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.153.0 — 2026-11-07 · Clouds with a body, and the noon that was a lid
+
+- **The noon sky's clouds had no body, and the reason was not the clouds.** `tools/skybands.js skycrown --hour
+  12.4` marked every band FLAT: crown 198, belly 190, MASS 8 to 24 where a heap is asked for forty. With the
+  sun overhead the cloud's light sits far above the tone curve's knee, where a fifth more light is worth two
+  bytes — the whole cloud was squeezed into the last forty bytes of the picture. The ladder on `?cloudlit=`
+  found the sweet spot: 0.8 → MASS 32, but 0.45 → MASS 44 with the cloud no longer brighter than the sky
+  beside it. `NOON_CUT` takes 15 per cent off a cloud's light **only while the sun is above 38 degrees**, and
+  MASS comes out 28 to 32 with the cloud still thirty points above its own blue.
+- **The lumps inside a heap**, applied in the sky's shader and not in the map. Two smooth noises on the sky's
+  direction, gated by coverage, multiplicative so a core never lands on a black floor, drifting with the
+  field. `?lump=` is the dial, and nought is the smooth wash as it shipped.
+- **Why they are not in the map, which cost a session to learn.** The same lumps were first painted into the
+  baked cloud map and the map looked right — spread across the opaque texels 71 → 116 bytes. Then the
+  picture, back to back with the field stood still: the noon crown came back **one byte different**. The
+  shader substitutes the walked light for the baked one and divides by the baked one to get there, so anything
+  painted into the map's light cancels itself on the way to the pixel. Moved into the shader, the same dose
+  moves 47,738 pixels of the frame.
+- Dusk, morning and night are untouched by measurement: the money view at half past five has the sun at 24
+  degrees, and the night sky is still rgb 21,37,55.
+
 ## 0.152.3 — 2026-11-04 · The night sky stopped being drawn in three plates
 
 - **A terrace is not a colour, and every instrument here was asking about colour.** At half past nine the air
