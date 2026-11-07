@@ -14518,3 +14518,20 @@ bluer than its own water — all still standing from earlier lists.
 **Said plainly, for the ledger.** The most expensive kind of fix in this folder is the one you can measure in a
 map and not in a photograph; this session paid for one and learned to check the shader before believing the
 bake. 🔨🐀
+
+**ADDENDUM, the same session, on the soft rim of a cloud and where it is NOT from.** The next fault on the list
+was the wide soft halo round a noon wisp, which looks like a bloom or a blur. It is neither, and both were ruled
+out by measurement rather than by argument:
+
+- **The field's own edge is sharp.** `cloudField` read back in node, every row of the crown walked across and
+  the width from a coverage of 0.02 to 0.20 counted: **median one texel**, and a texel is 0.176 of a degree. The
+  flat blur over the field and the ragged edge are not what softens the picture.
+- **The bloom is not the halo.** `?bloomWeight=0` at the noon crown (`pictures/4240-nooncrown-nobloom.png`) is
+  the same picture as `4225` to the eye. The halo survives with the bloom off, so it is in the cloud's own light
+  and in the bilinear ramp of a 2048-wide map, not in the post chain.
+- **A coarser lump is worse, measured.** The broad octave at 3.2 degrees instead of 1.6 came back MASS 20, 32,
+  20, 16 where 1.6 gives 32, 28, 32 — bigger lobes read as a smudge and lose the spread that MASS counts. The
+  wave was set back to 1.6 and the picture thrown away.
+
+So the soft rim is still open, and the place to look is the alpha ramp across a single texel and the light the
+cloud wears at its own rim — not bloom, and not the field.
