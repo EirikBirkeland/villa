@@ -627,8 +627,8 @@ const RAG_WAVE = 3.2;
 // The old ramp ran from 0.03 to 0.33 — an eleven-to-one span, so every heap wore a wide frill of half-there
 // cloud and the sharpening in `DEPTH_AT` above was the only thing left with an edge on it. Narrower here, with
 // the raggedness above doing the work of making it not a straight line: opaque by a coverage of two tenths.
-const EDGE_FROM = 0.035;
-const EDGE_SPAN = 0.165;
+const EDGE_FROM = 0.015;
+const EDGE_SPAN = 0.070;
 
 // THE WALK: a cloud shades itself toward the lamp, not down a well.
 //

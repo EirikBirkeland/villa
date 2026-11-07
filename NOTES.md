@@ -14535,3 +14535,22 @@ out by measurement rather than by argument:
 
 So the soft rim is still open, and the place to look is the alpha ramp across a single texel and the light the
 cloud wears at its own rim — not bloom, and not the field.
+
+**ADDENDUM TWO, the same session: the halo was the alpha ramp, measured from the bytes.** The rim was found at
+last, and neither the field's blur nor the bloom was guilty. `cloudBytes` read in node and every edge above the
+horizon walked across (alpha 0 up to 250): **median 7 texels, and the worst tenth 34 texels** — 1.2 and 6 degrees
+of sky, which is a fifth of a small heap's own width going from nothing to solid. The alpha gate was the wide
+part: coverage 0.035 to 0.20 over zero to one of opacity. Tightened to **EDGE_FROM 0.015, EDGE_SPAN 0.070** the
+same walk gives a rim three or four texels across, and the noon crown at `?view=skycrown&hour=12.4` (crop in
+`pictures/tmp-edge-crown-crop.png` against `4225`) now shows lobes with an edge on them instead of a smudge.
+
+The price, measured: heaps are fatter, so the crown's cloud share rose about a third (13 to 22 per cent in the
+41-47 degree band) and MASS came UP with it — 40, 24, 32, 36 across the crown where the loose gate gave 32, 28,
+32, 32. `tools/cloudfield.js` still finds only 8 texels of sky walled in anywhere, so no pocket was opened.
+Night (`pictures/4246-nightsky-tightedge.png`) and dusk (`4247`) keep their shape and gain the same firmer rim;
+the standing set was re-shot as `4248` onward.
+
+Still open, and now the top of the list: **the heaps themselves are pancakes** — `pictures/4243-cloudfield-shape-4x.png`,
+a crop of the map in `pictures/4241-cloudfield-map.png`, shows flat-topped blobs with grey middles and a white
+fringe, and it is these flat edges seen nearly side-on that make the `skyline` clouds read as slabs. The next
+hand should read the heap shapes in the map first and only then touch `tall` and the puff pile.

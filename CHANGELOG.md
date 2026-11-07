@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.154.0 — 2026-11-07 · A rim on the clouds
+
+- **The wide soft halo round every cloud was its own opacity ramp, and it is narrower now.** The map's edge was
+  measured in the bytes, not in the eye: from empty to solid took a median of seven texels and, at the worst, a
+  tenth of the sky's edges took thirty-four — a fifth of a small cloud's width spent fading in. The gate that
+  turns coverage into opacity was spread across far too much cover. `EDGE_FROM` 0.035 → 0.015 and `EDGE_SPAN`
+  0.165 → 0.070 put the rim in three or four texels.
+- **The noon crown has lobes with an edge on them** rather than a smudge, and the clouds come out with more
+  body into the bargain: MASS rises across the crown and the flattest band at 36-41 degrees goes from 20 to 40.
+  They are a little fatter for it — the crown's cloud share is up by about a third.
+- **Night and dusk keep their shape** and gain the same firm rim, which is what the moon behind a cloud wants.
+
 ## 0.153.0 — 2026-11-07 · Clouds with a body, and the noon that was a lid
 
 - **The noon sky's clouds had no body, and the reason was not the clouds.** `tools/skybands.js skycrown --hour
