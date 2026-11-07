@@ -147,6 +147,32 @@ const CLOUD_FLOOR = 0.42;  // what a lamp on the line is worth on the top of a c
 const CLOUD_CLIMB = 0.58;  // and what more a lamp sixty degrees up or higher adds to it
 const CLOUD_SKY = 0.45;    // the blue all round the cloud, in hours of pale sky
 
+// THE NOON LID: why a cloud with the sun straight overhead was the flattest one in the day.
+//
+// `tools/skybands.js skycrown --hour 12.4` marks every band FLAT: the crown's own light 198 and the belly 190,
+// MASS 8 to 24 where a heap is asked for forty. It is not a lack of detail in the field — the field has a
+// lit top and a shaded foot. It is that at noon the cloud is the brightest thing in the world by a third, and
+// the tone curve (`src/tone.js`, knee 0.5) flattens everything above the knee: a fifth more light up there is
+// worth two bytes. The whole cloud lands in the last forty bytes of the picture and the sky's blue sits fifty
+// below it, so the mass has nowhere to be a mass.
+//
+// The ladder, taken at the crown with `?cloudlit=` — which scales exactly this light — band 41-47 degrees:
+//
+//     cloudlit 1.0   cloud L 181  belly 178  crown 206  MASS 28
+//     cloudlit 0.8   cloud L 172  belly 162  crown 194  MASS 32
+//     cloudlit 0.6   cloud L 161  belly 150  crown 178  MASS 28
+//     cloudlit 0.45  cloud L 140  belly 118  crown 162  MASS 44, and the cloud is no longer brighter than the
+//                                                    sky beside it (delta -2), which is the one thing CLOUD_FLOOR
+//                                                    forbids
+//
+// So the cure is a sweet spot and not a direction: a cloud 0.85 as loud at noon is out of the shoulder and
+// keeps its crown, and any dimmer and it stops standing against its own sky. The cut is applied ONLY while the
+// sun is high — nought by 38 degrees of elevation, the whole of it by 67 — because every other hour of this day
+// has been measured to pieces and the money view at half past five has the sun at 24 degrees, untouched.
+const NOON_CUT = 0.15;
+const NOON_FROM = 0.62; // sin of the elevation where the cut begins: 38 degrees
+const NOON_TO = 0.92;   // and where it is whole: 67 degrees
+
 // THE SCALE. The three shares above say how a cloud's light is DIVIDED — between the lamp and the blue all round
 // it — and this says how much light there is, in the units the tone curve reads. It was fitted at 1.45 against
 // the shaded face of a heap in the shipped hour, and 1.45 is what the Villa wore while the belly shading was
@@ -632,6 +658,40 @@ const SHADE_FULL = 60;
 // How far the field slides in a second, as a fraction of the whole sky. Slower than a cloud looks in a
 // photograph, because a visitor stands here for minutes and not for an hour.
 const DRIFT = 0.0009;
+
+// THE LUMPS INSIDE A HEAP, and the tale of where they were first built, because it is worth the ink.
+//
+// THE FAULT. `node tools/skybands.js skycrown --hour 12.4` marks EVERY band FLAT and MASS 8 to 24 where a heap
+// with a lit crown and a shaded body reads forty, and the two-times crop shows why in one look: the inside of a
+// noon heap is a smooth wash with nothing in it. The map carries one number per texel — how much cloud lies
+// above it — smoothed four times over, so a heap can only be a smooth wedge of light. A real cumulus is a mess
+// of denser and thinner lobes with grey cores.
+//
+// WHERE IT WAS BUILT FIRST, and why it did not work. The lumps were painted into the map's own light, in
+// `cloudBytes`, and the map was measured: the spread across the opaque texels went 71 to 116 bytes and the pile
+// on a single byte went away. Then the picture was taken, back to back with `still=1` so no cloud could drift
+// between the two — and the noon crown came back **one byte different**, the largest channel change anywhere in
+// the frame. The reason is in the shader, in the line that works out `crossed2`: the walk SUBSTITUTES the cloud's light
+// (`slant`) for the baked one when `skyShare` is nought, and divides by that baked light to get there. Anything
+// painted into the baked light cancels itself out on the way to the pixel. `?shade=0` — the same pair with the
+// substitution switched off — moved fifteen bytes, which is the map's own voice, thin.
+//
+// SO THE LUMPS LIVE IN THE SHADER NOW, applied to the finished light, after the substitution and after the
+// faces' colouring, where nothing can cancel them. It costs two small three-dimensional noises on the sky's
+// pixels and only on the pixels that have cloud in them. The shape is a function of the sky's DIRECTION, so it
+// is round overhead and not a comb, it closes at the compass join by construction, and it drifts with the field
+// because the direction is read off the map's own canvas.
+//
+// The dose is MULTIPLICATIVE — a share of whatever light the texel has — and so it never lands on a floor, never
+// produces a black core, and cannot be pushed into the clip at the top: a bright crown loses the most and grows
+// the grey core it lacked, which is what a cumulus looks like from underneath. `?lump=` is a multiplier on the
+// whole thing, and nought is the smooth wash as it shipped.
+const LUMP = 0.30; // share of a full-thickness texel's light taken off at the worst of a lump
+const LUMP_WAVE = 1.6; // degrees of sky across the broad octave; the fine one is a third of it
+// How much cloud a lump needs before it may show: a wisp's edge is optically thin, and darkening it paints a
+// grey fringe round every heap, so the gate opens where the canvas turns opaque (EDGE_FROM and EDGE_SPAN above).
+const LUMP_FROM = EDGE_FROM + EDGE_SPAN * 0.55;
+const LUMP_SPAN = EDGE_SPAN * 0.8;
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const DEG = Math.PI / 180;
@@ -1160,7 +1220,7 @@ export function cloudBytes({ seed = 7, cover = 1 } = {}) {
  * can be weighed against a sky with nothing in it. `stars` of nought takes the star field out, and nought is
  * cheap: the map is not painted at all and one white texel is bound in its place.
  */
-export function buildClouds(scene, { seed = 7, cover = 1, light = 1, stars = 1, starGain = 1, starSeed = 31, dust = 1, nightFloor = 1, nightShape = 1, glow = 1, lobe = GLOW_LOBE, belt = 1, beltLobe = BELT_LOBE, beltCrown = BELT_CROWN, moon = 1, shade = SHADE_MIX, scatter = 1, wash = 1 } = {}) {
+export function buildClouds(scene, { seed = 7, cover = 1, light = 1, lump = 1, stars = 1, starGain = 1, starSeed = 31, dust = 1, nightFloor = 1, nightShape = 1, glow = 1, lobe = GLOW_LOBE, belt = 1, beltLobe = BELT_LOBE, beltCrown = BELT_CROWN, moon = 1, shade = SHADE_MIX, scatter = 1, wash = 1 } = {}) {
 	if (!(cover > 0)) return null;
 
 	// What the card is handed: the bytes, and not a canvas. See `cloudBytes` above — a canvas
@@ -1290,7 +1350,25 @@ uniform vec4 moon;
 // See where the "moon" uniform is set, further down this file.
 uniform vec3 moonPos;
 uniform float moonAmp;
+uniform float lumpMix;
 const float PI = 3.14159265;
+// A smooth three-dimensional noise on the sky's direction, which is round overhead, closes at the compass join
+// and is the same shape on every visit. Two octaves of it are added in the body of a heap above.
+float cloudHash(vec3 p) {
+	p = fract(p * 0.1031);
+	p += dot(p, p.yzx + 33.33);
+	return fract((p.x + p.y) * p.z);
+}
+float cloudLump(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	vec3 u = f * f * (3.0 - 2.0 * f);
+	float x00 = mix(cloudHash(i), cloudHash(i + vec3(1.0, 0.0, 0.0)), u.x);
+	float x10 = mix(cloudHash(i + vec3(0.0, 1.0, 0.0)), cloudHash(i + vec3(1.0, 1.0, 0.0)), u.x);
+	float x01 = mix(cloudHash(i + vec3(0.0, 0.0, 1.0)), cloudHash(i + vec3(1.0, 0.0, 1.0)), u.x);
+	float x11 = mix(cloudHash(i + vec3(0.0, 1.0, 1.0)), cloudHash(i + vec3(1.0, 1.0, 1.0)), u.x);
+	return mix(mix(x00, x10, u.y), mix(x01, x11, u.y), u.z);
+}
 vec3 toLight(vec3 byte) {
 	return mix(byte / 12.92, pow((byte + vec3(0.055)) / 1.055, vec3(2.4)), step(vec3(0.04045), byte));
 }
@@ -1363,6 +1441,15 @@ void main(void) {
 	// speak of — a cloud wears the one colour it always wore.
 	float face = clamp(0.5 + (crossed2 - 1.0) * 0.8, 0.0, 1.0);
 	light *= mix(vec3(1.0), mix(vec3(0.84, 0.93, 1.10), vec3(1.10, 1.0, 0.88), face), 0.8 * shadeMix);
+	// THE LUMPS, here and not in the map: see LUMP up the file for the picture that sent them out of the bake.
+	if (lumpMix > 0.0 && cloud.a > ${LUMP_FROM.toFixed(3)}) {
+		vec3 here = vec3(cosEl * cos(az), sinEl, cosEl * sin(az));
+		vec3 p = here * ${(57.2957795 / LUMP_WAVE).toFixed(2)};
+		float m = (cloudLump(p) - 0.5) + (cloudLump(p * 3.0) - 0.5) * 0.5;
+		float thick = smoothstep(${LUMP_FROM.toFixed(3)}, ${(LUMP_FROM + LUMP_SPAN).toFixed(3)}, cloud.a);
+		light *= 1.0 - lumpMix * thick * clamp(0.5 + m, 0.0, 1.0);
+	}
+
 	// FORWARD SCATTER: the air and the drops in a cloud throw the sun's light on past themselves, so a heap the
 	// eye is looking at with the lamp behind it is louder than the same heap seen from the side. It is a day
 	// thing: gather is the dusk's own afterglow, which does the same work with its own measured numbers once the
@@ -1456,7 +1543,7 @@ void main(void) {
 		{ vertex: "villaCloud", fragment: "villaCloud" },
 		{
 			attributes: ["position", "uv"],
-			uniforms: ["worldViewProjection", "tint", "floorLight", "starLight", "moon", "moonPos", "moonAmp", "underLight", "dayColour", "dayScatter", "sunAz", "sunLobe", "shadeMix", "skyShare", "beltLight", "beltAz", "beltLobe", "beltCrown", "washLight", "washMix", "nightShape"],
+			uniforms: ["worldViewProjection", "tint", "floorLight", "starLight", "moon", "moonPos", "moonAmp", "lumpMix", "underLight", "dayColour", "dayScatter", "sunAz", "sunLobe", "shadeMix", "skyShare", "beltLight", "beltAz", "beltLobe", "beltCrown", "washLight", "washMix", "nightShape"],
 			samplers: ["cloudMap", "starMap"],
 		}
 	);
@@ -1579,7 +1666,10 @@ void main(void) {
 			// and the sky takes a third of it.
 			const nightCut = 1 - 0.9 * clamp01(s.night);
 			const cloudDay = onLamp * nightCut + skyOn * (1 - 0.3 * clamp01(s.night));
-			const bright = CLOUD_LIGHT * CLOUD_DAY * light * cloudDay;
+			// The noon lid: see NOON_CUT above. Smooth, so no hour of the day wears a step in its clouds.
+			const high = clamp01((Math.sin(s.el * DEG) - NOON_FROM) / (NOON_TO - NOON_FROM));
+			const noonCut = 1 - NOON_CUT * high * high * (3 - 2 * high);
+			const bright = CLOUD_LIGHT * CLOUD_DAY * light * cloudDay * noonCut;
 			// The sky's share of that, which the walk must leave alone. See the walk in the shader.
 			const skyShare = skyOn * (1 - 0.3 * clamp01(s.night)) / cloudDay;
 			// `given` is how much of the sun's share has been handed to the lobe, and the tint is the mix minus
@@ -1628,6 +1718,9 @@ void main(void) {
 			// is a two-hundred-thousandth of the sun and cannot throw a cloud's shadow about, and the night's
 			// picture is decided by `floorLight`, which was measured and is left alone.
 			mat.setFloat("shadeMix", shade * clamp01((SHADE_FULL - s.el) / SHADE_FULL) * (1 - clamp01(s.night)));
+			// The lumps in a heap's body. They are the shape of the mass and not of the lamp, so they are worn at
+			// every hour and stood down only by their own dial: see LUMP up the file.
+			mat.setFloat("lumpMix", LUMP * Math.max(0, lump));
 			mat.setFloat("skyShare", skyShare);
 			// The air between the eye and a heap. Its colour is the fill's blue washed towards white — the
 			// horizon's air as the eye draws it is far less blue than `hemiD` on its own — and its loudness is the

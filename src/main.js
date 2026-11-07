@@ -209,6 +209,7 @@ function boot() {
 		cover: dial("clouds", 1),
 		seed: dial("cloudseed", 7),
 		light: dial("cloudlit", 1),
+		lump: dial("lump", 1),
 		stars: dial("stars", 1),
 		starGain: dial("stargain", 1),
 		starSeed: dial("starseed", 31),
