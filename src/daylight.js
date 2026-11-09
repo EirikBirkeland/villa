@@ -475,6 +475,7 @@ export function buildDayCycle(scene, rig) {
 		at: e.mat.emissiveIntensity,
 		amount: e.amount === undefined ? 0.92 : e.amount,
 	}));
+	const hazeMats = Object.values(mats).filter((m) => m && m.userData && m.userData.hazeLend && m.emissiveColor);
 	// What they look like burning: garden bulbs a warm amber loud enough to trip the bloom (its threshold
 	// is 1.6, so a bulb under that is a grey bead and over it is a lamp), and the pool's two fittings
 	// turned back into the lamps they are shaped like.
@@ -548,12 +549,12 @@ export function buildDayCycle(scene, rig) {
 
 		light.direction.set(-dir.x, -dir.y, -dir.z);
 		if (!lock.sun) light.intensity = s.sun * sunNow;
-		light.diffuse = new Color3(...s.sunD);
-		light.specular = new Color3(...s.sunS);
+		light.diffuse.set(s.sunD[0], s.sunD[1], s.sunD[2]);
+		light.specular.set(s.sunS[0], s.sunS[1], s.sunS[2]);
 
 		if (!lock.hemi) hemi.intensity = s.hemi * fillNow;
-		hemi.diffuse = new Color3(...s.hemiD);
-		hemi.groundColor = new Color3(...s.hemiG);
+		hemi.diffuse.set(s.hemiD[0], s.hemiD[1], s.hemiD[2]);
+		hemi.groundColor.set(s.hemiG[0], s.hemiG[1], s.hemiG[2]);
 
 		// The same vector `src/world.js` built once at boot, so half past five gets what it always had.
 		bounce.direction.set(-dir.x * 0.7 - 0.3, -0.4, -dir.z * 0.7);
@@ -561,7 +562,7 @@ export function buildDayCycle(scene, rig) {
 		// business, and it did not — the day wrote this lamp back every frame, so the dial was read once at boot
 		// and then overwritten. Measured: `?bounce=14` at noon moved the front wall not one point.
 		if (!lock.bounce) bounce.intensity = s.bounce * fillNow;
-		bounce.diffuse = new Color3(...s.bounceD);
+		bounce.diffuse.set(s.bounceD[0], s.bounceD[1], s.bounceD[2]);
 		// The numbers the day last wrote, kept. Something standing between the sun and the garden — a blast's
 		// cloud — has to shade from the day's own value and not from whatever the lamp happens to be holding,
 		// because multiplying the live number every frame compounds: with a cloud overhead for a minute the sun
@@ -599,7 +600,7 @@ export function buildDayCycle(scene, rig) {
 		sky.cloudiness = (rig.cloudCover || 0) * HAZE_PER_COVER * clamp01(rig.haze === undefined ? 1 : rig.haze) * clamp01(s.night);
 
 		if (!rig.noFog) {
-			scene.fogColor = new Color3(...s.fog);
+			scene.fogColor.set(s.fog[0], s.fog[1], s.fog[2]);
 			scene.fogDensity = s.fogD;
 		}
 		// The share of the sky's light that the air between a visitor and the far country lends back to it.
@@ -619,9 +620,8 @@ export function buildDayCycle(scene, rig) {
 		// masses under a bright sky, which is what hills do at sunset; at half past nine the haze is nearly black
 		// and they are black edges on a black sky again. `?ridgehaze=0` takes the whole term out, and so does
 		// `?nofog=1`, which is meant to mean the air is gone and not half gone.
-		for (const mat of Object.values(mats)) {
-			const ask = mat && mat.userData && mat.userData.hazeLend;
-			if (!ask || !mat.emissiveColor) continue;
+		for (const mat of hazeMats) {
+			const ask = mat.userData.hazeLend;
 			const lend = rig.noFog ? 0 : RIDGE_HAZE * ask * clamp01(rig.ridgeHaze === undefined ? 1 : rig.ridgeHaze);
 			mat.emissiveColor.set(
 				s.fog[0] * RIDGE_HAZE_COOL[0] * lend,
@@ -634,9 +634,9 @@ export function buildDayCycle(scene, rig) {
 		// The lamps. Every one of them comes up on the same `night` number, so dusk cannot leave a bulb
 		// half-lit while its neighbour is already burning.
 		const n = s.night;
-		mats.lampGlow.emissiveColor = new Color3(
+		mats.lampGlow.emissiveColor.set(
 			lerp(off.glow.r, on.glow.r, n), lerp(off.glow.g, on.glow.g, n), lerp(off.glow.b, on.glow.b, n));
-		mats.poolLamp.emissiveColor = new Color3(
+		mats.poolLamp.emissiveColor.set(
 			lerp(off.lens.r, on.lens.r, n), lerp(off.lens.g, on.lens.g, n), lerp(off.lens.b, on.lens.b, n));
 		(rig.poolLights || []).forEach((l, i) => { l.intensity = off.poolFill[i] * (1 + (on.poolFill - 1) * n); });
 		(rig.roomLamps || []).forEach((l, i) => { l.intensity = off.room[i] * (1 + (on.room - 1) * n); });
@@ -662,7 +662,8 @@ export function buildDayCycle(scene, rig) {
 			const gain = l.name.indexOf("backLantern") === 0 ? (rig.backGain === undefined ? 1 : rig.backGain) : 1;
 			const flame = off.flame[i] * n * gain;
 			l.intensity = flame;
-			l.setEnabled(flame > 0.02);
+			const want = flame > 0.02;
+			if (l.isEnabled() !== want) l.setEnabled(want);
 		});
 		// A dark garden has nothing to show the water, and saying so is what keeps a stale mirror in the
 		// pool from handing midnight a sunset.
@@ -677,14 +678,14 @@ export function buildDayCycle(scene, rig) {
 		// is worth two units and the sky is a dark board behind it. Three quarters of what the sun lent is now
 		// asked back — the quarter left is the fittings' cyan seen through the film, which is the part that was
 		// never borrowed daylight anyway.
-		if (rig.water) rig.water.emissiveIntensity = off.waterEm * (1 - 0.76 * n);
+		if (rig.water) rig.water._emissiveIntensity = off.waterEm * (1 - 0.76 * n);
 		// The pond's and the watercourse's glow is daylight bouncing off grass, and when the daylight goes the
 		// borrowing has to stop with it. Kept a little short of zero: a moon exists, and water under a moon is
 		// not invisible.
 		// Borrowed daylight going back to the day that lent it. `amount` is how much of it is taken away at the
 		// darkest: water and damp earth almost all the way, leaves rather less, because a frond under a moon and
 		// a garden lamp still shows its shape.
-		for (const g of sunGlow) g.mat.emissiveIntensity = g.at * (1 - g.amount * n);
+		for (const g of sunGlow) g.mat._emissiveIntensity = g.at * (1 - g.amount * n);
 
 		const night = n > 0.5;
 		if (night !== wasNight) {

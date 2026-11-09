@@ -2377,7 +2377,7 @@ export function paintDry(mats, night, over = {}) {
 	for (const mat of Object.values(mats)) {
 		const base = mat && mat.userData && mat.userData.dry;
 		if (!base) continue;
-		mat.specularIntensity = base.shine * shine;
+		mat._specularIntensity = base.shine * shine;
 		if (wash > 0) {
 			// Part of the way towards the moon: keep the surface's own brightness, dress it in the moon's colour,
 			// and mix that with the colour the surface came with. The mix is then scaled back to the brightness the

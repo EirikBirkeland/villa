@@ -883,6 +883,22 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 	// Where the visitor was before they came down, so the same key that brought them can put them back.
 	let inside = false;
 	let was = null;
+	// The hall is a sealed concrete box six metres under the east lawn with no window and no stair. Left
+	// visible while the visitor is upstairs, its 460 meshes still fall inside the camera's frustum whenever
+	// the sight looks east, and the renderer draws them into the frame and the depth map through the solid
+	// lawn. Hiding `isVisible` (and not `setEnabled`, which `tools/museumcheck.js` asks of ray-picked cards
+	// after returning upstairs) takes the whole hall out of the outdoor frame for nothing.
+	const shown = made.filter((m) => m.isVisible);
+	let visibleNow = true;
+	const syncVisible = (want) => {
+		if (want === visibleNow) return;
+		visibleNow = want;
+		for (const m of shown) m.isVisible = want;
+	};
+	syncVisible(false);
+	scene.onBeforeRenderObservable.add(() => {
+		syncVisible(inside || (camera ? camera.position.y < -1.5 : false));
+	});
 
 	const comeDown = () => {
 		was = { p: camera.position.clone(), r: camera.rotation.clone(), flying: walk ? walk.flying() : false };
@@ -891,6 +907,7 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 		camera.rotation.set(ARRIVAL.pitch, ARRIVAL.yaw, 0);
 		if (walk) walk.settle();
 		inside = true;
+		syncVisible(true);
 	};
 	const goUp = ({ restore = true } = {}) => {
 		if (restore && was) {
@@ -900,6 +917,7 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 		}
 		inside = false;
 		if (walk) walk.settle();
+		syncVisible(camera ? camera.position.y < -1.5 : false);
 	};
 
 	return {
@@ -932,7 +950,9 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 				camera.position.z = Math.min(HALL.z1 - pad, Math.max(HALL.z0 + pad, camera.position.z));
 				camera.position.y = Math.min(TOP - 0.35, Math.max(F + 0.4, camera.position.y));
 			}
-			for (const move of beasts) move(time, delta);
+			if (inside || (camera && camera.position.y < -1.5)) {
+				for (const move of beasts) move(time, delta);
+			}
 		},
 	};
 }
