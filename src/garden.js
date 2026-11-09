@@ -89,10 +89,10 @@ export function makePalm(scene, mats, { x, z, height = 6.5, lean = 0.5, twist = 
 	// three coconuts hanging under the crown, close enough to read as one cluster and far enough apart to
 	// see as three balls. They wear the trunk's bark and not the flower-pots' clay: a coconut is a brown
 	// husk, and on the terracotta material three of them came out as three pink lumps in the middle of the
-	// crown (`pictures/s52-palm-02.png`).
-	const nutsHere = [];
+	// crown (`pictures/s52-palm-02.png`). Folded into `trunkParts` because they share `mats.palmBark`, so a
+	// palm truly costs two draws (trunk + crown) rather than five.
 	for (let i = 0; i < nuts; i++) {
-		nutsHere.push(
+		trunkParts.push(
 			sphere(scene, "nut", {
 				diameter: 0.22 * scale,
 				segments: 6,
@@ -112,7 +112,7 @@ export function makePalm(scene, mats, { x, z, height = 6.5, lean = 0.5, twist = 
 		trunkMesh.name = "palmTrunk";
 	}
 
-	const meshes = [leafMesh, trunkMesh, ...nutsHere].filter(Boolean);
+	const meshes = [leafMesh, trunkMesh].filter(Boolean);
 	for (const mesh of meshes) {
 		mesh.position.x += x;
 		mesh.position.z += z;
@@ -405,7 +405,7 @@ export function makeLeafyMass(scene, mats, { x, z, size = 1, seed = 3, y = 0, na
 			diameterX: wide,
 			diameterY: tall,
 			diameterZ: wide,
-			segments: 18,
+			segments: 12,
 			px,
 			py,
 			pz,
@@ -422,7 +422,7 @@ export function makeLeafyMass(scene, mats, { x, z, size = 1, seed = 3, y = 0, na
 			diameterX: wide * 1.06,
 			diameterY: tall * 1.06,
 			diameterZ: wide * 1.06,
-			segments: 18,
+			segments: 12,
 			px,
 			py,
 			pz,
@@ -435,11 +435,12 @@ export function makeLeafyMass(scene, mats, { x, z, size = 1, seed = 3, y = 0, na
 		// in the lump's own coordinates, because the lump is turned over and its lowest corner is no
 		// longer underneath its centre.
 		const world = heart.computeWorldMatrix(true);
+		const wm = world.m;
 		const pos = heart.getVerticesData(VertexBuffer.PositionKind);
 		let lowest = Infinity;
 		for (let k = 0; k < pos.length; k += 3) {
-			const p = Vector3.TransformCoordinates(new Vector3(pos[k], pos[k + 1], pos[k + 2]), world);
-			if (p.y < lowest) lowest = p.y;
+			const pyWorld = pos[k] * wm[1] + pos[k + 1] * wm[5] + pos[k + 2] * wm[9] + wm[13];
+			if (pyWorld < lowest) lowest = pyWorld;
 		}
 		heart.position.y += y - 0.04 * size - lowest + ride;
 		shell.position.y = heart.position.y;
@@ -476,6 +477,9 @@ export function makeLeafyMass(scene, mats, { x, z, size = 1, seed = 3, y = 0, na
 		board,
 	});
 	const parts = mergeParts(scene, [[hearts, name], [leaves, edgeName]], null, true);
+	// `shell` (`parts[1]`) is 1.06x larger than `heart` (`parts[0]`) on every vertex and the shadow map draws
+	// both as solid geometry, so `heart`'s shadow sits wholly inside `shell`'s and never reaches a pixel.
+	if (parts[0]) parts[0].noShadow = true;
 	if (leafage) parts.push(leafage);
 	// And the plant's own light, at the size a stranger sees it from: see `massTint`. The span goes with
 	// the plant, so a bush a hand across and a shrub a metre across each get two or three lobes across
@@ -1215,6 +1219,7 @@ function makePotGreenery(scene, mats, { kind = "mass", x, z, y, size = 1, seed =
 	// The stump and its limbs, for the one pot plant that is a tree. The stump is a finger thicker than the
 	// pot's rim is wide and it is leaned a degree or two, because nothing that grew is plumb.
 	if (rise) {
+		const woodParts = [];
 		const stump = rise + crownSize * size * 0.3;
 		const trunk = cylinder(scene, "kumquatTrunk", {
 			diameter: size * 0.062, height: stump, tessellation: 9,
@@ -1223,7 +1228,7 @@ function makePotGreenery(scene, mats, { kind = "mass", x, z, y, size = 1, seed =
 		});
 		trunk.rotation.z = (rand() - 0.5) * 0.07;
 		trunk.rotation.x = (rand() - 0.5) * 0.05;
-		parts.push(trunk);
+		woodParts.push(trunk);
 		for (let i = 0; i < 3; i++) {
 			const a = rand() * Math.PI * 2;
 			const lean = 0.7 + rand() * 0.35;
@@ -1238,27 +1243,34 @@ function makePotGreenery(scene, mats, { kind = "mass", x, z, y, size = 1, seed =
 			});
 			limb.rotation.y = a;
 			limb.rotation.x = lean;
-			parts.push(limb);
+			woodParts.push(limb);
 		}
+		parts.push(...mergeParts(scene, [[woodParts, "kumquatTrunk"]], null));
 	}
 	if (kind === "marigold") {
 		// The heads ride the TOP of the cushion of leaf, where a marigold holds them. Scattered through the
 		// crown they were buried in their own leaves and the pot read as a green shrub with nothing on it.
+		const lightHeads = [];
+		const deepHeads = [];
 		for (let i = 0; i < 13; i++) {
 			const a = rand() * Math.PI * 2;
 			const out = reach * (0.15 + rand() * 0.7);
-			sphere(scene, "marigold", {
+			const deep = rand() < 0.45;
+			const head = sphere(scene, "marigold", {
 				diameter: size * (0.07 + rand() * 0.03), segments: 6,
 				px: x + Math.sin(a) * out,
 				py: y + crownSize * size * (0.5 + rand() * 0.3),
 				pz: z + Math.cos(a) * out,
-				mat: rand() < 0.45 ? mats.marigoldDeep : mats.marigold,
+				mat: deep ? mats.marigoldDeep : mats.marigold,
 			});
+			(deep ? deepHeads : lightHeads).push(head);
 		}
+		parts.push(...mergeParts(scene, [[lightHeads, "marigold"], [deepHeads, "marigoldDeep"]], null));
 	} else if (kind === "chilli") {
 		// The pods hang at the skirt of the bush, out under the leaves, and they hang DOWN. The first try
 		// scattered them through the crown upright and a browser showed what that is: a pot of red chopsticks
 		// (`pictures/tmp-pots.png`). A chilli is a finger pointing at the ground.
+		const pods = [];
 		for (let i = 0; i < 7; i++) {
 			const a = rand() * Math.PI * 2;
 			const out = reach * (0.72 + rand() * 0.3);
@@ -1271,7 +1283,9 @@ function makePotGreenery(scene, mats, { kind = "mass", x, z, y, size = 1, seed =
 			});
 			pod.rotation.y = a;
 			pod.rotation.z = 0.25 + rand() * 0.5;
+			pods.push(pod);
 		}
+		parts.push(...mergeParts(scene, [[pods, "chilli"]], null));
 	} else if (kind === "kumquat") {
 		// A potted kumquat carries its fruit THROUGH the crown — dozens of small deep oranges just under the
 		// surface of the leaves, most of them half hidden. A browser showed what this used to be: seven spheres
@@ -1279,20 +1293,24 @@ function makePotGreenery(scene, mats, { kind = "mass", x, z, y, size = 1, seed =
 		// laid on a hedge. Then the second try threw them too wide and a browser showed fruit hanging in the air
 		// beside the tree, which is worse. So: more of them, smaller, round enough that the sun has somewhere to
 		// go, and kept well inside the crown's own width so that leaves are always in front of a few of them.
+		const fruits = [];
 		for (let i = 0; i < 19; i++) {
 			const a = rand() * Math.PI * 2;
 			const out = reach * (0.12 + rand() * 0.6);
-			sphere(scene, "kumquat", {
-				diameterX: size * 0.044,
-				diameterY: size * 0.038,
-				diameterZ: size * 0.044,
-				segments: 12,
-				px: x + Math.sin(a) * out,
-				py: middle + (rand() - 0.5) * crownSize * size * 0.5,
-				pz: z + Math.cos(a) * out,
-				mat: mats.citrus,
-			});
+			fruits.push(
+				sphere(scene, "kumquat", {
+					diameterX: size * 0.044,
+					diameterY: size * 0.038,
+					diameterZ: size * 0.044,
+					segments: 8,
+					px: x + Math.sin(a) * out,
+					py: middle + (rand() - 0.5) * crownSize * size * 0.5,
+					pz: z + Math.cos(a) * out,
+					mat: mats.citrus,
+				}),
+			);
 		}
+		parts.push(...mergeParts(scene, [[fruits, "kumquat"]], null));
 	}
 	return parts;
 }
@@ -1877,7 +1895,7 @@ export function buildGarden(scene, mats, shadows, { clip = SHRUB_CLIP } = {}) {	
 		for (const mesh of meshes) {
 			if (!mesh) continue;
 			built.push(mesh);
-			shadows.addShadowCaster(mesh);
+			if (!mesh.noShadow) shadows.addShadowCaster(mesh);
 		}
 	};
 
@@ -1937,7 +1955,7 @@ export function buildGarden(scene, mats, shadows, { clip = SHRUB_CLIP } = {}) {	
 		add(...makeBanana(scene, mats, { x: px, z: pz, seed, scale }));
 	};
 	bananaOnLand({ x: -19.0, z: 6.6, seed: 61 });
-	bananaOnLand({ x: -20.4, z: 8.2, seed: 62, scale: 0.9 });
+	bananaOnLand({ x: -18.5, z: 10.1, seed: 62, scale: 0.9 });
 	bananaOnLand({ x: 14.6, z: -6.2, seed: 63, scale: 1.1 });
 	bananaOnLand({ x: 16.6, z: 14.8, seed: 64 });
 

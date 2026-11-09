@@ -221,7 +221,7 @@ export function buildProps(scene, mats, shadows, { clip = SHRUB_CLIP } = {}) {
 			if (!mesh) continue;
 			mesh.receiveShadows = true;
 			built.push(mesh);
-			shadows.addShadowCaster(mesh);
+			if (!mesh.noShadow) shadows.addShadowCaster(mesh);
 		}
 	};
 

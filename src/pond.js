@@ -546,9 +546,10 @@ export function buildPond(scene, mats, shadows) {
  */
 function makeFlower(scene, mats, { x, z, y, seed, open = 1, name = "pondLilyFlower" }) {
 	const root = new BABYLON.TransformNode(name, scene);
-	root.position.set(x, y, z);
 	const rand = randomGenerator(seed);
 	const parts = [];
+	const petalParts = [];
+	const arms = [];
 	// Two rings of petals and not one: a water lily's outer petals are splayed nearly flat on the water
 	// and the inner ones come up over the middle. One ring at one angle came out as a white tulip standing
 	// in a saucer (pictures/s88-pond-c.png), which is a cut flower in a vase and not a lily on a pond.
@@ -565,7 +566,6 @@ function makeFlower(scene, mats, { x, z, y, seed, open = 1, name = "pondLilyFlow
 		// The arms do the turning so the petals only have to lie flat and be lifted: two angles that each
 		// mean one thing, instead of one rotation that has to mean three.
 		const arm = new BABYLON.TransformNode(`${name}Arm${i}`, scene);
-		arm.parent = root;
 		arm.rotation.y = (i / petals) * Math.PI * 2 + rand() * 0.3;
 		const petal = plane(scene, `${name}Petal${i}`, {
 			width: 0.028 + len * 0.34,
@@ -578,9 +578,20 @@ function makeFlower(scene, mats, { x, z, y, seed, open = 1, name = "pondLilyFlow
 		// turn back and the petal rides up over its neighbours instead of lying flat on the pad.
 		petal.rotation.x = Math.PI / 2 - tilt;
 		petal.position.set(0, len * 0.42 * Math.sin(tilt) + 0.006, len * 0.42 * Math.cos(tilt));
-		parts.push(petal);
+		petal.computeWorldMatrix(true);
+		petalParts.push(petal);
+		arms.push(arm);
 	}
 	}
+	const petalMesh = BABYLON.Mesh.MergeMeshes(petalParts, true, true);
+	for (const arm of arms) arm.dispose();
+	if (petalMesh) {
+		petalMesh.name = `${name}Petal`;
+		petalMesh.material = mats.lilyFlower;
+		petalMesh.parent = root;
+		parts.push(petalMesh);
+	}
+	root.position.set(x, y, z);
 	// The stamen. Small, and the warmest colour on the water.
 	const heart = sphere(scene, `${name}Heart`, {
 		diameter: 0.034,

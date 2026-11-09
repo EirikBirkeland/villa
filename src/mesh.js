@@ -715,6 +715,8 @@ export function skinAnchors(mesh, { count = 40, seed = 1, keep = null } = {}) {
 	const rand = randomGenerator(seed);
 	const faces = Math.floor(indices.length / 3);
 	const here = new Vector3();
+	const at = new Vector3();
+	const out = new Vector3();
 	const anchors = [];
 	// A whole turn of the generator is cheap and a stuck loop is not: if a `keep` throws away everything
 	// the caller gets what it managed, and not a hang.
@@ -733,9 +735,10 @@ export function skinAnchors(mesh, { count = 40, seed = 1, keep = null } = {}) {
 			ny += normals[i + 1] / 3;
 			nz += normals[i + 2] / 3;
 		}
-		const at = Vector3.TransformCoordinates(here, world);
+		Vector3.TransformCoordinatesToRef(here, world, at);
 		const len = Math.hypot(nx, ny, nz) || 1;
-		const out = Vector3.TransformNormal(new Vector3(nx / len, ny / len, nz / len), world);
+		out.set(nx / len, ny / len, nz / len);
+		Vector3.TransformNormalToRef(out, world, out);
 		if (keep && !keep(at, out)) continue;
 		anchors.push({ x: at.x, y: at.y, z: at.z, nx: out.x, ny: out.y, nz: out.z });
 	}
