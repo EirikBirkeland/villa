@@ -27,6 +27,7 @@ import { buildMuseum } from "./museum.js";
 import { installWaterAlpha } from "./water.js";
 import { patchToneCurve } from "./tone.js";
 import { installOcclusion } from "./occlusion.js";
+import { mergeStatic, refreshShadowCasters } from "./merge.js";
 
 const {
 	Engine, Scene, FreeCamera, Vector3, Color3, Color4, DefaultRenderingPipeline,
@@ -382,12 +383,12 @@ function boot() {
 	const hdrFilter = new HDRFiltering(engine, { lodGenerationScale: 0.8, lodGenerationOffset: -0.5 });
 	hdrFilter.prefilter(envCube).catch(() => {});
 
-	buildGround(scene, mats);
-	buildBoundary(scene, mats);
+	const groundParts = buildGround(scene, mats);
+	const boundaryParts = buildBoundary(scene, mats);
 	// The two far bands are lit by the sky's cube and by nothing else, and both of those levers are here so
 	// that `tools/ladder.js` can weigh them: `?ridgeenv=` scales the cube's share of the two materials and
 	// `?ridgeslope=` scales how far their faces are tipped into it. Both at 1 is what ships.
-	buildDistance(scene, mats, { env: dial("ridgeenv", 1), slope: dial("ridgeslope", 1) });
+	const distanceParts = buildDistance(scene, mats, { env: dial("ridgeenv", 1), slope: dial("ridgeslope", 1) });
 	const villaParts = buildVilla(scene, mats, shadows);
 	// A dial for the lamps inside the house, so a room can be weighed in a picture and not guessed at.
 	// One number sets the pair over the room; the lamp in the floor lamp keeps its ratio to them.
@@ -454,8 +455,8 @@ function boot() {
 		duck = buildDuck(scene, mats, pool.bounds, { x: dial("duckx", -1.9), z: dial("duckz", 4.6), shadows });
 		duck.animate(0);
 	}
-	buildGarden(scene, mats, shadows, { clip: dial("clip", SHRUB_CLIP) });
-	buildProps(scene, mats, shadows, { clip: dial("clip", SHRUB_CLIP) });
+	const gardenParts = buildGarden(scene, mats, shadows, { clip: dial("clip", SHRUB_CLIP) });
+	const propParts = buildProps(scene, mats, shadows, { clip: dial("clip", SHRUB_CLIP) });
 
 	// The sala's lantern lights the pavilion and nothing else. A point light throws in every direction and
 	// casts no shadow, so left to itself it shines straight through the tiled roof and paints the leaves of
@@ -473,6 +474,35 @@ function boot() {
 	// places to keep off: the pit, less the strip the front steps come down through. The pond hands over
 	// its water, which is a place to keep off too, and stops a person wading.
 	const ground = makeGround(scene, pool.walkBlocks.concat(pond.walkBlocks, stream ? stream.blockers : []));
+
+	// ---- the fold -------------------------------------------------------------
+	//
+	// Everything standing still is folded into as few meshes as its material and its place allow. The villa
+	// and the pool are left out on purpose: the rocket launcher takes the house apart a mesh at a time, and
+	// the basin's own rings grow. The Museum is folded by its own file when it is raised. `src/merge.js` says
+	// what is folded and why; `?fold=0` leaves the whole garden as it was built, which is how the fold was
+	// weighed against the mesh-per-leaf build. The fold happens AFTER `makeGround` because the walk is read
+	// off the meshes' boxes, and it must not see the folded ones: a folded lawn strip is one box the size of
+	// the garden, and the walk would read a wall where the grass is.
+	if (dial("fold", 1) > 0) {
+		// The shadow generator keeps its own list, and a fold disposes the meshes on it. What casts is a fact
+		// about the escape from the sun and not about the mesh's `castShadow` flag, which this Villa has never
+		// used, so the list is stamped onto the meshes first and rebuilt from those flags afterwards.
+		const casting = shadows.getShadowMap().renderList || [];
+		for (const mesh of casting) mesh.castShadow = true;
+		const scenery = [
+			...groundParts.lawn, ...groundParts.deck, ...groundParts.beds, ...(groundParts.path ? [groundParts.path] : []),
+			...boundaryParts,
+			...distanceParts,
+			...(stream ? stream.meshes : []),
+			...gardenParts,
+			...propParts,
+		];
+		const fold = mergeStatic(scene, scenery, { name: "folded", cell: Math.max(2, dial("foldcell", 12)) });
+		refreshShadowCasters(scene, shadows);
+		// Kept for the console and for `tools/ask.js`: the count is the whole point of the work.
+		window.__villaFold = fold;
+	}
 
 	// What the water mirrors: a second cube, taken from the pool's own surface, of everything standing
 	// round about it — the house, the palms, the hedge, the far wood — and not of the sky alone.

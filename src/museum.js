@@ -45,6 +45,7 @@ import { buildDuck } from "./duck.js";
 import { buildGeckos } from "./gecko.js";
 import { buildBird } from "./raven.js";
 import { buildFireflies } from "./fireflies.js";
+import { mergeStatic } from "./merge.js";
 
 const { Vector3, Color3, TransformNode, HemisphericLight, PointLight, Mesh } = BABYLON;
 
@@ -852,7 +853,7 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 	// ==========================================================================
 	// WHAT WAS BUILT: a name, a light list, and no fog
 	// ==========================================================================
-	const made = scene.meshes.filter((m) => !before.has(m));
+	let made = scene.meshes.filter((m) => !before.has(m));
 	for (const m of made) {
 		// The glass and the water are already named for what they are; the animals are not, so the prefix
 		// goes on everything and a console that says `koi1Flank` is not left wondering whether it is
@@ -860,6 +861,16 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 		if (!/^museum/.test(m.name)) m.name = `museum${m.name.charAt(0).toUpperCase()}${m.name.slice(1)}`;
 		m.applyFog = false; // the garden's haze is outdoors; this room's air is still
 		m.castShadow = false; // nothing above shines down, so nothing here may throw a shadow up there
+	}
+	// The scrolls, rails, plinths, posts and plates are folded the same way the garden is (`src/merge.js`):
+	// four hundred and sixty meshes in a room a visitor stands in for a minute is a thousand draw calls in
+	// the minute, and every one of the solids shares a material with a dozen others. Everything that MOVES
+	// is a child of a turning root — the animals in their cases — and the fold leaves a parented mesh alone,
+	// as it leaves the glass and the water (transparent) alone.
+	const ask = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
+	if (!(Number(ask.get("fold") ?? 1) <= 0)) {
+		const fold = mergeStatic(scene, made, { name: "museumFolded", cell: 8 });
+		made = fold.made;
 	}
 
 	// Nothing that burns above ground shines down here. Every lamp in the Villa that has not already been
