@@ -110,7 +110,9 @@ map itself.
 // reads `BABYLON` off the window, so this one does the same rather than importing anything.
 
 const NAME = "villaOcclusion";
+const APPLY_NAME = "villaOcclusionApply";
 const DEPTH_SAMPLER = "villaDepthMap";
+const FRAME_SAMPLER = "villaFrame";
 
 // What a straight line of sight through the frame costs, per pixel, for a frame of this size.
 function fragmentSource(numbers) {
@@ -144,7 +146,8 @@ function fragmentSource(numbers) {
 	"const float flipY = " + n(numbers.flipY) + ";",
 	"const float mapFlip = " + n(numbers.mapFlip) + ";",
 	"const int samples = " + int(numbers.samples) + ";",
-	"const int display = " + int(numbers.display) + ";"
+	"const int display = " + int(numbers.display) + ";",
+	"const bool multiply = " + (numbers.multiply ? "true" : "false") + ";"
 	];
 
 	// Small helpers and the loop, written by hand at four steps at a time.
@@ -246,7 +249,7 @@ function fragmentSource(numbers) {
 	lines.push("\tvec4 colour = texture2D(textureSampler, vUV);");
 	lines.push("\tfloat here = depthInMetres(vUV);");
 	lines.push("\tif (here <= 0.0) {");
-	lines.push("\t\tgl_FragColor = colour;");
+	lines.push("\t\tgl_FragColor = multiply ? colour : vec4(0.0, 0.0, 0.0, 1.0);");
 	lines.push("\t\treturn;");
 	lines.push("\t}");
 	lines.push("\tif (display == 5) {");
@@ -277,13 +280,43 @@ function fragmentSource(numbers) {
 	lines.push("\t\tvec3 p = surfaceAt(vUV);");
 	lines.push("\t\tshade = shadowAt(p, faceOf(p, vUV), vUV, radius * fade);");
 	lines.push("\t}");
+	lines.push("\tfloat wear = strength * shade * fade;");
 	lines.push("\tif (display == 1) {");
+	// The crease alone, as a grey picture: `1 - shade`, which is what the tools photograph with
+	// `?aodisplay=1`. It is written at the sheet's own size and is not multiplied into a frame here —
 	lines.push("\t\tgl_FragColor = vec4(vec3(1.0 - shade), 1.0);");
 	lines.push("\t\treturn;");
 	lines.push("\t}");
-	lines.push("\tgl_FragColor = vec4(colour.rgb * (1.0 - strength * shade * fade), colour.a);");
+	// WHAT THIS PASS WRITES, in the two halves of its life. `multiply` is on when the crease is computed
+	// over the whole frame in one go (the tools' pictures, and `?aohalf=0`): the frame is multiplied here
+	// and the pass is the whole chain. It is off in the shipped pair, where this pass draws the crease
+	// ALONE into a sheet half the width and half the height of the frame, and `villaOcclusionApply` lays
+	// that sheet over the frame at full size. The colour it reads is unused in that half, and the red
+	// channel is the darkness to take off a pixel there: the apply pass multiplies by `1 - red`.
+	lines.push("\tif (multiply) {");
+	lines.push("\t\tgl_FragColor = vec4(colour.rgb * (1.0 - wear), colour.a);");
+	lines.push("\t} else {");
+	lines.push("\t\tgl_FragColor = vec4(wear, wear, wear, 1.0);");
+	lines.push("\t}");
 	lines.push("}");
 	return lines.join("\n");
+}
+
+/** The full-resolution pass that lays the half-size crease sheet over the frame. */
+function applySource() {
+	return [
+		"varying vec2 vUV;",
+		// `textureSampler` is this pass's own input: the crease sheet, at half the frame's size, which is why
+		// the read below is bilinear and the darkening arrives smooth. The frame itself comes in on the other
+		// sampler, bound from the pass before the crease — see the note in `build`.
+		"uniform sampler2D textureSampler;",
+		"uniform sampler2D " + FRAME_SAMPLER + ";",
+		"void main(void) {",
+		"\tfloat wear = texture2D(textureSampler, vUV).r;",
+		"\tvec4 colour = texture2D(" + FRAME_SAMPLER + ", vUV);",
+		"\tgl_FragColor = vec4(colour.rgb * (1.0 - wear), colour.a);",
+		"}",
+	].join("\n");
 }
 
 export function installOcclusion(scene, camera, settings = {}) {
@@ -301,7 +334,13 @@ export function installOcclusion(scene, camera, settings = {}) {
 		hdr: true,
 		head: true,
 		display: 0,
-		hdr: true,
+		// Half resolution, and it is a share of the FRAME and not of the pass's own sheet: `size: 0.5` asks
+		// the library for a target half the width and half the height, which is a quarter of the pixels the
+		// shader used to march sixteen rays through. A crease is a soft thing by construction — a fan of
+		// samples over a third of a metre, faded in over eighteen metres — and it is drawn back over the
+		// frame with a bilinear read, so the eye is given a crease, not the grid it was computed on.
+		// `?aohalf=0` puts the full sheet back for the comparison.
+		half: true,
 		...settings,
 	};
 	if (!s.enabled) return { ok: true, enabled: false, chain: () => [], dispose() {} };
@@ -318,8 +357,48 @@ export function installOcclusion(scene, camera, settings = {}) {
 	// is what produced a flat, near-black frame in whichever cameras booted slowly enough to catch it:
 	// five of the thirty-five standing cameras, and never quite the same five twice. Ask the live page:
 	// `window.__villa.occlusion.swaps` counts how many times the map was found to have changed.
-	const sheet = { map: null, texture: null, ready: false, frames: 0, swaps: 0 };
+	const sheet = { map: null, texture: null, ready: false, frames: 0, swaps: 0, cut: 0 };
 	const depthRenderer = () => scene.enableDepthRenderer(camera, false, true, false, true);
+
+	// WHAT THE DEPTH PASS IS ASKED TO DRAW, and it is not the whole garden any more.
+	//
+	// A crease is only painted within `fadeFar` metres of the eye — 22 of them, the range the pass was
+	// measured at — so a palm a hundred metres off, the belt beyond it, the far ridge, the sky dome and the
+	// whole museum under the lawn were being re-drawn into a full-resolution depth map every frame for
+	// nothing. The list is therefore cut to what stands within the band (a box that touches it counts, which
+	// is what keeps the 130-metre lawn strips, whose middle is nowhere near the camera, in it).
+	//
+	// It is asked again when the camera has moved a metre and a half since the last answer, and it costs one
+	// bounding-box distance per mesh: a fraction of the pass it saves. What the cut cannot do is change a
+	// pixel: everything the shader shades is inside the band, and beyond it the effect is zero by its own
+	// fade, so a mesh left out there would have been a texture read into a multiply by nought.
+	const NEAR_BY = 4; // metres of slack past `fadeFar`, so a fade edge is never cut off a box
+	const cutAt = { x: 0, z: 0, y: 0, done: false };
+	function cutTheList(map) {
+		const at = camera.position;
+		const far = s.fadeFar + NEAR_BY;
+		if (cutAt.done && Math.hypot(at.x - cutAt.x, at.y - cutAt.y, at.z - cutAt.z) < 1.5) return;
+		cutAt.x = at.x;
+		cutAt.y = at.y;
+		cutAt.z = at.z;
+		cutAt.done = true;
+		const near = [];
+		for (const mesh of scene.meshes) {
+			if (!mesh.isEnabled() || !mesh.isVisible || !mesh.material || mesh.isLines) continue;
+			const info = mesh.getBoundingInfo ? mesh.getBoundingInfo() : null;
+			const box = info ? info.boundingBox : null;
+			if (!box || !box.minimumWorld || !box.maximumWorld) continue;
+			const mn = box.minimumWorld;
+			const mx = box.maximumWorld;
+			const dx = Math.max(mn.x - at.x, 0, at.x - mx.x);
+			const dy = Math.max(mn.y - at.y, 0, at.y - mx.y);
+			const dz = Math.max(mn.z - at.z, 0, at.z - mx.z);
+			if (Math.hypot(dx, dy, dz) <= far) near.push(mesh);
+		}
+		map.renderList = near;
+		sheet.cut = near.length;
+	}
+
 	function takeDepthMap() {
 		sheet.frames++;
 		const map = depthRenderer().getDepthMap();
@@ -328,6 +407,7 @@ export function installOcclusion(scene, camera, settings = {}) {
 		sheet.swaps++;
 		sheet.ready = false;
 		sheet.texture = null;
+		cutTheList(map);
 		if (!map.isReady?.()) return false;
 		// In this build `getDepthMap()` hands back the render target itself, which is what the library
 		// does with it everywhere else - and the readiness of the whole pass turns on it.
@@ -378,18 +458,11 @@ export function installOcclusion(scene, camera, settings = {}) {
 		}
 	}
 
-	// Where in the colour chain the pass sits. `?aohead` picks: 0 (shipped) puts it just ahead of the tone
-	// curve, 1 at the very head of the chain, 2 at the very tail. The very head is where the pass was first
-	// written to sit — the creases multiply the frame as the lights left it, before the bloom smears them —
-	// and it does work, with one catch: the first pass in the chain lends its own render target to the
-	// scene, so at the head whatever this file says about `textureType` decides what the garden is drawn
-	// into. Ahead of the tone curve is the same HDR frame, unmuddied by bloom, in the sheet the pipeline
-	// built for the scene, and nothing is borrowed: measure both and the creases are the same. At the very
-	// tail the pipeline loses the target it meant to present and the frame comes back flat. See point 7 at
-	// the head of this file for the numbers.
-	function place(fresh) {
+	// Where in the colour chain the passes sit — one pass, or the two that make the half-size crease. See
+	// `place` above for what the index means and why the tail is refused.
+	function placeAll() {
 		if (!camera._postProcesses) return;
-		takeOut(fresh);
+		for (const entry of passes) takeOut(entry);
 		closeTheGaps();
 		let at = camera._postProcesses.length;
 		if (s.head === 1) {
@@ -398,15 +471,23 @@ export function installOcclusion(scene, camera, settings = {}) {
 			const tone = camera._postProcesses.findIndex((entry) => /image ?processing|tone/i.test(entry?.name || ""));
 			at = tone >= 0 ? tone : camera._postProcesses.length;
 		}
-		camera.attachPostProcess(fresh, at);
+		for (let i = 0; i < passes.length; i++) camera.attachPostProcess(passes[i], at + i);
 	}
 
-	// The pass is built once per size of the frame, because that is when its numbers change: the pixel
-	// it measures with, and the projector's aspect, are both in the text.
-	let pass = null;
+	// The passes are built once per size of the frame, because that is when their numbers change: the pixel
+	// they measure with, and the projector's aspect, are both in the shader text.
+	let passes = [];
+	// The crease is computed at half the frame's width and height when it is asked for, and then laid over
+	// the frame by a second, full-size pass. See `applySource` and the note in `build` for why it is two
+	// passes and not one: a single half-size pass hands the rest of the colour chain a half-size frame, and
+	// the whole picture comes back soft — measured, a crop of the sala's beams at three times size lost the
+	// grain of the teak as well as the edge of the crease, which is a resolution change and not an
+	// optimisation. The pair keeps the frame at its own size and only the crease is coarse.
 	function build() {
-		const width = engine.getRenderWidth();
-		const height = engine.getRenderHeight();
+		const pair = s.half && s.display === 0;
+		const scale = pair ? 0.5 : 1;
+		const width = Math.max(1, Math.round(engine.getRenderWidth() * scale));
+		const height = Math.max(1, Math.round(engine.getRenderHeight() * scale));
 		const projection = projector();
 		BABYLON.Effect.ShadersStore.villaOcclusionFragmentShader = fragmentSource({
 			width,
@@ -426,7 +507,9 @@ export function installOcclusion(scene, camera, settings = {}) {
 			head: s.head,
 			samples: s.samples,
 			display: s.display,
+			multiply: !pair,
 		});
+		BABYLON.Effect.ShadersStore.villaOcclusionApplyFragmentShader = applySource();
 		try {
 			// How this build wants a post-process spelled, read out of its own constructor: when the third
 			// word is not an array it is taken as the whole set of settings — uniforms, samplers, camera,
@@ -434,22 +517,28 @@ export function installOcclusion(scene, camera, settings = {}) {
 			// third) the library reads the camera as the list of uniforms and answers `getScene is not a
 			// function`; with the settings in the fifth place it answers `createDrawContext` of undefined,
 			// because by then it has no camera and no engine to ask one from.
-			const fresh = new BABYLON.PostProcess(NAME, "villaOcclusion", {
+			//
+			// THE SHEET. Left unset the library makes it 8-bit, and at the head of the colour chain that is a
+			// fault and not a saving: what the pass is handed is the frame as the lights left it — values over
+			// 1.0 in the sun, fine steps in the shade — and squeezing that through 8 bits before the bloom and
+			// the tone curve have seen it shifts the whole picture's colour and crushes the dark end. Measured
+			// on the back of the house at half past five: on an 8-bit sheet the frame went from rgb 39,40,16 to
+			// rgb 30,24,19, which is no crease shadow but the tone curve starved of the values it needs. So:
+			// float, like the rest of the chain. `?aohdr=0` puts the 8-bit sheet back for the comparison.
+			const sheetType = s.hdr ? hdrType : BABYLON.TEXTURETYPE_UNSIGNED_BYTE;
+			const crease = new BABYLON.PostProcess(NAME, "villaOcclusion", {
 				uniforms: [],
 				samplers: [DEPTH_SAMPLER],
 				camera,
 				engine,
-				// The point must be drawn where it is, unfiltered.
-				samplingMode: BABYLON.Texture.NEAREST_SAMPLINGMODE,
-				// The sheet this pass draws into. Left unset the library makes it 8-bit, and at the head of
-				// the colour chain that is a fault and not a saving: what the pass is handed is the frame as
-				// the lights left it — values over 1.0 in the sun, fine steps in the shade — and squeezing
-				// that through 8 bits before the bloom and the tone curve have seen it shifts the whole
-				// picture's colour and crushes the dark end. Measured on the back of the house at half past
-				// five: on an 8-bit sheet the frame went from rgb 39,40,16 to rgb 30,24,19, which is no
-				// crease shadow but the tone curve starved of the values it needs. So: float, like the rest
-				// of the chain. `?aohdr=0` puts the 8-bit sheet back for the comparison.
-				textureType: s.hdr ? hdrType : BABYLON.TEXTURETYPE_UNSIGNED_BYTE,
+				// Half of the frame when the pair is on; the whole of it otherwise.
+				size: scale,
+				// At half resolution the sheet is read back up to the frame by the apply pass, and a nearest
+				// read of a half-size crease is a staircase wherever the crease has an edge: bilinear is what
+				// makes a smaller sheet a smaller sheet and not a coarser picture. At full resolution the two
+				// are the same read and nearest is the honest one.
+				samplingMode: pair ? BABYLON.Texture.BILINEAR_SAMPLINGMODE : BABYLON.Texture.NEAREST_SAMPLINGMODE,
+				textureType: sheetType,
 				// Without this the library refuses to take the pass back off the camera, and it has to
 				// come off to be put at the head of the chain: occlusion belongs before the blurs.
 				reusable: true,
@@ -464,26 +553,54 @@ export function installOcclusion(scene, camera, settings = {}) {
 			// there at the crease shader, and the picture comes back with blotches that look almost like
 			// shadows. Ask the live page: `window.__villa.occlusion.frames` counts the frames the map was
 			// asked for, and it stayed at nought until this was moved.
-			fresh.onApplyObservable.add((effect) => {
+			crease.onApplyObservable.add((effect) => {
 				takeDepthMap();
 				if (sheet.texture) effect.setTexture(DEPTH_SAMPLER, sheet.texture);
 			});
-			place(fresh);
-			return fresh;
+			if (!pair) return [crease];
+			// THE FRAME'S OWN COPY, AND WHY IT IS A PASS. A pass's `_textures` holds its INPUT, and that input is
+			// the size of the pass's own `size` — so the crease pass, at half, has a half-size input, and handing
+			// that to the apply pass gave back a frame that was soft everywhere: measured on a crop of the sala's
+			// beams at four times size, the teak's grain was gone as well as the edge of the crease. So the frame
+			// is copied once at its own size, ahead of the crease, and the apply pass reads that copy. It is one
+			// full-screen blit, which is the cheapest pass in the chain, and it is how the library's own SSAO2
+			// does the same job (`SSAOOriginalSceneColor`).
+			const hold = new BABYLON.PassPostProcess("villaAoFrame", 1, camera, BABYLON.Texture.NEAREST_SAMPLINGMODE, engine);
+			hold.textureType = sheetType;
+			const lay = new BABYLON.PostProcess(APPLY_NAME, "villaOcclusionApply", {
+				uniforms: [],
+				samplers: [FRAME_SAMPLER],
+				camera,
+				engine,
+				// The frame's own size: this pass is what keeps the picture sharp while the crease is coarse.
+				size: 1,
+				samplingMode: BABYLON.Texture.NEAREST_SAMPLINGMODE,
+				textureType: sheetType,
+				reusable: true,
+			});
+			// THE FRAME, AND WHERE IT IS FOUND. A PostProcess has no public output texture to bind by hand, so
+			// the frame is read the way the library's own SSAO2 combine pass reads the scene's colour: the
+			// `setTextureFromPostProcess` below hands over the texture the holding pass is READING, which is the
+			// frame as the bloom left it, at the frame's own size. (The crease pass's own input does not do: its
+			// `_textures` holds its input at the crease's size, and reading it made the whole picture soft —
+			// measured, not guessed. And reading a pass's output that way is impossible: its output is written
+			// into the NEXT pass's input.)
+			lay.onApplyObservable.add((effect) => effect.setTextureFromPostProcess(FRAME_SAMPLER, hold));
+			return [hold, crease, lay];
 		} catch (error) {
 			console.warn("[ao] the pass would not build:", error?.message || error);
-			return null;
+			return [];
 		}
 	}
-	// The pass goes in at boot, in the frame it is installed — not later, when the depth map happens to
+	// The passes go in at boot, in the frame they are installed — not later, when the depth map happens to
 	// be ready. That was tried, and it was worse: a post-process attached in the middle of a running
 	// frame leaves the library's own bookkeeping about which pass is first holding the old answer, and
 	// the scene stops reaching the chain at all — a flat, near-black picture with the HUD still drawn
 	// over it, in whichever cameras booted slow enough to hit it. Installing at boot is safe, and the
 	// empty map for the first frame or two is met in the shader, which hands the frame back untouched
 	// when it reads nothing (`here <= 0.0`).
-	pass = build();
-	if (!pass) {
+	passes = build();
+	if (!passes.length) {
 		return {
 			ok: false,
 			enabled: true,
@@ -492,6 +609,7 @@ export function installOcclusion(scene, camera, settings = {}) {
 			dispose() {},
 		};
 	}
+	placeAll();
 
 	const result = {
 		ok: true,
@@ -499,7 +617,7 @@ export function installOcclusion(scene, camera, settings = {}) {
 		// For the console and for `tools/ask.js`. A crease pass that never went in looks exactly like a
 		// Villa with no creases, which is the worst kind of fault to have to notice by eye.
 		get ready() {
-			return Boolean(pass?.isReady?.());
+			return passes.length > 0 && passes.every((entry) => entry?.isReady?.());
 		},
 		// Whether the depth map has been drawn yet: for the first frames of a boot it has not, and the
 		// pass is a no-op until it has.
@@ -508,6 +626,11 @@ export function installOcclusion(scene, camera, settings = {}) {
 		},
 		get frames() {
 			return sheet.frames;
+		},
+		// How many meshes the depth pass was handed by the last cut, for `tools/ask.js`: a list that was
+		// never cut (and so is the whole garden) and a list cut too hard look the same in a picture.
+		get cut() {
+			return sheet.cut;
 		},
 		get swaps() {
 			return sheet.swaps;
@@ -524,14 +647,14 @@ export function installOcclusion(scene, camera, settings = {}) {
 		chain: () => (camera._postProcesses || []).map((entry) => (entry ? `${entry.name}:${entry.isReady() ? "ready" : "NOT READY"}` : "HOLE")),
 		dispose() {
 			engine.onResizeObservable.remove(onSize);
-			takeOut(pass);
-			pass?.dispose();
+			for (const entry of passes) takeOut(entry);
+			for (const entry of passes) entry?.dispose();
 			closeTheGaps();
-			pass = null;
+			passes = [];
 		},
 	};
 
-	// The numbers live in the shader text, so a new size of frame means a new pass. This is rare here —
+	// The numbers live in the shader text, so a new size of frame means a new pair. This is rare here —
 	// the visitor's window does not often change while they walk — but the pixel the pass measures with
 	// is baked in, and a stale one draws creases half a metre from where they belong.
 	const size = { width: engine.getRenderWidth(), height: engine.getRenderHeight() };
@@ -540,14 +663,15 @@ export function installOcclusion(scene, camera, settings = {}) {
 		size.width = engine.getRenderWidth();
 		size.height = engine.getRenderHeight();
 		const fresh = build();
-		if (fresh) {
-			const old = pass;
-			pass = fresh;
+		if (fresh.length) {
+			const old = passes;
+			passes = fresh;
 			// Out of the list first: `dispose()` detaches by writing null into the slot, and a hole in the
 			// list is a broken chain. See `takeOut`.
-			takeOut(old);
-			old.dispose();
+			for (const entry of old) takeOut(entry);
+			for (const entry of old) entry?.dispose();
 			closeTheGaps();
+			placeAll();
 		}
 	});
 

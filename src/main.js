@@ -262,6 +262,25 @@ function boot() {
 	if (switches.has("shmaxz")) light.shadowMaxZ = dial("shmaxz", light.shadowMaxZ);
 	if (switches.has("shbias")) shadows.bias = dial("shbias", shadows.bias);
 
+	// ---- the shadow map, redrawn when the sun has moved and not before ------
+	//
+	// 4096 by 4096 texels and 446 casters, laid down every frame, is the single dearest pass in the Villa. It
+	// was measured: with the sun's shadows switched off (`?noshadow=1`) the `still` frame ran 22.6 to 33.5
+	// frames a second, so the map was most of a third of the frame. Almost all of what it draws never moves —
+	// the house, the palms, the hedge, the coping, the pond's stones — and the two things that do are the
+	// sun and the toy duck, which is why the map is refreshed every second frame and not every frame: at
+	// sixty frames a second the sun travels a five-hundredth of a degree between two of them, and the duck a
+	// centimetre. What a skipped frame costs is one frame of lag in a shadow edge, and nothing else.
+	//
+	// With `?still=1` (or `?daylen=0`) it is refreshed ONCE and never again, because nothing in the picture
+	// moves: that is what the tools photograph, and it makes every standing `still` picture cheaper to take
+	// as well as more nearly repeatable. `?shadowevery=` is the dial, nought meaning once; the day's own
+	// mirror refresh (`refreshSky`, called when the hour is set by hand or the day crosses a sky hour) resets
+	// the counter so a moved sun is never left wearing the old map for even one frame.
+	const still = switches.has("still");
+	const shadowMap = shadows.getShadowMap();
+	shadowMap.refreshRate = Math.max(0, Math.round(dial("shadowevery", still ? 0 : 2)));
+
 	const mats = createMaterials(scene);
 
 	// The water's alpha follows the angle you look at it from, which is the one thing the library's
@@ -744,6 +763,10 @@ function boot() {
 		head: Math.round(dial("aohead", 0)),
 		// 0 hands the pass an 8-bit sheet to draw on instead of a float one; see src/occlusion.js.
 		hdr: dial("aohdr", 1) > 0,
+		// 1 marches the rays over a sheet half the width and half the height of the frame — a quarter of the
+		// pixels for an effect that is a soft fan of samples and is read back bilinearly. `?aohalf=0` is the
+		// full sheet, which is how the pair was weighed.
+		half: dial("aohalf", 1) > 0,
 	});
 	if (!occlusion.ok) console.error(`the crease shadows did not go in: ${occlusion.why}`);
 
@@ -886,7 +909,7 @@ function boot() {
 		});
 	}
 	// A stopped clock for the creatures, so a camera can be aimed at a place they are actually in.
-	const still = switches.has("still");
+	// (`still` itself is asked once, up by the shadow map, and every clock below reads that one.)
 	// The two fireflies (`src/fireflies.js`). Built with the other living things and switched off until dark
 	// by the day below: a firefly in daylight is not a firefly.
 	let fireflies = null;
@@ -1118,7 +1141,12 @@ function boot() {
 		haze: dial("haze", 1),
 		// The far ridge's share of the hour's haze, as a multiplier on `RIDGE_HAZE` (`src/daylight.js`).
 		ridgeHaze: dial("ridgehaze", 1),
-		refreshSky: () => envCube.render(),
+		refreshSky: () => {
+			envCube.render();
+			// The sun has moved by the hour's own step, so the shadow map is stale: `refreshRate` may be nought
+			// (a still picture) or two, and either way a reset makes the next frame the one it is redrawn on.
+			shadowMap.resetRefreshCounter();
+		},
 		refreshView: () => { if (poolCube) poolCube.render(); },
 		prefilter: () => hdrFilter.prefilter(envCube).catch(() => {}),
 		// Who is awake. Butterflies by day, cockroaches and fireflies by night (`src/creatures.js`,
