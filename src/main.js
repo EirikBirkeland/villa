@@ -958,25 +958,27 @@ function boot() {
 		window.addEventListener("blur", () => flashHeld.clear());
 	}
 	// The Museum (`src/museum.js`): a hall of cases under the east lawn, with one of every animal in this
-	// garden in it, reached by `B` and by nothing else. Built last of the big things on purpose — after the
-	// pool's mirror cube has been filled, so nothing down there is painted into it, and after every lamp that
-	// burns above ground exists, so all of them can be told that they do not shine down there.
-	// `?museum=0` leaves it out of the build, for a page that wants the garden and nothing else; `?down=1`
-	// starts the visitor standing in it, which is how a picture of it is taken.
+	// garden in it, reached by `B` and by nothing else. It is built the first time the key is pressed and not
+	// before, because it is four hundred and sixty meshes, nine more animals and eleven text plates that a
+	// visitor who never goes downstairs never sees — measured, the hall cost 83 ms of the boot and most of
+	// that was spent while the visitor was still standing in the garden. It is still built after the pool's
+	// mirror cube has been filled and after every lamp above ground exists, which is where it stood before;
+	// the only thing that has changed is WHEN. `?museum=0` leaves it out of the build, for a page that wants
+	// the garden and nothing else; `?down=1` builds it at once, which is how a picture of it is taken.
 	if (dial("museum", 1) > 0) {
-		museum = buildMuseum(scene, mats, { camera, walk, sound });
-		if (switches.has("down")) museum.toggle();
+		const raiseTheHall = () => museum || (museum = buildMuseum(scene, mats, { camera, walk, sound }));
+		if (switches.has("down")) raiseTheHall().toggle();
 		const keyHeld2 = new Set();
 		window.addEventListener("keydown", (event) => {
 			if (event.code === "KeyB") {
 				// One tap, one journey: a held B would send a visitor up and down forty times a second.
-				if (!keyHeld2.has("KeyB")) museum.toggle();
+				if (!keyHeld2.has("KeyB")) raiseTheHall().toggle();
 				keyHeld2.add("KeyB");
 				return;
 			}
 			// `R` means back to the start, and the start is upstairs: the walk has already put the camera back
 			// by the time this listener runs, so all that is left is to stop lending the visitor its own floor.
-			if (event.code === "KeyR" && museum.inside()) museum.leave({ restore: false });
+			if (event.code === "KeyR" && museum && museum.inside()) museum.leave({ restore: false });
 		});
 		window.addEventListener("keyup", (event) => keyHeld2.delete("KeyB"));
 		window.addEventListener("blur", () => keyHeld2.clear());
