@@ -1,8 +1,8 @@
 {
-  "updated": "2026-11-07T17:38:14.098Z",
+  "updated": "2026-11-09T02:10:51.202Z",
   "release": {
-    "version": "0.154.0",
-    "released": "2026-11-07T17:37:43.896Z"
+    "version": "0.155.0",
+    "released": "2026-11-09T02:10:41.212Z"
   },
   "tokens": {
     "total": 0,
@@ -16,7 +16,7 @@
   "linesCountedFrom": null,
   "pictures": 0,
   "typical": {
-    "tokens": 19685942,
+    "tokens": 26937874,
     "releases": 10
   }
 }

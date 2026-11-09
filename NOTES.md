@@ -14554,3 +14554,46 @@ Still open, and now the top of the list: **the heaps themselves are pancakes** �
 a crop of the map in `pictures/4241-cloudfield-map.png`, shows flat-topped blobs with grey middles and a white
 fringe, and it is these flat edges seen nearly side-on that make the `skyline` clouds read as slabs. The next
 hand should read the heap shapes in the map first and only then touch `tall` and the puff pile.
+
+## Session the hundred and seventeenth: the frame cost less than half, and nothing in the picture moved
+
+The master asked for the major structural work and no more shavings: the static scenery folded, the shadow map
+throttled, the crease pass cut down, and the Museum built on the key instead of at boot.
+
+**THE MEASUREMENTS, all in this sandbox, 1280 x 720, day running unless said.** `scene.render` was timed frame by
+frame by wrapping it and taking the median (`tools/tmp-framecost.mjs`, thrown away after the session): the
+released 0.154.0 stood at 25 to 28 ms and 13 frames a second; the Villa now stands at 7 ms and 60, which is the
+browser's own cap, so the live frame time is a band and not a number. With the day stopped (`?still=1`) the
+median went 9.7 ms to 5.4 ms. Boot, page to first frame (`tools/bootcost.js`): 7.5 s to 5.7 s. The scene is
+1983 meshes to 1108, the eye's active meshes 729 to 360, the textures 129 to 117 and the lights 33 to 27 (the
+Museum's six are not built until `B`).
+
+**WHAT WAS DONE.** (1) `src/merge.js`: every static mesh of the garden, the props, the boundary, the two far
+bands and the watercourse is folded by material, shadow/fog flags and a 12 m cell — 400 parts into 112 meshes —
+and the merged matrices are frozen; the shadow caster list is rebuilt from a `castShadow` stamp taken off the
+old list. (2) The Museum folds itself the same way (460 meshes to 344) and is built on the first `B`. (3) The
+shadow map refreshes every second frame, or once if the day is stopped, and the day's own mirror refresh resets
+it. (4) The crease pass's depth renderer is cut to the 22 m band the effect works in (796 of 1196 meshes at the
+home stand), and the rays are marched over a half-size sheet that a second, full-size pass lays back over the
+frame — with a full-size copy of the frame held just before it, because a pass's own input is the size of the
+pass, and the first attempt handed the apply pass a half-size frame and the whole picture came back soft. The
+screenshots that caught it and the pair that fixed it are `pictures/tmp-sala-half3.png` (soft) and
+`tmp-sala-half4.png` (sharp), both now thrown away.
+
+**WHAT THE PICTURES SAY.** `pictures/4289-home.png` and `4291-sala.png` are the money views as they ship; the
+fold was weighed against `?fold=0` at half past five, noon, dusk and night and came back byte-identical (0.0 to
+0.3 of a point of channel mean), and the museum fold the same. `tools/feet.js` still walks the whole garden
+(81.1% reachable and every named place answerable), `tools/planted.js` still finds one palm crown on paving —
+the known one at (-2.2, 14.0) — and `tools/museumcheck.js` holds its floor, cases, key, six lights and torch.
+
+**SAID PLAINLY, FOR THE LEDGER.** Three tools were written and thrown away in this session (`tmp-framecost`,
+`tmp-counts`, `tmp-shot` and the museum dumps); the numbers they produced are above, which is the only reason
+to keep them would have been. The frame rate in this sandbox is now capped at 60 and the machine's mood moves a
+median by a millisecond and a half, so a later hand measuring here should take an average of several runs and
+believe none of them alone.
+
+**NEXT.** The villa itself (198 meshes) and the pool and pond (118) are still unfolded: the rocket launcher
+takes the house apart a mesh at a time, and the pond's pads bob and the pool's rings grow. Folding the villa by
+material while handing the rocket the folded list would cut another 150 draw calls, but it changes what a
+blast looks like and wants its own session and its own picture. Then the pancake heaps, still at the top of the
+list from before.

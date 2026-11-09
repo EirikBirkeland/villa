@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.155.0",
+    "date": "2026-11-09",
+    "released": "2026-11-09T02:10:41.212Z",
+    "summary": "Half the meshes, a third of the frame time"
+  },
+  {
     "version": "0.154.0",
     "date": "2026-11-07",
     "released": "2026-11-07T17:37:43.896Z",

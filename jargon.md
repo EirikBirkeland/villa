@@ -908,3 +908,14 @@ Lamps and the sharing of a surface:
 - **an amplitude ladder**: one stand, one hour, one dial walked across its values, and the table printed — the
   shape of `tools/terraces.js --ladder 0,0.0039,0.0156`. Not to be confused with **the two ladders** of
   `tools/photo.js`, which are sizes and drawing backends and have nothing to do with amplitude.
+- **folding** (the scenery), and **a fold cell**: putting every mesh of a static group that shares a material,
+  the same shadow and fog flags and the same few metres of ground into ONE mesh, so that a thousand draw calls
+  become a few dozen. The **fold cell** is the few metres: a folded mesh is culled as a whole, so one mesh for
+  every shrub in the garden would be drawn when the visitor looks at one of them. `src/merge.js` and
+  `?fold=0` / `?foldcell=` in `src/main.js`.
+- **the holding pass**, **the crease sheet** and **the laying pass**: the three pieces of the ambient-occlusion
+  chain since it was made cheap. The **crease sheet** is the small picture the rays are marched over — half the
+  frame's width and height — the **holding pass** is the full-size copy of the frame taken just before it, and
+  the **laying pass** multiplies the sheet back over the frame at the frame's own size. Three passes instead
+  of one because a single half-size pass hands the rest of the chain a half-size frame, and the whole picture
+  comes back soft. `src/occlusion.js`, `?aohalf=`.

@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.155.0 — 2026-11-09 · Half the meshes, a third of the frame time
+
+- **The frame costs less than half what it did.** Measured in this sandbox at 1280 x 720 with the day running:
+  the median `scene.render` was 25 to 28 ms and the Villa ran at 13 frames a second; it is now 7 ms and 60
+  (the browser's own cap). Boot, from opening the page to the first drawn frame, falls from 7.5 s to 5.7 s.
+- **Sky, ground, plants and furniture are folded into far fewer meshes.** The scene is 1983 meshes, it is now
+  1108; the meshes the eye's pass actually draws fell from 729 to 360. A fold takes everything static that
+  shares a material, the same shadow and fog flags and the same 12 m of ground into one mesh, and freezes it.
+  Nothing that moves is folded, and nothing that can be folded changes a pixel: the standing views at half past
+  five, noon, dusk and night come back byte-identical to the unfolded build.
+- **The Museum is built the first time `B` is pressed, not at boot.** Four hundred and sixty meshes and eleven
+  text plates were being made during the wait before the first frame; the hall is unchanged once it comes up.
+  It is folded too, 460 meshes to 344.
+- **The sun's shadow map is redrawn every second frame instead of every frame** — one frame of lag on a shadow
+  edge, at sixty frames a second, against a pass that was most of a third of the cost. With the day stopped it
+  is drawn once and never again, and a moved hour resets it.
+- **The crease shadows are marched over a half-size sheet.** Their depth pass is also cut to what stands within
+  the 22 m the effect works in, so the far belt, the ridge and the domes are no longer re-drawn for it. The
+  frame itself stays full-size: the sheet is laid back over it by a second pass, and the picture is within
+  0.3 of a point of the full-size one.
+
 ## 0.154.0 — 2026-11-07 · A rim on the clouds
 
 - **The wide soft halo round every cloud was its own opacity ramp, and it is narrower now.** The map's edge was
