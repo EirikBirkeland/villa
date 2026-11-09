@@ -46,15 +46,35 @@ export function noiseField(size, baseCells, octaves, seed) {
 	const out = new Float32Array(size * size);
 	let amplitude = 1;
 	let total = 0;
+	const x0s = new Int32Array(size);
+	const x1s = new Int32Array(size);
+	const fxs = new Float64Array(size);
 	for (let octave = 0; octave < octaves; octave++) {
 		const n = Math.max(2, Math.round(baseCells * Math.pow(2, octave)));
 		const grid = valueGrid(n, seed + octave * 7919);
 		const scale = n / size;
+		for (let x = 0; x < size; x++) {
+			const nx = x * scale;
+			const x0 = Math.floor(nx);
+			fxs[x] = smooth(nx - x0);
+			x0s[x] = ((x0 % n) + n) % n;
+			x1s[x] = (((x0 + 1) % n) + n) % n;
+		}
 		for (let y = 0; y < size; y++) {
 			const row = y * size;
 			const ny = y * scale;
+			const y0 = Math.floor(ny);
+			const fy = smooth(ny - y0);
+			const fy1 = 1 - fy;
+			const r0 = (((y0 % n) + n) % n) * n;
+			const r1 = ((((y0 + 1) % n) + n) % n) * n;
 			for (let x = 0; x < size; x++) {
-				out[row + x] += amplitude * valueNoise(grid, n, x * scale, ny);
+				const fx = fxs[x];
+				const fx1 = 1 - fx;
+				const c0 = x0s[x], c1 = x1s[x];
+				const top = grid[r0 + c0] * fx1 + grid[r0 + c1] * fx;
+				const bottom = grid[r1 + c0] * fx1 + grid[r1 + c1] * fx;
+				out[row + x] += amplitude * (top * fy1 + bottom * fy);
 			}
 		}
 		total += amplitude;
@@ -109,6 +129,10 @@ function corner3(ix, iy, iz, seed) {
 	return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
+function mix(a, b, t) {
+	return a + (b - a) * t;
+}
+
 /**
  * One smooth random value for a place in space, asked in metres — `groundNoise` for a thing that is
  * not lying flat on the ground.
@@ -128,7 +152,6 @@ export function spaceNoise(x, y, z, wavelength, seed) {
 	const sx = smooth(fx - x0);
 	const sy = smooth(fy - y0);
 	const sz = smooth(fz - z0);
-	const mix = (a, b, t) => a + (b - a) * t;
 	const bottom = mix(
 		mix(corner3(x0, y0, z0, seed), corner3(x0 + 1, y0, z0, seed), sx),
 		mix(corner3(x0, y0 + 1, z0, seed), corner3(x0 + 1, y0 + 1, z0, seed), sx),

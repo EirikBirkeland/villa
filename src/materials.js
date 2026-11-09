@@ -325,8 +325,9 @@ export function createMaterials(scene) {
 	// on the 10 m south coping meant a repeat 2.5 m long: the coping — the nearest ground in the start
 	// view — came out of Chromium at (204,183,153) with 2.7 of light's spread between 8 x 8 pixel blocks
 	// of it, a pale flat sheet with no stone in it at all.
+	const copingTile = copingCanvas(256);
 	mats.coping = pbr(scene, "coping", { color: [206, 198, 182], roughness: 0.55, pattern: 0.5 });
-	mats.coping.albedoTexture = texture(scene, copingCanvas(256), { name: "coping", scale: 1 });
+	mats.coping.albedoTexture = texture(scene, copingTile, { name: "coping", scale: 1 });
 	mats.coping.bumpTexture = texture(scene, bumpFromCanvas(copingCanvas(128), 16), { name: "copingBump", scale: 1, gamma: false });
 	mats.coping.bumpTexture.level = 0.35;
 
@@ -502,7 +503,8 @@ export function createMaterials(scene) {
 	// the front of the house lies in it: [150,182,188] against the sky the same camera reads at (99,101,78).
 	// `?wsky=` dials it; `?wsky=0` is how it was weighed.
 	mats.water.mirrorColor = paint([150, 182, 188]);
-	mats.water.bumpTexture = texture(scene, rippleCanvas(256), { name: "waterRipple", scale: 1, gamma: false });
+	const waterRippleTile = rippleCanvas(256);
+	mats.water.bumpTexture = texture(scene, waterRippleTile, { name: "waterRipple", scale: 1, gamma: false });
 	// This one carries its mip chain for tidiness and not for a gain: measured on the start view and on
 	// the pool view, chain on and chain off differ by under a tenth of a point of frame variation and not
 	// at all in light — the water's own pattern is laid at 1.7 m to a repeat and never lands in the five-
@@ -678,9 +680,10 @@ export function createMaterials(scene) {
 	// the same canvas sent back as relief so each leaf throws its own little shade. The bushes used to
 	// wear the boundary hedge's pattern, which is a metre and a tenth to a repeat: on a bush a metre
 	// across that is one clump and a half, and the whole bush came out striped like a watermelon.
+	const bushTile = bushCanvas(256);
 	mats.bush = pbr(scene, "bush", { roughness: 0.86, pattern: 0.44 });
-	mats.bush.albedoTexture = texture(scene, bushCanvas(256), { name: "bush", scale: 1 });
-	mats.bush.bumpTexture = texture(scene, bumpFromCanvas(bushCanvas(256), 80), { name: "bushBump", scale: 1, gamma: false });
+	mats.bush.albedoTexture = texture(scene, bushTile, { name: "bush", scale: 1 });
+	mats.bush.bumpTexture = texture(scene, bumpFromCanvas(bushTile, 80), { name: "bushBump", scale: 1, gamma: false });
 	mats.bush.bumpTexture.level = 0.7;
 	// A bush is a foot of leaves deep and the sky's light does not get into it, so it keeps a little of
 	// its own: less than the hedge's, because a bush is smaller and stands in the open. The green is the
@@ -1048,8 +1051,9 @@ export function createMaterials(scene) {
 	// the AIR is the haze's own light, which is blue and arrives through `emissiveColor` below. Green the
 	// better of blue by twelve bytes here, and the rung comes out green the better of blue by about six after
 	// the dome, the tone curve and a hundred and fifty metres of air have had their say.
+	const farRidgeTile = farRidgeCanvas(512);
 	mats.farTree.albedoColor = paint([176, 192, 180]);
-	mats.farTree.albedoTexture = texture(scene, farRidgeCanvas(512), { name: "farRidge", scale: 1 });
+	mats.farTree.albedoTexture = texture(scene, farRidgeTile, { name: "farRidge", scale: 1 });
 	// The air between a visitor and a ridge is not an empty tube: it lends the ridge a little of its own
 	// light, and that light is the sky's. The day cycle writes this colour every frame from the hour's own
 	// haze (`RIDGE_HAZE` in src/daylight.js); what stands here is the half past five row, so a still frame is
@@ -1086,7 +1090,7 @@ export function createMaterials(scene) {
 	mats.ridgeFar = pbr(scene, "ridgeFar", { roughness: 1 });
 	mats.ridgeFar.environmentIntensity = 2.6;
 	mats.ridgeFar.albedoColor = paint([142, 162, 178]);
-	mats.ridgeFar.albedoTexture = texture(scene, farRidgeCanvas(512), { name: "farRidgeFar", scale: 1 });
+	mats.ridgeFar.albedoTexture = texture(scene, farRidgeTile, { name: "farRidgeFar", scale: 1 });
 	mats.ridgeFar.specularIntensity = 0;
 	mats.ridgeFar.emissiveColor = new Color3(0.165, 0.21, 0.246);
 	mats.ridgeFar.backFaceCulling = false;
@@ -1160,9 +1164,10 @@ export function createMaterials(scene) {
 	// rough canvas pad at roughness 0.88 it is a broad white glare from the sun and nothing else: it was what
 	// drove the sunlit side's red channel to 250 and it gave the shaded side nothing at all. Cut to a cloth's
 	// own share, and the pad's colour is allowed to be the pale canvas it is painted as.
+	const cushionTile = cushionCanvas(256);
 	mats.cushion.specularIntensity = 0.3;
-	mats.cushion.albedoTexture = texture(scene, cushionCanvas(256), { name: "cushion", scale: 1 });
-	mats.cushion.bumpTexture = texture(scene, bumpFromCanvas(cushionCanvas(256), 70), { name: "cushionBump", scale: 1, gamma: false });
+	mats.cushion.albedoTexture = texture(scene, cushionTile, { name: "cushion", scale: 1 });
+	mats.cushion.bumpTexture = texture(scene, bumpFromCanvas(cushionTile, 70), { name: "cushionBump", scale: 1, gamma: false });
 	mats.cushion.bumpTexture.level = 0.55;
 
 	// The rug on the room's floor: a rust silk, woven, and laid one repeat to 1.2 m of rug so the
@@ -1179,10 +1184,11 @@ export function createMaterials(scene) {
 	// pattern and not a corner of it, so this is a redistribution of the same colour and not a repaint.
 	// The same four patterns are described again in `surface-colours.js`, so a drawn picture cannot
 	// come out flatter than the Villa it is drawing.
+	const soilTile = soilCanvas(256);
 	mats.soil = pbr(scene, "soil", { roughness: 0.95, pattern: 0.6 });
 	// A pot of soil is 0.6 m across, so one tile of crumb is about 20 cm: bigger than that and the
 	// crumbs are the size of a hand, smaller and the whole thing averages back to one flat brown.
-	mats.soil.albedoTexture = texture(scene, soilCanvas(256), { name: "soil", scale: 1 });
+	mats.soil.albedoTexture = texture(scene, soilTile, { name: "soil", scale: 1 });
 	mats.soil.bumpTexture = texture(scene, bumpFromCanvas(soilCanvas(128), 30), { name: "soilBump", scale: 1, gamma: false });
 	mats.soil.bumpTexture.level = 0.3;
 
@@ -1290,8 +1296,9 @@ export function createMaterials(scene) {
 	mats.interiorGlow.disableLighting = true;
 	mats.interiorGlow.emissiveColor = new Color3(0.62, 0.39, 0.2);
 
+	const rockTile = rockCanvas(256);
 	mats.stone = pbr(scene, "stone", { roughness: 0.78, pattern: 0.9 });
-	mats.stone.albedoTexture = texture(scene, rockCanvas(256), { name: "rock", scale: 1 });
+	mats.stone.albedoTexture = texture(scene, rockTile, { name: "rock", scale: 1 });
 	mats.stone.bumpTexture = texture(scene, bumpFromCanvas(rockCanvas(128), 24), { name: "rockBump", scale: 1, gamma: false });
 	mats.stone.bumpTexture.level = 0.4;
 
@@ -1299,9 +1306,9 @@ export function createMaterials(scene) {
 	// blocks: at the size of these (up to a metre and a half) the pattern was so fine that the whole lump
 	// came out the colour of a bread crust, stippled and smooth as an egg (pictures/
 	// s81-lawnrocks-before-c.png). A coarser repeat of the same rock, and grey weathered granite rather
-	// than biscuit: shade in a Thai afternoon does the warming, the material need not try it.
+	// than biscuit: shade in a Thai afternoon does a warming, the material need not try it.
 	mats.lawnStone = pbr(scene, "lawnStone", { roughness: 0.88, environmentalIntensity: 0.5, pattern: 0.55 });
-	mats.lawnStone.albedoTexture = texture(scene, rockCanvas(256), { name: "lawnStone skin", scale: 1 });
+	mats.lawnStone.albedoTexture = texture(scene, rockTile, { name: "lawnStone skin", scale: 1 });
 	// Measured: at (0.46, 0.44, 0.4) the struck faces came out at L51..88 on grass sitting at L110..141,
 	// which is a heap of wet coal. Sunlit granite is LIGHTER than the grass around it, not darker.
 	mats.lawnStone.albedoColor = new Color3(0.63, 0.61, 0.56);
@@ -1316,7 +1323,7 @@ export function createMaterials(scene) {
 	// rock laid four times finer, taken down two fifths, and given back a little of the warmth the damp
 	// takes out. The bump is the boulders' own, shared and not repainted.
 	mats.pondStone = pbr(scene, "pondStone", { roughness: 0.86, environmentalIntensity: 0.45, pattern: 0.34 });
-	mats.pondStone.albedoTexture = texture(scene, rockCanvas(256), { name: "pondStone skin", scale: 1 });
+	mats.pondStone.albedoTexture = texture(scene, rockTile, { name: "pondStone skin", scale: 1 });
 	// Grey and not biscuit. The first rim came out the colour of a baked crust against the green
 	// (pictures/s80-pond-gutter-c.png); these are wet stones out of a bank, and shade does the warming.
 	mats.pondStone.albedoColor = new Color3(0.44, 0.44, 0.43);
@@ -1625,7 +1632,7 @@ export function createMaterials(scene) {
 	// nothing else about it moved the number more than three points. A stream twelve centimetres deep over mud
 	// does mirror the sky, but it also has a bed, and the bed is the reason it is not blue: so it keeps a little
 	// of the sky — enough for the chop to catch a glint — and gives the rest of it up.
-	mats.pondWater.bumpTexture = texture(scene, rippleCanvas(256), { name: "pondRipple", scale: 1, gamma: false });
+	mats.pondWater.bumpTexture = texture(scene, waterRippleTile, { name: "pondRipple", scale: 1, gamma: false });
 	// Gentler chop than the pool's: the same 0.7 of bump the pool carries turned the pond's whole surface
 	// to flecks of white in a picture taken from above (pictures/s80-pond-beads.png), because the sheet is a
 	// fifth the size and the pattern is stretched to the mesh and not laid on the ground. Glitter is a
@@ -1725,7 +1732,7 @@ export function createMaterials(scene) {
 	// pictures/s80-pond-gutter-c.png. Damp silt in shade is a dark brown, and it is allowed to be seen:
 	// these numbers took the same strip to L33.
 	mats.pondSilt.albedoColor = paint([138, 124, 92]);
-	mats.pondSilt.albedoTexture = texture(scene, soilCanvas(256), { name: "pondSilt skin", scale: 1 });
+	mats.pondSilt.albedoTexture = texture(scene, soilTile, { name: "pondSilt skin", scale: 1 });
 	mats.pondSilt.emissiveColor = new Color3(0.052, 0.047, 0.034);
 	// Sun reaches the bottom of a shallow basin the same way a directional light reaches anywhere — it has
 	// no idea the rim is in the way — so the floor would come back as a tray of lit soil. The rim stones are
@@ -2241,7 +2248,7 @@ export function createMaterials(scene) {
 	// The plinths and the tank plinths: a paler, finer stone than the floor, so a case standing on the
 	// floor has a line where it stops and the floor starts.
 	mats.musePlinth = pbr(scene, "musePlinth", { roughness: 0.55, pattern: 0.7, environmentalIntensity: 0.3 });
-	mats.musePlinth.albedoTexture = texture(scene, copingCanvas(256), { name: "musePlinth", scale: 1 });
+	mats.musePlinth.albedoTexture = texture(scene, copingTile, { name: "musePlinth", scale: 1 });
 	mats.musePlinth.albedoColor = paint([206, 201, 190]);
 
 	// The back of a case and the wall panel a gecko lives on: dark teak, laid so the grain runs up.
@@ -2284,7 +2291,7 @@ export function createMaterials(scene) {
 	// The inside of a tank: dark slate on the floor and the far wall, so a fish is seen against dark and
 	// not against a white box. A white-walled tank is an aquarium at a pet shop.
 	mats.museSlate = pbr(scene, "museSlate", { roughness: 0.5, pattern: 0.6, environmentalIntensity: 0.2 });
-	mats.museSlate.albedoTexture = texture(scene, copingCanvas(256), { name: "museSlate", scale: 1 });
+	mats.museSlate.albedoTexture = texture(scene, copingTile, { name: "museSlate", scale: 1 });
 	// A slate dark enough to be a proper slate, but not so dark that a case with a slate bottom became a hole:
 	// with the water over it at two fifths of its alpha the inside of the koi tanks measured L19 — a black band on
 	// both sides of the middle tank in `pictures/737-musekoi.png`. The black came up with the water (see above).

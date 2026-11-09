@@ -923,6 +923,13 @@ export function cloudField({ seed = 7, cover = 1 } = {}) {
 	// the right size costs nothing and closes the join — the circumference is the compass, so a wobble of
 	// RAG_WAVE degrees of bearing is still a wobble of RAG_WAVE degrees of bearing.
 	const ring = 360 / (2 * Math.PI);
+	const cosB = new Float64Array(MAP_W);
+	const sinB = new Float64Array(MAP_W);
+	for (let x = 0; x < MAP_W; x++) {
+		const bearing = (x + 0.5) * DEG_PER_PX * DEG;
+		cosB[x] = Math.cos(bearing);
+		sinB[x] = Math.sin(bearing);
+	}
 	for (let y = 0; y < horizon; y++) {
 		const row = y * MAP_W;
 		// One texel across is a thinner slice of sky up here than it is at the line, and the wobble wants to be
@@ -934,9 +941,8 @@ export function cloudField({ seed = 7, cover = 1 } = {}) {
 		for (let x = 0; x < MAP_W; x++) {
 			const c = cov[row + x];
 			if (c < 0.012) continue;
-			const bearing = (x + 0.5) * DEG_PER_PX * DEG;
-			const nx = Math.cos(bearing) * r;
-			const nz = Math.sin(bearing) * r;
+			const nx = cosB[x] * r;
+			const nz = sinB[x] * r;
 			const wobble = (spaceNoise(nx, ny, nz, RAG_WAVE, 913) - 0.5) * RAG_BROAD
 				+ (spaceNoise(nx, ny, nz, RAG_WAVE * 0.31, 4231) - 0.5) * RAG_FINE;
 			// The dip may not open a HOLE. The alpha this coverage is turned into is `a*a*(3-2a)` and the ramp is
@@ -993,20 +999,24 @@ export function cloudField({ seed = 7, cover = 1 } = {}) {
 		const WALL = 0.108;	// four and a half tenths of an alpha: the least cloud that may wall a hole in
 		const SOFTER = 0.75;	// a patch under three quarters of its own wall is a hole in it
 		const R = 7;		// texels: the distance the eye can judge a wall at on this map
-		const dirs = [];
+		const dirsX = new Int32Array(12);
+		const dirsY = new Int32Array(12);
 		for (let a = 0; a < 12; a++) {
 			const t = (a / 12) * Math.PI * 2;
-			dirs.push([Math.round(Math.cos(t) * R), Math.round(Math.sin(t) * R)]);
+			dirsX[a] = Math.round(Math.cos(t) * R);
+			dirsY[a] = Math.round(Math.sin(t) * R);
 		}
+		const mask = MAP_W - 1;
 		const stuck = []; // the hole pixels, in the order they are found
 		const cap = [];   // and the thinnest cloud each of them is walled by, which is how far it may be filled
 		for (let y = R; y < horizon - R; y++) {
 			const row = y * MAP_W;
 			for (let x = 0; x < MAP_W; x++) {
-				let on = 0, low = Infinity;
-				for (const [dx, dy] of dirs) {
-					const v = cov[(y + dy) * MAP_W + (((x + dx) % MAP_W) + MAP_W) % MAP_W];
+				let on = 0, miss = 0, low = Infinity;
+				for (let d = 0; d < 12; d++) {
+					const v = cov[(y + dirsY[d]) * MAP_W + ((x + dirsX[d]) & mask)];
 					if (v >= WALL) { on += 1; if (v < low) low = v; }
+					else if (++miss > 2) break;
 				}
 				// Ten of twelve and not twelve: a wall with two gaps in seven texels is still a wall to the eye, and
 				// twelve is where the ragged edge of a heap starts answering. Ten is also LOOSER than the count on
@@ -1033,60 +1043,70 @@ export function cloudField({ seed = 7, cover = 1 } = {}) {
 		const rounds = 3;
 		const win = 2 * rad + 1;
 		const sky = MAP_W * horizon;
-		const tmp = new Float32Array(sky);
-		// One box pass along one axis. The bearing wraps, as ever; the map's two ends are one line of compass.
-		// Along the elevation the rows are REPLICATED at both ends, because the zenith is one point and the row
-		// below the line is not drawn at all, and a blur that ran off either would ring the sky with a border.
-		const box = (src, dst, vertical) => {
-			if (!vertical) {
-				for (let y = 0; y < horizon; y++) {
-					const row = y * MAP_W;
-					let sum = 0;
-					for (let k = -rad; k <= rad; k++) sum += src[row + ((k % MAP_W) + MAP_W) % MAP_W];
-					for (let x = 0; x < MAP_W; x++) {
-						dst[row + x] = sum / win;
-						sum += src[row + (x + rad + 1) % MAP_W] - src[row + (((x - rad) % MAP_W) + MAP_W) % MAP_W];
+		if (stuck.length > 0) {
+			let minY = horizon, maxY = 0;
+			for (let k = 0; k < stuck.length; k++) {
+				const y = (stuck[k] / MAP_W) | 0;
+				if (y < minY) minY = y;
+				if (y > maxY) maxY = y;
+			}
+			const reach = rad * rounds;
+			const y0 = Math.max(0, minY - reach);
+			const y1 = Math.min(horizon - 1, maxY + reach);
+			const tmp = new Float32Array(sky);
+			// One box pass along one axis. The bearing wraps, as ever; the map's two ends are one line of compass.
+			// Along the elevation the rows are REPLICATED at both ends, because the zenith is one point and the row
+			// below the line is not drawn at all, and a blur that ran off either would ring the sky with a border.
+			const box = (src, dst, vertical) => {
+				if (!vertical) {
+					for (let y = y0; y <= y1; y++) {
+						const row = y * MAP_W;
+						let sum = 0;
+						for (let k = -rad; k <= rad; k++) sum += src[row + (k & mask)];
+						for (let x = 0; x < MAP_W; x++) {
+							dst[row + x] = sum / win;
+							sum += src[row + ((x + rad + 1) & mask)] - src[row + ((x - rad) & mask)];
+						}
 					}
+					return;
 				}
-				return;
+				const colSum = new Float32Array(MAP_W);
+				for (let k = -rad; k <= rad; k++) {
+					const r0 = Math.min(horizon - 1, Math.max(0, y0 + k)) * MAP_W;
+					for (let x = 0; x < MAP_W; x++) colSum[x] += src[r0 + x];
+				}
+				for (let y = y0; y <= y1; y++) {
+					const row = y * MAP_W;
+					for (let x = 0; x < MAP_W; x++) dst[row + x] = colSum[x] / win;
+					if (y === y1) break;
+					const add = Math.min(horizon - 1, y + rad + 1) * MAP_W;
+					const sub = Math.max(0, y - rad) * MAP_W;
+					for (let x = 0; x < MAP_W; x++) colSum[x] += src[add + x] - src[sub + x];
+				}
+			};
+			const wet = new Float32Array(sky);
+			const said = new Float32Array(sky);
+			for (let i = y0 * MAP_W; i < (y1 + 1) * MAP_W; i++) {
+				if (cov[i] >= WALL) { wet[i] = cov[i]; said[i] = 1; }
 			}
-			const colSum = new Float32Array(MAP_W);
-			for (let k = -rad; k <= rad; k++) {
-				const r0 = Math.min(horizon - 1, Math.max(0, k)) * MAP_W;
-				for (let x = 0; x < MAP_W; x++) colSum[x] += src[r0 + x];
+			for (let r = 0; r < rounds; r++) {
+				box(wet, tmp, false); box(tmp, wet, true);
+				box(said, tmp, false); box(tmp, said, true);
 			}
-			for (let y = 0; y < horizon; y++) {
-				const row = y * MAP_W;
-				for (let x = 0; x < MAP_W; x++) dst[row + x] = colSum[x] / win;
-				if (y === horizon - 1) break;
-				const add = Math.min(horizon - 1, y + rad + 1) * MAP_W;
-				const sub = Math.max(0, y - rad) * MAP_W;
-				for (let x = 0; x < MAP_W; x++) colSum[x] += src[add + x] - src[sub + x];
+			let plugged = 0;
+			// HOW FAR a patch may be filled: the mean of the cloud about it, and never over its own wall. The wide
+			// average alone overshoots — where a hollow sits against a thick mass the average is thick too, and a plug
+			// standing over its wall is a fault of the opposite sign, a lump in the sky — hence the cap the ring loop
+			// above already worked out, which is the THINNEST cloud the patch is walled by. A twentieth is then left off
+			// for the walk in, so the patch sits a hair under the cloud it joins rather than proud of it.
+			for (let k = 0; k < stuck.length; k++) {
+				const i = stuck[k];
+				const mean = said[i] > 0.02 ? wet[i] / said[i] : 0;
+				const feed = Math.min(mean, cap[k]) * 0.95;
+				if (feed > cov[i]) { cov[i] = feed; plugged += 1; }
 			}
-		};
-		const wet = new Float32Array(sky);
-		const said = new Float32Array(sky);
-		for (let i = 0; i < sky; i++) {
-			if (cov[i] >= WALL) { wet[i] = cov[i]; said[i] = 1; }
-			else { wet[i] = 0; said[i] = 0; }
+			void plugged; // the count is for whoever next sets a breakpoint here; the field needs it for nothing
 		}
-		for (let r = 0; r < rounds; r++) {
-			box(wet, tmp, false); box(tmp, wet, true);
-			box(said, tmp, false); box(tmp, said, true);
-		}
-		let plugged = 0;
-		// HOW FAR a patch may be filled: the mean of the cloud about it, and never over its own wall. The wide
-		// average alone overshoots — where a hollow sits against a thick mass the average is thick too, and a plug
-		// standing over its wall is a fault of the opposite sign, a lump in the sky — hence the cap the ring loop
-		// above already worked out, which is the THINNEST cloud the patch is walled by. A twentieth is then left off
-		// for the walk in, so the patch sits a hair under the cloud it joins rather than proud of it.
-		for (let k = 0; k < stuck.length; k++) {
-			const i = stuck[k];
-			const mean = said[i] > 0.02 ? wet[i] / said[i] : 0;
-			const feed = Math.min(mean, cap[k]) * 0.95;
-			if (feed > cov[i]) { cov[i] = feed; plugged += 1; }
-		}
-		void plugged; // the count is for whoever next sets a breakpoint here; the field needs it for nothing
 	}
 
 	// Clamp the coverage, and read the depth of cloud OVERHEAD off the same column at the same time.

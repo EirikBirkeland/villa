@@ -426,13 +426,13 @@ function swardCrowd(canvas, { crowns = 16000, perCrown = 11, seed = 411, lay, ra
 		return (g(x0, y0) * (1 - fx) + g(x0 + 1, y0) * fx) * (1 - fy) + (g(x0, y0 + 1) * (1 - fx) + g(x0 + 1, y0 + 1) * fx) * fy;
 	};
 	// One pixel of ink, wrapped over the tile's edge so a blade that walks off one side arrives on the other.
-	const put = (x, y, col, mix) => {
+	const put = (x, y, r, g, b, mix) => {
 		const xi = x < 0 ? x + size : x >= size ? x - size : x;
 		const yi = y < 0 ? y + size : y >= size ? y - size : y;
 		const o = ((yi | 0) * size + (xi | 0)) * 4;
-		data[o] += (col[0] - data[o]) * mix;
-		data[o + 1] += (col[1] - data[o + 1]) * mix;
-		data[o + 2] += (col[2] - data[o + 2]) * mix;
+		data[o] += (r - data[o]) * mix;
+		data[o + 1] += (g - data[o + 1]) * mix;
+		data[o + 2] += (b - data[o + 2]) * mix;
 	};
 	// What v is painted at one place. The lawn's ramp is straight in green, so the green byte that is
 	// already in the buffer says what light the blade has to stand in.
@@ -446,6 +446,7 @@ function swardCrowd(canvas, { crowns = 16000, perCrown = 11, seed = 411, lay, ra
 	const here = Math.max(80, Math.round(crowns * step * step));
 	const cells = Math.max(2, Math.round(Math.sqrt(here)));
 	const cell = size / cells;
+	const wideInk = ink * 0.7;
 	for (let gy = 0; gy < cells; gy++) {
 	for (let gx = 0; gx < cells; gx++) {
 		const cx = ((gx + rand()) * cell) % size;
@@ -465,19 +466,39 @@ function swardCrowd(canvas, { crowns = 16000, perCrown = 11, seed = 411, lay, ra
 			const wide = rand() > 0.68; // some leaves are two texels of leaf and not one
 			const v = Math.min(1, Math.max(0, base + (rand() - 0.5) * spread + lift));
 			const straw = rand() > 0.986; // a dead straw, because a mown lawn always has some
-			const root = straw ? [92, 80, 48] : ramp(Math.max(0, v - shadeDepth));
-			const body = straw ? [126, 118, 76] : ramp(v);
-			const tip = straw ? [148, 139, 94] : ramp(Math.min(1, v + 0.18));
+			let r0, g0, b0, r1, g1, b1, r2, g2, b2;
+			if (straw) {
+				r0 = 92; g0 = 80; b0 = 48;
+				r1 = 126; g1 = 118; b1 = 76;
+				r2 = 148; g2 = 139; b2 = 94;
+			} else if (ramp) {
+				const root = ramp(Math.max(0, v - shadeDepth));
+				const body = ramp(v);
+				const tip = ramp(Math.min(1, v + 0.18));
+				r0 = root[0]; g0 = root[1]; b0 = root[2];
+				r1 = body[0]; g1 = body[1]; b1 = body[2];
+				r2 = tip[0]; g2 = tip[1]; b2 = tip[2];
+			} else {
+				const vr = Math.max(0, v - shadeDepth);
+				const vt = Math.min(1, v + 0.18);
+				r0 = 44 + vr * 58; g0 = 86 + vr * 68; b0 = 46 + vr * 34;
+				r1 = 44 + v * 58; g1 = 86 + v * 68; b1 = 46 + v * 34;
+				r2 = 44 + vt * 58; g2 = 86 + vt * 68; b2 = 46 + vt * 34;
+			}
+			const tipFrom = steps * 0.6;
 			for (let s = 0; s < steps; s++) {
 				ang += curl;
 				x += Math.cos(ang) * step;
 				y += Math.sin(ang) * step;
 				// Its own shadow first, a hair right and below: the depth of the sward, and the height the
 				// bump map is made from. Then the leaf, its top third catching the sky.
-				put(x + 1.2 * step, y + 1.5 * step, root, shadeInk);
-				const col = s > steps * 0.6 ? tip : body;
-				put(x, y, col, ink);
-				if (wide) put(x, y + step, col, ink * 0.7);
+				put(x + 1.2 * step, y + 1.5 * step, r0, g0, b0, shadeInk);
+				const isTip = s > tipFrom;
+				const cr = isTip ? r2 : r1;
+				const cg = isTip ? g2 : g1;
+				const cb = isTip ? b2 : b1;
+				put(x, y, cr, cg, cb, ink);
+				if (wide) put(x, y + step, cr, cg, cb, wideInk);
 			}
 		}
 	}
@@ -558,7 +579,6 @@ export function grassCanvas(size = 1024, { seed = 5, crowns = 16000, perCrown = 
 		perCrown,
 		seed,
 		lay: layField,
-		ramp: (v) => [44 + v * 58, 86 + v * 68, 46 + v * 34],
 	});
 	return canvas;
 }
@@ -2782,14 +2802,10 @@ export function farRidgeCanvas(size = 512, { seed = 2203, stands = 3, clumps = 9
 				const px = x + ox * size;
 				const py = y + oy * size;
 				if (px < -rx * 2 || px > size + rx * 2 || py < -ry * 2 || py > size + ry * 2) continue;
-				ctx.save();
-				ctx.translate(px, py);
-				ctx.rotate(angle);
 				ctx.fillStyle = fill;
 				ctx.beginPath();
-				ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+				ctx.ellipse(px, py, rx, ry, angle, 0, Math.PI * 2);
 				ctx.fill();
-				ctx.restore();
 			}
 		}
 	};
