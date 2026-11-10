@@ -1,3 +1,4 @@
+import { randomGenerator } from "./noise.js";
 import { LIGHT_SLOTS } from "./materials.js";
 // Bananas on the garden's own banana plants: a bunch that ripens, drops its fruit one at a time, and can be picked up.
 //
@@ -27,6 +28,8 @@ const RIPE = [0.78, 0.55, 0.035];
 const mix = (a, b, t) => a + (b - a) * t;
 
 export function buildFruit(scene, mats, { ground, daySeconds = 360, tops = null, shadows = null } = {}) {
+	// Seeded, so which banana lets go which way is the same on every load of the same visit.
+	const dice = randomGenerator(1013);
 	const crowns = (tops || scene.bananaTops || []).slice(0, BUNCHES);
 	// Every part casts, added as it is made: the basket and the stalk used to be missing from the sun's list entirely.
 	const cast = (mesh) => {
@@ -207,7 +210,7 @@ export function buildFruit(scene, mats, { ground, daySeconds = 360, tops = null,
 							next.state = "falling";
 							next.fall = 0;
 							// It falls from where it hangs, out from under the plant and not straight down into the stem.
-							const a = Math.random() * Math.PI * 2;
+							const a = dice() * Math.PI * 2;
 							next.x = bunch.crown.x + Math.sin(a) * 0.35 * bunch.crown.scale;
 							next.z = bunch.crown.z + Math.cos(a) * 0.35 * bunch.crown.scale;
 							next.mesh.parent = null;

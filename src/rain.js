@@ -12,6 +12,8 @@ import { LIGHT_SLOTS } from "./materials.js";
 //
 // Under `?still=1` the shower stands still with everything else, so two pictures are the same picture.
 
+import { randomGenerator } from "./noise.js";
+
 const { MeshBuilder, StandardMaterial, Color3 } = BABYLON;
 
 /** When it rains, in villa hours from midnight, and for how long. */
@@ -23,6 +25,11 @@ const SHOWERS = [
 ];
 /** How long the garden stays wet after the last drop, in villa hours. */
 const WET_AFTER = 0.9;
+
+// One seeded generator for the whole module: where the drops start and where the rings land. `rand()` was used here at
+// first and two still pictures of the same rain came back 3.73% different (13,435 pixels), which breaks the rule this folder keeps
+// everywhere else — a picture drawn twice has to mean the same thing.
+const rand = randomGenerator(4711);
 
 const DROPS = 1400;
 const SPREAD = 26; // metres across the box of rain that follows the visitor
@@ -93,10 +100,10 @@ export function buildRain(scene, { camera, hourNow, force = -1, ground = null, w
 	const drop = [];
 	for (let i = 0; i < DROPS; i++) {
 		drop.push({
-			x: (Math.random() - 0.5) * SPREAD,
-			z: (Math.random() - 0.5) * SPREAD,
-			y: Math.random() * TOP,
-			fall: FALL_MIN + Math.random() * (FALL_MAX - FALL_MIN),
+			x: (rand() - 0.5) * SPREAD,
+			z: (rand() - 0.5) * SPREAD,
+			y: rand() * TOP,
+			fall: FALL_MIN + rand() * (FALL_MAX - FALL_MIN),
 		});
 	}
 	const copies = [];
@@ -244,8 +251,8 @@ export function buildRain(scene, { camera, hourNow, force = -1, ground = null, w
 					ringIn = 0.32;
 					const water = waters[ringAt++ % waters.length];
 					const box = water.box;
-					const x = box.x0 + 0.25 + Math.random() * Math.max(0.1, box.x1 - box.x0 - 0.5);
-					const z = box.z0 + 0.25 + Math.random() * Math.max(0.1, box.z1 - box.z0 - 0.5);
+					const x = box.x0 + 0.25 + rand() * Math.max(0.1, box.x1 - box.x0 - 0.5);
+					const z = box.z0 + 0.25 + rand() * Math.max(0.1, box.z1 - box.z0 - 0.5);
 					if (water.splash) water.splash(x, z, { across: 0.08, span: 0.3, show: 0.3 * strength, life: 0.9 });
 			state.rings++;
 				}

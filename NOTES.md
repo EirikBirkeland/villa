@@ -15487,3 +15487,20 @@ notes is where they are measured.
 
 Nothing in this list needs attention. It is here to be compared against, and the next session that finds a different number should ask
 why before believing either of them.
+
+## Session the hundred and forty-second: the rain is the same rain twice
+
+This folder's oldest rule about pictures is that one drawn twice must mean the same thing — it is why `?still=1` exists and why the
+release preview was pinned. The rain and the fruit broke it: both used `Math.random()`, and **two still pictures of the same shower came
+back 3.73% different** (13,435 pixels of 360,000, worst 276 of 765), because the 1,400 drops started in a different place every load. A
+rain picture could not be compared with another rain picture at all, which is exactly the sort of thing that goes unnoticed until
+somebody tries to weigh a change.
+
+**WHAT CHANGED.** Both modules now take their randomness from `randomGenerator` in `src/noise.js` with a fixed seed — 4711 for the rain
+(drop places, fall speeds, and where the rings land on the pond and the pool) and 1013 for the fruit (which banana lets go which way).
+Measured after: two still pictures of the same shower are **byte-identical** (0 pixels, worst 0). The bananas still fall in different
+directions — thirty of them, in four distinct quarters — and `tools/living.js` passes whole.
+
+**WHY IT MATTERS HERE MORE THAN ELSEWHERE.** Every other moving thing in the Villa was already seeded: the clouds, the grass, the
+creatures, the rocks. A viewer will never see the difference; a *tool* will — `tools/where.js`, `tools/compare.js`, the preview
+comparison — and a random scene turns every one of them into a measurement of noise.

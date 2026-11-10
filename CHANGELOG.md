@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.180.0 — 2026-11-10 · The rain is the same rain twice
+
+- **The rain and the falling bananas are seeded**, so a still picture of the same shower is now the same picture. Two of them used
+  to differ by 3.73% of the frame, because every one of the 1,400 drops started somewhere new on each load.
+- Nothing looks different: the bananas still fall in different directions and the shower falls where it always did — it is merely
+  reproducible, as everything else in the Villa already was.
+
 ## 0.179.0 — 2026-11-10 · The pots and the baskets cast shadows too
 
 - **The planting pots, their rims and soil, the dishes and the banana baskets cast nothing at all** — while the plants and the fruit
