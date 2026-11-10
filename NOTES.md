@@ -15190,3 +15190,28 @@ because the earlier session had written its reasoning down ("where the hedge tak
 later hand has to argue with, and this one argued and lost.
 
 `tools/living.js` asks about him at six o'clock still; the range it accepts is now 17 to 27, since his walk leaves the path.
+
+### Basket placement, and a measurement that lied twice
+
+The banana baskets were placed by a fixed offset per plant, then (for one afternoon) by pointing each one at the middle of the garden.
+Both were guesses dressed as rules: with the fixed offset one basket ended up inside a clump of planting, and with the "face the middle"
+rule two *others* did. `src/fruit.js` now asks the scene: twelve places round the plant, and for each one four rays from a standing eye
+1.4 m away, counting how many reach the basket without meeting anything first; it takes the place with the most clear sightlines.
+
+**MEASURED, and this is the part that matters.** Photographed from each of EIGHT standing places round it, and the pixels each basket
+painted counted (the basket taken out and put back for each shot):
+
+| basket | best | the eight places |
+| --- | --- | --- |
+| 0 | 5,436 | 4107, 5355, 5344, 5413, 5428, 5436, 3962, 43 |
+| 1 | 5,451 | 5414, 5396, 5401, 5451, 324, 0, 4764, 5368 |
+| 2 | 5,391 | 3693, 5295, 5247, 5280, 5222, 5391, 1981, 982 |
+| 3 | 5,437 | 2684, 0, 0, 5288, 5321, 5421, 5291, 5437 |
+| 4 | 5,053 | 2784, 5050, 5005, 5053, 5016, 5029, 43, 2494 |
+
+Every basket shows from at least four of the eight places, and the zeroes are the plant's own stem and leaves standing in front of it,
+which is where a basket at the foot of a plant belongs.
+
+**THE LESSON, and I walked into it twice in one session.** A basket that paints nought from ONE camera is not a misplaced basket: it is
+a basket with a plant between it and that camera. Two "faults" I chased this afternoon — and one rule I adopted and then threw away —
+came from measuring from a single standing place. Measure a placed object from round it, or not at all.

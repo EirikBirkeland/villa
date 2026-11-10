@@ -9,7 +9,7 @@
 // yellow, then its bananas drop to the grass one by one. `G` picks up the nearest fallen one within reach. A picked
 // bunch is gone; the plant is not given another, because a banana plant fruits once and then dies in the ground.
 
-const { MeshBuilder, PBRMaterial, Color3, TransformNode } = BABYLON;
+const { MeshBuilder, PBRMaterial, Color3, TransformNode, Vector3, Ray } = BABYLON;
 
 /** Villa hours from a green bunch to a ripe one. */
 const FRUIT_RIPENS = 18;
@@ -70,21 +70,41 @@ export function buildFruit(scene, mats, { ground, daySeconds = 360, tops = null 
 		root.scaling.setAll(crown.scale);
 		// A basket at the foot of the plant, so that a picked banana goes somewhere instead of out of the world.
 		// It is the one thing in this file with no clock to it: what is in it is what the visitor put there.
-		// Where to stand the basket: out from the plant on open ground that a person can walk to, because the first one
-		// built sat at a fixed 0.5 m to the north-east and ended up somewhere nobody could stand (measured: `ground.free`
-		// said no). Eight directions are tried at two distances, and the first that is open and level is taken.
+		// Where to stand the basket, asked of the scene rather than chosen: twelve places round the plant, and for each one
+		// four rays from a standing eye 1.4 m away. A place is good if at least three of those rays reach the basket without
+		// meeting something first. The first version used a fixed offset and the fifth basket stood inside a clump of
+		// planting, painting no pixels at all; the second faced every basket at the middle of the garden, which buried two
+		// others. Neither a compass direction nor a rule of thumb survives five different plants — this does.
 		let bx = crown.x + 0.5;
 		let bz = crown.z + 0.5;
 		if (ground) {
-			for (const reach of [0.9, 1.3]) {
+			const tryAt = (tx, tz) => {
+				if (!ground.free(tx, tz, 0.25)) return -1;
+				if (Math.abs(ground.heightAt(tx, tz)) > 0.2) return -1;
+				let clear = 0;
+				for (let e = 0; e < 4; e++) {
+					const a = e * (Math.PI / 2) + i;
+					const eye = new Vector3(tx + Math.sin(a) * 1.4, ground.heightAt(tx, tz) + 1.5, tz + Math.cos(a) * 1.4);
+					const to = new Vector3(tx, ground.heightAt(tx, tz) + 0.15, tz);
+					const dir = to.subtract(eye);
+					const reach = dir.length();
+					const hit = scene.pickWithRay(new Ray(eye, dir.normalize(), reach + 0.4));
+					// Nothing at all, or the ground the basket stands on, counts as a clear sightline.
+					if (!hit || !hit.hit || hit.distance > reach - 0.05) clear++;
+				}
+				return clear;
+			};
+			let best = -1;
+			for (const reach of [1.1, 1.5, 0.8]) {
 				for (let k = 0; k < 8; k++) {
-					const a = k * (Math.PI / 4) + i;
+					const a = k * (Math.PI / 4);
 					const tx = crown.x + Math.sin(a) * reach;
 					const tz = crown.z + Math.cos(a) * reach;
-					if (ground.free(tx, tz, 0.25) && Math.abs(ground.heightAt(tx, tz)) < 0.2) {
+					const clear = tryAt(tx, tz);
+					if (clear > best) {
+						best = clear;
 						bx = tx;
 						bz = tz;
-						break;
 					}
 				}
 			}

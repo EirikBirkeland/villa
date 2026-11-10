@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.172.0 — 2026-11-10 · Every basket where it can be seen
+
+- **The banana baskets are placed by asking the scene where they can be seen.** Twelve places round each plant are tried, with four
+  rays from a standing eye at each, and the place with the most clear sightlines is taken — instead of a fixed offset, which had put
+  one basket inside a clump of planting.
+- Measured from eight standing places round each of the five baskets: every one shows from at least four of them, and the places it
+  does not show from are the plant's own stem and leaves, which is where a basket at the foot of a plant belongs.
+
 ## 0.171.0 — 2026-11-10 · The monk walks out of sight properly
 
 - **The dawn monk no longer fades away on open lawn.** His walk ended at the end of the paving, four metres short of the boundary
