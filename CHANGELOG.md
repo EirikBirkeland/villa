@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.177.0 — 2026-11-10 · Every surface takes the same number of lamps
+
+- **The rain, the puddles, the bananas and the monk were lit by four lamps where everything around them took eight.** They were made
+  outside the file that sets that cap, so they kept the library's default; they now take the Villa's own, and a surface standing in a
+  garden of lamps is lit like its neighbours instead of going flat.
+- Measured by walking every material in the scene: thirteen at four before (eleven of them these new ones, and two that are not lit
+  surfaces at all), a hundred and seventy-one at eight now.
+
 ## 0.176.0 — 2026-11-10 · Every surface filters like the rest
 
 - **The four planting pots' soil was the only surface in the garden not using 16x anisotropic filtering.** Cloning a material copies

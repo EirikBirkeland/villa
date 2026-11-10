@@ -15309,3 +15309,19 @@ and not its canvas — measured: the pot soil's albedo goes 1.79 dry, 0.99 just 
 **THE LESSON.** A clone is not a copy of the numbers you set on the original. Anything cloned must have its filtering, its light slots
 (`src/materials.js` sets `maxSimultaneousLights` for the same reason) and its flags asked about separately — and the way to find out is
 to walk every texture in the scene and print the levels, which is one evaluate and would have found this the day it was written.
+
+## Session the hundred and thirty-ninth: every surface takes the same number of lamps
+
+`src/materials.js` gives every material it makes a cap on how many lamps may light it — `LIGHT_SLOTS`, which is eight here and can be
+dialled — because a shader with a slot for each lamp is expensive and the library fills the slots with the NEAREST lamps. The materials
+that this session's modules made OUTSIDE `materials.js` never got that cap, and so took the library's default of **four**.
+
+**MEASURED.** Walking every material in the scene and printing `maxSimultaneousLights`: thirteen at four — `rainSkin`, `rainPuddle`, the
+five `bananaFruit`, `monkRobe`, `monkCloth`, `monkSkin`, `monkBowl`, and two that are not lit surfaces at all (the flashlight's beam and
+the library's own `default material`) — against a hundred and sixty at eight. A rain streak, a puddle, a bunch of bananas or a monk
+standing among eight garden lamps was being lit by four of them, and the hedge behind him by eight. Whether that shows on a given night
+depends on where the lamps are, which is exactly the sort of thing that shows as "he looks a bit flat over there" and is never chased.
+
+**THE FIX.** `LIGHT_SLOTS` is exported from `src/materials.js` and the three modules import it: the rain's two skins, the bananas' paint
+and the monk's four are capped like everything else. Walking the materials again: **171 at eight, and two at four** — the flashlight's
+beam, which is emissive and lit by nothing, and `default material`, which nothing stands in.

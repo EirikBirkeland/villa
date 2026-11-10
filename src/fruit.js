@@ -1,3 +1,4 @@
+import { LIGHT_SLOTS } from "./materials.js";
 // Bananas on the garden's own banana plants: a bunch that ripens, drops its fruit one at a time, and can be picked up.
 //
 // The edict asks for fruit trees "whose fruit ripens, drops, and can be picked". The garden already grows banana plants
@@ -47,6 +48,7 @@ export function buildFruit(scene, mats, { ground, daySeconds = 360, tops = null 
 		skin.roughness = 0.55;
 		skin.metallic = 0;
 		skin.environmentIntensity = 0.6;
+		skin.maxSimultaneousLights = LIGHT_SLOTS;
 		const bananas = [];
 		for (let k = 0; k < 6; k++) {
 			// A hand of bananas: two rows of three, each one a short bent finger. A squashed sphere reads as a banana at

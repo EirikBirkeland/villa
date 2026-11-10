@@ -105,7 +105,7 @@ export const MOON_TINT = [0.42, 0.58, 1];
  * for it. `?slots=6` puts the old budget back for the weighing (`tools/lightslots.js` asks the same question
  * for the garden's posts and festoons).
  */
-const LIGHT_SLOTS = (() => {
+export const LIGHT_SLOTS = (() => {
 	// Guarded for the tools that read these modules in node, where there is no window at all.
 	const search = typeof window === "undefined" ? "" : window.location.search;
 	const asked = new URLSearchParams(search).get("slots");

@@ -1,3 +1,4 @@
+import { LIGHT_SLOTS } from "./materials.js";
 // The dawn visitor: a monk on his alms round walks up the path past the house at first light, and is gone by breakfast.
 //
 // The edict's last item: "visitors at dawn: a monk on his alms round passing the gate, or a vendor's cart on the road outside
@@ -61,6 +62,9 @@ export function buildVisitor(scene, mats, { ground }) {
 	const bowl = MeshBuilder.CreateCylinder("monkBowl", { diameterTop: 0.26, diameterBottom: 0.18, height: 0.12, tessellation: 12 }, scene);
 	bowl.position.set(0, 0.92, 0.24);
 	bowl.material = bowlMat;
+	// At dawn there are few lamps on him, but the cap is the same rule for every surface in the Villa and he is a surface:
+	// without this the four nearest lamps would light him while the hedge behind him took eight.
+	for (const mat of [robe, cloth, skin, bowlMat]) mat.maxSimultaneousLights = LIGHT_SLOTS;
 	bowl.parent = root;
 	for (const mesh of root.getChildMeshes(false)) {
 		mesh.receiveShadows = true;

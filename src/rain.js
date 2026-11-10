@@ -1,3 +1,4 @@
+import { LIGHT_SLOTS } from "./materials.js";
 // The afternoon shower: a short, heavy fall of rain over the garden, the light gone flat while it falls, and
 // the ground left wet afterwards.
 //
@@ -81,6 +82,8 @@ export function buildRain(scene, { camera, hourNow, force = -1, ground = null, w
 	skin.alpha = 0.42;
 	skin.backFaceCulling = false;
 	skin.disableDepthWrite = true;
+	// The Villa's own cap, or these two would be lit by the four nearest lamps while everything beside them takes eight.
+	skin.maxSimultaneousLights = LIGHT_SLOTS;
 	streak.material = skin;
 	streak.rotation.z = 0.06; // the lean the wind gives every drop
 	streak.isPickable = false;
@@ -126,6 +129,7 @@ export function buildRain(scene, { camera, hourNow, force = -1, ground = null, w
 		// Drawn from both sides: the wobbled cylinder's top faces away from the camera as built, and a culled
 		// puddle is no puddle at all — it measured as drawn, ready and invisible until this line.
 		skin.backFaceCulling = false;
+		skin.maxSimultaneousLights = LIGHT_SLOTS;
 		let seed = 20261110;
 		const rand = () => {
 			seed = (seed + 0x6d2b79f5) >>> 0;
