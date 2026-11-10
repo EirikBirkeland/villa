@@ -18,7 +18,7 @@ the world (measured: the start view ended at y = -45 m). Do not put it back.
 
 ## Where the Villa stands — read this first
 
-**Released:** `releases/v0.179.0`, in the owner's menu. Everything the edict asked for is in it. The releases of the session of
+**Released:** `releases/v0.181.0`, in the owner's menu. Everything the edict asked for is in it. The releases of the session of
 2026-11-10, in order, were: 0.156.0 the Workbench frog on the pond's stones · 0.157.0 a ginger cat in the sala · 0.158.0 the
 afternoon shower, puddles and frogs out in the rain · 0.159.0 feeding the koi with `K` · 0.160.0 four planting pots on the west
 deck, `P` to plant and `H` to water · 0.161.0 bananas that ripen, fall and are picked up with `G` · 0.162.0 wet surfaces that
@@ -27,7 +27,8 @@ turtle and cat, and a shorter list of keys · 0.166.0 two showers a day · 0.167
 pots · 0.168.0 five bunches, hung where they show · 0.169.0 the pots are solid furniture · 0.170.0 rain breaks the water ·
 0.171.0 the monk walks into the hedge · 0.172.0 every basket where it can be seen · 0.173.0 the watering can makes a sound ·
 0.174.0 a dish for the marigolds · 0.175.0 rendering at the screen's own pixel density · 0.176.0 every surface filters alike ·
-0.177.0 every surface takes the same number of lamps · 0.178.0 who receives a shadow · 0.179.0 the pots and baskets cast one.
+0.177.0 every surface takes the same number of lamps · 0.178.0 who receives a shadow · 0.179.0 the pots and baskets cast one · 0.180.0 the rain and the falling bananas seeded, so a still picture
+of a shower is the same picture twice · 0.181.0 `?pots=0` and `?fruit=0`, so the two can be weighed against nothing.
 
 **The habit that found all of this.** Walking every thing of a kind in the live scene and printing one property of each is what
 turned up most of the faults after 0.169.0 — every texture's filtering, every material's lamp slots, every shadow caster and every
