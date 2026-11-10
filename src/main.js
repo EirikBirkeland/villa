@@ -150,6 +150,7 @@ function boot() {
 	//   ?rocket=0                   leave the launcher out, and keep the house standing (see src/rocket.js)
 	//   ?stream=0                   take the watercourse out of the garden (see src/stream.js)
 	//   ?shadowpx=4096              the sun's shadow map, in pixels across
+	//   ?dpr=1                      render at this pixel density instead of the screen's own (0.25 to 4)
 	//   ?monk=0                     leave the dawn visitor off his path (see src/visitor.js)
 	//   ?rain=1                     it rains now, and 0 never rains; left out, two showers a day
 	//                               (see src/rain.js)
@@ -167,7 +168,13 @@ function boot() {
 	const dial = (name, value) => (switches.has(name) ? Number(switches.get(name)) : value);
 
 	engine = new Engine(canvas, true, { stencil: true, preserveDrawingBuffer: false, antialias: true }, true);
-	engine.setHardwareScalingLevel(1 / Math.min(1, window.devicePixelRatio || 1));
+	// THE SCREEN'S OWN DENSITY, not the CSS size. This line used to read `1 / Math.min(1, devicePixelRatio)`, which is 1 on every
+	// screen denser than standard — so on a 2x display the Villa drew 800 pixels across an 800-pixel window and the browser
+	// stretched it, at half the detail the screen was asking for. Measured at a device ratio of 2: a render width of 800 for a
+	// client width of 800. The edict asks for the screen's full pixel ratio on an RTX 5090, so the ratio is used as it is, and
+	// `?dpr=1` puts it back for anything that has to run on less.
+	const pixelRatio = dial("dpr", window.devicePixelRatio || 1);
+	engine.setHardwareScalingLevel(1 / Math.max(0.25, pixelRatio));
 	scene = new Scene(engine);
 	scene.autoClear = true;
 

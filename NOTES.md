@@ -15270,3 +15270,22 @@ material, so the two harvests look like they belong to the same garden.
 **MEASURED.** Three pots planted, watered and grown to 1.00, then picked: each went back to 0.45-0.48 of growth with the dish holding
 one flower (that is `pickedFlowers.length`, read from the page), and the dish and its flower paint 22,262 px from 0.8 m. No console
 errors. `tools/living.js` now asks the question too: its pot loop reports "the dish holds 1", and faults if a picked flower goes nowhere.
+
+## Session the hundred and thirty-seventh: the screen's own pixel density
+
+**A CLAIM IN THESE NOTES WAS FALSE.** An earlier session wrote that the Villa renders at "full pixel ratio" and quoted the line:
+`engine.setHardwareScalingLevel(1 / Math.min(1, window.devicePixelRatio || 1))`. That expression is **1 on every screen denser than
+standard** — the `min` caps it at one — so on a 2x display the Villa drew 800 pixels across an 800-pixel window and the browser
+stretched it. Measured before the change, at a device ratio of 2: `renderWidth 800, clientWidth 800, scaling 1`. The edict asks for
+"rendering at the screen's full pixel ratio" on an RTX 5090, and this was the opposite.
+
+**WHAT IT IS NOW.** `1 / max(0.25, devicePixelRatio)`, with `?dpr=1` to put it back for anything that has to run on less. Measured
+after: at ratio 1, render 800 of 800 (unchanged, so no existing picture moves); at ratio 2, render **1600** of 800, and the palette of
+one still frame rises from 3,457 to **4,307** colour bins at the same mean — more detail resolved, not a different picture. With
+`?dpr=1` at ratio 2, back to 800. No console errors in any of the three.
+
+**THE COST IN THIS SANDBOX.** Median frame of 20: 13.2 ms at ratio 1, 22.3 ms at ratio 2, and 18.9 ms at ratio 2 with the dial back at
+1. This machine draws in software, where fill rate is the whole of the cost; the card the Villa is aimed at will not behave like that.
+
+**THE LESSON, again the same one.** The line was quoted into these notes as proof of a requirement, and nobody had asked it what it
+evaluates to. A quotation is not a measurement: put the expression in a browser and read the number.

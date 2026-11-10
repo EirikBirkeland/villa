@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.175.0 — 2026-11-10 · The screen's own pixel density
+
+- **The Villa renders at the real density of your screen.** Until now it drew at the CSS size and let the browser stretch the
+  picture, so on a 2x display every pixel of the render covered two of the screen's — half the detail the monitor was asking for.
+  Measured at a device ratio of 2: 800 pixels across an 800-pixel window before, 1600 after, and the palette of one still frame rose
+  from 3,457 to 4,307 colours.
+- Nothing changes on a standard 1x screen, and `?dpr=1` puts the old behaviour back if it is ever too heavy.
+
 ## 0.174.0 — 2026-11-10 · A dish for the marigolds
 
 - **A picked marigold goes into a small terracotta dish beside its pot**, heaped with each one up to six, instead of ceasing to
