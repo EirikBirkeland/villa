@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.184.0 — 2026-11-10 · A lamp and a cat that walks
+
+- **The garden's bollards can light the animals wherever they are.** Each post's list of what it may light was made once at boot from
+  where things stood, and only two of the eight could light the cat — the two beside its cushion — so a cat that walked away at night
+  was moonlit while the paving under it stayed lamp-lit. All eight can light the frogs, the turtles and the cat now.
+- Only eligibility changed: a surface still takes its own eight nearest lamps, so nothing else in the garden loses light to them.
+
 ## 0.183.0 — 2026-11-10 · The flag and the list
 
 - **The shadow casters now carry the `castShadow` flag as well as being on the sun's list**, so anything that rebuilds that list from

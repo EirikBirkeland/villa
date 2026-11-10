@@ -15561,3 +15561,22 @@ should be), then the clock set to six — monk back to 5 of 5, pots still 16 of 
 
 **The rule.** In Babylon a mesh casts if it is in the list; a mesh is in the list after a rebuild if it carries the flag. Anything that
 sets one must set the other, and anything enabled only sometimes must be re-added when it appears.
+
+## Session the hundred and forty-sixth: a lamp and a cat that walks
+
+The garden's eight bollards are given `includedOnlyMeshes` — a list of what each may light — built once at boot from where everything
+STANDS, so that a post spends its reach on the paving and planting near it and not on the house or the pavilion. The cat is the one
+animal in this garden that goes wherever the visitor goes, and the list had no way to know that.
+
+**MEASURED, at ten at night.** Walking the posts and asking how many of the cat's 27 meshes each could light: **2 of 8** — the two near
+the sala, because that is where the cat was sleeping when the lists were made. So a cat crossing the west lawn stood moonlit on
+lamp-lit paving, and one walking up the south path would have done the same.
+
+**THE FIX.** After the lists are built, every frog, turtle and cat mesh is added to every bollard's list. This adds ELIGIBILITY only: a
+surface still takes its own eight nearest lamps, so no paving loses a slot to an animal across the garden. Measured after: **8 of 8**
+posts carry the cat's 27 meshes and a frog's 22, and a bollard asked directly answers `canAffectMesh` true for a cat standing 1.13 m from
+it, inside its 5 m reach.
+
+**WHY IT IS WRITTEN DOWN RATHER THAN JUST DONE.** The lists look like a performance measure and are easy to leave alone; the fault they
+produce only shows at night, only on the one animal that moves, and only while it is away from where it started — which is exactly the
+sort of thing that survives a dozen sessions of looking at pictures.

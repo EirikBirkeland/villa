@@ -1144,6 +1144,19 @@ function boot() {
 		}
 	}
 
+	// A garden bollard may light the animals that walk past it, whatever its list was made from at boot. Those lists above are
+	// built from where things STAND then, and the cat goes wherever the visitor goes: at ten at night two of the eight posts
+	// could light it (the ones near its cushion) and the rest could not, so a cat crossing the west lawn was moonlit while the
+	// paving under it was lamp-lit. This adds only ELIGIBILITY — each surface still takes its own eight nearest lamps.
+	if (creatures) {
+		const animals = [];
+		for (const a of [...creatures.frogs, ...creatures.turtles, ...creatures.cats]) animals.push(...a.root.getChildMeshes(false));
+		for (const lamp of scene.lights) {
+			if (lamp.name.indexOf("lampPostLight") !== 0 || !lamp.includedOnlyMeshes) continue;
+			for (const mesh of animals) if (lamp.includedOnlyMeshes.indexOf(mesh) < 0) lamp.includedOnlyMeshes.push(mesh);
+		}
+	}
+
 	// The day has to be counted and not merely told, because "every few days" is the whole of the raven's bill and
 	// the day clock only knows the hour. It ticks when the hour goes past midnight, and so a page left open
 	// overnight gets its coin overnight, which is what a bird would have done.
