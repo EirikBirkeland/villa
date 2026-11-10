@@ -14942,3 +14942,11 @@ because moving the shower to the arrival hour would put rain in every release pr
 **TWO FILES ARE MODIFIED AND NOT MINE.** `releases/progress.json` is the harness's own ledger and is rewritten outside this session (it
 now names 0.165.0); `AGENTS.md` carries the owner's edit that replaces the persona text with the plain instructions. Neither has been
 committed, reverted or touched by this session, and neither should be taken as work to be cleaned up.
+
+### The menu, audited (same session)
+
+Every version listed in `releases/releases.json` was checked on disk: **none of the 219 lacks an `index.html`**, and there is no folder
+under `releases/` that the menu does not name. What the check did find is history, not faults, and history must not be edited: 152 of
+them have no `models/` folder because that folder did not exist before 0.156.0, and twelve (0.3.0 to 0.7.3) have no `preview.png`
+because previews came in at 0.8.0. The eleven releases from 0.155.0 to 0.165.0 are complete — page, preview, `src/main.js`, `models/`
+and the Babylon build. The menu is sound.
