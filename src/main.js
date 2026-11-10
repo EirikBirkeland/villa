@@ -31,6 +31,7 @@ import { mergeStatic, refreshShadowCasters } from "./merge.js";
 import { buildRain } from "./rain.js";
 import { buildPlanting } from "./planting.js";
 import { buildFruit } from "./fruit.js";
+import { buildVisitor } from "./visitor.js";
 
 const {
 	Engine, Scene, FreeCamera, Vector3, Color3, Color4, DefaultRenderingPipeline,
@@ -148,6 +149,7 @@ function boot() {
 	//   ?rocket=0                   leave the launcher out, and keep the house standing (see src/rocket.js)
 	//   ?stream=0                   take the watercourse out of the garden (see src/stream.js)
 	//   ?shadowpx=4096              the sun's shadow map, in pixels across
+	//   ?monk=0                     leave the dawn visitor off his path (see src/visitor.js)
 	//   ?rain=1                     it rains now, and 0 never rains; left out, one afternoon downpour a day
 	//                               (see src/rain.js)
 	//   ?shadowq=high|pcss|poisson  how that map is read: crisp or soft (see src/world.js)
@@ -1237,6 +1239,9 @@ function boot() {
 
 	// Bananas on the garden's own plants: they ripen in villa hours, drop, and are picked up with `G`.
 	const fruit = buildFruit(scene, mats, { ground, daySeconds: still ? 0 : dial("daylen", 360) });
+
+	// The dawn visitor: a monk on his alms round up the south path, out before breakfast and gone by it.
+	const visitor = dial("monk", 1) > 0 ? buildVisitor(scene, mats, { ground }) : null;
 	{
 		const held = new Set();
 		window.addEventListener("keydown", (event) => {
@@ -1363,6 +1368,7 @@ function boot() {
 		}
 		planting.animate(still ? 0 : delta);
 		fruit.animate(still ? 0 : delta);
+		if (visitor) visitor.animate(day.hour, still ? 0 : delta, still ? 0 : dial("daylen", 360));
 		const under = Math.max(launcher ? launcher.shade : 0, rain ? rain.shade : 0);
 		if (under > 0) {
 			const wrote = day.state.lamps;
@@ -1419,7 +1425,7 @@ function boot() {
 	document.body.classList.add("ready");
 	// `clouds` is here for `tools/skybands.js`, which reads the hour back off the dome's own material
 	// (`mat.painted`, written by `paint` in `src/clouds.js`) to check what elevation the sun stands at.
-	window.__villa = { engine, scene, camera, mats, planting, fruit, sun, sunLight: light, hemi, bounce, ground, walk, pipeline, tone, occlusion, rain, creatures, koi, shark, pond, pool, stream, duck, fireflies, day, sound, geckos, raven, gun, launcher, flashlight, museum, clouds };
+	window.__villa = { engine, scene, camera, mats, planting, fruit, visitor, sun, sunLight: light, hemi, bounce, ground, walk, pipeline, tone, occlusion, rain, creatures, koi, shark, pond, pool, stream, duck, fireflies, day, sound, geckos, raven, gun, launcher, flashlight, museum, clouds };
 	// The two numbers a bite leaves, for the tools. Read them to see what the animal left behind; write them to
 	// pose a flinch, because a jolt that lasts a third of a second is not something a picture can wait for.
 	window.__villa.bite = {

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.163.0 — 2026-11-10 · The monk at dawn
+
+- **A monk walks the south path at first light.** He comes round the corner by the house between half past five and seven,
+  saffron robe and bowl, and walks out through the gate before the sun is up. Stand on the path and turn round at dawn and
+  you will meet him going the other way.
+- He is built as an outline, not a portrait: robe, shoulder cloth, shaved head, bowl. `?monk=0` leaves him out.
+
 ## 0.162.0 — 2026-11-10 · Wet leaves, and a garden that dries
 
 - **Everything dry goes glossy while it is wet.** Leaves, stone and boards catch the light for as long as the rain is on them,

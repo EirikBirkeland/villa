@@ -14800,3 +14800,24 @@ frogs ask the same number, so with `?rain=0` at three in the afternoon they were
 **AFTER THE FIX.** In the shower: wet 1, raining true, hedge shine 0.093, and the frogs 140 sit / 26 call / 9 hop with no dives. Dry at
 the same hour: wet 0, shine 0.055, and the frogs 86 samples under the water with 2 dives. A shower started at 15.5 h and let run at a
 120-second day dried to wet 0.09 by 17.0 h and 0 by 21.0 h, with the shine back to its dry number.
+
+## Session the hundred and twenty-second: the monk at dawn
+
+The edict's last item: visitors at dawn, a monk on his alms round past the gate or a vendor's cart outside the wall. There is no
+road behind this boundary — it is a two-metre hedge all the way round — so the monk walks the south path instead: `src/visitor.js`,
+a saffron robe as one cone, the folded shoulder cloth, a shaved head with a neck, and an alms bowl at his waist. No face, no hands,
+no feet: he is built to be read at ten to fifteen metres in the half light, and the outline is the whole of him. He walks out of the
+garden — from the corner by the house to the gate — across a window of 5.5 to 7.0 villa hours and is gone by breakfast. `?monk=0`
+leaves him out.
+
+**MEASURED.** At six o'clock he stands at z 18.7 on the path; at noon `visitor.state.out` is false and no part of him is in the
+scene. Against the same dawn with `?monk=0`, he paints 43,200 pixels in a box 150 wide and 418 tall (his own 1.6 m plus the long
+shadow he throws at that hour) in saffron (150,88,31) against a dark garden (23,24,9). Walking, sampled every 2.5 s with a 240-second
+day: z 18.92 at 6.28 h, 18.32 at 6.53, 17.71 at 6.79, and out of the window by 7.04. No console errors. Picture
+`4313-dawn-monk.png`.
+
+**TRAPS.** (1) He is drawn away from the villa on purpose: walking IN, the moment he stops existing would have happened in the open on
+the lawn in full view; walking OUT puts it at the gate, where the hedge takes him. (2) He had the `?still=1` fault the rain had — he
+faded in on a delta that a still frame never supplies, so every picture of him was of an empty path. (3) Taking a "him against no
+him" picture by disabling his root does nothing: his own frame re-enables it, exactly as the puddles are re-enabled every frame. The
+control is `?monk=0`, a second page.
