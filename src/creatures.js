@@ -129,7 +129,7 @@ const ROACH_SHOWN_CM = 14;
  * Builds every creature and hands back the one thing `main.js` needs: `animate`.
  * `ground` is the visitor's own ground, so a cockroach walks on the paving it is on and not through it.
  */
-export function buildCreatures(scene, mats, ground, { roachCm = ROACH_SHOWN_CM, frogCm = FROG_SHOWN_CM, turtleCm = TURTLE_SHOWN_CM, catCm = CAT_SHOWN_CM, visitor = null, perches = [], pond = null, sound = null, isNight = () => false } = {}) {
+export function buildCreatures(scene, mats, ground, { roachCm = ROACH_SHOWN_CM, frogCm = FROG_SHOWN_CM, turtleCm = TURTLE_SHOWN_CM, catCm = CAT_SHOWN_CM, visitor = null, weather = null, perches = [], pond = null, sound = null, isNight = () => false } = {}) {
 	const beasts = [];
 	let seed = 7;
 	for (const b of BUTTERFLIES) beasts.push(makeButterfly(scene, mats, { ...b, seed: seed++ }));
@@ -166,7 +166,7 @@ export function buildCreatures(scene, mats, ground, { roachCm = ROACH_SHOWN_CM, 
 	for (let i = 0; i < FROG_SPOTS.length; i++) {
 		const spot = FROG_SPOTS[i];
 		const perch = frogHomes[i];
-		if (perch) frogs.push(makeFrog(scene, mats, { tag: i + 1, perch, perches: frogStones, long: frogCm / 100, seed: spot.seed, pond, bold: spot.bold, sound, isNight, croakAt: spot.croak }));
+		if (perch) frogs.push(makeFrog(scene, mats, { tag: i + 1, perch, perches: frogStones, long: frogCm / 100, seed: spot.seed, pond, bold: spot.bold, sound, isNight, weather, croakAt: spot.croak }));
 	}
 	return {
 		butterflies: beasts,
@@ -624,7 +624,7 @@ export function joinParts(top) {
  * `?frog=` changes the whole animal and not just its back. What moves on its own is what `croak` moves:
  * the whole animal (it swells and leans), the throat, the eyes and their lids, the front legs and the shins.
  */
-export function makeFrog(scene, mats, { tag, perch, perches, long, seed, pond = null, bold = false, sound = null, isNight = null, croakAt = 9 }) {
+export function makeFrog(scene, mats, { tag, perch, perches, long, seed, pond = null, bold = false, sound = null, isNight = null, weather = null, croakAt = 9 }) {
 	const rand = mulberry(seed);
 	const nodes = buildFrogModel(scene, mats, {});
 	const root = nodes.root;
@@ -665,6 +665,7 @@ export function makeFrog(scene, mats, { tag, perch, perches, long, seed, pond = 
 		bold, // whether a person at the bank is worth a plunge (see `FROG_SPOTS`)
 		sound, // the Villa's ear, or nothing at all if the ear is switched off
 		isNight, // a frog is not asked to croak at noon
+		weather, // how wet it is, nought to one: a frog sits out in the rain and calls in it
 		home: perch, // the stone it came from, and the one it climbs back onto
 		hides: 0, // how many times it has refused to come up while somebody stands at the bank
 		state: "sit",
@@ -748,7 +749,10 @@ export function croak(f, time, delta) {
 		const near = f.pond && f.pond.visitor ? f.pond.visitor() : null;
 		if (near && f.pond.middle) {
 			const reach = Math.hypot(near.x - f.x, near.z - f.z);
-			if (!f.bold && reach < 3.2 && f.rand() < (reach < 1.5 ? 0.85 : 0.45)) {
+			// In the rain it does not run: a wet stone is a good stone, and frogs come out in weather. The
+			// visitor is shut out of this branch while the shower lasts and the frogs stay on their stones.
+			const damp = f.weather ? f.weather() : 0;
+			if (!f.bold && damp < 0.5 && reach < 3.2 && f.rand() < (reach < 1.5 ? 0.85 : 0.45)) {
 				// Straight for the middle of the water — the same line it sits looking away from, and the
 				// snout is turned to it at once, since a frog that turns its head while diving is a frog
 				// that has changed its mind in the air.
@@ -790,7 +794,8 @@ export function croak(f, time, delta) {
 			// different garden from this one. The pitch of it is chosen by the animal's own size inside
 			// `src/sound.js`, so a big frog on a near stone is a deep one and the small one across the water is
 			// a squeak, which is the whole of what makes a chorus instead of a machine.
-			if (f.sound && f.isNight && f.isNight()) {
+			const damp = f.weather ? f.weather() : 0;
+			if (f.sound && ((f.isNight && f.isNight()) || damp > 0.5)) {
 				f.sound.play("frog", { x: f.x, y: f.y + f.long * 0.3, z: f.z }, f.bold ? 1 : 0.7);
 			}
 		} else {

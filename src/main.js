@@ -28,6 +28,7 @@ import { installWaterAlpha } from "./water.js";
 import { patchToneCurve } from "./tone.js";
 import { installOcclusion } from "./occlusion.js";
 import { mergeStatic, refreshShadowCasters } from "./merge.js";
+import { buildRain } from "./rain.js";
 
 const {
 	Engine, Scene, FreeCamera, Vector3, Color3, Color4, DefaultRenderingPipeline,
@@ -67,6 +68,7 @@ let poolCube = null;
 let creatures;
 let shark = null;
 let museum = null;
+let rain = null;
 // Two numbers a bite leaves behind: `knock` is the jolt up the camera and `sting` the red at the edges of
 // the sight. Both are decayed in the render loop and both are the whole of what a bite does to the visitor,
 // who cannot be hurt: there is no health in this Villa and no intention of any. `stingShown` remembers that
@@ -144,6 +146,8 @@ function boot() {
 	//   ?rocket=0                   leave the launcher out, and keep the house standing (see src/rocket.js)
 	//   ?stream=0                   take the watercourse out of the garden (see src/stream.js)
 	//   ?shadowpx=4096              the sun's shadow map, in pixels across
+	//   ?rain=1                     it rains now, and 0 never rains; left out, one afternoon downpour a day
+	//                               (see src/rain.js)
 	//   ?shadowq=high|pcss|poisson  how that map is read: crisp or soft (see src/world.js)
 	//   ?shadowblur=2               blur passes laid over the shadow map, 0 for none
 	//   ?ao=0                       take the crease shadows off; they are on at 0.75 (see
@@ -889,6 +893,8 @@ function boot() {
 		roachCm: dial("roach", 14),
 		frogCm: dial("frog", 13),
 		catCm: dial("cat", 34),
+		// How wet it is, for the frogs: they sit out a shower and call in it.
+		weather: () => (rain ? rain.wetness : 0),
 		visitor: () => camera.position,
 		turtleCm: dial("turtle", 20),
 		sound,
@@ -1201,6 +1207,9 @@ function boot() {
 		onHour: (hour) => { if (plate) plate.textContent = `a Thai pool villa, ${hourWords(hour)}`; },
 	});
 	day.set(day.hour);
+	// The afternoon shower. It follows the visitor, dims the garden while it falls, and leaves a number behind
+	// for how wet the ground is: `?rain=1` rains now, `?rain=0` never, and nothing means an afternoon downfall.
+	rain = buildRain(scene, { camera, hourNow: () => day.hour, force: dial("rain", -1), ground });
 	// `?float=1` is for the tools: the camera is pinned exactly where the address bar put it and no key
 	// moves it. That is not the visitor's fly mode (`?fly=1`, or space): there the ground stops holding
 	// them up, but W A S D still carry them, along the line they are looking.
@@ -1289,8 +1298,9 @@ function boot() {
 		// they say. The sun loses more than the fill does because a cloud stops the sharp light and lets the grey
 		// light through: the shadows go soft and the garden stays legible, which is what a cloud does and is not
 		// the same thing as a dimmer.
-		if (launcher && launcher.shade > 0) {
-			const under = launcher.shade;
+		if (rain) rain.animate(still ? 0 : time, still ? 0 : delta);
+		const under = Math.max(launcher ? launcher.shade : 0, rain ? rain.shade : 0);
+		if (under > 0) {
 			const wrote = day.state.lamps;
 			light.intensity = wrote.sun * (1 - 0.62 * under);
 			hemi.intensity = wrote.hemi * (1 - 0.34 * under);
@@ -1345,7 +1355,7 @@ function boot() {
 	document.body.classList.add("ready");
 	// `clouds` is here for `tools/skybands.js`, which reads the hour back off the dome's own material
 	// (`mat.painted`, written by `paint` in `src/clouds.js`) to check what elevation the sun stands at.
-	window.__villa = { engine, scene, camera, mats, sun, sunLight: light, hemi, bounce, ground, walk, pipeline, tone, occlusion, creatures, koi, shark, pond, pool, stream, duck, fireflies, day, sound, geckos, raven, gun, launcher, flashlight, museum, clouds };
+	window.__villa = { engine, scene, camera, mats, sun, sunLight: light, hemi, bounce, ground, walk, pipeline, tone, occlusion, rain, creatures, koi, shark, pond, pool, stream, duck, fireflies, day, sound, geckos, raven, gun, launcher, flashlight, museum, clouds };
 	// The two numbers a bite leaves, for the tools. Read them to see what the animal left behind; write them to
 	// pose a flinch, because a jolt that lasts a third of a second is not something a picture can wait for.
 	window.__villa.bite = {

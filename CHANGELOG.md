@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.158.0 — 2026-11-10 · The afternoon shower
+
+- **It rains, once an afternoon.** A tropical downpour comes over the garden at about three o\u2019clock villa time and lasts a
+  while: 1400 falling streaks that follow you, the sun and the fill going flat and grey while it falls, and the garden brighter
+  again when it passes. `?rain=1` rains now; `?rain=0` never rains.
+- **Puddles stand on the paving.** They fill in as the stone wets and shrink as it dries, and they are never under a roof.
+- **The frogs come out in it.** In the rain the pond frogs stop diving away from you and sit on their stones, and they call by
+  day as well as at night, which is what frogs do in weather.
+- Nothing else changed: no leaves catching the light yet, and the shed water leaves no wet shine on the grass.
+
 ## 0.157.0 — 2026-11-10 · A cat in the sala
 
 - **A ginger cat naps on the north cushion of the sala.** Come within about three and a half metres, after you have

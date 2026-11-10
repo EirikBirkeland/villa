@@ -14677,3 +14677,37 @@ its positions logged.
 **NEXT.** From the EDICT list: the tokay gecko already exists, so the nearest unticked items are rain with puddles, feeding the koi,
 and a fruit tree. The Workbench has no more animals that fit a Thai villa without monsters, except the water buffalo (290 cm)
 and pangolin (60 cm), which would need a place chosen for them.
+
+## Session the hundred and nineteenth: the afternoon shower
+
+The edict's next item: tropical afternoon showers, puddles on the terrace, frogs coming out. `src/rain.js` is the water and the
+light. One downpour a day from 15:00 villa time for about 70 villa minutes (`SHOWERS`), on the day clock at 360 s a day, so it
+lasts about 18 real seconds and the garden stays wet for about 14 more. `?rain=1` rains now, `?rain=0` never.
+
+**WHAT IT DOES.** 1400 thin streaks in a 26 m box that follows the visitor, wrapped round them each frame and moved out of the way
+of the villa's and the sala's roofs (read off the meshes called `roof` and `salaRoof`, so they cannot drift). While it falls the
+sun, the fill and the bounce are multiplied down exactly as a cloud's shade already was — the block in `src/main.js` now takes
+`max(cloud, rain)`, so the two cannot fight. 22 puddles lie on the paving at chosen spots: the ground must stand at the paving's
+own height of 0.14, be walkable, and not be under a roof. They fill in as the stone wets and shrink as it dries. The frogs are
+told how wet it is (`weather` in `buildCreatures`): in the rain they do not dive away from the visitor, and they call in daylight.
+
+**MEASURED.** From the pool view at half past three, with the shower at strength 0.85: the sun falls 84.4 to 48.8 and the frame's
+mean 116,123,103 to 109,117,99. The drops alone (dimming switched off, cat on against off) paint 3.4% of the frame at a mean change
+of 77 of 765. The puddles in the paving view read (148,154,156) against the stone's (117,107,79): pale sky lying on the stone. Frame
+cost of the streaks, three runs each, on against off: 25.5/30.2/28.1 ms against 35.1/30.1/34.0 ms — no cost that survives the noise.
+Frogs, 25 s at the bank, sampled twice a second: in the rain 188 sit / 16 hop / 36 call and NOT ONE dive or goes under; dry, 114
+samples under the water. No console errors at the default hour, in the rain, or just after it.
+
+**TRAPS, in the order they cost the time.** (1) A flat disc (`CreateDisc`) has a bounding box of no height, and the library then
+culls it as a zero-size box and rays pass through it: the puddles are thin cylinders, three centimetres off the stone. (2) The
+first skin was a near-black PBR mirror with almost no roughness and it drew NOTHING, frame after frame, while a bright material on
+the same meshes drew perfectly; several causes were chased at once, so which one it was is not known — what is shipped is a plain
+`StandardMaterial` with a pale specular, drawn from both sides, which is measured to work. (3) My own test views were the largest
+trap: `view=` pitch is POSITIVE downwards here, so several "looking down at the paving" shots were looking up and the puddles were
+simply out of frame — a puddle that projects on screen is not a puddle in front of the camera. (4) `animate` enables the puddles
+every frame, so disabling them in the page to take a control picture does nothing: the control is to move them to y = -80.
+
+**NOT DONE, from the same edict line.** The leaves do not yet catch the light after a shower. It wants the shades to go glossy
+while `rain.wetness` is above nought, and those albedos are owned by `paintDry` in src/materials.js, so it must be done there and
+weighed at night as well as by day. Pictures: `4304-rain-pool.png`, `4305-rain-paving.png`, `4306-rain-pond.png`. As ever, they were
+read as pixels and text maps, not looked at.
