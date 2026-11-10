@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.174.0 — 2026-11-10 · A dish for the marigolds
+
+- **A picked marigold goes into a small terracotta dish beside its pot**, heaped with each one up to six, instead of ceasing to
+  exist. It is the same idea as the bananas' basket and the same clay, so the two harvests look like one garden's.
+- The planting loop now leaves a record of having been worked: plant, water, watch, pick, and the dish shows what you took.
+
 ## 0.173.0 — 2026-11-10 · The watering can makes a sound
 
 - **Watering a pot plays the sound of water.** It is the recording the stream already uses — a real close-up of droplets over stone,

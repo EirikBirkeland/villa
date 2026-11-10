@@ -76,8 +76,15 @@ export function buildPlanting(scene, mats, { ground, pots = POTS, daySeconds = 3
 		});
 		heart.setEnabled(false);
 		root.setEnabled(false);
+		// A small dish beside the pot for the flowers that get picked. Picked bananas go into a basket (src/fruit.js) and a
+		// picked marigold went nowhere at all: it simply ceased to exist, which is the one thing a harvest should not do.
+		// It stands on the open side of the pot, 0.3 m out, which clears the pot's own rim.
+		const dish = cylinder(scene, `plantDish${i}`, {
+			diameter: 0.19, height: 0.035, tessellation: 10, px: at.x + 0.3, py: y + 0.018, pz: at.z, mat: mats.pot, tile: 0.2,
+		});
+		const pickedFlowers = [];
 		return {
-			at, y, root, stem, leaves, flower, heart, pot, rim, soil, damp,
+			at, y, root, stem, leaves, flower, heart, pot, rim, soil, damp, dish, pickedFlowers,
 			planted: false,
 			growth: 0,
 			wetHours: 0,
@@ -131,6 +138,19 @@ export function buildPlanting(scene, mats, { ground, pots = POTS, daySeconds = 3
 			p.growth = 0.45;
 			p.flower.setEnabled(false);
 			p.heart.setEnabled(false);
+			// And into the dish, heaped a little with each one, up to six.
+			if (p.pickedFlowers.length < 6) {
+				const n = p.pickedFlowers.length;
+				const head = sphere(scene, `plantDishFlower${p.pickedFlowers.length}${p.at.x}`, {
+					diameter: 0.075, segments: 6,
+					px: p.dish.position.x + Math.sin(n * 2.1) * 0.035,
+					py: p.dish.position.y + 0.05 + Math.floor(n / 3) * 0.03,
+					pz: p.dish.position.z + Math.cos(n * 2.1) * 0.035,
+					mat: mats.marigold, tile: 0.05,
+				});
+				head.isPickable = false;
+				p.pickedFlowers.push(head);
+			}
 			return true;
 		},
 		// How far grown a plant is, in words, for whoever asks: growth runs nought to one, the stem comes up at nought, the four

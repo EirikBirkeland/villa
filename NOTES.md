@@ -15257,3 +15257,16 @@ tiles, the cat's feet. None of them has a recording in this folder, and nothing 
 `tools/living.js` presses `P` and `H` at a pot; it now also checks that `sound.play("trickle", …)` answers true, so a later change that
 breaks the one-shot (a guard put back, a name renamed) fails the check rather than going quiet unnoticed. The ear is armed in that run
 by the same key press that arms a visitor's.
+
+## Session the hundred and thirty-sixth: somewhere for a picked marigold to go
+
+The banana had a basket; the marigold had nothing. Picking a flower made it cease to exist, which is the one thing a harvest should not
+do — and it left the pots' loop with no visible record of having been worked.
+
+**WHAT CHANGED.** Each pot now has a small terracotta dish beside it, 0.3 m out on the open side and clear of the pot's own rim, and
+every picked marigold is laid in it — up to six, heaped a little with each. It is the same idea as the bananas' basket, in the same
+material, so the two harvests look like they belong to the same garden.
+
+**MEASURED.** Three pots planted, watered and grown to 1.00, then picked: each went back to 0.45-0.48 of growth with the dish holding
+one flower (that is `pickedFlowers.length`, read from the page), and the dish and its flower paint 22,262 px from 0.8 m. No console
+errors. `tools/living.js` now asks the question too: its pot loop reports "the dish holds 1", and faults if a picked flower goes nowhere.

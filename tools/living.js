@@ -119,14 +119,15 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 	await wait(500);
 	const picked = await page.evaluate(() => {
 		const p = window.__villa.planting.pots[1];
-		return { growth: +p.growth.toFixed(2), flower: p.flower.isEnabled() };
+		return { growth: +p.growth.toFixed(2), flower: p.flower.isEnabled(), inDish: p.pickedFlowers.length };
 	});
-	say(`pot loop: planted ${grown.planted}, grown to ${grown.growth} in flower=${grown.flower}; after G it is ${picked.growth} with flower=${picked.flower}`);
+	say(`pot loop: planted ${grown.planted}, grown to ${grown.growth} in flower=${grown.flower}; after G it is ${picked.growth} with flower=${picked.flower}, and the dish holds ${picked.inDish}`);
 	if (!grown.planted) fault("P did not put a seedling in the pot beside the visitor");
 	if (grown.growth < 0.9) fault(`the watered plant only grew to ${grown.growth}`);
 	if (!grown.flower) fault("a grown plant has no flower");
 	if (picked.growth > 0.6) fault(`G did not pick the flower: the plant is still at ${picked.growth}`);
 	if (picked.flower) fault("the flower is still on after picking it");
+	if (picked.inDish !== 1) fault(`the picked flower did not go into the dish: it holds ${picked.inDish}`);
 
 	// The two showers and the drying between them, asked of the module that decides it rather than by waiting for one.
 	const weather = await page.evaluate(async () => {
