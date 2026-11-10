@@ -133,15 +133,10 @@ export function buildPlanting(scene, mats, { ground, pots = POTS, daySeconds = 3
       p.heart.setEnabled(false);
       return true;
     },
-    stageOf(p) {
-      if (!p.planted) return -1; // empty
-      if (p.growth < 0.25) return 0; // a shoot
-      if (p.growth < 0.7) return 1; // leaves
-      return 2; // in flower
-    },
-    wetOf(p) {
-      return p ? Math.min(1, p.wetHours) : 0;
-    },
+    // How far grown a plant is, in words, for whoever asks: growth runs nought to one, the stem comes up at nought, the four
+    // leaves open between about a fifth and a half, and the marigold switches on at seven tenths. Those are the only
+    // thresholds there are, and they live in `animate` below and in `harvest` above. The `stageOf` and `wetOf` helpers that
+    // used to sit here were read by nothing at all, and were taken out rather than left to rot.
     /**
      * One frame: the hours go by, a watered plant grows, and the pot shows what state it is in. `delta` is the frame's
      * seconds and `daySeconds` how long a whole villa day takes, which is the only clock a plant keeps.

@@ -95,7 +95,7 @@ export function buildFruit(scene, mats, { ground, daySeconds = 360, tops = null 
     basket.material = mats.pot;
     basket.isPickable = false;
     basket.receiveShadows = true;
-    bunches.push({ root, skin, bananas, crown, ripeness: 0, dropped: 0, timer: 0, basket, inBasket: [], foot });
+    bunches.push({ root, skin, bananas, crown, ripeness: 0, timer: 0, basket, inBasket: [], foot });
   }
 
   /** The nearest banana lying on the ground, if a visitor is within reach of it. */

@@ -1395,7 +1395,7 @@ function boot() {
 		}
 		planting.animate(still ? 0 : delta);
 		fruit.animate(still ? 0 : delta);
-		if (visitor) visitor.animate(day.hour, still ? 0 : delta, still ? 0 : dial("daylen", 360));
+		if (visitor) visitor.animate(day.hour, still ? 0 : delta);
 		const under = Math.max(launcher ? launcher.shade : 0, rain ? rain.shade : 0);
 		if (under > 0) {
 			const wrote = day.state.lamps;

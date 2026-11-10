@@ -15081,3 +15081,13 @@ hidden. Read the honest way: this session's additions cost about a millisecond a
 box cannot resolve less than two. Do not chase a number like the sala's 4.3 again without repeating it three times.
 
 The same warning is already in these notes for the frame cost of the fold. It cost an hour here to relearn it.
+
+### Same session: dead code, taken out
+
+Two helpers in `src/planting.js` — `stageOf` and `wetOf` — were read by nothing at all, and `raw` was carried around by an unused
+field. `fruit.js` also kept a `dropped` count on each bunch that was set to nought and never touched again, and the monk's `animate`
+took a day length in seconds that it never read while `src/main.js` dutifully passed it. All four are gone: the stage thresholds they
+described (a shoot under a quarter, leaves under seven tenths, the marigold at seven tenths and above) are written out in one comment
+where the growing happens, which is where a reader was going to look anyway. Checked afterwards in the browser: a pot planted and
+watered at a 60-second day grew to 0.80; thirty bananas hung on the five plants; `G` at 0.80 left the flower on, because harvest wants
+nine tenths; no console errors.

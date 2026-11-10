@@ -73,7 +73,7 @@ export function buildVisitor(scene, mats, { ground }) {
     root,
     /** Where he is this frame, for a tool to look at: his hour's place on the path, and whether he is out. */
     state: { out: false, hour: 0, z: PATH_FROM, walk: 0 },
-    animate(hour, delta, daySeconds) {
+    animate(hour, delta) {
       const window = DAWN_TO - DAWN_FROM;
       const here = hour >= DAWN_FROM && hour <= DAWN_TO;
       const t = here ? (hour - DAWN_FROM) / window : 0;
