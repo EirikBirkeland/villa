@@ -68,7 +68,6 @@ export function buildVisitor(scene, mats, { ground }) {
 	bowl.parent = root;
 	for (const mesh of root.getChildMeshes(false)) {
 		mesh.receiveShadows = true;
-		mesh.isPickable = false;
 	}
 	root.setEnabled(false);
 

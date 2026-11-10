@@ -15524,3 +15524,19 @@ that cannot be removed cannot be compared with nothing. The planting pots and th
 No console errors in any of them, and the fourth column matters as much as the first two: the walking ground is read AFTER the pot
 blockers are made, so with the pots gone the deck is walkable where they stood — the switch takes away the furniture, not just the
 picture. `tools/living.js` still passes with everything on.
+
+## Session the hundred and forty-fourth: a pick should name the thing it hits
+
+The Villa's scenery is pickable, and that is how its tools answer "what is at this pixel" — `tools/pickat.js` names the mesh, the
+material and the distance behind any point of a picture. Everything this session added was built with `isPickable = false`, which was
+copied from the fireflies' and rain's habit without thinking about why they do it. The result: a pick aimed at the monk went through him
+and named the hedge behind; a pick at a basket named the grass.
+
+**WHAT CHANGED.** The monk's five parts, the baskets, the bananas and the flowers laid in the dishes are pickable like the pots and the
+rest of the garden. Measured with a ray from a standing eye: a pick at the monk now answers **monkRobe**, one at a basket answers
+**bananaBasket0**. The rain's 1,400 streaks and 22 puddles stay unpickable on purpose: they are weather, they are thin and transparent,
+and a shower that answered every pick in the garden would make the tool useless during one.
+
+**THE LESSON.** `isPickable = false` is a decision about WEATHER and about things that must not be clicked, not a default for anything
+new. Copying it across from a particle system onto a figure made the figure invisible to every tool that asks the scene rather than the
+code — which is the same fault as the non-casting pots, in a different register.

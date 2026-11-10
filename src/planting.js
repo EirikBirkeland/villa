@@ -173,7 +173,6 @@ export function buildPlanting(scene, mats, { ground, pots = POTS, daySeconds = 3
 					pz: p.dish.position.z + Math.cos(n * 2.1) * 0.035,
 					mat: mats.marigold, tile: 0.05,
 				});
-				head.isPickable = false;
 				head.receiveShadows = true;
 				cast(head);
 				p.pickedFlowers.push(head);

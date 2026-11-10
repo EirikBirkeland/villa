@@ -69,7 +69,6 @@ export function buildFruit(scene, mats, { ground, daySeconds = 360, tops = null,
 			fruit.rotation.x = Math.cos(angle) * 0.3;
 			fruit.material = skin;
 			fruit.parent = root;
-			fruit.isPickable = false;
 			cast(fruit);
 			bananas.push({ mesh: fruit, home: fruit.position.clone(), state: "green", fall: 0, y: 0, x: 0, z: 0 });
 		}
@@ -125,7 +124,7 @@ export function buildFruit(scene, mats, { ground, daySeconds = 360, tops = null,
 		const basket = MeshBuilder.CreateCylinder(`bananaBasket${i}`, { diameterTop: 0.4, diameterBottom: 0.3, height: 0.2, tessellation: 12 }, scene);
 		basket.position.set(bx, foot + 0.1, bz);
 		basket.material = mats.pot;
-		basket.isPickable = false;
+		// Pickable like everything else the Villa builds: a basket a pick cannot name is a basket no tool can find.
 		basket.receiveShadows = true;
 		cast(basket);
 		bunches.push({ root, skin, bananas, crown, ripeness: 0, timer: 0, basket, inBasket: [], foot });
@@ -167,8 +166,8 @@ export function buildFruit(scene, mats, { ground, daySeconds = 360, tops = null,
 				fruit.position.set(bunch.basket.position.x + Math.sin(angle) * out, bunch.foot + 0.16 + Math.floor(pile / 4) * 0.035, bunch.basket.position.z + Math.cos(angle) * out);
 				fruit.rotation.set(Math.PI / 2.4, angle, 0);
 				fruit.material = bunch.skin;
-				fruit.isPickable = false;
 				bunch.inBasket.push(fruit);
+				cast(fruit);
 			}
 			let left = 0;
 			for (const bunch of bunches) for (const other of bunch.bananas) if (other.state === "fallen") left++;

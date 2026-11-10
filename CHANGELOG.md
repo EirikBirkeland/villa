@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.182.0 — 2026-11-10 · A pick should name the thing it hits
+
+- **The monk, the baskets, the bananas and the picked flowers can now be picked out by the tools.** They had been built unpickable,
+  so a ray aimed at the monk went through him and named the hedge behind, and one at a basket named the grass. Measured after: the
+  same rays answer `monkRobe` and `bananaBasket0`.
+- The rain's streaks and puddles stay unpickable on purpose: they are weather, and a shower that answered every pick would make the
+  Villa's own instrument useless while it rains.
+
 ## 0.181.0 — 2026-11-10 · The pots and the bananas can be taken away
 
 - **`?pots=0` and `?fruit=0` leave the planting pots or the bananas out of the garden entirely** — the meshes, the baskets, the dishes
