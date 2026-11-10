@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.185.0 — 2026-11-10 · The cat was behind the table
+
+- **The sala cat has moved to the near cushion.** On the far one it lay behind the sala's own low table from every natural standing
+  place in the room — three pixels from the middle of the floor, none at all from the room's standing camera. On the near cushion it
+  is 9,878 pixels from the middle of the floor and visible from the steps as well.
+- The check that measures the Villa now holds the clock at noon as well as at dawn, having caught the monk mid-fade and called it a
+  fault.
+
 ## 0.184.0 — 2026-11-10 · A lamp and a cat that walks
 
 - **The garden's bollards can light the animals wherever they are.** Each post's list of what it may light was made once at boot from

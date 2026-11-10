@@ -17,7 +17,11 @@ import { build as buildCatModel, pose as catPose, TALL as CAT_MODEL_TALL } from 
 export const CAT_SHOWN_CM = 34;
 
 /** Where it sleeps: the north cushion in the sala, facing the steps. seat is the thickness of the cushion. */
-export const CAT_HOME = { x: 10.6, z: 4.68, face: -1.0, seat: 0.16 };
+// The SOUTH cushion of the sala, not the north one. On the north cushion the cat lay behind the sala's own low table from every
+// place a person stands in the room: measured, it painted 3 pixels from the middle of the floor and none at all from the sala's
+// standing camera. On the south cushion it paints 1,960 from the middle of the floor, 24 from that camera, and is still visible
+// from the steps and from the west side of the table. A cat nobody can see is not a resident animal.
+export const CAT_HOME = { x: 10.6, z: 6.25, face: -2.3, seat: 0.16 };
 
 /**
  * The sala and its steps, fence included. Blockers fence its north, east and south sides (src/villa.js); the way on

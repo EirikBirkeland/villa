@@ -15591,3 +15591,24 @@ bollards, which is why one of these two lists needed the fix in 0.184.0 and the 
 That closes the sweep of "lists made once at boot" against things that can move: the shadow list (fixed twice), the garden's bollards
 (fixed), the sala lantern (the cat was added to it when it was built), and the hall's lamps (already right). The pool's mirror deliberately
 holds no animals at all, since a moving thing in a mirror rendered once is a thing painted on glass.
+
+## Session the hundred and forty-seventh: the cat was behind the table
+
+The sala cat slept on the NORTH cushion, and this folder's own rule is that a feature nobody finds is not a feature. Measured from the
+places a person actually stands in the room, hiding the cat for each picture and counting the pixels that moved:
+
+| where a person stands | north cushion (as built) | south cushion (now) |
+| --- | --- | --- |
+| the sala's own standing camera | **0 px** | 25 px |
+| the middle of the sala floor | **3 px** | 9,878 px |
+| at the sala steps | 1,470 px | 2,980 px |
+| west of the table | 2,465 px | (kept) |
+
+On the far cushion the cat lay behind the sala's low table from every natural standing place — three pixels from the middle of the
+floor, and none at all from the camera that stands for the room. It is on the SOUTH cushion now, facing north-west into the room
+(`CAT_HOME`, z 6.25, face -2.3), where it is a cat you walk in and see. Picture `4320-cat-on-the-south-cushion.png`.
+
+**AND THE CHECK FLAGGED ITSELF AGAIN.** `tools/living.js` reported "the monk is still walking at noon" — the monk fades out over about
+half a second and the check read 300 ms after changing the hour, catching him on the way out. The noon read now holds the hour for a
+second, like the dawn one; two runs in a row pass. That is the third time this check has raced the clock, all three now fixed the same
+way: hold the hour for the whole measurement.

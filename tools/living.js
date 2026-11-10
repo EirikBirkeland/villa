@@ -199,9 +199,13 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 		for (let i = 0; i < 14; i++) { v.day.set(6.0); await new Promise((r) => setTimeout(r, 100)); }
 		return { out: v.visitor.state.out, z: v.visitor.state.z };
 	});
-	await page.evaluate(() => window.__villa.day.set(12.0));
-	await wait(300);
-	const atNoon = await page.evaluate(() => ({ out: window.__villa.visitor.state.out }));
+	// Same treatment at noon, and for a second reason: he fades out over about half a second, so a read 300 ms after the hour
+	// changes catches him still on his way out and reports him walking at noon. Held for a second, he is gone.
+	const atNoon = await page.evaluate(async () => {
+		const v = window.__villa;
+		for (let i = 0; i < 10; i++) { v.day.set(12.0); await new Promise((r) => setTimeout(r, 100)); }
+		return { out: v.visitor.state.out };
+	});
 	say(`monk: at six he is ${atDawn.out ? "out" : "not out"} at z ${atDawn.z}, at noon ${atNoon.out ? "still out" : "gone"}`);
 	if (!atDawn.out) fault("the monk is not on the path at six in the morning");
 	// From the corner by the house (z 17.6) all the way into the boundary hedge (z 26.6): he walks off the paving and on
