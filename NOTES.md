@@ -15456,3 +15456,34 @@ Run over the nine pinned releases:
 
 which is the caster fix showing at the left edge of the frame and nothing else moving — the whole point of pinning the preview: from
 0.170.0 a preview is a picture of the Villa, and a difference between two of them is a difference in the Villa.
+
+## The Villa at 0.179.0, as its checks see it
+
+Run one after another — the browser checks are never run two at a time — and copied here so a later session has a picture of "working"
+to compare its own run against.
+
+**`node tools/living.js`** (garden and museum, about forty seconds):
+
+	cat with the visitor beside it: follow, awake 1, front leg 0.41
+	watering sound: the ear is there and the trickle plays
+	pot loop: planted true, grown to 0.9 in flower=true; after G it is 0.52 with flower=false, and the dish holds 1
+	weather: rain at 10.0 is 1, at 12.0 is 0, at 15.5 is 1; wet at 16.1 is 1 and at 18.5 is 0
+	rain on the water: 8 rings spent in three seconds of shower, 0 in two seconds of dry
+	monk: at six he is out at z 22.03, at noon gone
+	museum: turtle case present, cat case present
+	the Villa is alive: every creature, fruit, pot, shower, monk and museum case answers
+
+**`node tools/feet.js`**: 857 meshes, 77 floors and 134 blockers, **81.1% of the garden reachable** (39,285 of 48,441 cells) — the same
+number it has given since the ground learned to be asked about a narrower body, which is the point of putting it here.
+
+**`node tools/museumcheck.js`**: floor, cases, key and lamps all answer; every plate looks out at its visitor; no mesh lit by more than
+six lamps; 403 museum meshes.
+
+**`node tools/where.js`** at the standing start: 2 of 24 creatures in the frame — butterfly7 56..78 px and butterfly8 66..117 px. The
+frogs read OUT OF FRAME because the pond is behind the visitor at the start, which is what the start is; the pond-bank camera in the
+notes is where they are measured.
+
+**`node tools/previews.js`**: 0.173.0 to 0.179.0, nothing changed between five consecutive pairs and 8 pixels between the last two.
+
+Nothing in this list needs attention. It is here to be compared against, and the next session that finds a different number should ask
+why before believing either of them.
