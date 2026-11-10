@@ -14778,3 +14778,25 @@ patch script replaces a BLOCK, count the declarations in it before and after.
 **NOT DONE.** The bananas can be picked but nothing is done with them: no basket, no count on screen. And a picked bunch does
 not come back, which is right for a banana plant (it fruits once) but means three plants carry fruit and then the garden does
 not, for the rest of the visit.
+
+## Session the hundred and twenty-first: wet leaves, and the drying bug behind them
+
+The loose end from the shower: wet leaves catching the light afterwards. It is done where the shine is already owned, not by
+writing colours from `src/main.js`. `paintDry` in `src/materials.js` takes a `wet` factor beside its day and night numbers: shine
+is multiplied by `WET_SHINE` (1.7) at its wettest and the paint is taken down by `WET_DARKEN` (0.12), both fading with the wetness
+and both exactly 1 when it is dry, so a dry garden is shaded as it was. `src/main.js` asks for it again whenever the rain's wetness
+moves by more than 0.05, and `src/daylight.js` passes the same wetness into its own hourly repaint — without that second half, the
+day's repaint would wipe the wet look off a garden still standing in the rain.
+
+**MEASURED.** A frozen view at half past three, dry against wet, with the rain's dimming switched off so only the wetness counted:
+the hedge's shine 0.055 against 0.093 (the 1.7 it should be), the frame's mean 116.0 against 117.4, and pixels above a luminance of
+190 went 11,784 to 17,760 — half again as many glints, which is what wet leaves are. No console errors. Picture `4312-wet-garden.png`.
+
+**THE BUG IT EXPOSED.** `rain.wetness` was a running maximum (`wet = Math.max(wet, ...)`), so once the garden had been rained on it
+stayed wet for ever: two villa days later the leaves were still glossy and the soil was still dark. It follows the clock now, down as
+well as up, and `?rain=0` means dry at any hour rather than only stopping the drops. That second half matters for more than looks: the
+frogs ask the same number, so with `?rain=0` at three in the afternoon they were being told it was wet and refused to dive.
+
+**AFTER THE FIX.** In the shower: wet 1, raining true, hedge shine 0.093, and the frogs 140 sit / 26 call / 9 hop with no dives. Dry at
+the same hour: wet 0, shine 0.055, and the frogs 86 samples under the water with 2 dives. A shower started at 15.5 h and let run at a
+120-second day dried to wet 0.09 by 17.0 h and 0 by 21.0 h, with the shine back to its dry number.

@@ -200,8 +200,10 @@ export function buildRain(scene, { camera, hourNow, force = -1, ground = null })
       // the hour says — otherwise `?still=1&rain=1` would be a dry picture of a shower.
       if (delta > 0) strength += Math.max(-delta / 0.35, Math.min(delta / 0.35, want - strength));
       else strength = want;
-      wet = Math.max(wet, force > 0 ? 1 : wetAt(hour));
-      if (!(delta > 0)) wet = force > 0 ? 1 : wetAt(hour);
+      // The wetness follows the clock, down as well as up: this used to be a running maximum, and a garden that was
+      // once rained on stayed wet for ever, which showed as leaves still glossy two villa days later. `force` is the
+      // only thing that pins it, because that is what `?rain=1` asks for.
+      wet = force === 0 ? 0 : force > 0 ? 1 : wetAt(hour);
       state.raining = strength > 0.02;
       state.strength = strength;
       state.wet = wet;

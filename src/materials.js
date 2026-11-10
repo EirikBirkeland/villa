@@ -51,6 +51,12 @@ export const DRY_LIFT = 1.8;
 /** What the two go back to when the night is up: the night of the standing pictures, untouched. */
 export const DRY_SHINE_NIGHT = 1;
 export const DRY_LIFT_NIGHT = 1;
+// What rain does to a dry surface. Water sits in a film on leaves and stone and turns each of them into a
+// mirror for as long as it is there: the shine is multiplied up by WET_SHINE at its wettest, and the paint is
+// taken down by WET_DARKEN, because a wet stone is darker than a dry one. Both fade out with the wetness, so a
+// dry garden is shaded exactly as it was before this existed.
+export const WET_SHINE = 1.7;
+export const WET_DARKEN = 0.12;
 
 /**
  * How far the garden's colours go towards the colour of the moonlight when the night is up, and that colour.
@@ -2389,9 +2395,10 @@ export function paintDry(mats, night, over = {}) {
 	const shineDay = Number.isFinite(over.shine) ? over.shine : DRY_SHINE;
 	const liftDay = Number.isFinite(over.lift) ? over.lift : DRY_LIFT;
 	const washDay = Number.isFinite(over.wash) ? over.wash : MOON_WASH;
-	const n = Math.min(1, Math.max(0, Number(night) || 0));
-	const shine = shineDay + (DRY_SHINE_NIGHT - shineDay) * n;
-	const lift = liftDay + (DRY_LIFT_NIGHT - liftDay) * n;
+	  const wet = Math.max(0, Math.min(1, Number(over.wet) || 0));
+const n = Math.min(1, Math.max(0, Number(night) || 0));
+	const shine = (shineDay + (DRY_SHINE_NIGHT - shineDay) * n) * (1 + (WET_SHINE - 1) * wet);
+	const lift = (liftDay + (DRY_LIFT_NIGHT - liftDay) * n) * (1 - WET_DARKEN * wet);
 	const wash = washDay * n;
 	let touched = 0;
 	for (const mat of Object.values(mats)) {

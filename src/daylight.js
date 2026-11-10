@@ -540,7 +540,9 @@ export function buildDayCycle(scene, rig) {
 		// daylight fault — it is the sun's disc thrown off a board turned square to it — and the night of this
 		// Villa was measured and argued into shape with the mirror whole, so the whole correction rides on the
 		// day's own night number. `paintDry` in `src/materials.js` has the rule and the numbers.
-		paintDry(mats, s.night, { shine: rig.dryShine, lift: rig.dryLift, wash: rig.moonWash });
+		// The wetness goes in with it. This line runs on every hour change, and without the wetness it would wipe the
+		// wet look off a garden that is still standing in the rain.
+		paintDry(mats, s.night, { shine: rig.dryShine, lift: rig.dryLift, wash: rig.moonWash, wet: rig.wetness ? rig.wetness() : 0 });
 
 		const w = 1 - Math.min(1, Math.max(0, s.night));
 		const fillNow = 1 - 0.5 * w;

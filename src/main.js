@@ -1,7 +1,7 @@
 // The Villa, assembled: engine, scene, sky, house, pool, garden, and the visitor's own two feet.
 // Everything the browser loads is in this folder. Nothing is fetched from anywhere else.
 
-import { createMaterials, DRY_SHINE, DRY_LIFT, MOON_WASH } from "./materials.js";
+import { createMaterials, DRY_SHINE, DRY_LIFT, MOON_WASH, paintDry } from "./materials.js";
 import { sunDirection, buildSky, buildLights, buildFog, buildGround, buildBoundary, buildDistance } from "./world.js";
 import { buildClouds, GLOW_LOBE, BELT_LOBE, BELT_CROWN, SHADE_MIX } from "./clouds.js";
 import { buildVilla } from "./villa.js";
@@ -1177,6 +1177,8 @@ function boot() {
 		poolLights: pool.lights,
 		start: dial("hour", 17.5),
 		daySeconds: still ? 0 : dial("daylen", 360),
+		// How wet the garden is, so the day can keep the wet look when it repaints the dry surfaces on the hour.
+		wetness: () => (rain ? rain.wetness : 0),
 		noFog: switches.has("nofog"),
 		// An address-bar dial that names a light beats the table. `?sun=0` has to mean the sun is off at
 		// whatever hour the day is standing at — the tools that weigh a light by switching it clean off (the
@@ -1288,6 +1290,8 @@ function boot() {
 	window.addEventListener("resize", () => engine.resize());
 	window.addEventListener("error", (event) => reportFailure(event.error || event.message));
 
+	// How wet the ground was when the dry-surface shading was last told about it.
+	let wetPainted = 0;
 	// Whether the last frame left the day's lamps shaded by a cloud. Outside the loop, because inside it the
 	// flag would be born again every frame and the branch that puts the light back would never be reached.
 	let litShaded = false;
@@ -1348,6 +1352,15 @@ function boot() {
 		// light through: the shadows go soft and the garden stays legible, which is what a cloud does and is not
 		// the same thing as a dimmer.
 		if (rain) rain.animate(still ? 0 : time, still ? 0 : delta);
+		// A wet garden is a glossy one. The dry-surface shading already owns every dry material's shine and paint
+		// (`paintDry` in src/materials.js), so the wetness is handed to that same rule and never written anywhere
+		// else: it recomputes from the material's own base every time, so asking again cannot drift. Only when it
+		// has actually moved, which is a handful of times in a shower.
+		const wetNow = rain ? rain.wetness : 0;
+		if (Math.abs(wetNow - wetPainted) > 0.05) {
+			wetPainted = wetNow;
+			paintDry(mats, day.state.night, { shine: DRY_SHINE, lift: DRY_LIFT, wash: MOON_WASH, wet: wetNow });
+		}
 		planting.animate(still ? 0 : delta);
 		fruit.animate(still ? 0 : delta);
 		const under = Math.max(launcher ? launcher.shade : 0, rain ? rain.shade : 0);

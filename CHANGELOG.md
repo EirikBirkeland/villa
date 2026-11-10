@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.162.0 — 2026-11-10 · Wet leaves, and a garden that dries
+
+- **Everything dry goes glossy while it is wet.** Leaves, stone and boards catch the light for as long as the rain is on them,
+  and dry back to exactly the shading they had before. Measured on a frozen view: half again as many glints, the shine at 1.7
+  times its dry value.
+- **The garden now dries.** Wetness had been a running maximum, so a garden that was rained on once stayed wet for ever -- two villa
+  days later the leaves were still glossy. It follows the clock now, and `?rain=0` means dry at any hour.
+- That fix reaches the animals too: the frogs ask the same wetness, so with `?rain=0` they now dive from you at three in the
+  afternoon instead of being told it is raining.
+
 ## 0.161.0 — 2026-11-10 · Bananas
 
 - **The banana plants carry fruit.** Three of the tall ones carry a bunch: green when the villa is opened, gold after
