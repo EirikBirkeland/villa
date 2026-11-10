@@ -15054,3 +15054,11 @@ there, the plant grew to 0.94 and came into flower. Picture `4318-pots-by-the-ed
 runs src/main.js, so it cannot see anything main.js adds to the walk: its "134 blockers" and its 81.1% reachable are the garden's own
 furniture and were the same number before and after this change. The pots had to be checked in a live browser, and that is where the
 measurements above come from.
+
+### The standing set, re-shot
+
+`./tools/photos.sh --from 4320` photographed all forty-one standing cameras at the build of 0.169.0, so `pictures/4320-…` to
+`pictures/4360-moonsky.png` are the current record and the first set that contains everything this session added. Read for the faults a
+whole set can show: nothing blown to white, nothing black, 2,200 to 4,000 colour bins per garden view, means between 60 and 103.
+`4358-skycrown.png` has only 330 bins, which is what a view of nothing but sky and cloud looks like and not a fault. The pictures are
+in `pictures/`, which is not in the repository, so they are a local record for the next session rather than part of a release.
