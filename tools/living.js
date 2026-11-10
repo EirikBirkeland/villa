@@ -187,7 +187,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 	const atNoon = await page.evaluate(() => ({ out: window.__villa.visitor.state.out }));
 	say(`monk: at six he is ${atDawn.out ? "out" : "not out"} at z ${atDawn.z}, at noon ${atNoon.out ? "still out" : "gone"}`);
 	if (!atDawn.out) fault("the monk is not on the path at six in the morning");
-	if (atDawn.z < 17 || atDawn.z > 21.5) fault(`the monk is at z ${atDawn.z}, which is not on the south path`);
+	// From the corner by the house (z 17.6) all the way into the boundary hedge (z 26.6): he walks off the paving and on
+	// across the lawn to disappear in the planting, which is where the first version of him went wrong.
+	if (atDawn.z < 17 || atDawn.z > 27) fault(`the monk is at z ${atDawn.z}, which is not on his way south`);
 	if (atNoon.out) fault("the monk is still walking at noon");
 
 	await page.close();

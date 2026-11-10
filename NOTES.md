@@ -15172,3 +15172,21 @@ shower before the rain had finished ramping up, and the check reported "0 rings"
 inside the shower by setting it again every 150 ms. The second: the dry count began the instant the hour changed and caught one ring —
 the rain's strength takes a third of a second to fall, and a ring spent in that tail is the rain leaving, not the rain still falling, so
 the check now lets it drain first. A check that counts something with a tail must wait for the tail.
+
+## Session the hundred and thirty-fourth: the monk's walk, corrected
+
+**A CLAIM OF MINE WAS WRONG, and the measurement is what caught it.** When the monk was added I wrote that he walks "out of the gate"
+and that walking OUT "puts the moment he goes at the gate, where the hedge takes him". There is no gate: the boundary is a hedge, and
+it stands at **z 26**, while the paving of the south path stops at **z 21.5**. His walk ended at 21.2, so he was fading out of the world
+on open lawn four metres short of any cover at all.
+
+**WHAT HE DOES NOW.** From z 17.6 by the house to z 26.6, inside the hedge itself, across a window of 5.5 to 6.9 villa hours. Measured
+from the path at (0.2, 1.7, 19.0): at 6.70 h he is on the lawn at 6.5 m painting 13,333 px of saffron; at 6.85 h he paints **none**, and a
+pick at his position names `jungleBelt`. So he now disappears behind the planting rather than being switched off in the open.
+
+**TWO THINGS IT TAUGHT.** The first: a walk that ends where something hides it has to end *inside* that thing, and "inside" is a
+number — the hedge's own z, found by asking the scene, not by assuming the path went somewhere. The second: this was only visible
+because the earlier session had written its reasoning down ("where the hedge takes him"); a wrong sentence in these notes is what a
+later hand has to argue with, and this one argued and lost.
+
+`tools/living.js` asks about him at six o'clock still; the range it accepts is now 17 to 27, since his walk leaves the path.

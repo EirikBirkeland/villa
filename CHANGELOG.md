@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.171.0 — 2026-11-10 · The monk walks out of sight properly
+
+- **The dawn monk no longer fades away on open lawn.** His walk ended at the end of the paving, four metres short of the boundary
+  hedge, so he was switched off in plain view. He now walks off the path, on across the lawn, and into the hedge, which hides him
+  before he goes.
+- Measured from the path: at 6.70 hours he is on the lawn with 13,333 sunlit pixels of himself, and at 6.85 he paints none, with
+  the planting picked out where he stood.
+
 ## 0.170.0 — 2026-11-10 · Rain on the water
 
 - **The pond and the pool break into rings when it rains.** While a shower falls, small faint rings are spent on both basins about

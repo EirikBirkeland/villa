@@ -12,9 +12,9 @@ const { MeshBuilder, PBRMaterial, Color3, TransformNode } = BABYLON;
 
 /** The window he walks in, in villa hours, and the stretch of path he walks. */
 const DAWN_FROM = 5.5;
-const DAWN_TO = 7.0;
-const PATH_FROM = 17.4; // by the house, where he comes round the corner
-const PATH_TO = 21.2; // and out through the gate, where the hedge closes behind him
+const DAWN_TO = 6.9;
+const PATH_FROM = 17.6; // by the house, where he comes round the corner
+const PATH_TO = 26.6; // and on off the paving and into the boundary hedge, which closes over him
 
 export function buildVisitor(scene, mats, { ground }) {
 	const robe = new PBRMaterial("monkRobe", scene);
@@ -86,15 +86,16 @@ export function buildVisitor(scene, mats, { ground }) {
 			this.state.out = live;
 			this.state.hour = hour;
 			if (!live) return;
-			// He walks the whole way across the window and is out of the gate as the window ends, so the path is empty again
-			// by the time the sun is up. Walking OUT rather than in puts the moment he goes at the gate, where the hedge
-			// takes him, instead of in the open on the lawn where a figure simply stopped existing.
+			// He walks the whole way across the window and is into the hedge as it ends, so the path is empty again by the time
+			// the sun is up. Both ends of that are measured: the paving stops at z 21.5 and the boundary hedge stands at z 26,
+			// so the first version of this path, which ended at 21.2, had him fade away on open lawn four metres short of the
+			// cover he was supposed to disappear into.
 			const z = PATH_FROM + (PATH_TO - PATH_FROM) * t;
 			const y = (ground ? ground.heightAt(0, z) : 0.12);
 			// A slow walk: a rise and fall of a couple of centimetres and a lean with each step.
 			const step = hour * 24 * 6;
 			root.position.set(0, y + Math.abs(Math.sin(step)) * 0.02, z);
-			root.rotation.y = 0; // facing south, out through the gate he is walking towards
+			root.rotation.y = 0; // facing south, away down the path and out to the hedge
 			root.rotation.z = Math.sin(step) * 0.02;
 			body.rotation.x = Math.sin(step) * 0.02;
 			this.state.z = +z.toFixed(2);
