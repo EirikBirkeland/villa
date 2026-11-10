@@ -14711,3 +14711,21 @@ every frame, so disabling them in the page to take a control picture does nothin
 while `rain.wetness` is above nought, and those albedos are owned by `paintDry` in src/materials.js, so it must be done there and
 weighed at night as well as by day. Pictures: `4304-rain-pool.png`, `4305-rain-paving.png`, `4306-rain-pond.png`. As ever, they were
 read as pixels and text maps, not looked at.
+
+## Session the hundred and twentieth: feeding the koi
+
+The edict's next item: walk to the pond, press a key, and the fish gather. `buildKoi` now keeps one `food` place for the whole
+shoal and hands back `feed(at)`, which lands a throw if the point is over the water and marks a ring on the surface where it lands.
+Every fish heads for it for fourteen seconds, each to its own place beside the crumbs, with its back up through the surface film,
+and takes no notice of the visitor while it eats — that is the difference between feeding the fish and standing next to them. The
+choosing branch is placed ABOVE the frightened one in `swim`, or a fish close to a leaning visitor would still bolt from its dinner.
+`K` in `src/main.js` throws at the nearest point of the water, four and a half metres being as far as a person can reasonably throw;
+one tap, one throw. The hint line in `index.html` names the key.
+
+**MEASURED.** Standing on the south bank, one press: the throw landed at (-18.2, 15.8) with 14 s on it, 15 of 22 samples over the
+next 18 s had fish in the `feed` state, and the shoal's centre closed from 1.99 m off the crumbs to 0.41 m. Sixteen seconds later
+the food was 0 and all four fish were back to `forage`. A press from the home stand, twelve metres away, threw nothing. No console
+errors. Picture `4307-koi-feeding.png` (mean 100,139,51, nothing blown to white or black).
+
+**TRAP.** `?still=1` hands the fish `delta = 0`, so they never re-choose and never move: a feeding test taken under a still camera
+reports the food landing and nothing else happening, which looks exactly like broken code. The feeding test runs with the clock going.

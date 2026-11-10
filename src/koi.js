@@ -317,9 +317,29 @@ function makeKoi(scene, mats, { tag, spec, pond }) {
  */
 export function buildKoi(scene, mats, pond, { specs = KOI } = {}) {
 	const fish = specs.map((spec, i) => makeKoi(scene, mats, { tag: i + 1, spec, pond }));
+	// Where the food is, and how long is left of it. One place for the whole shoal, because a handful of crumbs
+	// thrown into a pond is one place and not six.
+	const food = { at: null, left: 0 };
+	for (const k of fish) k.food = food;
 	return {
 		koi: fish,
+		food,
+		/**
+		 * Throw some food in at a place on the water. The fish come to it for fourteen seconds and then go back to
+		 * being koi. Answers whether it landed in the basin at all.
+		 */
+		feed(at) {
+			if (!at) return false;
+			const p = pond.plan;
+			if (at.x < p.x0 || at.x > p.x1 || at.z < p.z0 || at.z > p.z1) return false;
+			food.at = inside(pond, at.x, at.z, marginOf(pond));
+			food.left = 14;
+			// A ring where it lands, wide and faint like a swell rather than a splash.
+			if (pond.splash) pond.splash(food.at.x, food.at.z, { across: 0.4, span: 1.3, show: 0.4, life: 1.5 });
+			return true;
+		},
 		animate(time, delta) {
+			if (food.left > 0) food.left = Math.max(0, food.left - delta);
 			for (const k of fish) swim(k, time, delta);
 		},
 	};
@@ -363,7 +383,19 @@ function swim(k, time, delta) {
 	k.left -= delta;
 	if (k.left <= 0) {
 		const throw_ = k.rand();
-		if (near < 1.4 && k.spec.bold < 0.5 && throw_ < 0.6) {
+		if (k.food && k.food.left > 0 && k.food.at) {
+			// Food in the water: every fish goes for it, each to its own place beside the crumbs, with its back
+			// pushed up through the surface film. Nothing frightens it now — a koi at its dinner takes no notice of
+			// a person standing over it, which is the whole difference between feeding the fish and standing near
+			// them. It re-aims every second or so, so the group mills about the place instead of arriving in a rank.
+			const round = k.rand() * Math.PI * 2;
+			const out = 0.12 + k.rand() * 0.42;
+			k.target = inside(k.pond, k.food.at.x + Math.sin(round) * out, k.food.at.z + Math.cos(round) * out, Math.min(marginOf(k.pond), 0.3));
+			k.wantDepth = -0.012 + k.rand() * 0.008;
+			k.going = k.spec.speed * (0.5 + k.rand() * 0.45);
+			k.state = "feed";
+			k.left = 0.6 + k.rand() * 0.9;
+		} else if (near < 1.4 && k.spec.bold < 0.5 && throw_ < 0.6) {
 			// Frightened: away from the boot, and down into the dark under the far rim, where a fish goes
 			// when it has decided. It comes back out on its own; a pond you can empty by walking near it is
 			// a pond with nothing in it.

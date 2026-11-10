@@ -931,6 +931,21 @@ function boot() {
 			visitor: () => camera.position,
 		});
 	}
+	// Feeding the koi: stand at the pond and tap `K`, and a handful of crumbs lands on the water at the nearest
+	// point of it, four metres and a half being as far as a person can reasonably throw. The fish come to it.
+	// One tap, one throw: a held key would empty the tin in a second.
+	if (koi) {
+		const feedHeld = new Set();
+		window.addEventListener("keydown", (event) => {
+			if (event.code !== "KeyK" || event.repeat || feedHeld.has("KeyK")) return;
+			feedHeld.add("KeyK");
+			const plan = pond.plan;
+			const x = Math.min(plan.x1 - 0.6, Math.max(plan.x0 + 0.6, camera.position.x));
+			const z = Math.min(plan.z1 - 0.6, Math.max(plan.z0 + 0.6, camera.position.z));
+			if (Math.hypot(camera.position.x - x, camera.position.z - z) < 4.5) koi.feed({ x, z });
+		});
+		window.addEventListener("keyup", (event) => feedHeld.delete(event.code));
+	}
 	// The shark in the pool (`src/shark.js`), and the blood it leaves (`src/blood.js`). Built with the other
 	// living things and after the pool's mirror, so neither the animal nor a red cloud is baked into the
 	// cube the water reflects: a moving thing in a mirror that is rendered once is a thing painted on glass.

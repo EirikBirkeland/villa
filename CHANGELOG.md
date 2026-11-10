@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.159.0 — 2026-11-10 · Feeding the koi
+
+- **Stand at the pond and press `K`.** A handful of crumbs lands on the water at the nearest point of it, a ring spreads where it
+  falls, and the four koi come to it: they gather round the place, jostle, and push their backs up through the surface, and they
+  take no notice of you while they eat. After fourteen seconds the food is gone and they go back to being koi.
+- One tap, one throw, and nothing is thrown if you are more than four and a half metres from the water.
+- The key is named in the line of help at the bottom of the screen.
+
 ## 0.158.0 — 2026-11-10 · The afternoon shower
 
 - **It rains, once an afternoon.** A tropical downpour comes over the garden at about three o'clock villa time and lasts a
