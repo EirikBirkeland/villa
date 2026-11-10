@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.156.0 — 2026-11-10 · A better frog, and two turtles at the pond
+
+- **The pond frogs are the Workbench frog.** The five frogs on the pond's stones are now the marsh frog sculpted in
+  `../PropWorkbench`: a body with a paler flank and a cream belly, gold eyes with lids that blink and close when it
+  calls, mottled folded legs with toes. They hop, dive, croak and hide as before. From the pond bank each now covers
+  two to three times the pixels it did, and four of the five stand out from their background more clearly.
+- **Two turtles sit on the pond's stones** that no frog uses. They nod, blink, and draw their heads into the shell
+  when you come close; the bold one lets you come nearer. `?turtle=` sets their length in centimetres.
+- **The bench shows them:** `inspect.html?obj=frog` and `inspect.html?obj=turtle`.
+- Nothing else was taken from the Workbench: this is a Thai villa, so no titans, demons or dragons.
+
 ## 0.155.0 — 2026-11-09 · Half the meshes, a third of the frame time
 
 - **The frame costs less than half what it did.** Measured in this sandbox at 1280 x 720 with the day running:
