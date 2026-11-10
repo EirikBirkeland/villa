@@ -31,6 +31,13 @@ width argument; a three-minute soak across several villa days found no NaN, noth
 comparison against `v0.155.0` found the garden's own shading unchanged (the only difference was the help text); and the released
 copy of every version was opened and read for console errors after releasing.
 
+**A check for all of it: `node tools/living.js`.** One page load for the garden and one for the museum, about forty seconds: five
+frogs on five different stones, two turtles, the cat asleep, five bunches of six bananas, four pots that are solid, reachable and of
+one height, the cat waking when the visitor stands beside it, both showers and the drying between them, the monk on the path at six
+and gone at noon, and the museum's turtle and cat. It answers in one line per question and exits non-zero naming any fault; it was
+proved to bite by setting `BUNCHES` to three, which printed "there are 3 bunches of bananas" and exited 1, and by putting the number
+back, after which it exits 0.
+
 **What is NOT verified: anything seen by eye.** Every session of 2026-11-10 could read pixels and text maps and nothing more, so
 the shapes below have been measured but never looked at. Open these first, in this order, and fix what is wrong before adding
 anything: `pictures/4295-frogclose.png` (the pond frog) · `4301-cat-asleep.png` and `4302-cat-awake.png` (the sala cat) ·
