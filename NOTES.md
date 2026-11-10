@@ -15007,3 +15007,27 @@ five of them have to be found, not the best. Measured again after the change: 62
 
 **THE LESSON.** A position tuned on one plant is not a rule. The earlier note in this file proves the same thing from the other side:
 the same 45 cm was the best of six on the plant it was measured on, and was invisible on the fourth plant of five.
+
+## Session the hundred and twenty-ninth: does everything that should move, move?
+
+A blind builder's worst fault is not an ugly shape but a still one: something that was written to breathe, blink or walk and is quietly
+frozen, which no picture can show unless it is compared with a second picture. So every part added this session was sampled over time
+and its range printed.
+
+**THE CAT**, with the visitor standing a stride from its cushion at seven in the evening: `awake` 0.01 to 1, `walk` 0 to 1, the front
+legs -0.56 to 0.39 and 0.39 to -0.39 (counter-phase, which is how a cat walks), a hind leg -0.28 to 0.40, the tail -0.35 to 1.20, an
+ear -0.22 to 0.23, the lids 0.10 to 1.00, the head -0.26 to 0.60, and it moved from x 10.60 to 9.61 on the way. States seen: wake, follow,
+sit.
+
+**THE TURTLE:** sampled 140 times at 60 ms while the visitor was six metres off, its lids were shut on 5 of those samples, which is
+what a 0.2-second blink every six seconds looks like at that rate. Standing 0.85 m from it, `tuck` went 0 to 1 within one sample, the
+head drew from z 0.069 to 0.015 and the lids shut to 0.10, and it stayed tucked for the whole eight seconds, which is right: the hold
+is refreshed while a person is inside 2.4 m. (Which is also why `bask`'s blink reads as frozen if it is sampled slowly.)
+
+**THE FROG:** its lid -1.00 to 0.90 and its throat 1.00 to 3.31 over twenty seconds. **THE POTS:** growth 0.001 to 1.00 and the first
+leaf 0 to 1. **THE BANANAS:** ripeness 0.21 to 0.72 in the window sampled. **THE MONK:** out at his hour, gone after it (measured in
+the session before). No console errors in any of it.
+
+**TRAP.** A first attempt said the cat's legs, tail, head and lids were ALL STILL — because the visitor had been moved away to water a
+pot before the sampling began, and the cat had gone to sleep. A sleeping cat is meant to be still, so the test was measuring the wrong
+thing and reporting a fault that did not exist. Put the subject in the state that moves before asking whether it moves.
