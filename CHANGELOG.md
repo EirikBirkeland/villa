@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.165.0 — 2026-11-10 · The hall catches up, and a shorter list of keys
+
+- **The museum has the turtle and the cat.** The hall says it keeps every animal in this garden, and the garden had gained two.
+  The turtle stands opposite the pond frog, on a stone with a dish of water; the cat lies asleep on a cushion and does not wake,
+  because there is nobody at the glass.
+- **The list of keys is one line shorter and shrinks on a small screen.** It had grown to twelve lines and covered half a small
+  window; three of the newer keys now share a line.
+
 ## 0.164.0 — 2026-11-10 · Shadows for the new things
 
 - **The planting pots, the bananas and the monk now cast shadows.** They were built after the sun's lamp had been given its

@@ -38,7 +38,8 @@
 import { box, plane, cylinder, sphere, crumple, revolve } from "./mesh.js";
 import { texture, plateCanvas } from "./textures.js";
 import { randomGenerator } from "./noise.js";
-import { makeButterfly, makeCockroach, makeFrog, scurry, croak } from "./creatures.js";
+import { makeButterfly, makeCockroach, makeFrog, makeTurtle, scurry, croak, bask, joinParts } from "./creatures.js";
+import { makeCat, catAbout } from "./cat.js";
 import { buildKoi } from "./koi.js";
 import { buildShark } from "./shark.js";
 import { buildDuck } from "./duck.js";
@@ -683,6 +684,50 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 		});
 		plate({ x: at.x + 1.2, y: F + 1.35, z: at.z, from: { x: at.x + 3, z: at.z }, title: "Pond Frog", note: "five sit on the pond's stones after dark" });
 		beasts.push((time, delta) => croak(frog, time, delta));
+	}
+
+	// ---- 7b. the turtle's case, opposite the frog ---------------------------------
+	// The two that came up out of the pond this season: the same stone and dish as the frog's, and a turtle on
+	// it with its head out, which is how it spends a warm morning upstairs. Facing the aisle and not the wall.
+	{
+		const at = { x: 20.5, z: -4.9 };
+		const c = caseOf({ x: at.x, z: at.z, wide: 1.5, deep: 1.05, base: 0.95, top: 1.8, deckMat: mats.museLinen });
+		const stone = sphere(scene, "museumTurtleStone", {
+			diameterX: 0.46, diameterY: 0.3, diameterZ: 0.4, segments: 7,
+			px: at.x, py: c.deckY + 0.02, pz: at.z, mat: mats.pondStone, tile: 0.4,
+		});
+		crumple(stone, { at: 0.1, seed: 17, lobes: 3 });
+		cylinder(scene, "museumTurtleDish", {
+			diameter: 0.32, height: 0.05, tessellation: 14,
+			px: at.x + 0.28, py: c.deckY + 0.03, pz: at.z + 0.34, mat: mats.museWater,
+		});
+		const perch = { x: at.x, z: at.z, top: c.deckY + 0.19, out: -Math.PI / 2 };
+		const turtle = makeTurtle(scene, mats, { tag: 10, perch, long: 0.2, seed: 71 });
+		// Its own name in the scene: the garden has a turtle of the same build, and two nodes called `turtle10` in one
+		// scene is the kind of collision that makes a tool report the wrong animal.
+		turtle.root.name = "museumTurtle";
+		plate({ x: at.x - 1.2, y: F + 1.35, z: at.z, from: { x: at.x - 3, z: at.z }, title: "Pond Turtle", note: "two of them sit on the pond's stones" });
+		beasts.push((time, delta) => bask(turtle, time, delta));
+	}
+
+	// ---- 7c. the cat, asleep on its cushion ----------------------------------------
+	// The one animal in this hall that is not here at all: it naps in the sala, and this is a cat of the same
+	// size and coat lying down on the same cushion it lies on upstairs. It does not wake, because there is
+	// nobody standing at the glass to wake it.
+	{
+		const at = { x: 12.5, z: -8.2 };
+		const c = caseOf({ x: at.x, z: at.z, wide: 1.5, deep: 1.1, base: 0.95, top: 1.8, deckMat: mats.museLinen });
+		box(scene, "museumCatCushion", { x: 0.62, y: 0.1, z: 0.7, px: at.x, py: c.deckY + 0.05, pz: at.z, mat: mats.cushion, tile: 0.5 });
+		const cat = makeCat(scene, mats, {
+			tall: 0.34,
+			ground: { heightAt: () => c.deckY + 0.1, free: () => true },
+			join: joinParts,
+			visitor: null,
+			home: { x: at.x, z: at.z, face: Math.PI / 2, seat: 0 },
+		});
+		cat.root.name = "museumCat";
+		plate({ x: at.x + 1.2, y: F + 1.35, z: at.z, from: { x: at.x + 3, z: at.z }, title: "The Cat", note: "it naps in the sala and follows you about" });
+		beasts.push((time, delta) => catAbout(cat, time, delta));
 	}
 
 	// ---- 8. the raven's cage --------------------------------------------------

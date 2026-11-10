@@ -14865,3 +14865,21 @@ shape on a black cushion.
 asks for and has been since before this session. And the pool's mirror list is built at boot from the meshes standing then — each
 animal is built after it, so none of them is baked into the water as a frozen smudge, which is the fault that list was written to
 avoid.
+
+### Same session: the museum catches up with the garden
+
+The hall says it keeps "every animal in this garden, kept in a hall under it", and the garden had gained two it did not have: the
+pond turtle and the sala cat. Both now stand in cases of their own, in `src/museum.js` — the turtle at (20.5, -4.9) opposite the pond
+frog, on the same stone with a dish of water and its head out; the cat at (12.5, -8.2) asleep on a cushion, which is what it does
+upstairs, and it does not wake because nobody is at the glass to wake it. The spots were chosen by asking the built hall what stood
+within 1.6 m: (20.5, -4.9) had nothing but a lamp's glow, and the three other candidates each had a plinth or a plate in them.
+
+**MEASURED.** `tools/museumcheck.js` passes: floor, cases, key and lights all answer, 403 museum meshes against 350 before, and no
+mesh lit by more than six lamps. Measured against the same view with each animal hidden: the turtle paints 6,731 px of the picture
+from 1.3 m, the cat 15,589 px. Pictures `4315-muse-turtle.png` and `4316-muse-cat.png` (means 77,65,43 and 81,69,46; nothing blown).
+
+**TRAPS.** (1) The hall's own eye height is about -4.7: it is six metres under the lawn, so the first picture taken from y = +1.45
+was a photograph of the grass above it, and the new cases appeared to paint nothing. (2) Museum case parts are FOLDED by material, so
+hiding the meshes whose names say `museumCase…` isolates nothing — the isolate has to be the animal's own node. (3) `makeCat` names
+its root `cat1`, and the garden already has one: the museum's two are now `museumTurtle` and `museumCat`, because two nodes with one
+name make tools report the wrong animal.
