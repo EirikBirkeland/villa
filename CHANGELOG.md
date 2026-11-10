@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.164.0 — 2026-11-10 · Shadows for the new things
+
+- **The planting pots, the bananas and the monk now cast shadows.** They were built after the sun's lamp had been given its
+  list of what casts, so all three floated — plainest at dawn, when the monk stood on a path that had no shadow of him on it.
+- Checked against the release before this session on four dry views: nothing else in the garden's shading moved. The only
+  difference found was the line of help text at the bottom of the window, where the new keys were added.
+
 ## 0.163.0 — 2026-11-10 · The monk at dawn
 
 - **A monk walks the south path at first light.** He comes round the corner by the house between half past five and seven,

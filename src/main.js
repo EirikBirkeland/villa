@@ -1242,6 +1242,19 @@ function boot() {
 
 	// The dawn visitor: a monk on his alms round up the south path, out before breakfast and gone by it.
 	const visitor = dial("monk", 1) > 0 ? buildVisitor(scene, mats, { ground }) : null;
+	// Everything that stands in the sun casts a shadow, and these three were built after the lamp was given its list:
+	// pots and their plants, the bunches of bananas, and the monk. Without this they floated — and the monk at dawn,
+	// with the sun low and long shadows everywhere, was the plainest of the three.
+	if (shadows) {
+		const standing = [];
+		for (const p of planting.pots) standing.push(p.pot, p.rim, p.soil, p.root);
+		for (const b of fruit.bunches) standing.push(b.root);
+		if (visitor) standing.push(visitor.root);
+		for (const node of standing) for (const mesh of node.getChildMeshes ? node.getChildMeshes(false) : [node]) {
+			mesh.receiveShadows = true;
+			shadows.addShadowCaster(mesh);
+		}
+	}
 	{
 		const held = new Set();
 		window.addEventListener("keydown", (event) => {

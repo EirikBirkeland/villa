@@ -14821,3 +14821,24 @@ the lawn in full view; walking OUT puts it at the gate, where the hedge takes hi
 faded in on a delta that a still frame never supplies, so every picture of him was of an empty path. (3) Taking a "him against no
 him" picture by disabling his root does nothing: his own frame re-enables it, exactly as the puddles are re-enabled every frame. The
 control is `?monk=0`, a second page.
+
+## Session the hundred and twenty-third: shadows for the new things, and a regression check
+
+**THE FAULT.** The planting pots, the bunches of bananas and the monk were all built AFTER the sun's lamp had been given its list
+of shadow casters, so none of them cast a shadow: the monk at dawn, with the sun low and long shadows across everything else, was
+the plainest of the three, a figure standing on a path that did not know he was there. `src/main.js` now hands their meshes to
+`shadows.addShadowCaster` where they are built. Measured on the dawn view against the same dawn with `?monk=0`: with his shadow he
+paints in a box 511 px wide and 397 tall, where without the shadow it was 150 wide — a long shadow down the path, which is what a
+low sun does to a man.
+
+**THE REGRESSION CHECK, and what it found.** Every standing camera was photographed once and read for a broken frame (a flat slate, a
+blown one, an exception): all of them sane — means 65 to 106, nothing over 6% pure white and nothing over 0.4% pure black, 700 to 3500
+colour bins each. Then the working Villa was compared with `releases/v0.155.0`, the release before this session's changes, on four dry
+views. Both builds are deterministic (each against ITSELF differs by 0 pixels and a mean of 0.00, which is what makes the comparison
+mean anything). The four views differed by 1.9 to 3.1% of pixels — and every differing pixel but four thousand in one view was the
+line of help text at the bottom of the window, where three keys had been added. With that strip taken out, 0.87% remained, all of it
+in rows 400 to 445 of a 520-row picture: the same help text. Nothing about the dry shading of the garden moved.
+
+**TRAP.** Hiding a new object and photographing the same frame does NOT remove its shadow: the shadow map under `?still=1` is drawn
+once, before the hiding, and keeps what it drew. A comparison like that is only honest from a second page with the object never built
+(`?monk=0`), or with the hiding done before the first frame.
