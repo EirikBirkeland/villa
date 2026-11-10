@@ -188,10 +188,11 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 	if (!(await page.evaluate(() => !!window.__villa.visitor))) fault("there is no monk in the scene at all");
 	// The hour is set and read at once: at a thirty-second day the clock moves about a villa hour a second, and a wait of a
 	// second and a half puts the reading past dawn and reports the monk missing when he is not. Measured twice.
-	await page.evaluate(() => window.__villa.day.set(6.0));
-	await wait(300);
-	const atDawn = await page.evaluate(() => {
+	// The hour is HELD at six while he is read, not set once: at a thirty-second day the clock runs past the end of his walk in a
+	// second and a half, so a single set with a wait is a race the check loses on a slow frame. It failed exactly that way once.
+	const atDawn = await page.evaluate(async () => {
 		const v = window.__villa;
+		for (let i = 0; i < 14; i++) { v.day.set(6.0); await new Promise((r) => setTimeout(r, 100)); }
 		return { out: v.visitor.state.out, z: v.visitor.state.z };
 	});
 	await page.evaluate(() => window.__villa.day.set(12.0));

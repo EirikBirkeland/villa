@@ -15420,3 +15420,14 @@ the home view between them. The preview looks at the middle of the garden from u
 the puddles are at the edges of it or out of frame altogether. A picture that shows the Villa as a visitor first sees it is the right
 thing for a menu and the wrong thing for judging work done at the west edge, which is why the close-ups in `pictures/` are the ones to
 look at.
+
+### The living check's monk question, made race-proof
+
+It failed once out of many runs: "the monk is not on the path at six in the morning". The fault was the check, not the monk — at the
+thirty-second day that the rest of the check uses, the clock runs out of his walk in about a second and a half, so setting the hour once
+and waiting 300 ms is a race that a slow frame loses. The hour is now HELD at six across fourteen hundred-millisecond steps while he is
+read, exactly as the shower's rings are counted, and three runs in a row report him on the path. The z it prints drifts (21.5, 21.97,
+22.61) because the clock still moves a little between the resets; the assertion is a range, so that is noise and not a fault.
+
+**The rule this folder has now learned three times.** A check that runs against a fast day must hold the hour it cares about for the
+whole measurement, not set it and hope. Setting it once is a way of testing the clock rather than the thing.
