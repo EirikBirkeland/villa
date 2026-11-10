@@ -15114,3 +15114,11 @@ with `still=1` are **byte-identical** (0.00% differ, worst 0). The pinned pictur
 **WHAT IT MEANS FOR THE NEXT HAND.** The preview of the NEXT release is the first one that can be compared with the one after it.
 Comparing a new preview with any preview from 0.1.0 to 0.169.0 will still show several per cent of difference that means nothing:
 those were all taken of a moving scene.
+
+### The menu, walked in
+
+Every release from this session was loaded as the owner loads it — `releases/v<version>/index.html`, no switches — and asked to stand
+up: fourteen of fourteen came up with the Villa in it, no console errors and no file missing (listened for as 404s as well as for
+exceptions). The mesh count climbs the way the session did: 1,162 at 0.156.0 (the frog), 2,611 at 0.158.0 (the rain, whose 1,400
+streaks and 22 puddles are made once and switched off while it is dry), 2,677 by 0.163.0, and 2,700 at 0.169.0. Old versions stay
+walkable, which is the one promise the menu makes.
