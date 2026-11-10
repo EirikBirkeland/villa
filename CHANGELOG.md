@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.178.0 — 2026-11-10 · Who receives a shadow
+
+- **The puddles take the shade of whatever stands over them**, and so do the pot soil, the dishes beside the pots and the picked
+  flowers. A puddle under a palm had been staying as bright as one in the open, which is a sticker rather than water.
+- The rain's streaks take no shadow on purpose: they are unlit and have no surface to shade.
+- Also cleaned: the puddle block had two copies of its own settings, one silently overriding the other.
+
 ## 0.177.0 — 2026-11-10 · Every surface takes the same number of lamps
 
 - **The rain, the puddles, the bananas and the monk were lit by four lamps where everything around them took eight.** They were made

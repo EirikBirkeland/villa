@@ -15325,3 +15325,30 @@ depends on where the lamps are, which is exactly the sort of thing that shows as
 **THE FIX.** `LIGHT_SLOTS` is exported from `src/materials.js` and the three modules import it: the rain's two skins, the bananas' paint
 and the monk's four are capped like everything else. Walking the materials again: **171 at eight, and two at four** — the flashlight's
 beam, which is emissive and lit by nothing, and `default material`, which nothing stands in.
+
+## Session the hundred and fortieth: who receives a shadow
+
+The same walk-everything idea, asked of the flags that decide whether a surface takes the shade of others. Measured over each group
+this session added:
+
+| group | meshes | receiving shadows before | after |
+| --- | --- | --- | --- |
+| planting pots (pot, rim, soil, dish, picked flowers) | 16 | 8 | 16 |
+| bananas (basket and every fruit) | 35 | 35 | 35 |
+| the monk | 5 | 5 | 5 |
+| the rain's streaks | 1400 | 0 | 0, and right: they are unlit |
+| the puddles | 22 | 0 | 22 |
+
+The pot soil, the dishes and the picked flowers, and every puddle, were the ones missing it — so a puddle in the shade of a palm stayed
+bright under it, which is a sticker rather than water, and soil under its own pot's rim took no shade from it at all. All of them
+receive now. The garden's own folded scenery has 16 meshes of 112 that receive nothing, so "no shadow" is not automatically a fault; it
+is the surfaces that stand in shade and stay bright that are.
+
+**A CRUFT FOUND ON THE WAY.** The puddle block had been rewritten once and left with two copies of its own tail — `isPickable`,
+`receiveShadows`, `setEnabled` and `puddleSize` each set twice, the second silently winning. Doubling a line is how a later edit appears
+to do nothing; it is cleaned, and the block now reads once from top to bottom.
+
+**A TRAP I WALKED INTO.** Setting `dish.receiveShadows` three lines ABOVE the `const dish = …` that makes it stopped the whole page —
+`Cannot read properties of undefined (reading 'planting')` in every probe, because a `const` read before its declaration is a
+ReferenceError in the temporal dead zone and the Villa never stood up. `node --check` passes that happily. The page not existing is the
+only warning you get.

@@ -170,19 +170,16 @@ export function buildRain(scene, { camera, hourNow, force = -1, ground = null, w
 			// Squashed across, so no two read as the same coin: the long way is the way water runs.
 			const stretch = 1 + rand() * 0.7;
 			disc.scaling.set(across * stretch, 1, across);
-			disc.isPickable = false;
-			disc.receiveShadows = false;
-			disc.setEnabled(false);
-			disc.puddleSize = { across, stretch };
-			disc.material = skin;
-			disc.isPickable = false;
-			// A flat disc reads as a box with no height to the culler, which then throws the puddle away: it is
-			// always kept in the draw list instead, and there are never more than a couple of dozen of them.
+			// A flat disc reads as a box with no height to the culler, which then throws the puddle away: it is always kept
+			// in the draw list instead, and there are never more than a couple of dozen of them.
 			disc.alwaysSelectAsActiveMesh = true;
-			disc.receiveShadows = false;
+			// It receives shadows like every other surface on the ground. A puddle in the shade of a palm that stays bright
+			// under it is a sticker, not water.
+			disc.receiveShadows = true;
+			disc.isPickable = false;
 			disc.setEnabled(false);
 			disc.puddleSize = { across, stretch };
-			puddles.push(disc);
+						puddles.push(disc);
 		}
 	}
 

@@ -88,6 +88,10 @@ export function buildPlanting(scene, mats, { ground, pots = POTS, daySeconds = 3
 		const dish = cylinder(scene, `plantDish${i}`, {
 			diameter: 0.19, height: 0.035, tessellation: 10, px: at.x + 0.3, py: y + 0.018, pz: at.z, mat: mats.pot, tile: 0.2,
 		});
+		// Both stand in the sun with everything else: soil under a pot rim takes the shade of its own pot, and a dish
+		// on the paving takes the shade of whatever is over it.
+		soil.receiveShadows = true;
+		dish.receiveShadows = true;
 		const pickedFlowers = [];
 		return {
 			at, y, root, stem, leaves, flower, heart, pot, rim, soil, damp, dish, pickedFlowers,
@@ -155,6 +159,7 @@ export function buildPlanting(scene, mats, { ground, pots = POTS, daySeconds = 3
 					mat: mats.marigold, tile: 0.05,
 				});
 				head.isPickable = false;
+				head.receiveShadows = true;
 				p.pickedFlowers.push(head);
 			}
 			return true;
