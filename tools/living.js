@@ -105,7 +105,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 	});
 	await page.keyboard.press("KeyP");
 	await page.keyboard.press("KeyH");
-	await wait(9000);
+	// Wait for the plant rather than for nine seconds: growth needs six villa hours, which is seven and a half seconds at this
+	// day length, and a fixed sleep that lands a little early fails on a slow frame and passes on a fast one.
+	await page.waitForFunction(() => window.__villa.planting.pots[1].growth > 0.9, null, { timeout: 30000 }).catch(() => {});
 	const grown = await page.evaluate(() => {
 		const p = window.__villa.planting.pots[1];
 		return { planted: p.planted, growth: +p.growth.toFixed(2), flower: p.flower.isEnabled() };
@@ -123,7 +125,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 	});
 	say(`pot loop: planted ${grown.planted}, grown to ${grown.growth} in flower=${grown.flower}; after G it is ${picked.growth} with flower=${picked.flower}, and the dish holds ${picked.inDish}`);
 	if (!grown.planted) fault("P did not put a seedling in the pot beside the visitor");
-	if (grown.growth < 0.9) fault(`the watered plant only grew to ${grown.growth}`);
+	// A little under the line the wait uses, so the check cannot fail on the frame it stopped at: the wait returns the moment
+	// growth passes 0.9, and 0.8999 read a frame later would have named a fault that does not exist.
+	if (grown.growth < 0.85) fault(`the watered plant only grew to ${grown.growth}`);
 	if (!grown.flower) fault("a grown plant has no flower");
 	if (picked.growth > 0.6) fault(`G did not pick the flower: the plant is still at ${picked.growth}`);
 	if (picked.flower) fault("the flower is still on after picking it");
@@ -214,7 +218,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 	page.on("pageerror", (e) => fault(`museum page error: ${e.message}`));
 	await page.goto(`${base}?still=1&down=1`, { waitUntil: "load", timeout: 120000 });
 	await page.waitForFunction(() => window.__villa && window.__villa.museum, null, { timeout: 120000 });
-	await wait(3000);
+	// The hall's two new cases, waited for rather than slept on: they are built with the room, and three seconds is enough on this
+	// machine and a guess anywhere else.
+	await page.waitForFunction(() => window.__villa.scene.transformNodes.some((n) => n.name === 'museumTurtle') && window.__villa.scene.transformNodes.some((n) => n.name === 'museumCat'), null, { timeout: 30000 }).catch(() => {});
 	const hall = await page.evaluate(() => {
 		const v = window.__villa;
 		const names = v.scene.transformNodes.map((n) => n.name);

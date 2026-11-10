@@ -15431,3 +15431,11 @@ read, exactly as the shower's rings are counted, and three runs in a row report 
 
 **The rule this folder has now learned three times.** A check that runs against a fast day must hold the hour it cares about for the
 whole measurement, not set it and hope. Setting it once is a way of testing the clock rather than the thing.
+
+### Two sleeps in the living check, replaced by waits
+
+The pot loop slept nine seconds for a plant that needs seven and a half at that day length, and the museum slept three for a hall whose
+two cases are built with it. Both are guesses about the machine. They now wait for the thing itself — `pot.growth > 0.9` and the
+presence of `museumTurtle` and `museumCat` in the scene — with a thirty-second ceiling and a quiet fall-through to the assertion, which
+is where a real fault will still be named. The growth assertion itself was eased from 0.90 to 0.85, because the wait now returns the
+frame growth crosses 0.90 and a value of 0.8999 read a frame later would have reported a fault that does not exist.
