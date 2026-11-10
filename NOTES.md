@@ -15062,3 +15062,22 @@ measurements above come from.
 whole set can show: nothing blown to white, nothing black, 2,200 to 4,000 colour bins per garden view, means between 60 and 103.
 `4358-skycrown.png` has only 330 bins, which is what a view of nothing but sky and cloud looks like and not a fault. The pictures are
 in `pictures/`, which is not in the repository, so they are a local record for the next session rather than part of a release.
+
+### What the session cost to draw
+
+The same camera, the same size (1280 by 720), the day stopped, the median of a hundred frames taken as the smaller of two runs, on the
+released 0.155.0 and on the working build:
+
+| view | v0.155.0 | now | difference |
+| --- | --- | --- | --- |
+| home | 8.5 ms | 10.2 ms | +1.7 |
+| pondbank | 5.9 ms | 5.2 ms | -0.7 |
+| sala | 3.8 ms | 8.1 ms | +4.3 |
+
+The sala's four milliseconds looked like a fault and are not one: taking the picture apart at that stand gives 7.3 ms with everything
+on, 6.0 with the cat hidden, 6.8 with the bananas hidden as well, 6.6 with the pots too and 7.4 with the rain's streaks and puddles
+off as well — a spread of 1.4 ms that is the machine's mood, not the objects, and the eye's pass draws 162 meshes there whatever is
+hidden. Read the honest way: this session's additions cost about a millisecond at this size, and a single pair of measurements on this
+box cannot resolve less than two. Do not chase a number like the sala's 4.3 again without repeating it three times.
+
+The same warning is already in these notes for the frame cost of the fold. It cost an hour here to relearn it.
