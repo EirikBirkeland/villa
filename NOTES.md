@@ -15122,3 +15122,19 @@ up: fourteen of fourteen came up with the Villa in it, no console errors and no 
 exceptions). The mesh count climbs the way the session did: 1,162 at 0.156.0 (the frog), 2,611 at 0.158.0 (the rain, whose 1,400
 streaks and 22 puddles are made once and switched off while it is dry), 2,677 by 0.163.0, and 2,700 at 0.169.0. Old versions stay
 walkable, which is the one promise the menu makes.
+
+### `tools/where.js` now counts the monk and the fruit
+
+The tool that answers "how many pixels does this small thing actually paint, and against what" knew the butterflies, the cockroaches,
+the frogs, the turtles, the cat and the koi. It now knows the dawn monk and the five bunches of bananas as well, because both were
+placed by measurement and the next hand that moves one will want the same measure. Two numbers from it as it stands:
+
+- `node tools/where.js --view 0.2,1.7,14.9,0,0.03` at six in the morning: `dawnMonk 4.09 m, 33,477 px, drawn 149,88,30 on 21,23,8
+  `— a colour gap of 128, which is why a saffron robe at dawn is the one thing in the garden you cannot miss.
+- `node tools/where.js --view -16.6,1.9,7.1,-1.5708,0.15` at eleven: `bananaBunch0 2.4 m, 825 px, drawn 65,116,41 against 44,93,20`
+  — a gap of 21, because an unripe bunch is the colour of the leaves it hangs in. It is the ripe bunch that shows, which is the
+  point of it ripening at all.
+
+**TRAP, and it caught me twice in one session.** `--view` takes its numbers after a SPACE, not after an `=`: `--view=-16.6,…` is read
+as no view at all and the camera stays on the standing start, so the tool faithfully reports everything as twenty metres away and out
+of frame. If a `where.js` line says OUT OF FRAME for something you know is in front of you, look at the command before the creature.

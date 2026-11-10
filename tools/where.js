@@ -23,6 +23,10 @@
 // the koi (src/koi.js), which is the harder question of the two: a fish is seen THROUGH a sheet of water
 // that mirrors the sky where it grazes, and a fish the surface is hiding moves no pixel either.
 //
+// The monk of a dawn (src/visitor.js) and the bunches of bananas (src/fruit.js) are in this list for the same reason: both were
+// placed by measuring rather than by eye, and a tool that can count the pixels a bunch paints at any camera is how the next hand
+// checks a place it has moved one to.
+//
 //   node tools/where.js                                   -> the standing start view
 //   node tools/where.js --view 2.4,1.74,10.5,3.2,0.06     -> any camera, same five answers
 //   node tools/where.js --url http://localhost:8090/villa/releases/v0.74.0/index.html
@@ -252,7 +256,7 @@ try {
 				for (let p = mesh.parent; p; p = p.parent) if (p === root) return true;
 				return false;
 			};
-			const livesHere = (node) => /^butterfly[0-9]+$|^cockroach[0-9]+$|^frog[0-9]+$|^turtle[0-9]+$|^cat[0-9]+$|^koi[0-9]+$/.test(node.name);
+			const livesHere = (node) => /^butterfly[0-9]+$|^cockroach[0-9]+$|^frog[0-9]+$|^turtle[0-9]+$|^cat[0-9]+$|^koi[0-9]+$|^dawnMonk$|^bananaBunch[0-9]+$/.test(node.name);
 			const rows = [];
 			for (const node of scene.transformNodes) {
 				if (!livesHere(node)) continue;
