@@ -14751,3 +14751,30 @@ the deck's (139,124,95), the count including the shadows they throw. No console 
 
 **NOT DONE.** Nothing yields a crop: the loop is plant, water, watch. Picking a flower or a fruit is the next thing to hang on it, and it
 wants the same "stand near it and press a key" that feeding the koi uses.
+
+## Session the hundred and twentieth, last: bananas
+
+The edict's fruit item: a mango or banana tree whose fruit ripens, drops and can be picked. The garden already grows banana
+plants with the hanging purple bud that says what they are, so nothing new is planted. `src/garden.js` now records each tall
+crown in `scene.bananaTops` (kept on the scene, not handed up through `buildGarden`'s answer that half the Villa reads), and
+`src/fruit.js` hangs a hand of six bananas on the first three: green at the start, ripe gold after eighteen villa hours, then
+one fruit letting go every 0.8 villa hours, falling to the grass and lying there. `G` picks up the nearest fallen one within
+2.2 m. Time is the Villa's, so `?daylen=60` ripens a bunch in about 45 s and `?still=1` does nothing at all.
+
+**MEASURED.** Three bunches on three crowns (the garden has ten tall ones). At `?daylen=60`: ripeness 0.21 at load, 0.66 at
+twenty seconds, 1.00 at forty-five, with 12 fallen and 6 still hanging; a `G` press beside the plant took one (count picked 1,
+fallen still 14 because more were letting go). At `?daylen=30` the whole bunch of 18 was down in thirty seconds. One banana's
+own pixel, green against ripe: (137,202,91) against (210,210,109) — a green banana and a gold one, which is the point of it.
+No console errors.
+
+**TRAPS.** (1) The bunch's place had to be found by measuring, not by eye: from three metres, a hand 26 cm out and 16 cm under
+the crown was buried in the leaves (153 px of a 1280 by 720 frame), five other positions showed nothing at all, and 45 cm out
+and 20 cm under shows 3,749 px. (2) A plain `StandardMaterial` saturates under this Villa's sun: green (0.05,0.13,0.025) and
+ripe (0.95,0.72,0.06) both rendered as bright cream, (191,210,53) against (210,210,92). The bananas wear a `PBRMaterial` like
+everything else and the colours stay apart. (3) A patch that replaced a run of comment lines took a `const side` declaration
+with it, and the page then failed to stand up at all ("side is not defined"); the same happened again with `const out`. When a
+patch script replaces a BLOCK, count the declarations in it before and after.
+
+**NOT DONE.** The bananas can be picked but nothing is done with them: no basket, no count on screen. And a picked bunch does
+not come back, which is right for a banana plant (it fruits once) but means three plants carry fruit and then the garden does
+not, for the rest of the visit.

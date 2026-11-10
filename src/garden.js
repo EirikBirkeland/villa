@@ -1032,6 +1032,12 @@ function makeBanana(scene, mats, { x, z, seed = 7, scale = 1, y = 0 }) {
 		}
 
 		// One hanging bud on the tall stem, which is how you know it is a banana and not a palm.
+		// And where the crown is, so `src/fruit.js` can hang a bunch of bananas on a plant that is already standing.
+		// Kept on the scene rather than handed up through `buildGarden`'s answer, which half the Villa reads.
+		if (!young) {
+			scene.bananaTops = scene.bananaTops || [];
+			scene.bananaTops.push({ x: topX, y: topY, z: topZ, scale });
+		}
 		if (!young) {
 			budParts.push(...bananaBud(scene, mats, {
 				px: topX,

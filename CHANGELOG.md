@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.161.0 — 2026-11-10 · Bananas
+
+- **The banana plants carry fruit.** Three of the tall ones carry a bunch: green when the villa is opened, gold after
+  about eighteen hours of garden time, and then the bananas let go one at a time and lie on the grass under the plant.
+- **`G` picks up a fallen banana** you are standing next to.
+- It keeps the Villa's clock, like the planting pots: at the usual day a bunch ripens over a visit, and `?daylen=60`
+  shows the whole thing in a minute. A stopped clock ripens nothing.
+
 ## 0.160.0 — 2026-11-10 · A garden of your own
 
 - **Four terracotta pots stand on the west deck.** Stand at one and press `P` to put a seedling in, then `H` to water it. The stem

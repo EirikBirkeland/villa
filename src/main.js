@@ -30,6 +30,7 @@ import { installOcclusion } from "./occlusion.js";
 import { mergeStatic, refreshShadowCasters } from "./merge.js";
 import { buildRain } from "./rain.js";
 import { buildPlanting } from "./planting.js";
+import { buildFruit } from "./fruit.js";
 
 const {
 	Engine, Scene, FreeCamera, Vector3, Color3, Color4, DefaultRenderingPipeline,
@@ -1231,6 +1232,19 @@ function boot() {
 	// villa hours, so the day length is handed over: a shorter day grows a plant faster, and a pinned one grows
 	// nothing at all, because a plant keeps no clock but the Villa's.
 	const planting = buildPlanting(scene, mats, { ground, daySeconds: still ? 0 : dial("daylen", 360) });
+
+	// Bananas on the garden's own plants: they ripen in villa hours, drop, and are picked up with `G`.
+	const fruit = buildFruit(scene, mats, { ground, daySeconds: still ? 0 : dial("daylen", 360) });
+	{
+		const held = new Set();
+		window.addEventListener("keydown", (event) => {
+			if (event.code !== "KeyG" || event.repeat || held.has("KeyG")) return;
+			held.add("KeyG");
+			fruit.pick(camera.position.x, camera.position.z);
+		});
+		window.addEventListener("keyup", (event) => held.delete(event.code));
+		window.addEventListener("blur", () => held.clear());
+	}
 	{
 		const held = new Set();
 		window.addEventListener("keydown", (event) => {
@@ -1335,6 +1349,7 @@ function boot() {
 		// the same thing as a dimmer.
 		if (rain) rain.animate(still ? 0 : time, still ? 0 : delta);
 		planting.animate(still ? 0 : delta);
+		fruit.animate(still ? 0 : delta);
 		const under = Math.max(launcher ? launcher.shade : 0, rain ? rain.shade : 0);
 		if (under > 0) {
 			const wrote = day.state.lamps;
@@ -1391,7 +1406,7 @@ function boot() {
 	document.body.classList.add("ready");
 	// `clouds` is here for `tools/skybands.js`, which reads the hour back off the dome's own material
 	// (`mat.painted`, written by `paint` in `src/clouds.js`) to check what elevation the sun stands at.
-	window.__villa = { engine, scene, camera, mats, planting, sun, sunLight: light, hemi, bounce, ground, walk, pipeline, tone, occlusion, rain, creatures, koi, shark, pond, pool, stream, duck, fireflies, day, sound, geckos, raven, gun, launcher, flashlight, museum, clouds };
+	window.__villa = { engine, scene, camera, mats, planting, fruit, sun, sunLight: light, hemi, bounce, ground, walk, pipeline, tone, occlusion, rain, creatures, koi, shark, pond, pool, stream, duck, fireflies, day, sound, geckos, raven, gun, launcher, flashlight, museum, clouds };
 	// The two numbers a bite leaves, for the tools. Read them to see what the animal left behind; write them to
 	// pose a flinch, because a jolt that lasts a third of a second is not something a picture can wait for.
 	window.__villa.bite = {

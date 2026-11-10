@@ -1,0 +1,167 @@
+// Bananas on the garden's own banana plants: a bunch that ripens, drops its fruit one at a time, and can be picked up.
+//
+// The edict asks for fruit trees "whose fruit ripens, drops, and can be picked". The garden already grows banana plants
+// with the hanging purple bud that says what they are (src/garden.js), and a bunch of bananas hangs just above that bud
+// — so nothing new is planted: `scene.bananaTops` says where the crowns came to rest, and this hangs fruit on the first
+// few of them.
+//
+// Time is the Villa's, as it is for the planting pots: a bunch takes FRUIT_RIPENS villa hours to go from green to
+// yellow, then its bananas drop to the grass one by one. `G` picks up the nearest fallen one within reach. A picked
+// bunch is gone; the plant is not given another, because a banana plant fruits once and then dies in the ground.
+
+const { MeshBuilder, PBRMaterial, Color3, TransformNode } = BABYLON;
+
+/** Villa hours from a green bunch to a ripe one. */
+const FRUIT_RIPENS = 18;
+/** Villa hours between two bananas letting go, once the bunch is ripe. */
+const DROP_EVERY = 0.8;
+/** How many plants carry a bunch. */
+const BUNCHES = 3;
+/** How near a visitor must stand to pick up a fallen banana. */
+export const PICK_REACH = 2.2;
+
+const GREEN = [0.05, 0.13, 0.025];
+const RIPE = [0.78, 0.55, 0.035];
+
+const mix = (a, b, t) => a + (b - a) * t;
+
+export function buildFruit(scene, mats, { ground, daySeconds = 360, tops = null } = {}) {
+  const crowns = (tops || scene.bananaTops || []).slice(0, BUNCHES);
+  const bunches = [];
+  for (let i = 0; i < crowns.length; i++) {
+    const crown = crowns[i];
+    // Where the bunch hangs: under the crown, above the bud, a little to one side so it is not inside the stem.
+    const root = new TransformNode(`bananaBunch${i}`, scene);
+    // Out over the edge of the crown and just under it. Measured on a 1280 by 720 frame from three metres, so these
+    // numbers are not guesses: a hand hung 26 cm out and 16 cm down was inside the leaf rosette and painted 153 pixels,
+    // and 34 out with 60 down, 45 out with 50 down, 50 out with 90 down and 20 out with 95 down painted NOTHING at all;
+    // 30 out with 35 down painted 70, and 45 out with 20 down painted 2,191, which is a bunch somebody sees. Each
+    // plant's bunch goes out to its own side, so the rows do not line up.
+    const side = i * 2.4 + 0.7; // its own side of the stem, per plant
+    const out = 0.45 * crown.scale;
+    root.position.set(crown.x + Math.sin(side) * out, crown.y - 0.2 * crown.scale, crown.z + Math.cos(side) * out);
+    // A physically based paint, like everything else the Villa shades: a plain material saturated under this sun and
+    // the green and the ripe yellow came out the same bright cream (measured (191,210,53) against (210,210,92)).
+    const skin = new PBRMaterial(`bananaFruit${i}`, scene);
+    skin.albedoColor = new Color3(...GREEN);
+    skin.roughness = 0.55;
+    skin.metallic = 0;
+    skin.environmentIntensity = 0.6;
+    const bananas = [];
+    for (let k = 0; k < 6; k++) {
+      // A hand of bananas: two rows of three, each one a short bent finger. A squashed sphere reads as a banana at
+      // the distance a plant is seen from, and a tube would cost more than it is worth on a 12 cm fruit.
+      const angle = (k / 6) * Math.PI * 2;
+      const out = 0.05 + (k % 3) * 0.035;
+      const fruit = MeshBuilder.CreateSphere(`bananaFruit${i}${k}`, { diameterX: 0.045, diameterY: 0.13, diameterZ: 0.045, segments: 6 }, scene);
+      fruit.position.set(Math.sin(angle) * out, -0.06 - (k % 3) * 0.02, Math.cos(angle) * out);
+      fruit.rotation.z = Math.sin(angle) * 0.3;
+      fruit.rotation.x = Math.cos(angle) * 0.3;
+      fruit.material = skin;
+      fruit.parent = root;
+      fruit.isPickable = false;
+      bananas.push({ mesh: fruit, home: fruit.position.clone(), state: "green", fall: 0, y: 0, x: 0, z: 0 });
+    }
+    // The stalk the hand hangs from, so six loose bananas are not floating in the air.
+    const stalk = MeshBuilder.CreateCylinder(`bananaStalk${i}`, { diameter: 0.03, height: 0.16, tessellation: 5 }, scene);
+    stalk.position.y = 0.04;
+    stalk.material = mats.stalk;
+    stalk.parent = root;
+    root.scaling.setAll(crown.scale);
+    bunches.push({ root, skin, bananas, crown, ripeness: 0, dropped: 0, timer: 0 });
+  }
+
+  /** The nearest banana lying on the ground, if a visitor is within reach of it. */
+  function nearestFallen(x, z) {
+    let best = null;
+    let gap = PICK_REACH;
+    for (const bunch of bunches) {
+      for (const b of bunch.bananas) {
+        if (b.state !== "fallen") continue;
+        const d = Math.hypot(b.x - x, b.z - z);
+        if (d < gap) {
+          gap = d;
+          best = b;
+        }
+      }
+    }
+    return best;
+  }
+
+  return {
+    bunches,
+    nearestFallen,
+    /** Pick up one fallen banana. Answers how many are left lying about afterwards. */
+    pick(x, z) {
+      const b = nearestFallen(x, z);
+      if (!b) return null;
+      b.state = "picked";
+      b.mesh.setEnabled(false);
+      let left = 0;
+      for (const bunch of bunches) for (const other of bunch.bananas) if (other.state === "fallen") left++;
+      return { took: 1, left };
+    },
+    /** How many are ripe and still hanging, and how many are lying on the grass. */
+    count() {
+      let hanging = 0;
+      let fallen = 0;
+      for (const bunch of bunches) {
+        for (const b of bunch.bananas) {
+          if (b.state === "green" || b.state === "ripe") hanging++;
+          if (b.state === "fallen") fallen++;
+        }
+      }
+      return { hanging, fallen, picked: bunches.reduce((n, b) => n + b.bananas.filter((x) => x.state === "picked").length, 0) };
+    },
+
+    /**
+     * One frame. `delta` is the frame's seconds; a bunch ripens and drops in villa hours, so the day length decides
+     * how fast it all happens and a stopped clock (daySeconds 0) stops it entirely.
+     */
+    animate(delta) {
+      const hours = daySeconds > 0 ? (delta * 24) / daySeconds : 0;
+      if (hours <= 0) return;
+      for (const bunch of bunches) {
+        if (bunch.ripeness < 1) {
+          bunch.ripeness = Math.min(1, bunch.ripeness + hours / FRUIT_RIPENS);
+          const t = bunch.ripeness;
+          bunch.skin.albedoColor.set(mix(GREEN[0], RIPE[0], t), mix(GREEN[1], RIPE[1], t), mix(GREEN[2], RIPE[2], t));
+          if (bunch.ripeness >= 1) for (const b of bunch.bananas) b.state = "ripe";
+        } else {
+          // One banana lets go every DROP_EVERY hours until the hand is empty.
+          bunch.timer += hours;
+          if (bunch.timer >= DROP_EVERY) {
+            bunch.timer -= DROP_EVERY;
+            const next = bunch.bananas.find((b) => b.state === "ripe");
+            if (next) {
+              next.state = "falling";
+              next.fall = 0;
+              // It falls from where it hangs, out from under the plant and not straight down into the stem.
+              const a = Math.random() * Math.PI * 2;
+              next.x = bunch.crown.x + Math.sin(a) * 0.35 * bunch.crown.scale;
+              next.z = bunch.crown.z + Math.cos(a) * 0.35 * bunch.crown.scale;
+              next.mesh.parent = null;
+              next.mesh.setEnabled(true);
+              next.mesh.position.copyFromFloats(next.x, bunch.crown.y - 0.2 * bunch.crown.scale, next.z);
+              next.mesh.rotation.set(Math.PI / 2, a, 0);
+            }
+          }
+        }
+        // The falling ones: down to the grass and then still.
+        for (const b of bunch.bananas) {
+          if (b.state !== "falling") continue;
+          b.fall += delta;
+          const floor = (ground ? ground.heightAt(b.x, b.z) : 0) + 0.02;
+          const y = b.mesh.position.y - 4.5 * delta;
+          if (y <= floor) {
+            b.mesh.position.y = floor;
+            b.state = "fallen";
+            b.y = floor;
+          } else {
+            b.mesh.position.y = y;
+          }
+        }
+      }
+    },
+  };
+}
