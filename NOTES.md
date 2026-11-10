@@ -15154,3 +15154,21 @@ a forty-second run:
 — set the hour to six, wait, read — was reading past dawn and would have called him missing on some runs. The hour is now set and read
 within a third of a second, and two runs gave z 19.39 and 19.71, both on the path. A check that fails every other run teaches a reader
 to ignore it, which is worse than no check.
+
+## Session the hundred and thirty-third: rain on the water
+
+**THE GAP.** It rained on the stone and the leaves, and the pond and the pool stayed glassy through every shower — the one thing a
+visitor watching a downpour from the sala would notice at once. `src/rain.js` is now handed both basins (their own rectangles and their
+own `splash`), and while it falls it spends a ring every third of a second, on the pond and the pool by turns: small and faint
+(`across 0.08, span 0.3, show 0.3 × strength, life 0.9`), which is about a ring and a half a second each. Both basins keep six rings and
+reuse the oldest, so the rate is the whole question and 0.32 s is well inside what they can carry.
+
+**MEASURED.** The rain counts its own rings (`state.rings`), because a count of rings *showing* cannot tell rain from the shark's fin or a
+koi's roll: three a second in a shower, exactly none when dry. **`tools/living.js` now asks it**, holding the clock at half past three
+while it counts — 6 rings in three seconds of shower, 0 in two seconds of dry.
+
+**TWO FLAKINESSES, both the same shape.** The first version set the hour once and waited: at a thirty-second day the clock left the
+shower before the rain had finished ramping up, and the check reported "0 rings" and was believed for a moment. The hour is now held
+inside the shower by setting it again every 150 ms. The second: the dry count began the instant the hour changed and caught one ring —
+the rain's strength takes a third of a second to fall, and a ring spent in that tail is the rain leaving, not the rain still falling, so
+the check now lets it drain first. A check that counts something with a tail must wait for the tail.

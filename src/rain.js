@@ -58,7 +58,7 @@ export function wetAt(hour) {
  * The rain itself. `camera` is the visitor, so the box of rain is always around them; `hourNow` says what
  * time the Villa keeps; `force` is 1 to rain anyway, 0 never to, and -1 to keep to the clock.
  */
-export function buildRain(scene, { camera, hourNow, force = -1, ground = null }) {
+export function buildRain(scene, { camera, hourNow, force = -1, ground = null, waters = [] }) {
 	// The roofs, so no drop falls through one into the room or the sala. Read off the meshes themselves, so
 	// moving a roof moves the rain's idea of it: this is every mesh called a roof, which is the villa's and the
 	// sala's (`src/villa.js`).
@@ -184,7 +184,12 @@ export function buildRain(scene, { camera, hourNow, force = -1, ground = null })
 
 	let strength = 0;
 	let wet = 0;
-	const state = { raining: false, strength: 0, wet: 0, puddles: puddles.length };
+	// How long until the next ring is spent on a basin, and which basin is next.
+	let ringIn = 0;
+	let ringAt = 0;
+	// `rings` counts the rings this rain has spent on the water. Two basins keep rings of their own and the shark and the koi
+	// spend them too, so a count of rings showing cannot say whether it is raining on the water — this can.
+	const state = { raining: false, strength: 0, wet: 0, puddles: puddles.length, rings: 0 };
 
 	return {
 		/** How much the rain is dimming the garden, nought to one. `src/main.js` multiplies the day's lights by it. */
@@ -228,6 +233,22 @@ export function buildRain(scene, { camera, hourNow, force = -1, ground = null })
 			for (let i = 0; i < copies.length; i++) copies[i].setEnabled(live);
 			skin.alpha = 0.5 * strength;
 			if (!live) return;
+
+			// Rain on the water. A basin with rain on it and a glassy surface is a basin under a photograph, so while it falls a
+			// ring is spent every third of a second, on the pond and the pool by turns. Both basins keep six rings and reuse the
+			// oldest, so the rate is what decides whether they read as rain or as a fountain.
+			if (waters.length && strength > 0.05) {
+				ringIn -= delta;
+				if (ringIn <= 0) {
+					ringIn = 0.32;
+					const water = waters[ringAt++ % waters.length];
+					const box = water.box;
+					const x = box.x0 + 0.25 + Math.random() * Math.max(0.1, box.x1 - box.x0 - 0.5);
+					const z = box.z0 + 0.25 + Math.random() * Math.max(0.1, box.z1 - box.z0 - 0.5);
+					if (water.splash) water.splash(x, z, { across: 0.08, span: 0.3, show: 0.3 * strength, life: 0.9 });
+			state.rings++;
+				}
+			}
 
 			const cam = camera.position;
 			for (let i = 0; i < copies.length; i++) {

@@ -141,6 +141,36 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 	if (weather.wet161 < 0.9) fault("the garden is not wet at the end of the afternoon shower");
 	if (weather.dry18 > 0.05) fault("the garden has not dried by half past six");
 
+	// Rain breaks the water. Two basins keep rings of their own and the shark and the koi spend them as well, so the question is
+	// put to the rain's own count of the rings it has spent. The hour is HELD at half past three while the counting is done: at a
+	// thirty-second day the clock runs out of the shower before the rain has finished ramping up, which is how this check first
+	// reported nought rings in a shower and was believed for a moment.
+	const ringsWet = await page.evaluate(async () => {
+		const v = window.__villa;
+		const start = v.rain.state.rings;
+		const t0 = performance.now();
+		while (performance.now() - t0 < 3000) {
+			v.day.set(15.6);
+			await new Promise((r) => setTimeout(r, 150));
+		}
+		return v.rain.state.rings - start;
+	});
+	const ringsDry = await page.evaluate(async () => {
+		const v = window.__villa;
+		// Let it stop first: the strength takes a third of a second to fall, and a ring spent in that tail is the rain leaving,
+		// not the rain still falling.
+		for (let i = 0; i < 8; i++) { v.day.set(12.0); await new Promise((r) => setTimeout(r, 150)); }
+		const start = v.rain.state.rings;
+		const t0 = performance.now();
+		while (performance.now() - t0 < 2000) {
+			v.day.set(12.0);
+			await new Promise((r) => setTimeout(r, 150));
+		}
+		return v.rain.state.rings - start;
+	});
+	say(`rain on the water: ${ringsWet} rings spent in three seconds of shower, ${ringsDry} in two seconds of dry`);
+	if (ringsWet < 3) fault(`the rain is not breaking the water: it spent ${ringsWet} rings in three seconds`);
+	if (ringsDry > 0) fault(`the rain spent ${ringsDry} rings while it was dry`);
 	// The monk walks the south path at dawn and is gone by noon. The hour is SET rather than waited for, which is what the
 	// day's own key does.
 	if (!(await page.evaluate(() => !!window.__villa.visitor))) fault("there is no monk in the scene at all");

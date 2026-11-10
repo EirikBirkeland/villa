@@ -1238,7 +1238,18 @@ function boot() {
 	day.set(day.hour);
 	// The afternoon shower. It follows the visitor, dims the garden while it falls, and leaves a number behind
 	// for how wet the ground is: `?rain=1` rains now, `?rain=0` never, and nothing means an afternoon downfall.
-	rain = buildRain(scene, { camera, hourNow: () => day.hour, force: dial("rain", -1), ground });
+	rain = buildRain(scene, {
+		camera,
+		hourNow: () => day.hour,
+		force: dial("rain", -1),
+		ground,
+		// The two basins, so the rain breaks the water as well as the stone. Each hands over its own rectangle and its own
+		// ring; the rain knows nothing else about them.
+		waters: [
+			{ box: pond.plan, splash: pond.splash },
+			{ box: pool.bounds, splash: pool.splash },
+		],
+	});
 
 	// The visitor's own gardening: four pots on the west deck, planted and watered with two keys. They grow in
 	// villa hours, so the day length is handed over: a shorter day grows a plant faster, and a pinned one grows

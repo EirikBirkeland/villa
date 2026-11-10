@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.170.0 — 2026-11-10 · Rain on the water
+
+- **The pond and the pool break into rings when it rains.** While a shower falls, small faint rings are spent on both basins about
+  three times a second — a ring and a half each — so the water is no longer a glassy sheet in the middle of a downpour.
+- The two basins keep six rings each and reuse the oldest, so the rate is what decides whether it reads as rain or as a fountain;
+  it is set well inside what they carry.
+
 ## 0.169.0 — 2026-11-10 · The planting pots are furniture
 
 - **You can no longer walk through a planting pot.** They were the only pots in the garden with nothing to stop a person, and
