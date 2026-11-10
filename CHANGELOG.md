@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.179.0 — 2026-11-10 · The pots and the baskets cast shadows too
+
+- **The planting pots, their rims and soil, the dishes and the banana baskets cast nothing at all** — while the plants and the fruit
+  in them did. The loop that was meant to add them asked each mesh for its children, which is empty, so it added nothing and said
+  nothing. Measured: nought of sixteen pot parts and nought of five baskets were in the sun's list; now all of them are.
+- Picked flowers and bananas laid in a basket cast too, since each part is now added as it is made rather than in one sweep later.
+
 ## 0.178.0 — 2026-11-10 · Who receives a shadow
 
 - **The puddles take the shade of whatever stands over them**, and so do the pot soil, the dishes beside the pots and the picked

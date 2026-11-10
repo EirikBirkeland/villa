@@ -26,8 +26,13 @@ const RIPE = [0.78, 0.55, 0.035];
 
 const mix = (a, b, t) => a + (b - a) * t;
 
-export function buildFruit(scene, mats, { ground, daySeconds = 360, tops = null } = {}) {
+export function buildFruit(scene, mats, { ground, daySeconds = 360, tops = null, shadows = null } = {}) {
 	const crowns = (tops || scene.bananaTops || []).slice(0, BUNCHES);
+	// Every part casts, added as it is made: the basket and the stalk used to be missing from the sun's list entirely.
+	const cast = (mesh) => {
+		if (mesh && shadows) shadows.addShadowCaster(mesh);
+		return mesh;
+	};
 	const bunches = [];
 	for (let i = 0; i < crowns.length; i++) {
 		const crown = crowns[i];
@@ -62,6 +67,7 @@ export function buildFruit(scene, mats, { ground, daySeconds = 360, tops = null 
 			fruit.material = skin;
 			fruit.parent = root;
 			fruit.isPickable = false;
+			cast(fruit);
 			bananas.push({ mesh: fruit, home: fruit.position.clone(), state: "green", fall: 0, y: 0, x: 0, z: 0 });
 		}
 		// The stalk the hand hangs from, so six loose bananas are not floating in the air.
@@ -69,6 +75,7 @@ export function buildFruit(scene, mats, { ground, daySeconds = 360, tops = null 
 		stalk.position.y = 0.04;
 		stalk.material = mats.stalk;
 		stalk.parent = root;
+		cast(stalk);
 		root.scaling.setAll(crown.scale);
 		// A basket at the foot of the plant, so that a picked banana goes somewhere instead of out of the world.
 		// It is the one thing in this file with no clock to it: what is in it is what the visitor put there.
@@ -117,6 +124,7 @@ export function buildFruit(scene, mats, { ground, daySeconds = 360, tops = null 
 		basket.material = mats.pot;
 		basket.isPickable = false;
 		basket.receiveShadows = true;
+		cast(basket);
 		bunches.push({ root, skin, bananas, crown, ripeness: 0, timer: 0, basket, inBasket: [], foot });
 	}
 

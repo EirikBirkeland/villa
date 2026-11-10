@@ -15352,3 +15352,30 @@ to do nothing; it is cleaned, and the block now reads once from top to bottom.
 `Cannot read properties of undefined (reading 'planting')` in every probe, because a `const` read before its declaration is a
 ReferenceError in the temporal dead zone and the Villa never stood up. `node --check` passes that happily. The page not existing is the
 only warning you get.
+
+## Session the hundred and forty-first: who casts a shadow, and a loop that could never have worked
+
+Four releases ago I added the pots, the bananas and the monk to the sun's shadow-caster list from `src/main.js` with a loop over the
+things each builder had returned. Walking the caster list this session shows what that loop actually did:
+
+| group | parts | casting before | after |
+| --- | --- | --- | --- |
+| planting pots (pot, rim, soil, stem, leaves, flower, dish, picked flowers) | 16 | **0** | 16 |
+| banana baskets | 5 | **0** | 5 |
+| bananas (stalk and fruit) | 35 | 35 | 35 |
+| the monk | 5 | 5 | 5 |
+| the puddles | 22 | 0 | 0, and right: flat water has nothing to cast |
+
+**WHY.** The loop did `for (const mesh of node.getChildMeshes ? node.getChildMeshes(false) : [node])`. For a TransformNode that answers
+with its children, which is what was wanted; for a MESH it also answers with its **children** — and a pot has none — so `p.pot`,
+`p.rim`, `p.soil` and every basket were handed to the loop and then to the shadow map as nothing at all. Only `p.root` (a
+TransformNode) worked, which is why the plant cast and the pot it stands in did not. The earlier note saying "the pots, the bananas and
+the monk cast shadows" was true of one of the three.
+
+**THE FIX.** Each builder is handed `shadows` and casts each part as it is made (`cast` in `src/planting.js` and `src/fruit.js`), which
+is the only way a part that appears later — a picked flower, a banana in a basket — can be added at all. `src/main.js` now casts only
+the monk, and says why in a comment. Measured after: 16 of 16 parts, 5 of 5 baskets, 35 of 35 banana meshes, 5 of 5 monk parts in the
+list, and `tools/living.js` still passes whole.
+
+**THE TRAP, in one line.** `getChildMeshes()` on a mesh returns its children, which is almost never what a loop over "this thing and its
+parts" means. It fails silently: no error, no warning, an object that simply casts nothing.

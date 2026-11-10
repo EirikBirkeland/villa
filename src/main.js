@@ -1261,25 +1261,20 @@ function boot() {
 	// The visitor's own gardening: four pots on the west deck, planted and watered with two keys. They grow in
 	// villa hours, so the day length is handed over: a shorter day grows a plant faster, and a pinned one grows
 	// nothing at all, because a plant keeps no clock but the Villa's.
-	const planting = buildPlanting(scene, mats, { ground, daySeconds: still ? 0 : dial("daylen", 360) });
+	const planting = buildPlanting(scene, mats, { ground, daySeconds: still ? 0 : dial("daylen", 360), shadows });
 
 	// Bananas on the garden's own plants: they ripen in villa hours, drop, and are picked up with `G`.
-	const fruit = buildFruit(scene, mats, { ground, daySeconds: still ? 0 : dial("daylen", 360) });
+	const fruit = buildFruit(scene, mats, { ground, daySeconds: still ? 0 : dial("daylen", 360), shadows });
 
 	// The dawn visitor: a monk on his alms round up the south path, out before breakfast and gone by it.
 	const visitor = dial("monk", 1) > 0 ? buildVisitor(scene, mats, { ground }) : null;
-	// Everything that stands in the sun casts a shadow, and these three were built after the lamp was given its list:
-	// pots and their plants, the bunches of bananas, and the monk. Without this they floated — and the monk at dawn,
-	// with the sun low and long shadows everywhere, was the plainest of the three.
-	if (shadows) {
-		const standing = [];
-		for (const p of planting.pots) standing.push(p.pot, p.rim, p.soil, p.root);
-		for (const b of fruit.bunches) standing.push(b.root);
-		if (visitor) standing.push(visitor.root);
-		for (const node of standing) for (const mesh of node.getChildMeshes ? node.getChildMeshes(false) : [node]) {
-			mesh.receiveShadows = true;
-			shadows.addShadowCaster(mesh);
-		}
+	// The monk casts from every part of himself. The pots and the bananas hand their parts to the shadow map themselves as they are
+	// made (`cast` in src/planting.js and src/fruit.js): the loop that used to stand here passed a MESH to `getChildMeshes`, which
+	// answers with its children and not with the mesh, so the pot, its rim, its soil and the baskets cast nothing at all while the
+	// plant and the fruit in them did. Measured after the fix: sixteen of sixteen parts and five of five baskets in the list.
+	if (shadows && visitor) for (const mesh of visitor.root.getChildMeshes(false)) {
+		mesh.receiveShadows = true;
+		shadows.addShadowCaster(mesh);
 	}
 	{
 		const held = new Set();

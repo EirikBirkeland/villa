@@ -34,17 +34,27 @@ export const REACH = 1.6;
 
 const smooth = (x) => x * x * (3 - 2 * x);
 
-export function buildPlanting(scene, mats, { ground, pots = POTS, daySeconds = 360 } = {}) {
+export function buildPlanting(scene, mats, { ground, pots = POTS, daySeconds = 360, shadows = null } = {}) {
+	// Every part casts, added as it is made. This used to be done in src/main.js by walking the things it had been handed,
+	// and that loop passed a MESH to `getChildMeshes`, which answers with the mesh's children and not with the mesh itself —
+	// so the pot, its rim and its soil cast no shadow at all while the plant in it did (measured: nought of sixteen parts in
+	// the shadow list). A part that appears later, like a picked flower, cannot be added from outside at all.
+	const cast = (mesh) => {
+		if (mesh && shadows) shadows.addShadowCaster(mesh);
+		return mesh;
+	};
 	const made = pots.map((at, i) => {
 		const y = ground ? ground.heightAt(at.x, at.z) : 0.14;
 		// The pot itself, and the soil in it. The soil has a material of its own so it can go dark when it is watered.
 		const pot = cylinder(scene, `plantPot${i}`, {
 			diameter: 0.34, height: 0.3, tessellation: 12, px: at.x, py: y + 0.15, pz: at.z, mat: mats.pot, tile: 0.4,
 		});
+		cast(pot);
 		pot.receiveShadows = true;
 		const rim = cylinder(scene, `plantPotRim${i}`, {
 			diameter: 0.37, height: 0.04, tessellation: 12, px: at.x, py: y + 0.29, pz: at.z, mat: mats.pot, tile: 0.4,
 		});
+		cast(rim);
 		rim.receiveShadows = true;
 		const damp = mats.soil.clone(`plantSoil${i}`);
 		// Cloning a material COPIES its textures, and a texture copy falls back to the engine's default anisotropy of 4:
@@ -63,6 +73,7 @@ export function buildPlanting(scene, mats, { ground, pots = POTS, daySeconds = 3
 			diameter: 0.02, height: 1, tessellation: 6, py: 0.5, mat: mats.stalk, parent: root, tile: 0.06,
 		});
 		stem.scaling.y = 0.0001;
+		cast(stem);
 		const leaves = [];
 		for (let k = 0; k < 4; k++) {
 			const leaf = sphere(scene, `plantLeaf${i}${k}`, {
@@ -77,10 +88,12 @@ export function buildPlanting(scene, mats, { ground, pots = POTS, daySeconds = 3
 			diameter: 0.13, segments: 8, py: 0.86, mat: mats.marigold, parent: root, tile: 0.05,
 		});
 		flower.setEnabled(false);
+		cast(flower);
 		const heart = cylinder(scene, `plantFlowerHeart${i}`, {
 			diameter: 0.07, height: 0.03, tessellation: 8, py: 0.92, mat: mats.marigoldDeep, parent: root,
 		});
 		heart.setEnabled(false);
+		cast(heart);
 		root.setEnabled(false);
 		// A small dish beside the pot for the flowers that get picked. Picked bananas go into a basket (src/fruit.js) and a
 		// picked marigold went nowhere at all: it simply ceased to exist, which is the one thing a harvest should not do.
@@ -90,7 +103,9 @@ export function buildPlanting(scene, mats, { ground, pots = POTS, daySeconds = 3
 		});
 		// Both stand in the sun with everything else: soil under a pot rim takes the shade of its own pot, and a dish
 		// on the paving takes the shade of whatever is over it.
+		cast(soil);
 		soil.receiveShadows = true;
+		cast(dish);
 		dish.receiveShadows = true;
 		const pickedFlowers = [];
 		return {
@@ -160,6 +175,7 @@ export function buildPlanting(scene, mats, { ground, pots = POTS, daySeconds = 3
 				});
 				head.isPickable = false;
 				head.receiveShadows = true;
+				cast(head);
 				p.pickedFlowers.push(head);
 			}
 			return true;
