@@ -47,6 +47,12 @@ export function buildPlanting(scene, mats, { ground, pots = POTS, daySeconds = 3
 		});
 		rim.receiveShadows = true;
 		const damp = mats.soil.clone(`plantSoil${i}`);
+		// Cloning a material COPIES its textures, and a texture copy falls back to the engine's default anisotropy of 4:
+		// measured, these four soils were the only surfaces in the whole garden not at 16. The original soil's textures are
+		// shared back, so there is one set of canvases and the pots filter like everything else.
+		for (const key of ["albedoTexture", "bumpTexture", "emissiveTexture", "metallicTexture"]) {
+			if (mats.soil[key]) damp[key] = mats.soil[key];
+		}
 		const soil = cylinder(scene, `plantSoil${i}`, {
 			diameter: 0.3, height: 0.03, tessellation: 12, px: at.x, py: y + 0.275, pz: at.z, mat: damp, tile: 0.2,
 		});

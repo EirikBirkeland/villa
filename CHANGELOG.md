@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.176.0 — 2026-11-10 · Every surface filters like the rest
+
+- **The four planting pots' soil was the only surface in the garden not using 16x anisotropic filtering.** Cloning a material copies
+  its textures, and a copied texture falls back to the engine's default of 4; the pots now share the soil's own canvas, so all 91
+  textures in the Villa read 16, and the wet soil still darkens when it is watered.
+- The rest of the edict's rendering list was checked against the live page and is as asked: antialiasing on, 4 samples of MSAA,
+  FXAA, bloom, and exposure and contrast at the shipped values.
+
 ## 0.175.0 — 2026-11-10 · The screen's own pixel density
 
 - **The Villa renders at the real density of your screen.** Until now it drew at the CSS size and let the browser stretch the

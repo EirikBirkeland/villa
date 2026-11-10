@@ -15289,3 +15289,23 @@ one still frame rises from 3,457 to **4,307** colour bins at the same mean — m
 
 **THE LESSON, again the same one.** The line was quoted into these notes as proof of a requirement, and nobody had asked it what it
 evaluates to. A quotation is not a measurement: put the expression in a browser and read the number.
+
+## Session the hundred and thirty-eighth: the edict's rendering settings, read off the live page
+
+The edict's "current focus" names a list of settings. Every one was read out of the running page rather than out of the source:
+
+	antialias true, samples 4, fxaa true
+	tone mapping type 2 (the library's KHR PBR neutral, which `src/tone.js` then rewrites with the Villa's own curve)
+	exposure 0.76, contrast 1.1, bloom on, grain on
+	anisotropic filtering 16 on every texture, against a GPU maximum of 16
+
+**ONE SURFACE WAS NOT AT 16.** Of ninety-nine textures in the garden, eight were at 4: the albedo and bump maps of the four planting
+pots' soil. The cause is a trap worth knowing — **cloning a material copies its textures**, and a copied texture falls back to the
+engine's default anisotropy of four. `mats.soil.clone()` in `src/planting.js` therefore made four copies of the soil's canvas at a
+quarter of the filtering, and these were the only surfaces in the Villa not at sixteen. The pots now share the soil's own textures:
+all **91** textures read 16 (eight fewer objects as well), and the wettening still works, which is done through the material's colour
+and not its canvas — measured: the pot soil's albedo goes 1.79 dry, 0.99 just watered, 1.30 as it dries, and the plant grows to 1.00.
+
+**THE LESSON.** A clone is not a copy of the numbers you set on the original. Anything cloned must have its filtering, its light slots
+(`src/materials.js` sets `maxSimultaneousLights` for the same reason) and its flags asked about separately — and the way to find out is
+to walk every texture in the scene and print the levels, which is one evaluate and would have found this the day it was written.
