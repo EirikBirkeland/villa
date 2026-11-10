@@ -38,8 +38,10 @@ neighbours. Any later session wondering whether some new thing is "hooked up" sh
 the two new cases (403 museum meshes); `tools/feet.js` says 81.1% of the garden is reachable, unchanged by the ground's new
 width argument; a three-minute soak across several villa days found no NaN, nothing strayed and no console errors; a four-view
 comparison against `v0.155.0` found the garden's own shading unchanged (the only difference was the help text); and the released
-copy of every version was opened and read for console errors after releasing. Two checks bite on demand: `node tools/living.js` (creatures, pots,
-showers, monk, museum, the watering sound) and `node tools/where.js` (how many pixels a thing actually paints, from any camera).
+copy of every version was opened and read for console errors after releasing. Three checks bite on demand: `node tools/living.js` (creatures, pots,
+showers, monk, museum, the watering sound), `node tools/where.js` (how many pixels a thing actually paints, from any camera), and
+`node tools/previews.js` (how much of the picture changed between the last releases — honest from 0.170.0, where the previews were
+pinned, since before that every preview was a frame of a moving scene).
 
 **A check for all of it: `node tools/living.js`.** One page load for the garden and one for the museum, about forty seconds: five
 frogs on five different stones, two turtles, the cat asleep, five bunches of six bananas, four pots that are solid, reachable and of
