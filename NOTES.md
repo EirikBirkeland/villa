@@ -14883,3 +14883,22 @@ was a photograph of the grass above it, and the new cases appeared to paint noth
 hiding the meshes whose names say `museumCase…` isolates nothing — the isolate has to be the animal's own node. (3) `makeCat` names
 its root `cat1`, and the garden already has one: the museum's two are now `museumTurtle` and `museumCat`, because two nodes with one
 name make tools report the wrong animal.
+
+## Session the hundred and twenty-fifth: a long run, and two files left alone
+
+**THE SOAK.** The whole Villa was left running for about three minutes of real time at a 180-second day — several villa days — with the
+camera moved between five standing places every half minute and `K`, `P`, `H` and `G` pressed at every step. Every eight seconds the
+state of everything animated was read: five frogs, two turtles, the cat, four koi, three bunches of bananas, four pots and the visitor's
+monk. Over the run: **no NaN anywhere** (positions, rotations, depths, growth, ripeness), **nothing strayed** beyond 40 m of the middle
+of the garden, and **no console errors**. The day went round: the monk came out at 6.7 h and was gone by 9.9, the frogs went under the
+water at 21 h, the bananas dropped nine of their eighteen by the second afternoon, and the cat went from nap to sit and back to nap.
+
+**THE RAIN IS IN A RUN LIKE THAT, and it was nearly missed.** Printed every third sample, the log showed no shower at all; a dedicated
+minute run shows it plainly — a 180-second day, from 14.6 h: wet 1.00 and raining at 15.7 and 16.1, drying through 16.5 (0.66) and 16.9
+(0.22), and dry from 17.3. The shower is 1.2 villa hours, which at the six-minute day is eighteen seconds of real time once a day. So a
+visitor standing at the villa's own half past five has just missed it, and has to wait a villa day to be rained on. Left as it is,
+because moving the shower to the arrival hour would put rain in every release preview ever taken at 17.5.
+
+**TWO FILES ARE MODIFIED AND NOT MINE.** `releases/progress.json` is the harness's own ledger and is rewritten outside this session (it
+now names 0.165.0); `AGENTS.md` carries the owner's edit that replaces the persona text with the plain instructions. Neither has been
+committed, reverted or touched by this session, and neither should be taken as work to be cleaned up.
