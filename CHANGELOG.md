@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.166.0 — 2026-11-10 · Two showers a day
+
+- **It rains twice now.** A short shower in the morning, about half past nine, and the long one in the afternoon as before.
+  Puddles, the wet gloss on the leaves and the frogs' refusal to dive all come and go with each of them.
+- A visitor arriving at half past five still has the afternoon shower behind them; the morning one is the one still to catch.
+
 ## 0.165.0 — 2026-11-10 · The hall catches up, and a shorter list of keys
 
 - **The museum has the turtle and the cat.** The hall says it keeps every animal in this garden, and the garden had gained two.

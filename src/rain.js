@@ -13,8 +13,13 @@
 
 const { MeshBuilder, StandardMaterial, Color3 } = BABYLON;
 
-/** When it rains, in villa hours from midnight, and for how long. One afternoon downpour. */
-const SHOWERS = [{ start: 15.0, length: 1.2 }];
+/** When it rains, in villa hours from midnight, and for how long. */
+const SHOWERS = [
+  // Two a day, because a Thai wet season gives more than one and because a visitor who arrives at the Villa's own half
+  // past five has missed the afternoon one entirely: the morning shower is the one they can still catch.
+  { start: 9.4, length: 0.9 },
+  { start: 15.0, length: 1.2 },
+];
 /** How long the garden stays wet after the last drop, in villa hours. */
 const WET_AFTER = 0.9;
 

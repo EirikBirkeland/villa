@@ -40,9 +40,9 @@ look). The cat's leg animation in particular was never watched, only its positio
 
 **Known gaps, in the order they are worth closing.** A picked banana does nothing and its bunch never comes back (right for a
 banana plant, but the garden then has no fruit for the rest of a visit). The planting pots give no crop: plant, water, watch, and
-nothing to pick. The rain falls once a villa day for 1.2 hours, which at the usual six-minute day is eighteen seconds, and it is
-over before the half past five the Villa opens at; that is deliberate, because moving it would put rain in every release preview,
-but a second shower in the small hours would cost nothing. The puddles lie only on the paving. The monk walks only at dawn.
+nothing to pick. The rain falls twice a villa day — 9.4 to 10.3 hours and 15.0 to 16.2 — which at the usual six-minute day is about fourteen and
+nineteen seconds. The Villa opens at half past five with the afternoon one behind it; the morning shower is the one a visitor can
+still catch. Neither window touches the hour of the release previews, which is why they are where they are. The puddles lie only on the paving. The monk walks only at dawn.
 
 **The traps that bite hardest, all proved in the entries below.** `?view=` pitch is POSITIVE downwards here, and a wrong sign
 photographs the sky without saying so. `?still=1` hands every creature `delta = 0`, so the fish never choose, the plants never
@@ -14950,3 +14950,14 @@ under `releases/` that the menu does not name. What the check did find is histor
 them have no `models/` folder because that folder did not exist before 0.156.0, and twelve (0.3.0 to 0.7.3) have no `preview.png`
 because previews came in at 0.8.0. The eleven releases from 0.155.0 to 0.165.0 are complete — page, preview, `src/main.js`, `models/`
 and the Babylon build. The menu is sound.
+
+## Session the hundred and twenty-sixth: two showers a day
+
+The edict asks for "tropical afternoon showers", plural, and the Villa had one. `src/rain.js` now has two windows: 9.4 to 10.3 hours
+and 15.0 to 16.2, each with its own ramp in and out, and everything else follows from that list — the wetness, and so the puddles, the
+gloss on the leaves and the frogs' decision whether to dive.
+
+**MEASURED**, at a 240-second day from 8.9 hours, sampled every 2.5 seconds and read from the pond bank: two separate showers (9.74 h
+and 15.02-15.77 h), 22 puddles stood while each fell, the ground dried to wet 0 within about an hour and a half of each, and the frogs
+stayed out for both (no frog diving while it rained) and went under again as soon as it was dry. No console errors. The release
+previews are taken at 17.5 hours and see neither.

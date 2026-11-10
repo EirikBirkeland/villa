@@ -150,7 +150,7 @@ function boot() {
 	//   ?stream=0                   take the watercourse out of the garden (see src/stream.js)
 	//   ?shadowpx=4096              the sun's shadow map, in pixels across
 	//   ?monk=0                     leave the dawn visitor off his path (see src/visitor.js)
-	//   ?rain=1                     it rains now, and 0 never rains; left out, one afternoon downpour a day
+	//   ?rain=1                     it rains now, and 0 never rains; left out, two showers a day
 	//                               (see src/rain.js)
 	//   ?shadowq=high|pcss|poisson  how that map is read: crisp or soft (see src/world.js)
 	//   ?shadowblur=2               blur passes laid over the shadow map, 0 for none
