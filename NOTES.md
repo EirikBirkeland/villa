@@ -15098,3 +15098,19 @@ described (a shoot under a quarter, leaves under seven tenths, the marigold at s
 where the growing happens, which is where a reader was going to look anyway. Checked afterwards in the browser: a pot planted and
 watered at a 60-second day grew to 0.80; thirty bananas hung on the five plants; `G` at 0.80 left the flower on, because harvest wants
 nine tenths; no console errors.
+
+## Session the hundred and thirty-second: the preview is a fixed picture now
+
+**THE FAULT, and it was in the release process rather than the Villa.** Every preview in the menu was taken with the sun pinned and
+nothing else, so the clouds drifting and the water moving and the small animals walking made each preview a different frame of the
+same view. Measured: two runs of the release's own command, one after the other, differed in **7.13%** of the pixels (worst 405 of
+765). That is why the previews of two versions can differ by 5 to 14% even when nothing in the Villa changed — which is exactly what
+I found comparing v0.155.0 with v0.169.0, and it means the preview has never been a usable "what changed" picture.
+
+**THE FIX.** `release.sh` asks for `?hour=17.5&daylen=0&still=1` and nothing else changed. Measured with the same tool: two runs
+with `still=1` are **byte-identical** (0.00% differ, worst 0). The pinned picture reads the same as the as-released one — mean
+103,105,84, 4,006 colour bins against 4,032, nothing blown to white or black — so it is the same postcard, held still.
+
+**WHAT IT MEANS FOR THE NEXT HAND.** The preview of the NEXT release is the first one that can be compared with the one after it.
+Comparing a new preview with any preview from 0.1.0 to 0.169.0 will still show several per cent of difference that means nothing:
+those were all taken of a moving scene.

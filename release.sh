@@ -54,15 +54,20 @@ for item in $walkable_items; do
   [ -e "$item" ] && cp -r "$item" "$destination/"
 done
 
-# A picture of the copy itself, as a visitor would first see it — at the hour the villa is named after, and
-# with the sun pinned. The day runs by itself now (src/daylight.js), and a preview taken half an hour of villa
-# time after the one before it is not the same picture and cannot be compared with it.
+# A picture of the copy itself, as a visitor would first see it — at the hour the villa is named after, with
+# the sun pinned and the whole scene held still. The day runs by itself (src/daylight.js), and the clouds, the water
+# and the small animals move besides, so a preview was a different frame every time it was taken and could not be
+# compared with the one before it. With `still=1` in the address, two runs of the same command come back identical.
 if command -v screenshot >/dev/null 2>&1; then
   echo "Taking a picture of the release..."
   # tools/photo.js and not `screenshot`: the plain screenshot hands Chromium a virtual-time budget and
   # sometimes takes the picture before the WebGL frame has been composited, which would put a flat black
   # preview on an otherwise good release. This one waits for frames and retakes a flat picture.
-  node tools/photo.js "http://localhost:8090/villa/$destination/index.html?hour=17.5&daylen=0" "$(pwd)/$destination/preview.png" 1280 720 40 || true
+  # `still=1` as well as the pinned sun: the day is not the only thing that moves. Two runs of this same command
+  # WITHOUT it differed in 7.1% of the pixels, because the clouds drift, the water moves and the small animals walk;
+  # with it, two runs are byte-identical (measured, 0.00%). A preview that is a different frame every time cannot be
+  # compared with the one before it, which is the whole use of having a preview in the menu.
+  node tools/photo.js "http://localhost:8090/villa/$destination/index.html?hour=17.5&daylen=0&still=1" "$(pwd)/$destination/preview.png" 1280 720 40 || true
   [ -s "$destination/preview.png" ] || echo "WARNING: no picture was taken. Look at the release yourself."
 fi
 
