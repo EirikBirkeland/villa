@@ -31,7 +31,8 @@ export function makeGround(scene, water = []) {
 			floors.push({ x0: min.x, x1: max.x, z0: min.z, z1: max.z, top: max.y });
 		} else if (height > 0.3) {
 			// tall enough to walk into
-			walls.push({ x0: min.x - RADIUS, x1: max.x + RADIUS, z0: min.z - RADIUS, z1: max.z + RADIUS });
+			// Kept as the mesh's own box with a flag, so `free` can be asked for a width other than the visitor's.
+			walls.push({ x0: min.x, x1: max.x, z0: min.z, z1: max.z, pad: true });
 		}
 	}
 
@@ -39,7 +40,11 @@ export function makeGround(scene, water = []) {
 		walls.push({ x0: rect[0], x1: rect[1], z0: rect[2], z1: rect[3] });
 	}
 
-	const inside = (rect, x, z) => x > rect.x0 && x < rect.x1 && z > rect.z0 && z < rect.z1;
+	// A wall made of a mesh is thickened by half the width of whoever is asking; the water's rectangles are not.
+	const inside = (rect, x, z, radius) => {
+		const pad = rect.pad ? radius : 0;
+		return x > rect.x0 - pad && x < rect.x1 + pad && z > rect.z0 - pad && z < rect.z1 + pad;
+	};
 
 	return {
 		floors: floors.length,
@@ -54,10 +59,13 @@ export function makeGround(scene, water = []) {
 			return top;
 		},
 
-		/** Whether a person may stand at a point: no wall, no water. */
-		free(x, z) {
+		/**
+		 * Whether a person may stand at a point: no wall, no water. `radius` is half the width of whoever asks: the
+		 * visitor's by default, and a cat asks for its own, which is how it can go through the sala's narrow door.
+		 */
+		free(x, z, radius = RADIUS) {
 			for (const wall of walls) {
-				if (inside(wall, x, z)) return false;
+				if (inside(wall, x, z, radius)) return false;
 			}
 			return true;
 		},

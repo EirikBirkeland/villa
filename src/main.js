@@ -888,6 +888,8 @@ function boot() {
 	if (dial("bugs", 1) > 0) creatures = buildCreatures(scene, mats, ground, {
 		roachCm: dial("roach", 14),
 		frogCm: dial("frog", 13),
+		catCm: dial("cat", 34),
+		visitor: () => camera.position,
 		turtleCm: dial("turtle", 20),
 		sound,
 		// The frogs are given the ear and word of when it is dark, because a croak is a sound and this Villa
@@ -904,6 +906,12 @@ function boot() {
 			visitor: () => camera.position,
 		},
 	});
+	// The sala lantern lights only what it is told to (see above), so the cat is told: it naps in the sala.
+	// Away from the sala it is lit like anything else that is not near a lamp, by the sky and the moon.
+	if (creatures && salaLantern && creatures.cats.length) {
+		const catParts = creatures.cats.flatMap((cat) => cat.root.getChildMeshes(false));
+		salaLantern.includedOnlyMeshes = salaLantern.includedOnlyMeshes.concat(catParts);
+	}
 	// The koi, in the pond. They are built here rather than inside `buildCreatures` because they need the
 	// pond's whole plan — its walls, its surface, its floor — and everything else that is alive only needs to
 	// know where the ground is. The same `?bugs=0` leaves them out too: they are creatures and not fittings.

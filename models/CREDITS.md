@@ -27,3 +27,12 @@ Credit as the licence asks, wherever the Villa's credits are read:
   scaling (so the parts can be joined), and the Workbench's idle and cheer replaced by `pose` (head in and out, blink).
 - The Poly Haven shell the Workbench compared it with is not used. Used by `src/creatures.js` for the two turtles on the
   pond's stones.
+
+## `cat-propworkbench.js` — the sala cat
+
+- A ginger cat sculpted in code, 45 cm sitting up, in our own `../PropWorkbench` (`props/cutecat/sculpted.js`), which was
+  drawn from the owner's own PropLathe cat (`/work/PropLathe/props/cat`, step 37). Copied here with the names changed from
+  `cc…` to `cat…`, the squash built into each sphere, the small parts and the tail built coarser (the tail is 16 spheres,
+  not 60), the four legs and the head hung from joints of their own, and the Workbench's idle and cheer replaced by `pose`
+  (asleep or awake, walking, blinking).
+- No outside model is used. Used by `src/cat.js` for the cat that naps in the sala.

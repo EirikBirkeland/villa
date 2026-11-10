@@ -1,5 +1,5 @@
 // The Villa's small living things: three butterflies over the garden, three cockroaches on the stone,
-// five frogs and two turtles on the stones at the pond.
+// five frogs and two turtles on the stones at the pond, and a cat that naps in the sala.
 //
 // Why they are here at all: a garden that never moves is a photograph of a garden. Everything else in
 // this folder is built once and stands still — the water moves and the lamps shine, but nothing in the
@@ -49,6 +49,7 @@
 
 import { sphere, cylinder } from "./mesh.js";
 import { build as buildFrogModel, lids as frogLids, LONG as FROG_MODEL_LONG } from "../models/frog-propworkbench.js";
+import { makeCat, catAbout, CAT_SHOWN_CM } from "./cat.js";
 import { build as buildTurtleModel, pose as turtlePose, LONG as TURTLE_MODEL_LONG } from "../models/turtle-propworkbench.js";
 
 const { TransformNode, Mesh, Matrix } = BABYLON;
@@ -128,7 +129,7 @@ const ROACH_SHOWN_CM = 14;
  * Builds every creature and hands back the one thing `main.js` needs: `animate`.
  * `ground` is the visitor's own ground, so a cockroach walks on the paving it is on and not through it.
  */
-export function buildCreatures(scene, mats, ground, { roachCm = ROACH_SHOWN_CM, frogCm = FROG_SHOWN_CM, turtleCm = TURTLE_SHOWN_CM, perches = [], pond = null, sound = null, isNight = () => false } = {}) {
+export function buildCreatures(scene, mats, ground, { roachCm = ROACH_SHOWN_CM, frogCm = FROG_SHOWN_CM, turtleCm = TURTLE_SHOWN_CM, catCm = CAT_SHOWN_CM, visitor = null, perches = [], pond = null, sound = null, isNight = () => false } = {}) {
 	const beasts = [];
 	let seed = 7;
 	for (const b of BUTTERFLIES) beasts.push(makeButterfly(scene, mats, { ...b, seed: seed++ }));
@@ -160,6 +161,8 @@ export function buildCreatures(scene, mats, ground, { roachCm = ROACH_SHOWN_CM, 
 	const turtles = turtleHomes.map(({ spot, stone }, i) =>
 		makeTurtle(scene, mats, { tag: i + 1, perch: stone, long: turtleCm / 100, seed: spot.seed, pond, bold: spot.bold }),
 	);
+	// The cat lives in the sala and walks where the visitor can walk; ?cat=0 leaves it out.
+	const cats = catCm > 0 ? [makeCat(scene, mats, { tall: catCm / 100, ground, visitor, join: joinParts })] : [];
 	for (let i = 0; i < FROG_SPOTS.length; i++) {
 		const spot = FROG_SPOTS[i];
 		const perch = frogHomes[i];
@@ -170,6 +173,7 @@ export function buildCreatures(scene, mats, ground, { roachCm = ROACH_SHOWN_CM, 
 		cockroaches: roaches,
 		frogs,
 		turtles,
+		cats,
 		/**
 		 * Day and night, and who is awake for which.
 		 *
@@ -191,6 +195,7 @@ export function buildCreatures(scene, mats, ground, { roachCm = ROACH_SHOWN_CM, 
 			for (const r of roaches) scurry(r, time, delta);
 			for (const f of frogs) croak(f, time, delta);
 			for (const t of turtles) bask(t, time, delta);
+			for (const c of cats) catAbout(c, time, delta);
 		},
 	};
 }
@@ -584,7 +589,7 @@ const TURTLE_SPOTS = [
  * that would be four hundred draws for a few pixels of animal each. Parts under different nodes are not
  * joined, because they move apart: a shin turns on the thigh, an eyelid on the eye.
  */
-function joinParts(top) {
+export function joinParts(top) {
 	top.computeWorldMatrix(true);
 	const below = top.getDescendants(false);
 	for (const n of below) n.computeWorldMatrix(true);

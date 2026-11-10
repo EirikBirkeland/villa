@@ -4,6 +4,7 @@
 
 import { texture, grassCanvas, paverCanvas, poolTileCanvas, plasterCanvas, teakCanvas, roofTileCanvas, palmBarkCanvas, palmBladeCanvas, bananaBladeCanvas, stalkCanvas, bushCanvas, bushEdgeCanvas, bushClusterCanvas, tuftAtlasCanvas, clothCanvas, cushionCanvas, copingCanvas, museumStoneCanvas, poolWaterCanvas, causticsCanvas, rippleCanvas, hedgeCanvas, canopyClusterCanvas, canopyAtlas, farCanopyCanvas, farRidgeCanvas, greyNoiseCanvas, bumpFromCanvas, timberCanvas, terracottaCanvas, rockCanvas, soilCanvas, rugCanvas, butterflyWingCanvas, cockroachCanvas, lilyPadCanvas, rippleRingCanvas, koiCanvas, sharkSkinCanvas, bloodCanvas, geckoSkinCanvas, royalCoinCanvas, puffCanvas, flashCanvas, smokeCanvas, ringCanvas, streakCanvas } from "./textures.js";
 import { materials as frogMaterials } from "../models/frog-propworkbench.js";
+import { materials as catMaterials } from "../models/cat-propworkbench.js";
 import { materials as turtleMaterials } from "../models/turtle-propworkbench.js";
 
 const { PBRMaterial, StandardMaterial, Color3, Color4, Constants, Texture, ImageProcessingConfiguration } = BABYLON;
@@ -1823,6 +1824,18 @@ export function createMaterials(scene) {
 	}
 	mats.turtleShell.emissiveColor = new Color3(0.008, 0.024, 0.008);
 	mats.turtleSkin.emissiveColor = new Color3(0.02, 0.035, 0.012);
+
+	// The sala cat is the Workbench cat (models/cat-propworkbench.js), taken in the same way. Its coat is a dry rough
+	// surface, so the dry-surface pass at the end of this function lifts it with the rest. A faint glow keeps it found
+	// after dark, when it is a dark shape on a dark cushion.
+	const catPaints = catMaterials(scene);
+	Object.assign(mats, catPaints);
+	for (const coat of Object.values(catPaints)) {
+		coat.maxSimultaneousLights = LIGHT_SLOTS;
+		coat.environmentIntensity = 0.6;
+	}
+	catPaints.catGinger.emissiveColor = new Color3(0.022, 0.009, 0.002);
+	catPaints.catCream.emissiveColor = new Color3(0.03, 0.026, 0.02);
 
 	// The koi. One skin to a fish, and four fish, because two fish wearing one canvas are twins and a pond
 	// with twins in it looks stocked from a bucket (`koiCanvas` in src/textures.js has the account of how a

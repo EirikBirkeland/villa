@@ -14646,3 +14646,34 @@ Workbench props come from the owner's own PropLathe (`/work/PropLathe/props/cat`
 
 **NEXT.** The cat in the sala (EDICT: naps, follows the visitor) from `props/cutecat`, same route. Someone who can view images
 should open `4295-frogclose.png` and `4297-turtle-out.png` first and say whether the shapes read.
+
+### Same session, last: the cat in the sala (0.157.0)
+
+`models/cat-propworkbench.js` is the Workbench `cutecat` copied across (names `cc...` to `cat...`, the squash built into each
+sphere, small parts and the tail coarser, legs and head on joints, idle and cheer replaced by `pose`: asleep or awake, walking,
+blinking). `src/cat.js` is the cat itself: `makeCat` and `catAbout`. It sleeps on the north sala cushion (`CAT_HOME`, z 4.68 so its
+back stays clear of the backrest), wakes when a visitor comes within 3.5 m after having moved off and back, follows to about
+1.6 m, sits, lies down again after 25 s, and walks home after 30 s alone with the visitor over 10 m away. It follows up to 14 m.
+
+**TRAPS.** (1) The sala is fenced on three sides by walk blockers and the only way on and off is the steps on the west side. The
+cat first sat down at the fence for ever, so `waypoint` sends it by the steps and round the corners (`roundSala`). (2) A step that
+ends inside a wall stopped the cat dead at the table's corner; it now slides along the wall (x, then z) at 60% pace. (3) Walls in
+`src/ground.js` are stored as the mesh's own box and thickened by whoever asks, so `free(x, z, radius)` takes a width: the visitor's
+default 0.32 m is unchanged and the cat asks for 0.11 m. `tools/feet.js` still says 81.1% of the garden is reachable. (4) A slow
+frame could carry the cat through a post, so `catAbout` caps its step at 0.1 s.
+
+**CHECKS.** Console clean on the Villa and the bench. Walk test (a visitor placed by hand; samples every second): sleeps with the
+visitor far off, wakes, comes and sits, leaves the sala by the steps, goes round the south side, follows into the garden, never
+in the table. Home test from three starts (in the sala, the south garden, the west lawn): back on its cushion asleep in 8, 12 and
+26 s. Cost: 12,748 triangles in 27 meshes; the frame with it on and off, three runs each, is 12.1/11.2/9.3 ms against
+12.3/11.6/9.9 ms, which is noise. Pixels (same frozen frame, cat on against off, view 9.93,1.27,5.11): asleep 37,634 px by day and
+33,249 at night, awake 57,912 and 46,740; at night it is 147,112,86 against 111,89,67 behind it asleep. `tools/museumcheck.js` passes.
+Pictures: `4301-cat-asleep.png`, `4302-cat-awake.png`, `4303-cat-night.png`.
+
+**NOT DONE.** Nobody has looked at the cat, frog or turtle pictures with eyes (this session's model could only read pixels). Open
+`4301`, `4302`, `4295-frogclose.png` and `4297-turtle-out.png` first. The cat's walk (legs swinging in pairs) was never watched, only
+its positions logged.
+
+**NEXT.** From the EDICT list: the tokay gecko already exists, so the nearest unticked items are rain with puddles, feeding the koi,
+and a fruit tree. The Workbench has no more animals that fit a Thai villa without monsters, except the water buffalo (290 cm)
+and pangolin (60 cm), which would need a place chosen for them.

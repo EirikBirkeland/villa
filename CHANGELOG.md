@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.157.0 — 2026-11-10 · A cat in the sala
+
+- **A ginger cat naps on the north cushion of the sala.** Come within about three and a half metres, after you have
+  moved off and come back, and it wakes, stretches up and comes after you: a trot when you are far off, a walk when you
+  are near, until it is about a pace and a half away, where it sits and watches. Sit still for a while and it lies down
+  where it is. Stay away for half a minute and it walks home, up the sala steps, and goes back to sleep.
+- **It goes where you can go and nowhere else.** It keeps out of the water and the posts, leaves the sala by its steps,
+  goes round the sala's fence and slides along walls instead of stopping at them. It never stood in the low table in the
+  walk test.
+- **It is lit by the sala's lantern at night,** and has a faint glow of its own so it is found on its cushion after dark.
+- `?cat=34` sets its height in centimetres sitting up, and `?cat=0` leaves it out. `inspect.html?obj=cat` stands it on
+  the bench (`&awake=0` for asleep, `&walk=1` for walking).
+- Underneath: the walking ground can now be asked about a body narrower than a visitor. The visitor's own walking is
+  unchanged (81.1% of the garden is still reachable).
+
 ## 0.156.0 — 2026-11-10 · A better frog, and two turtles at the pond
 
 - **The pond frogs are the Workbench frog.** The five frogs on the pond's stones are now the marsh frog sculpted in

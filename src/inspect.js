@@ -37,7 +37,9 @@ import { createMaterials } from "./materials.js";
 import { buildSky, buildLights, sunDirection } from "./world.js";
 import { skyAt } from "./daylight.js";
 import { buildGeckoBody } from "./gecko.js";
-import { makeFrog, makeTurtle } from "./creatures.js";
+import { makeCat } from "./cat.js";
+import { pose as catPose } from "../models/cat-propworkbench.js";
+import { makeFrog, makeTurtle, joinParts } from "./creatures.js";
 import { box, plane } from "./mesh.js";
 import { patchToneCurve } from "./tone.js";
 
@@ -89,6 +91,12 @@ const OBJECTS = {
 		const t = makeTurtle(scene, mats, { tag: 0, perch: { x: 0, z: 0, top: 0, out: 0 }, long, seed: 71 });
 		t.root.parent = parent;
 		return t;
+	},
+	cat: (scene, mats, long, parent) => {
+		const c = makeCat(scene, mats, { tall: long, ground: { heightAt: () => 0, free: () => true }, join: joinParts, home: { x: 0, z: 0, face: 0, seat: 0 } });
+		c.root.parent = parent;
+		catPose(c.nodes, { time: 1, awake: num("awake", 1), walk: num("walk", 0), gait: num("gait", 0.6) });
+		return c;
 	},
 };
 
