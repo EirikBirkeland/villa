@@ -29,6 +29,7 @@ import { patchToneCurve } from "./tone.js";
 import { installOcclusion } from "./occlusion.js";
 import { mergeStatic, refreshShadowCasters } from "./merge.js";
 import { buildRain } from "./rain.js";
+import { buildPlanting } from "./planting.js";
 
 const {
 	Engine, Scene, FreeCamera, Vector3, Color3, Color4, DefaultRenderingPipeline,
@@ -1225,6 +1226,25 @@ function boot() {
 	// The afternoon shower. It follows the visitor, dims the garden while it falls, and leaves a number behind
 	// for how wet the ground is: `?rain=1` rains now, `?rain=0` never, and nothing means an afternoon downfall.
 	rain = buildRain(scene, { camera, hourNow: () => day.hour, force: dial("rain", -1), ground });
+
+	// The visitor's own gardening: four pots on the west deck, planted and watered with two keys. They grow in
+	// villa hours, so the day length is handed over: a shorter day grows a plant faster, and a pinned one grows
+	// nothing at all, because a plant keeps no clock but the Villa's.
+	const planting = buildPlanting(scene, mats, { ground, daySeconds: still ? 0 : dial("daylen", 360) });
+	{
+		const held = new Set();
+		window.addEventListener("keydown", (event) => {
+			if (event.repeat || held.has(event.code)) return;
+			if (event.code !== "KeyP" && event.code !== "KeyH") return;
+			held.add(event.code);
+			const pot = planting.nearest(camera.position.x, camera.position.z);
+			if (!pot) return;
+			if (event.code === "KeyP") planting.plant(pot);
+			else planting.water(pot);
+		});
+		window.addEventListener("keyup", (event) => held.delete(event.code));
+		window.addEventListener("blur", () => held.clear());
+	}
 	// `?float=1` is for the tools: the camera is pinned exactly where the address bar put it and no key
 	// moves it. That is not the visitor's fly mode (`?fly=1`, or space): there the ground stops holding
 	// them up, but W A S D still carry them, along the line they are looking.
@@ -1314,6 +1334,7 @@ function boot() {
 		// light through: the shadows go soft and the garden stays legible, which is what a cloud does and is not
 		// the same thing as a dimmer.
 		if (rain) rain.animate(still ? 0 : time, still ? 0 : delta);
+		planting.animate(still ? 0 : delta);
 		const under = Math.max(launcher ? launcher.shade : 0, rain ? rain.shade : 0);
 		if (under > 0) {
 			const wrote = day.state.lamps;
@@ -1370,7 +1391,7 @@ function boot() {
 	document.body.classList.add("ready");
 	// `clouds` is here for `tools/skybands.js`, which reads the hour back off the dome's own material
 	// (`mat.painted`, written by `paint` in `src/clouds.js`) to check what elevation the sun stands at.
-	window.__villa = { engine, scene, camera, mats, sun, sunLight: light, hemi, bounce, ground, walk, pipeline, tone, occlusion, rain, creatures, koi, shark, pond, pool, stream, duck, fireflies, day, sound, geckos, raven, gun, launcher, flashlight, museum, clouds };
+	window.__villa = { engine, scene, camera, mats, planting, sun, sunLight: light, hemi, bounce, ground, walk, pipeline, tone, occlusion, rain, creatures, koi, shark, pond, pool, stream, duck, fireflies, day, sound, geckos, raven, gun, launcher, flashlight, museum, clouds };
 	// The two numbers a bite leaves, for the tools. Read them to see what the animal left behind; write them to
 	// pose a flinch, because a jolt that lasts a third of a second is not something a picture can wait for.
 	window.__villa.bite = {

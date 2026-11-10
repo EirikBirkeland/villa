@@ -14729,3 +14729,25 @@ errors. Picture `4307-koi-feeding.png` (mean 100,139,51, nothing blown to white 
 
 **TRAP.** `?still=1` hands the fish `delta = 0`, so they never re-choose and never move: a feeding test taken under a still camera
 reports the food landing and nothing else happening, which looks exactly like broken code. The feeding test runs with the clock going.
+
+## Session the hundred and twentieth, later: the planting loop
+
+The edict's gardening item: the visitor plants something, waters it, and watches it grow over in-game days. `src/planting.js` puts
+four terracotta pots in a row on the west deck (POTS, x -7.7 to -5.9 at z 13.2, on the paving at 0.14) — pots and not a bed, because
+the beds already hold the garden's own planting and a seedling among the bushes is a seedling nobody can find. `P` plants the nearest
+pot within 1.6 m, `H` waters it; both keys are in the help line.
+
+**HOW IT GROWS.** While its soil is damp a plant grows, in villa hours and not in frames: six wet hours to a full plant, eight per
+watering. At the Villa's six-minute day that is ninety seconds of real time, and a shorter `?daylen=` grows it faster. Under `?still=1`
+(and `?daylen=0`) nothing grows at all, because a plant keeps no clock but the Villa's. The stem rises, four leaves open, and a marigold
+comes out at about nine tenths grown; the soil darkens while wet and dries back to the colour materials.js chose.
+
+**MEASURED.** With `?daylen=60` and the clock running: planting the four pots and watering each, growth went 0.01-0.16 to 0.57-0.72 in
+nine seconds and 1.00 everywhere at twenty-one; stages went 0 (shoot) to 1 (leaves) to 2 (in flower) and the flowers switched on at the
+right point; watering a grown plant set its soil wet again and did not grow it past 1. A frozen frame at hour 10: the grown plants paint
+41,769 px (4.5% of the frame) at (129,142,42) against the stone's (135,128,94); the pots themselves paint terracotta (142,90,47) against
+the deck's (139,124,95), the count including the shadows they throw. No console errors. Pictures `4308-pots-empty.png` and
+`4309-pots-grown.png` (the second has growth set by hand, since a still frame cannot grow anything).
+
+**NOT DONE.** Nothing yields a crop: the loop is plant, water, watch. Picking a flower or a fruit is the next thing to hang on it, and it
+wants the same "stand near it and press a key" that feeding the koi uses.

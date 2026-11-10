@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.160.0 — 2026-11-10 · A garden of your own
+
+- **Four terracotta pots stand on the west deck.** Stand at one and press `P` to put a seedling in, then `H` to water it. The stem
+  comes up, four leaves open, and a marigold flowers when it is grown. It takes six villa hours of damp soil to grow, and a watering
+  lasts eight, so a plant left dry stops where it is and waits for you.
+- A shorter day grows it faster (`?daylen=60` is a minute a day); a stopped clock grows nothing at all.
+- The soil goes dark while it is wet and dries back to earth colour.
+
 ## 0.159.0 — 2026-11-10 · Feeding the koi
 
 - **Stand at the pond and press `K`.** A handful of crumbs lands on the water at the nearest point of it, a ring spreads where it
