@@ -14842,3 +14842,26 @@ in rows 400 to 445 of a 520-row picture: the same help text. Nothing about the d
 **TRAP.** Hiding a new object and photographing the same frame does NOT remove its shadow: the shadow map under `?still=1` is drawn
 once, before the hiding, and keeps what it drew. A comparison like that is only honest from a second page with the object never built
 (`?monk=0`), or with the hiding done before the first frame.
+
+## Session the hundred and twenty-fourth: a pass over what is already there
+
+No new features this time; four questions put to the Villa as it stands, each answered by a number.
+
+**THE HELP TEXT.** Thirteen lines of keys covered 56% of a 640 by 360 window. The three new keys are now one line ("K — feed the
+koi · P — plant a pot · H — water it · G — pick up a fallen banana") and `src/style.css` shrinks the whole block below 560 px of
+height. At 640 by 360 it stood 178 px tall of 360 and stands 126; at 1280 by 720 nothing changed (91 px, before and after). Nothing
+overflows at any of 1280, 1024, 800 or 640 across.
+
+**WHAT THE SESSION'S ADDITIONS COST.** Median `scene.render` at the home stand, with every frog, turtle, cat, pot and bunch of
+bananas on and with them all off: 22.2 / 24.1 / 23.1 ms against 17.6 / 19.8 / 23.6 ms over three runs. The difference is a couple of
+milliseconds at most and inside the noise of this machine; the animals are about 96,000 triangles between them, which the RTX this
+Villa is aimed at will not notice.
+
+**THE CAT AT NIGHT.** On its cushion at ten o'clock with the sala lantern lit, the patch of picture it occupies reads (77,86,95)
+against (58,74,89) with the lantern out — the lantern reaches it, and warms it by about nineteen points of red. It is not a black
+shape on a black cushion.
+
+**TWO THINGS THAT TURNED OUT TO BE ALREADY RIGHT.** The sun's shadow map is 4096 across with a soft filter, which is what the edict
+asks for and has been since before this session. And the pool's mirror list is built at boot from the meshes standing then — each
+animal is built after it, so none of them is baked into the water as a frozen smudge, which is the fault that list was written to
+avoid.
