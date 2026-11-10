@@ -34,7 +34,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 	page.on("console", (m) => {
 		if (m.type() === "error") fault(`console error: ${m.text()}`);
 	});
-	await page.goto(`${base}?float=1&daylen=120&hour=9.6`, { waitUntil: "load", timeout: 120000 });
+	await page.goto(`${base}?float=1&daylen=30&hour=9.6`, { waitUntil: "load", timeout: 120000 });
 	await page.waitForFunction(() => window.__villa && window.__villa.creatures, null, { timeout: 120000 });
 	await wait(4000);
 
@@ -96,6 +96,33 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 	if (cat.state === "nap" || cat.awake < 0.5) fault("the cat did not wake with the visitor standing beside it");
 
 	// 4. The showers: two a day, and dry between them.
+	// A pot, worked the way a visitor works it: stand beside it, plant, water, wait for it to grow, then pick the flower off.
+	// The day is thirty seconds long here, so six villa hours of damp soil is about eight real seconds.
+	await page.evaluate(() => {
+		const v = window.__villa;
+		const p = v.planting.pots[1];
+		v.camera.position.set(p.at.x + 0.75, 1.74, p.at.z);
+	});
+	await page.keyboard.press("KeyP");
+	await page.keyboard.press("KeyH");
+	await wait(9000);
+	const grown = await page.evaluate(() => {
+		const p = window.__villa.planting.pots[1];
+		return { planted: p.planted, growth: +p.growth.toFixed(2), flower: p.flower.isEnabled() };
+	});
+	await page.keyboard.press("KeyG");
+	await wait(500);
+	const picked = await page.evaluate(() => {
+		const p = window.__villa.planting.pots[1];
+		return { growth: +p.growth.toFixed(2), flower: p.flower.isEnabled() };
+	});
+	say(`pot loop: planted ${grown.planted}, grown to ${grown.growth} in flower=${grown.flower}; after G it is ${picked.growth} with flower=${picked.flower}`);
+	if (!grown.planted) fault("P did not put a seedling in the pot beside the visitor");
+	if (grown.growth < 0.9) fault(`the watered plant only grew to ${grown.growth}`);
+	if (!grown.flower) fault("a grown plant has no flower");
+	if (picked.growth > 0.6) fault(`G did not pick the flower: the plant is still at ${picked.growth}`);
+	if (picked.flower) fault("the flower is still on after picking it");
+
 	// The two showers and the drying between them, asked of the module that decides it rather than by waiting for one.
 	const weather = await page.evaluate(async () => {
 		const mod = await import("/villa/src/rain.js");
@@ -117,14 +144,16 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 	// The monk walks the south path at dawn and is gone by noon. The hour is SET rather than waited for, which is what the
 	// day's own key does.
 	if (!(await page.evaluate(() => !!window.__villa.visitor))) fault("there is no monk in the scene at all");
+	// The hour is set and read at once: at a thirty-second day the clock moves about a villa hour a second, and a wait of a
+	// second and a half puts the reading past dawn and reports the monk missing when he is not. Measured twice.
 	await page.evaluate(() => window.__villa.day.set(6.0));
-	await wait(1500);
+	await wait(300);
 	const atDawn = await page.evaluate(() => {
 		const v = window.__villa;
 		return { out: v.visitor.state.out, z: v.visitor.state.z };
 	});
 	await page.evaluate(() => window.__villa.day.set(12.0));
-	await wait(1500);
+	await wait(300);
 	const atNoon = await page.evaluate(() => ({ out: window.__villa.visitor.state.out }));
 	say(`monk: at six he is ${atDawn.out ? "out" : "not out"} at z ${atDawn.z}, at noon ${atNoon.out ? "still out" : "gone"}`);
 	if (!atDawn.out) fault("the monk is not on the path at six in the morning");

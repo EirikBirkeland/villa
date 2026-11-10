@@ -15138,3 +15138,19 @@ placed by measurement and the next hand that moves one will want the same measur
 **TRAP, and it caught me twice in one session.** `--view` takes its numbers after a SPACE, not after an `=`: `--view=-16.6,…` is read
 as no view at all and the camera stays on the standing start, so the tool faithfully reports everything as twenty metres away and out
 of frame. If a `where.js` line says OUT OF FRAME for something you know is in front of you, look at the command before the creature.
+
+### `tools/living.js` now works a pot as well as counting them
+
+The check asked how many creatures, fruit and pots there were; it now also takes one pot through the loop a visitor takes it through —
+stand beside it, `P`, `H`, wait for it to grow, `G` — at a thirty-second day, which is the only way six villa hours of damp soil fits in
+a forty-second run:
+
+	pot loop: planted true, grown to 1 in flower=true; after G it is 0.52 with flower=false
+
+**Proved to bite**: with `harvest` made to return false, the tool printed "G did not pick the flower: the plant is still at 1" and
+"the flower is still on after picking it", and exited 1; put back, it exits 0.
+
+**A flakiness it had, found while adding this.** At a thirty-second day the clock moves about a villa hour a second, so the monk question
+— set the hour to six, wait, read — was reading past dawn and would have called him missing on some runs. The hour is now set and read
+within a third of a second, and two runs gave z 19.39 and 19.71, both on the path. A check that fails every other run teaches a reader
+to ignore it, which is worse than no check.
