@@ -15580,3 +15580,14 @@ it, inside its 5 m reach.
 **WHY IT IS WRITTEN DOWN RATHER THAN JUST DONE.** The lists look like a performance measure and are easy to leave alone; the fault they
 produce only shows at night, only on the one animal that moves, and only while it is away from where it started — which is exactly the
 sort of thing that survives a dozen sessions of looking at pictures.
+
+### The museum's lamps and the two cases, checked
+
+The hall's six lamps are given an explicit `includedOnlyMeshes` list, like the garden's bollards, and the two case animals added this
+session came late enough to worry about: measured, **all six lamps carry the museum cat's 27 meshes and the turtle's 12**, so both cases
+are lit by the hall and not by ambient alone. No change was needed — the museum builds its lamps after every exhibit, unlike the garden's
+bollards, which is why one of these two lists needed the fix in 0.184.0 and the other did not.
+
+That closes the sweep of "lists made once at boot" against things that can move: the shadow list (fixed twice), the garden's bollards
+(fixed), the sala lantern (the cat was added to it when it was built), and the hall's lamps (already right). The pool's mirror deliberately
+holds no animals at all, since a moving thing in a mirror rendered once is a thing painted on glass.
