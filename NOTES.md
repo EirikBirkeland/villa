@@ -15540,3 +15540,24 @@ and a shower that answered every pick in the garden would make the tool useless 
 **THE LESSON.** `isPickable = false` is a decision about WEATHER and about things that must not be clicked, not a default for anything
 new. Copying it across from a particle system onto a figure made the figure invisible to every tool that asks the scene rather than the
 code — which is the same fault as the non-casting pots, in a different register.
+
+## Session the hundred and forty-fifth: the flag and the list
+
+The sun's shadow map keeps an explicit list of what casts (`ShadowGenerator` renderList), and `refreshShadowCasters` in
+`src/merge.js` rebuilds that list from each mesh's `castShadow` flag. The new objects were only ever added to the LIST, never given the
+flag — which worked until anything called the rebuild, at which point their shadows would have gone without a word.
+
+**MEASURED.** Forcing a rebuild in the live page: pot parts in the list 16 → **0**, baskets 5 → **0**, monk 5 → **0**, and the whole list
+375 → 302. Nothing in the Villa calls that rebuild after boot today, so nothing was visibly wrong; it was a trap set for the next hand,
+in the same family as the pots that never cast at all.
+
+**THE FIX.** Every `cast()` in `src/planting.js` and `src/fruit.js`, and the monk's loop in `src/main.js`, now set `castShadow = true`
+as well as adding the mesh. Measured again: a forced rebuild keeps all 16 pot parts and all 5 baskets.
+
+**AND A SECOND EDGE, which the first fix exposed.** A rebuild skips disabled meshes, and the monk is only enabled during his hour — so a
+rebuild at any other time leaves him out, and he would have walked on at dawn with no shadow on the path. He is now put back into the
+list on every appearance rather than once at boot: measured through a forced rebuild at five in the afternoon (monk 0 in the list, as he
+should be), then the clock set to six — monk back to 5 of 5, pots still 16 of 16.
+
+**The rule.** In Babylon a mesh casts if it is in the list; a mesh is in the list after a rebuild if it carries the flag. Anything that
+sets one must set the other, and anything enabled only sometimes must be re-added when it appears.

@@ -33,7 +33,10 @@ export function buildFruit(scene, mats, { ground, daySeconds = 360, tops = null,
 	const crowns = (tops || scene.bananaTops || []).slice(0, BUNCHES);
 	// Every part casts, added as it is made: the basket and the stalk used to be missing from the sun's list entirely.
 	const cast = (mesh) => {
-		if (mesh && shadows) shadows.addShadowCaster(mesh);
+		if (mesh && shadows) {
+			mesh.castShadow = true; // see the note in src/planting.js: the list is rebuilt from this flag
+			shadows.addShadowCaster(mesh);
+		}
 		return mesh;
 	};
 	const bunches = [];

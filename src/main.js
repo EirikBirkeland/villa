@@ -1281,6 +1281,7 @@ function boot() {
 	// plant and the fruit in them did. Measured after the fix: sixteen of sixteen parts and five of five baskets in the list.
 	if (shadows && visitor) for (const mesh of visitor.root.getChildMeshes(false)) {
 		mesh.receiveShadows = true;
+		mesh.castShadow = true; // the flag as well as the list: a rebuild from the flags would otherwise drop him
 		shadows.addShadowCaster(mesh);
 	}
 	{
@@ -1421,7 +1422,18 @@ function boot() {
 		}
 		if (planting) planting.animate(still ? 0 : delta);
 		if (fruit) fruit.animate(still ? 0 : delta);
-		if (visitor) visitor.animate(day.hour, still ? 0 : delta);
+		if (visitor) {
+			// He is enabled only inside his own hour, and a shadow list rebuilt while he is disabled (as `refreshShadowCasters` does)
+			// leaves him out of it — so he is put back into the list on every appearance, not once at boot.
+			const wasOut = visitor.state.out;
+			visitor.animate(day.hour, still ? 0 : delta);
+			if (!wasOut && visitor.state.out && shadows) {
+				for (const mesh of visitor.root.getChildMeshes(false)) {
+					mesh.castShadow = true;
+					shadows.addShadowCaster(mesh);
+				}
+			}
+		}
 		const under = Math.max(launcher ? launcher.shade : 0, rain ? rain.shade : 0);
 		if (under > 0) {
 			const wrote = day.state.lamps;

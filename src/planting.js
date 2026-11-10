@@ -40,7 +40,13 @@ export function buildPlanting(scene, mats, { ground, pots = POTS, daySeconds = 3
 	// so the pot, its rim and its soil cast no shadow at all while the plant in it did (measured: nought of sixteen parts in
 	// the shadow list). A part that appears later, like a picked flower, cannot be added from outside at all.
 	const cast = (mesh) => {
-		if (mesh && shadows) shadows.addShadowCaster(mesh);
+		if (mesh && shadows) {
+			// The flag as well as the list: `refreshShadowCasters` in src/merge.js rebuilds the list from `castShadow`, and
+			// a part that is only in the list is dropped by the next rebuild. Measured: a forced rebuild took all sixteen
+			// pot parts, five baskets and five monk parts out of the sun at once.
+			mesh.castShadow = true;
+			shadows.addShadowCaster(mesh);
+		}
 		return mesh;
 	};
 	const made = pots.map((at, i) => {

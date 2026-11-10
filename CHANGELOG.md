@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.183.0 — 2026-11-10 · The flag and the list
+
+- **The shadow casters now carry the `castShadow` flag as well as being on the sun's list**, so anything that rebuilds that list from
+  the flags keeps them. Forced to rebuild, the list used to lose all sixteen pot parts, five baskets and five monk parts at once.
+- **The dawn monk is put back on the list every time he appears**, because a rebuild skips meshes that are switched off and he is
+  only switched on during his hour — he would otherwise have walked on at dawn with no shadow at all.
+
 ## 0.182.0 — 2026-11-10 · A pick should name the thing it hits
 
 - **The monk, the baskets, the bananas and the picked flowers can now be picked out by the tools.** They had been built unpickable,
