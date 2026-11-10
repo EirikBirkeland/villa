@@ -16,6 +16,46 @@ that each frame. Babylon's own camera collisions were tried and thrown out: its 
 per frame, so at the 4-13 fps of software WebGL a person walked through the paving and fell out of
 the world (measured: the start view ended at y = -45 m). Do not put it back.
 
+## Where the Villa stands — read this first
+
+**Released:** `releases/v0.165.0`, in the owner's menu. Everything the edict asked for is in it. The releases of the session of
+2026-11-10, in order, were: 0.156.0 the Workbench frog on the pond's stones · 0.157.0 a ginger cat in the sala · 0.158.0 the
+afternoon shower, puddles and frogs out in the rain · 0.159.0 feeding the koi with `K` · 0.160.0 four planting pots on the west
+deck, `P` to plant and `H` to water · 0.161.0 bananas that ripen, fall and are picked up with `G` · 0.162.0 wet surfaces that
+glisten and dry back · 0.163.0 a monk on his alms round at dawn · 0.164.0 shadows for the three of them that had none ·
+0.165.0 the museum's turtle and cat, and a shorter list of keys.
+
+**What was checked, and how.** The numbers are in the session entries below; the short form: `tools/museumcheck.js` passes with
+the two new cases (403 museum meshes); `tools/feet.js` says 81.1% of the garden is reachable, unchanged by the ground's new
+width argument; a three-minute soak across several villa days found no NaN, nothing strayed and no console errors; a four-view
+comparison against `v0.155.0` found the garden's own shading unchanged (the only difference was the help text); and the released
+copy of every version was opened and read for console errors after releasing.
+
+**What is NOT verified: anything seen by eye.** Every session of 2026-11-10 could read pixels and text maps and nothing more, so
+the shapes below have been measured but never looked at. Open these first, in this order, and fix what is wrong before adding
+anything: `pictures/4295-frogclose.png` (the pond frog) · `4301-cat-asleep.png` and `4302-cat-awake.png` (the sala cat) ·
+`4309-pots-grown.png` (a marigold in a pot) · `4311-bananas-ripe.png` (a ripe bunch) · `4314-dawn-monk-shadow.png` (the monk at
+dawn, with his shadow) · `4315-muse-turtle.png` and `4316-muse-cat.png` (the two museum cases) · `4312-wet-garden.png` (the wet
+look). The cat's leg animation in particular was never watched, only its positions logged.
+
+**Known gaps, in the order they are worth closing.** A picked banana does nothing and its bunch never comes back (right for a
+banana plant, but the garden then has no fruit for the rest of a visit). The planting pots give no crop: plant, water, watch, and
+nothing to pick. The rain falls once a villa day for 1.2 hours, which at the usual six-minute day is eighteen seconds, and it is
+over before the half past five the Villa opens at; that is deliberate, because moving it would put rain in every release preview,
+but a second shower in the small hours would cost nothing. The puddles lie only on the paving. The monk walks only at dawn.
+
+**The traps that bite hardest, all proved in the entries below.** `?view=` pitch is POSITIVE downwards here, and a wrong sign
+photographs the sky without saying so. `?still=1` hands every creature `delta = 0`, so the fish never choose, the plants never
+grow, the rain never ramps and the monk never appears — a still test of any of them reports nothing happening, which looks like
+broken code. Hiding an object and re-shooting does not remove its shadow, because the map under `?still=1` is drawn once before the
+hiding. The Museum is six metres under the lawn, so its standing eye is about y = -4.7 and a camera at y = 1.5 there photographs
+the grass above it. A patch script that replaces a BLOCK must count the declarations inside it: two of them took a `const` with
+them and the page then would not stand up. And `?rain=0` means the garden is dry at any hour, not merely that no drops fall.
+
+**The keys, as they stand.** `W A S D` and the arrows walk, shift runs, space leaves the ground, `R` returns to the start,
+`M` the garden's sounds, `F` the flashlight, `B` the museum, `K` feeds the koi at the pond, `P` plants a pot and `H` waters it,
+`G` picks up a fallen banana, `g u n` and `5` are the gun and the rocket.
+
 ## How to look at it
 
 - **This model can now SEE the pictures. Use it.** `read pictures/x.png` opens the file as an image, and
