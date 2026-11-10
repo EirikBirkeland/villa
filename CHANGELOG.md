@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.169.0 — 2026-11-10 · The planting pots are furniture
+
+- **You can no longer walk through a planting pot.** They were the only pots in the garden with nothing to stop a person, and
+  now they stop you the way every other pot does.
+- **They stand in a line along the west edge of the deck** instead of abreast across it. Four solid pots in a row had put a
+  two-metre wall between the terrace and the pool; along the edge they fence nothing anyone was going to walk on, and the deck
+  is open from the pot line eastwards.
+- You can still plant and water them: the ground beside them is free and inside the reach they are worked from.
+
 ## 0.168.0 — 2026-11-10 · Five bunches, and a better place to hang one
 
 - **Five of the banana plants carry fruit now**, up from three: thirty bananas a visit instead of eighteen, in the east of the

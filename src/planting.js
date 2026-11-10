@@ -15,10 +15,14 @@ const { TransformNode } = BABYLON;
 
 /** Where the pots stand: on the west deck, at the paving's own height (0.14). */
 export const POTS = [
-  { x: -7.7, z: 13.2 },
-  { x: -7.1, z: 13.2 },
-  { x: -6.5, z: 13.2 },
-  { x: -5.9, z: 13.2 },
+  // In a line ALONG the west edge of the deck and not across it. They are solid (a person walks round a pot), and four pots
+  // abreast at 0.6 m put a two-metre wall across the walk from the terrace to the pool: measured, the ring half a metre
+  // round each of them was blocked in all sixteen directions. Along the edge they fence nothing that anybody was going to
+  // walk on.
+  { x: -8.25, z: 12.4 },
+  { x: -8.25, z: 13.2 },
+  { x: -8.25, z: 14.0 },
+  { x: -8.25, z: 14.8 },
 ];
 
 /** Villa hours of wet soil to grow from a seedling to a flowering plant. */

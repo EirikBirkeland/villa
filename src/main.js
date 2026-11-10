@@ -11,6 +11,7 @@ import { buildStream } from "./stream.js";
 import { buildGarden, SHRUB_CLIP } from "./garden.js";
 import { buildProps } from "./props.js";
 import { makeGround } from "./ground.js";
+import { blocker } from "./mesh.js";
 import { buildDuck } from "./duck.js";
 import { buildFireflies } from "./fireflies.js";
 import { buildDayCycle, hourWords, skyAt } from "./daylight.js";
@@ -29,7 +30,7 @@ import { patchToneCurve } from "./tone.js";
 import { installOcclusion } from "./occlusion.js";
 import { mergeStatic, refreshShadowCasters } from "./merge.js";
 import { buildRain } from "./rain.js";
-import { buildPlanting } from "./planting.js";
+import { buildPlanting, POTS } from "./planting.js";
 import { buildFruit } from "./fruit.js";
 import { buildVisitor } from "./visitor.js";
 
@@ -481,6 +482,13 @@ function boot() {
 	// Where the visitor's feet go, read off the meshes that were just built. The pool hands over the
 	// places to keep off: the pit, less the strip the front steps come down through. The pond hands over
 	// its water, which is a place to keep off too, and stops a person wading.
+	// The planting pots are furniture, not flowers: a person walks round a pot, not through it, which is what every other
+	// pot in this garden does (see `potBlock` in src/garden.js). They have to be fenced HERE and not where they are built,
+	// because the walking ground above is read off the scene once, and anything solid made after this line is invisible to
+	// it — a blocker built with the pots themselves would have changed nothing at all.
+	for (const [i, at] of POTS.entries()) {
+		blocker(scene, `plantPotBlock${i}`, { x: 0.38, y: 0.9, z: 0.38, px: at.x, pz: at.z, py: 0.14 });
+	}
 	const ground = makeGround(scene, pool.walkBlocks.concat(pond.walkBlocks, stream ? stream.blockers : []));
 
 	// ---- the fold -------------------------------------------------------------

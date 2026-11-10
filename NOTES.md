@@ -15031,3 +15031,26 @@ the session before). No console errors in any of it.
 **TRAP.** A first attempt said the cat's legs, tail, head and lids were ALL STILL — because the visitor had been moved away to water a
 pot before the sampling began, and the cat had gone to sleep. A sleeping cat is meant to be still, so the test was measuring the wrong
 thing and reporting a fault that did not exist. Put the subject in the state that moves before asking whether it moves.
+
+## Session the hundred and thirtieth: the pots are furniture now
+
+**THE FAULT.** The four planting pots were the only pots in this garden a person could walk through: every other one is fenced by a
+`blocker` (`potBlock` in src/garden.js). A 0.3 m terracotta pot that a visitor passes through is as wrong as a door that is not a door.
+
+**TWO THINGS IT TOOK TO PUT RIGHT.** First, the blocker has to be made BEFORE the walking ground is read: `makeGround` in
+src/main.js takes `checkCollisions` off the scene once, at one line, and anything solid built after that line is invisible to the walk.
+A blocker created with the pots themselves — which are built much later — would have changed nothing at all, and nothing in the page
+would have said so. Second, the pots had to MOVE. Standing abreast at 0.6 m intervals across the deck they made a two-metre wall: with
+a visitor 0.32 m thick and a pot 0.19 m, the ring half a metre round each pot was blocked in all sixteen directions, and the way from
+the terrace to the pool was shut. They now stand in a line ALONG the west edge of the deck, at x -8.25, from z 12.4 to 14.8.
+
+**MEASURED AFTER THE MOVE.** All four pots solid (`ground.free` false at each, level 0.14 — the paving's own height). Walking north
+along x = -7, the deck is open from z 11.5 to 14.5 and the one blocked sample at 15.5 belongs to something else that was already
+there. Across the deck at z 13.2 the blocked stretch is x -8.6 to -7.8 — the pot line itself — and everything east of -7.6 is open. The
+visitor can stand 0.75 m east of a pot, which is free ground and within the 1.6 m the pots are worked from: planted and watered from
+there, the plant grew to 0.94 and came into flower. Picture `4318-pots-by-the-edge.png`. No console errors.
+
+**TRAP, and it is a nasty one for anyone verifying this.** `tools/feet.js` builds its own world out of the Villa's modules and never
+runs src/main.js, so it cannot see anything main.js adds to the walk: its "134 blockers" and its 81.1% reachable are the garden's own
+furniture and were the same number before and after this change. The pots had to be checked in a live browser, and that is where the
+measurements above come from.
