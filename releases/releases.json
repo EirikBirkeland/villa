@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.182.0",
+    "date": "2026-11-10",
+    "released": "2026-11-10T22:56:06.508Z",
+    "summary": "A pick names the thing it hits"
+  },
+  {
     "version": "0.181.0",
     "date": "2026-11-10",
     "released": "2026-11-10T22:41:52.357Z",
