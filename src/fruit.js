@@ -16,7 +16,7 @@ const FRUIT_RIPENS = 18;
 /** Villa hours between two bananas letting go, once the bunch is ripe. */
 const DROP_EVERY = 0.8;
 /** How many plants carry a bunch. */
-const BUNCHES = 3;
+const BUNCHES = 5;
 /** How near a visitor must stand to pick up a fallen banana. */
 export const PICK_REACH = 2.2;
 
@@ -32,14 +32,14 @@ export function buildFruit(scene, mats, { ground, daySeconds = 360, tops = null 
     const crown = crowns[i];
     // Where the bunch hangs: under the crown, above the bud, a little to one side so it is not inside the stem.
     const root = new TransformNode(`bananaBunch${i}`, scene);
-    // Out over the edge of the crown and just under it. Measured on a 1280 by 720 frame from three metres, so these
-    // numbers are not guesses: a hand hung 26 cm out and 16 cm down was inside the leaf rosette and painted 153 pixels,
-    // and 34 out with 60 down, 45 out with 50 down, 50 out with 90 down and 20 out with 95 down painted NOTHING at all;
-    // 30 out with 35 down painted 70, and 45 out with 20 down painted 2,191, which is a bunch somebody sees. Each
-    // plant's bunch goes out to its own side, so the rows do not line up.
+    // Just under the crown's top and out over its edge, and this is measured rather than chosen: five plants, four hang
+    // positions, three metres of viewing distance, and the pixels each bunch painted there. Hung 35 cm out and 5 cm down
+    // it painted 195 to 433 px on EVERY plant; at 55 cm out and 5 cm down three plants were better (up to 1,303) and one
+    // fell to 61; and both positions 20 cm down painted 0 px on one plant each, because the leaf rosette swallowed the
+    // fruit whole. The worst plant matters more than the best one when five of them have to be found.
     const side = i * 2.4 + 0.7; // its own side of the stem, per plant
-    const out = 0.45 * crown.scale;
-    root.position.set(crown.x + Math.sin(side) * out, crown.y - 0.2 * crown.scale, crown.z + Math.cos(side) * out);
+    const out = 0.35 * crown.scale;
+    root.position.set(crown.x + Math.sin(side) * out, crown.y - 0.05 * crown.scale, crown.z + Math.cos(side) * out);
     // A physically based paint, like everything else the Villa shades: a plain material saturated under this sun and
     // the green and the ripe yellow came out the same bright cream (measured (191,210,53) against (210,210,92)).
     const skin = new PBRMaterial(`bananaFruit${i}`, scene);
@@ -70,9 +70,28 @@ export function buildFruit(scene, mats, { ground, daySeconds = 360, tops = null 
     root.scaling.setAll(crown.scale);
     // A basket at the foot of the plant, so that a picked banana goes somewhere instead of out of the world.
     // It is the one thing in this file with no clock to it: what is in it is what the visitor put there.
-    const foot = ground ? ground.heightAt(crown.x + 0.5, crown.z + 0.5) : 0;
+    // Where to stand the basket: out from the plant on open ground that a person can walk to, because the first one
+    // built sat at a fixed 0.5 m to the north-east and ended up somewhere nobody could stand (measured: `ground.free`
+    // said no). Eight directions are tried at two distances, and the first that is open and level is taken.
+    let bx = crown.x + 0.5;
+    let bz = crown.z + 0.5;
+    if (ground) {
+      for (const reach of [0.9, 1.3]) {
+        for (let k = 0; k < 8; k++) {
+          const a = k * (Math.PI / 4) + i;
+          const tx = crown.x + Math.sin(a) * reach;
+          const tz = crown.z + Math.cos(a) * reach;
+          if (ground.free(tx, tz, 0.25) && Math.abs(ground.heightAt(tx, tz)) < 0.2) {
+            bx = tx;
+            bz = tz;
+            break;
+          }
+        }
+      }
+    }
+    const foot = ground ? ground.heightAt(bx, bz) : 0;
     const basket = MeshBuilder.CreateCylinder(`bananaBasket${i}`, { diameterTop: 0.4, diameterBottom: 0.3, height: 0.2, tessellation: 12 }, scene);
-    basket.position.set(crown.x + 0.5, foot + 0.1, crown.z + 0.5);
+    basket.position.set(bx, foot + 0.1, bz);
     basket.material = mats.pot;
     basket.isPickable = false;
     basket.receiveShadows = true;
@@ -163,7 +182,7 @@ export function buildFruit(scene, mats, { ground, daySeconds = 360, tops = null 
               next.z = bunch.crown.z + Math.cos(a) * 0.35 * bunch.crown.scale;
               next.mesh.parent = null;
               next.mesh.setEnabled(true);
-              next.mesh.position.copyFromFloats(next.x, bunch.crown.y - 0.2 * bunch.crown.scale, next.z);
+              next.mesh.position.copyFromFloats(next.x, bunch.crown.y - 0.05 * bunch.crown.scale, next.z);
               next.mesh.rotation.set(Math.PI / 2, a, 0);
             }
           }

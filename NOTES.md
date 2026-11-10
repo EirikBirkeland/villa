@@ -14980,3 +14980,30 @@ in flower again.
 **TRAP.** The first harvest set the plant back to 0.72, which is still above the 0.70 line where the flower switches on, so the
 flower was back on the very next frame and the pick looked as though it had done nothing at all. A threshold that switches something
 on is not a place to put a value that is meant to be off: it has to go well clear of it.
+
+## Session the hundred and twenty-eighth: five bunches, and where a bunch hangs
+
+**MORE FRUIT.** The garden has ten tall banana plants and only three carried a bunch, so a long visit ran out. `BUNCHES` in
+`src/fruit.js` is five now: thirty bananas instead of eighteen, fruit in the east of the garden and north-west of the house as well
+as by the pond.
+
+**THE BASKETS MOVED.** The first basket stood a fixed half-metre north-east of its plant and one of the three landed where
+`ground.free` says nobody can walk (measured). Each basket now tries eight directions at 0.9 and 1.3 m and takes the first that is
+open and level; all five are on walkable ground.
+
+**WHERE A BUNCH HANGS, MEASURED.** Five plants, four hang positions, each bunch photographed from 3.4 m with and without it, and the
+pixels it painted counted:
+
+| hang position | the five plants, px | worst |
+| --- | --- | --- |
+| 35 cm out, 5 cm down | 433, 427, 195, 393, 230 | 195 |
+| 55 cm out, 5 cm down | 1,303, 577, 61, 619, 927 | 61 |
+| 35 cm out, 20 cm down | 107, 63, 59, 31, 0 | 0 |
+| 55 cm out, 20 cm down | 217, 426, 258, 256, 0 | 0 |
+
+The old position (45 cm out, 20 cm down, chosen from one plant alone) was among the failures. The Villa now hangs every bunch at
+**35 cm out and 5 cm under the crown**, which is the row with the best worst plant — and the worst plant is the one that matters when
+five of them have to be found, not the best. Measured again after the change: 628, 620, 319, 661 and 482 px.
+
+**THE LESSON.** A position tuned on one plant is not a rule. The earlier note in this file proves the same thing from the other side:
+the same 45 cm was the best of six on the plant it was measured on, and was invisible on the fourth plant of five.
