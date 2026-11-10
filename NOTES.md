@@ -18,18 +18,28 @@ the world (measured: the start view ended at y = -45 m). Do not put it back.
 
 ## Where the Villa stands — read this first
 
-**Released:** `releases/v0.165.0`, in the owner's menu. Everything the edict asked for is in it. The releases of the session of
+**Released:** `releases/v0.179.0`, in the owner's menu. Everything the edict asked for is in it. The releases of the session of
 2026-11-10, in order, were: 0.156.0 the Workbench frog on the pond's stones · 0.157.0 a ginger cat in the sala · 0.158.0 the
 afternoon shower, puddles and frogs out in the rain · 0.159.0 feeding the koi with `K` · 0.160.0 four planting pots on the west
 deck, `P` to plant and `H` to water · 0.161.0 bananas that ripen, fall and are picked up with `G` · 0.162.0 wet surfaces that
-glisten and dry back · 0.163.0 a monk on his alms round at dawn · 0.164.0 shadows for the three of them that had none ·
-0.165.0 the museum's turtle and cat, and a shorter list of keys.
+glisten and dry back · 0.163.0 a monk on his alms round at dawn · 0.164.0 shadow casters for the new things · 0.165.0 the museum's
+turtle and cat, and a shorter list of keys · 0.166.0 two showers a day · 0.167.0 picked bananas into baskets and flowers off the
+pots · 0.168.0 five bunches, hung where they show · 0.169.0 the pots are solid furniture · 0.170.0 rain breaks the water ·
+0.171.0 the monk walks into the hedge · 0.172.0 every basket where it can be seen · 0.173.0 the watering can makes a sound ·
+0.174.0 a dish for the marigolds · 0.175.0 rendering at the screen's own pixel density · 0.176.0 every surface filters alike ·
+0.177.0 every surface takes the same number of lamps · 0.178.0 who receives a shadow · 0.179.0 the pots and baskets cast one.
+
+**The habit that found all of this.** Walking every thing of a kind in the live scene and printing one property of each is what
+turned up most of the faults after 0.169.0 — every texture's filtering, every material's lamp slots, every shadow caster and every
+receiver, every mesh's pixel density. Each is one `page.evaluate` and a few seconds, and each found a surface that was not like its
+neighbours. Any later session wondering whether some new thing is "hooked up" should print the list rather than read the code.
 
 **What was checked, and how.** The numbers are in the session entries below; the short form: `tools/museumcheck.js` passes with
 the two new cases (403 museum meshes); `tools/feet.js` says 81.1% of the garden is reachable, unchanged by the ground's new
 width argument; a three-minute soak across several villa days found no NaN, nothing strayed and no console errors; a four-view
 comparison against `v0.155.0` found the garden's own shading unchanged (the only difference was the help text); and the released
-copy of every version was opened and read for console errors after releasing.
+copy of every version was opened and read for console errors after releasing. Two checks bite on demand: `node tools/living.js` (creatures, pots,
+showers, monk, museum, the watering sound) and `node tools/where.js` (how many pixels a thing actually paints, from any camera).
 
 **A check for all of it: `node tools/living.js`.** One page load for the garden and one for the museum, about forty seconds: five
 frogs on five different stones, two turtles, the cat asleep, five bunches of six bananas, four pots that are solid, reachable and of
@@ -15379,3 +15389,10 @@ list, and `tools/living.js` still passes whole.
 
 **THE TRAP, in one line.** `getChildMeshes()` on a mesh returns its children, which is almost never what a loop over "this thing and its
 parts" means. It fails silently: no error, no warning, an object that simply casts nothing.
+
+### The museum's own two animals animate
+
+Checked because they are moved by the hall's callbacks rather than by the garden's: sampled twelve times at half a second, the museum
+cat's torso breathes (scaling 0.9608 to 1.0399) and the museum turtle's head nods (z 0.0619 to 0.0703), with no console errors. The
+cat's eyes read a flat 0.1 because it is asleep, which is what the case is for; the turtle's blink is a fifth of a second in six and
+was not caught by that sampling, which is the same lesson as the garden's turtle: sample a blink at a fine rate or force the shut.
