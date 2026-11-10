@@ -15396,3 +15396,27 @@ Checked because they are moved by the hall's callbacks rather than by the garden
 cat's torso breathes (scaling 0.9608 to 1.0399) and the museum turtle's head nods (z 0.0619 to 0.0703), with no console errors. The
 cat's eyes read a flat 0.1 because it is asleep, which is what the case is for; the turtle's blink is a fifth of a second in six and
 was not caught by that sampling, which is the same lesson as the garden's turtle: sample a blink at a fine rate or force the shut.
+
+### The pinned preview, proved
+
+The release preview has been a fixed picture since 0.170.0 (`release.sh` asks for `still=1`). Now that there are several of them, the
+claim can be tested by comparing releases rather than by two runs of one:
+
+| pair | differing pixels |
+| --- | --- |
+| 0.175.0 -> 0.176.0 (anisotropy on the pot soil) | **0.00%**, worst 0 |
+| 0.176.0 -> 0.177.0 (the light-slot cap) | **0.00%**, worst 0 |
+| 0.177.0 -> 0.178.0 (who receives a shadow) | **0.00%**, worst 0 |
+| 0.178.0 -> 0.179.0 (who casts one) | 12 pixels moved at all — **0.001%**, worst 59, in a seven-pixel strip at the left edge |
+| 0.168.0 -> 0.169.0, before the pin | 5.32%, worst 565 |
+| 0.169.0 -> 0.170.0, before the pin | 16.37%, worst 565 |
+
+So two releases of this Villa, with nothing visible changed, now come back identical to the pixel — and where something did change (a
+shadow at the left edge of the frame) the difference is twelve pixels rather than a fifth of the picture of noise. That is the whole
+point of the pin: from 0.170.0 onward a preview can be compared with the one before it.
+
+**The other thing it says.** Four real fixes — the filtering, the lamp slots, and both halves of the shadows — moved twelve pixels of
+the home view between them. The preview looks at the middle of the garden from under the eaves; the pots, the dishes, the bananas and
+the puddles are at the edges of it or out of frame altogether. A picture that shows the Villa as a visitor first sees it is the right
+thing for a menu and the wrong thing for judging work done at the west edge, which is why the close-ups in `pictures/` are the ones to
+look at.
