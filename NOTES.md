@@ -15215,3 +15215,21 @@ which is where a basket at the foot of a plant belongs.
 **THE LESSON, and I walked into it twice in one session.** A basket that paints nought from ONE camera is not a misplaced basket: it is
 a basket with a plant between it and that camera. Two "faults" I chased this afternoon — and one rule I adopted and then threw away —
 came from measuring from a single standing place. Measure a placed object from round it, or not at all.
+
+### The edict's "fix first" list, re-checked where it can be measured
+
+The edict carries four standing faults at its foot — the dark panel on the side of the house that flickers, the exterior door that reads
+as a window from inside, the museum's sign text running off its plate, and the west wall's pillars standing flush with the wall and
+flickering. All four were dealt with in sessions before this one; four of them can be re-asked without an eye, and were:
+
+- **Flicker.** `node tools/flicker.js` photographs one view six times without moving, with the scene held still, and counts the pixels
+  that will not settle. Zero of 230,400 changed in each of four stands: the front of the house at `16,1.6,-2,-0.63,-0.1`, the west wall
+  at `-11.5,1.6,-3,1.2,-0.05`, and two inside the museum (`down=1`) at `17,-4.7,3.2,3.14,0.04` and `17,-4.7,-4,1.57,0.02`. A panel that
+  flickers, or a pilaster quarrelling with the wall behind it, would show here.
+- **Plate text.** `plateCanvas` measures both lines and, if they overflow, shrinks a step and then wraps; `tools/museumcheck.js` reports
+  "plates: all of them look out at the visitor" for every card in the hall.
+- **The door seen from inside** is the one of the four that only an eye can settle, and it is unchanged in this session's work: nothing I
+  added touches `src/interior.js` or the door, and the room's own standing camera is in the set re-shot as 4320-4360 for the next hand to
+  look at.
+
+Nothing was changed for any of this. It is written down so that a later session does not "fix" what is already sound.
