@@ -15233,3 +15233,27 @@ flickering. All four were dealt with in sessions before this one; four of them c
   look at.
 
 Nothing was changed for any of this. It is written down so that a later session does not "fix" what is already sound.
+
+## Session the hundred and thirty-fifth: the watering can makes a sound
+
+Every feature added this session has been silent, and the Villa's ear is a careful thing: the master rejected a synthesized waterfall
+outright ("a band-passed hiss is a hiss and never was water"), so nothing here invents noise. But the folder already owns a recording of
+water — `sounds/stream-trickle.mp3`, NikoletB's close-up droplets, CC0 — and a watering can is exactly what it sounds like.
+
+**WHAT CHANGED.** `sound.play` used to refuse any name without a synthesised voice to fall back on, which meant the trickle could only
+ever be started as a continuous bed (`startMurmur`) and never played once. It now accepts a name that has a recording. `H` at a pot plays
+it at the pot's own place, at 2.2 times the level the bed uses (the bed is mixed to sit under everything; a can at arm's length is not),
+and `sounds/CREDITS.md` now says the recording is used for the watercourse and for the watering can.
+
+**MEASURED.** `play("trickle", …)` answers true with the ear armed, the E key and the M key both having armed it first, and `H` still
+sets the pot's soil wet (7.7 hours of water). No console errors. What it *sounds* like is the one thing this session cannot check, which
+is why it is the existing recording and not a new noise: the character is already approved, only the level is my judgement.
+
+**WHAT ELSE COULD HAVE A SOUND, and does not.** Picking a banana, picking a flower, a banana landing on the grass, rain on the villa's
+tiles, the cat's feet. None of them has a recording in this folder, and nothing here will be made out of oscillators.
+
+### Also: the living check asks about the watering sound
+
+`tools/living.js` presses `P` and `H` at a pot; it now also checks that `sound.play("trickle", …)` answers true, so a later change that
+breaks the one-shot (a guard put back, a name renamed) fails the check rather than going quiet unnoticed. The ear is armed in that run
+by the same key press that arms a visitor's.

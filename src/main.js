@@ -1298,8 +1298,13 @@ function boot() {
 			held.add(event.code);
 			const pot = planting.nearest(camera.position.x, camera.position.z);
 			if (!pot) return;
-			if (event.code === "KeyP") planting.plant(pot);
-			else planting.water(pot);
+			if (event.code === "KeyP") {
+				planting.plant(pot);
+			} else if (planting.water(pot)) {
+				// Water on soil, out of the recording the stream already plays: a real trickle and not a made-up one, at the
+				// pot's own place so it is heard where it happens. `trickle` is set quiet as a bed, hence the loudness here.
+				if (sound) sound.play("trickle", { x: pot.at.x, y: pot.y + 0.35, z: pot.at.z }, 2.2);
+			}
 		});
 		window.addEventListener("keyup", (event) => held.delete(event.code));
 		window.addEventListener("blur", () => held.clear());

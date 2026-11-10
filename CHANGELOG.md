@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.173.0 — 2026-11-10 · The watering can makes a sound
+
+- **Watering a pot plays the sound of water.** It is the recording the stream already uses — a real close-up of droplets over stone,
+  CC0, already credited in `sounds/CREDITS.md` — played once at the pot's own place rather than looped under the garden.
+- Nothing else has been given a sound: no new noise is made anywhere, and the bananas, flowers, rain on the tiles and the cat's
+  feet stay silent until there is a recording to play.
+
 ## 0.172.0 — 2026-11-10 · Every basket where it can be seen
 
 - **The banana baskets are placed by asking the scene where they can be seen.** Twelve places round each plant are tried, with four

@@ -312,7 +312,9 @@ export function buildSound(camera) {
 		 * honestly and a tool can count what was tried and what was heard.
 		 */
 		play(what, at, loud = 1) {
-			if (!ctx || muted || !VOICES[what]) return false;
+			// A name with a recording and no synthesised voice is allowed: the trickle is a real recording of water and
+			// has no voice behind it, and before this it could be started as a bed (`startMurmur`) and never played once.
+			if (!ctx || muted || (!VOICES[what] && !recordings[what])) return false;
 			if (ctx.state === "suspended") ctx.resume().catch(() => {});
 			if (voices >= MAX_VOICES) return false;
 			const head = ctx.createGain();

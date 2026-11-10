@@ -110,6 +110,11 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 		const p = window.__villa.planting.pots[1];
 		return { planted: p.planted, growth: +p.growth.toFixed(2), flower: p.flower.isEnabled() };
 	});
+	// The watering can: the recorded trickle is a name with a recording and no synthesised voice, and it could not be played at
+	// all until that guard was changed. Ask it, so a later edit that puts the guard back is caught here.
+	const soundPlayed = await page.evaluate(() => { const v = window.__villa; return { armed: typeof v.sound.play === "function", trickle: v.sound.play("trickle", { x: 0, y: 1, z: 0 }, 2.2) }; });
+	say(`watering sound: the ear is ${soundPlayed.armed ? "there" : "MISSING"} and the trickle ${soundPlayed.trickle ? "plays" : "did not play"}`);
+	if (!soundPlayed.trickle) fault("the recorded trickle does not play when a pot is watered");
 	await page.keyboard.press("KeyG");
 	await wait(500);
 	const picked = await page.evaluate(() => {
@@ -147,6 +152,12 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 	// reported nought rings in a shower and was believed for a moment.
 	const ringsWet = await page.evaluate(async () => {
 		const v = window.__villa;
+		// Hold the clock inside the shower and WAIT until the strength is really there. Counting from the first frame caught the
+		// ramp-up and read two rings in three seconds where six or nine are being spent — a flake in the check, not in the rain.
+		for (let i = 0; i < 40 && v.rain.state.strength < 0.5; i++) {
+			v.day.set(15.6);
+			await new Promise((r) => setTimeout(r, 100));
+		}
 		const start = v.rain.state.rings;
 		const t0 = performance.now();
 		while (performance.now() - t0 < 3000) {
