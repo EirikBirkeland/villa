@@ -18,3 +18,12 @@ Credit as the licence asks, wherever the Villa's credits are read:
   helpers added (`LONG`, `lids`). No outside model is used; the downloaded frog it was compared with there
   (Poly Pizza, jeremy, CC BY 3.0) is not in the Villa.
 - Used by `src/creatures.js` for the five frogs on the pond's stones and for the frog in the Museum.
+
+## `turtle-propworkbench.js` — the pond turtles
+
+- A little pond turtle sculpted in code, 18 cm, in our own `../PropWorkbench` (`props/cuteturtle/sculpted.js`), which
+  was drawn from the owner's own PropLathe turtle (`/work/PropLathe/props/cat`, step 37). Copied here with the names
+  changed from `ct…` to `turtle…`, the small parts built coarser, the squash built into each sphere instead of set as
+  scaling (so the parts can be joined), and the Workbench's idle and cheer replaced by `pose` (head in and out, blink).
+- The Poly Haven shell the Workbench compared it with is not used. Used by `src/creatures.js` for the two turtles on the
+  pond's stones.

@@ -1,5 +1,5 @@
 // The Villa's small living things: three butterflies over the garden, three cockroaches on the stone,
-// and four frogs on the stones at the pond.
+// five frogs and two turtles on the stones at the pond.
 //
 // Why they are here at all: a garden that never moves is a photograph of a garden. Everything else in
 // this folder is built once and stands still — the water moves and the lamps shine, but nothing in the
@@ -49,6 +49,7 @@
 
 import { sphere, cylinder } from "./mesh.js";
 import { build as buildFrogModel, lids as frogLids, LONG as FROG_MODEL_LONG } from "../models/frog-propworkbench.js";
+import { build as buildTurtleModel, pose as turtlePose, LONG as TURTLE_MODEL_LONG } from "../models/turtle-propworkbench.js";
 
 const { TransformNode, Mesh, Matrix } = BABYLON;
 
@@ -127,7 +128,7 @@ const ROACH_SHOWN_CM = 14;
  * Builds every creature and hands back the one thing `main.js` needs: `animate`.
  * `ground` is the visitor's own ground, so a cockroach walks on the paving it is on and not through it.
  */
-export function buildCreatures(scene, mats, ground, { roachCm = ROACH_SHOWN_CM, frogCm = FROG_SHOWN_CM, perches = [], pond = null, sound = null, isNight = () => false } = {}) {
+export function buildCreatures(scene, mats, ground, { roachCm = ROACH_SHOWN_CM, frogCm = FROG_SHOWN_CM, turtleCm = TURTLE_SHOWN_CM, perches = [], pond = null, sound = null, isNight = () => false } = {}) {
 	const beasts = [];
 	let seed = 7;
 	for (const b of BUTTERFLIES) beasts.push(makeButterfly(scene, mats, { ...b, seed: seed++ }));
@@ -145,15 +146,30 @@ export function buildCreatures(scene, mats, ground, { roachCm = ROACH_SHOWN_CM, 
 	// pond, moving no pixel at all, which is a frog that does not exist.
 	const showable = perches.filter((p) => p.seen);
 	const homes = showable.length ? showable : perches;
+	const frogHomes = FROG_SPOTS.map((spot) => nearestOf(homes, spot.near) || nearestOf(perches, spot.near));
+	// The turtles take stones that no frog sits on, and the frogs are not offered those stones to hop to.
+	const taken = new Set(frogHomes);
+	const turtleHomes = [];
+	for (const spot of TURTLE_SPOTS) {
+		const stone = nearestOf(perches.filter((p) => !taken.has(p)), spot.near);
+		if (!stone) continue;
+		taken.add(stone);
+		turtleHomes.push({ spot, stone });
+	}
+	const frogStones = perches.filter((p) => !turtleHomes.some((h) => h.stone === p));
+	const turtles = turtleHomes.map(({ spot, stone }, i) =>
+		makeTurtle(scene, mats, { tag: i + 1, perch: stone, long: turtleCm / 100, seed: spot.seed, pond, bold: spot.bold }),
+	);
 	for (let i = 0; i < FROG_SPOTS.length; i++) {
 		const spot = FROG_SPOTS[i];
-		const perch = nearestOf(homes, spot.near) || nearestOf(perches, spot.near);
-		if (perch) frogs.push(makeFrog(scene, mats, { tag: i + 1, perch, perches, long: frogCm / 100, seed: spot.seed, pond, bold: spot.bold, sound, isNight, croakAt: spot.croak }));
+		const perch = frogHomes[i];
+		if (perch) frogs.push(makeFrog(scene, mats, { tag: i + 1, perch, perches: frogStones, long: frogCm / 100, seed: spot.seed, pond, bold: spot.bold, sound, isNight, croakAt: spot.croak }));
 	}
 	return {
 		butterflies: beasts,
 		cockroaches: roaches,
 		frogs,
+		turtles,
 		/**
 		 * Day and night, and who is awake for which.
 		 *
@@ -174,6 +190,7 @@ export function buildCreatures(scene, mats, ground, { roachCm = ROACH_SHOWN_CM, 
 			for (const b of beasts) beat(b, time, delta);
 			for (const r of roaches) scurry(r, time, delta);
 			for (const f of frogs) croak(f, time, delta);
+			for (const t of turtles) bask(t, time, delta);
 		},
 	};
 }
@@ -542,6 +559,23 @@ const FROG_SPOTS = [
 	{ near: { x: -16.7, z: 13.9 }, seed: 64, croak: 9.1, bold: true }, // the east rim: the first stones a walker rounds, and clear of the big boulder that used to stand between this frog and the bank
 ];
 
+// The turtles: two of them, on rim stones that no frog sits on.
+//
+// A pond turtle in this climate is about eighteen centimetres across the shell, and is shown at twenty for the
+// same reason the frog and the roach are shown larger than life: a visitor is meant to find it. It does not hop
+// or dive. It sits on its stone in the sun, nods its head slowly, and blinks every few seconds, and when someone
+// comes close it draws its head into the shell and waits there until they have gone. `?turtle=` in the address
+// sets the length in centimetres.
+const TURTLE_SHOWN_CM = 20;
+
+// Where each one sits, as the stone nearest to a point and not a stone number, for the same reason as the frogs'
+// (see `FROG_SPOTS`). The first is on the south rim, where a person stops at the bank; the second is on the
+// east rim and is the bold one, which only goes into its shell when somebody is almost on top of it.
+const TURTLE_SPOTS = [
+	{ near: { x: -20.37, z: 16.41 }, seed: 71 },
+	{ near: { x: -17.59, z: 14.98 }, seed: 83, bold: true },
+];
+
 /**
  * Fold the little meshes that hang straight off a node into one mesh per material, for that node and
  * every node below it. The nodes stay where they are and still turn; only the parts under each are joined.
@@ -815,4 +849,61 @@ export function croak(f, time, delta) {
 	const blink = since < 0.18 ? Math.sin((since / 0.18) * Math.PI) : 0;
 	frogLids(f.nodes, Math.max(blink, f.state === "croak" ? Math.min(1, f.croak * 6) : 0));
 	for (let i = 0; i < f.eyes.length; i++) f.eyes[i].position.y = f.eyeY[i] * (f.state === "croak" ? 0.94 : 1);
+}
+
+/**
+ * One turtle: the Workbench's pond turtle (`models/turtle-propworkbench.js`), set on a stone at the pond's rim.
+ *
+ * `long` is its length in metres, tail tip to the front of the eyes. It faces outwards from the water, towards
+ * the bank, like the frogs do.
+ */
+export function makeTurtle(scene, mats, { tag, perch, long, seed, pond = null, bold = false }) {
+	const rand = mulberry(seed);
+	const nodes = buildTurtleModel(scene, mats, {});
+	const root = nodes.root;
+	root.name = `turtle${tag}`;
+	joinParts(root);
+	const scale = long / TURTLE_MODEL_LONG;
+	root.scaling.setAll(scale);
+	const facing = perch.out + (rand() - 0.5) * 0.8;
+	root.position.set(perch.x, perch.top, perch.z);
+	root.rotation.y = facing;
+	return {
+		kind: "turtle",
+		root,
+		nodes,
+		scale,
+		perch,
+		x: perch.x,
+		z: perch.z,
+		y: perch.top,
+		pond, // for where the visitor stands
+		bold, // a bold turtle lets a person come nearer before it goes into its shell
+		tuck: 0, // 0 with the head out, 1 with it drawn right in
+		hold: 0, // seconds left to stay in the shell after the visitor has gone
+		facing,
+		rand,
+		phase: seed * 0.53,
+	};
+}
+
+/**
+ * What a turtle does: sit, nod, blink, look about, and go into its shell when a person comes close.
+ *
+ * It goes in fast and comes out slowly, and it waits a few seconds after the visitor has left before it looks
+ * out again. Three metres off it takes no notice, which is what a turtle on a warm stone is like.
+ */
+export function bask(t, time, delta) {
+	const near = t.pond && t.pond.visitor ? t.pond.visitor() : null;
+	const reach = near ? Math.hypot(near.x - t.x, near.z - t.z) : Infinity;
+	if (reach < (t.bold ? 1.1 : 2.4)) t.hold = 3 + t.rand() * 3;
+	else if (t.hold > 0) t.hold -= delta;
+	const want = t.hold > 0 ? 1 : 0;
+	t.tuck += (want - t.tuck) * Math.min(1, delta * (want > t.tuck ? 6 : 1.1));
+	const clock = time + t.phase;
+	// One slow blink every six seconds, 0.2 s of it shut.
+	const since = clock % 6;
+	turtlePose(t.nodes, clock, t.tuck, since > 5.4 && since < 5.6 ? 1 : 0);
+	// With the head out it turns slowly one way and then the other; drawn in, it turns no more.
+	t.nodes.head.rotation.y = Math.sin(clock * 0.35) * 0.4 * (1 - t.tuck);
 }

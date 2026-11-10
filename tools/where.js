@@ -252,7 +252,7 @@ try {
 				for (let p = mesh.parent; p; p = p.parent) if (p === root) return true;
 				return false;
 			};
-			const livesHere = (node) => /^butterfly[0-9]+$|^cockroach[0-9]+$|^frog[0-9]+$|^koi[0-9]+$/.test(node.name);
+			const livesHere = (node) => /^butterfly[0-9]+$|^cockroach[0-9]+$|^frog[0-9]+$|^turtle[0-9]+$|^koi[0-9]+$/.test(node.name);
 			const rows = [];
 			for (const node of scene.transformNodes) {
 				if (!livesHere(node)) continue;

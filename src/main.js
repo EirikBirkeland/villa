@@ -888,6 +888,7 @@ function boot() {
 	if (dial("bugs", 1) > 0) creatures = buildCreatures(scene, mats, ground, {
 		roachCm: dial("roach", 14),
 		frogCm: dial("frog", 13),
+		turtleCm: dial("turtle", 20),
 		sound,
 		// The frogs are given the ear and word of when it is dark, because a croak is a sound and this Villa
 		// had never made one before: the throat has been inflating on those stones for forty releases.

@@ -4,6 +4,7 @@
 
 import { texture, grassCanvas, paverCanvas, poolTileCanvas, plasterCanvas, teakCanvas, roofTileCanvas, palmBarkCanvas, palmBladeCanvas, bananaBladeCanvas, stalkCanvas, bushCanvas, bushEdgeCanvas, bushClusterCanvas, tuftAtlasCanvas, clothCanvas, cushionCanvas, copingCanvas, museumStoneCanvas, poolWaterCanvas, causticsCanvas, rippleCanvas, hedgeCanvas, canopyClusterCanvas, canopyAtlas, farCanopyCanvas, farRidgeCanvas, greyNoiseCanvas, bumpFromCanvas, timberCanvas, terracottaCanvas, rockCanvas, soilCanvas, rugCanvas, butterflyWingCanvas, cockroachCanvas, lilyPadCanvas, rippleRingCanvas, koiCanvas, sharkSkinCanvas, bloodCanvas, geckoSkinCanvas, royalCoinCanvas, puffCanvas, flashCanvas, smokeCanvas, ringCanvas, streakCanvas } from "./textures.js";
 import { materials as frogMaterials } from "../models/frog-propworkbench.js";
+import { materials as turtleMaterials } from "../models/turtle-propworkbench.js";
 
 const { PBRMaterial, StandardMaterial, Color3, Color4, Constants, Texture, ImageProcessingConfiguration } = BABYLON;
 
@@ -1811,6 +1812,17 @@ export function createMaterials(scene) {
 	mats.frogSkin.emissiveColor = new Color3(0.026, 0.036, 0.016);
 	mats.frogBelly.emissiveColor = new Color3(0.05, 0.049, 0.038);
 	mats.frogIris.emissiveColor = new Color3(0.09, 0.06, 0.014);
+
+	// The pond turtles are the Workbench's too (`models/turtle-propworkbench.js`) and bring their own paints, taken
+	// in the same way. Shell and skin are dry, rough surfaces, so the dry-surface pass at the end of this function
+	// lifts them with the rest. A faint glow keeps one found at dusk, when it has its head in and is a dark stone.
+	Object.assign(mats, turtleMaterials(scene));
+	for (const name of ["turtleShell", "turtleShellDark", "turtleSkin", "turtleCream", "turtleWhite", "turtleBrown", "turtleBlack"]) {
+		mats[name].maxSimultaneousLights = LIGHT_SLOTS;
+		mats[name].environmentIntensity = 0.6;
+	}
+	mats.turtleShell.emissiveColor = new Color3(0.008, 0.024, 0.008);
+	mats.turtleSkin.emissiveColor = new Color3(0.02, 0.035, 0.012);
 
 	// The koi. One skin to a fish, and four fish, because two fish wearing one canvas are twins and a pond
 	// with twins in it looks stocked from a bucket (`koiCanvas` in src/textures.js has the account of how a

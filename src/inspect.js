@@ -37,7 +37,7 @@ import { createMaterials } from "./materials.js";
 import { buildSky, buildLights, sunDirection } from "./world.js";
 import { skyAt } from "./daylight.js";
 import { buildGeckoBody } from "./gecko.js";
-import { makeFrog } from "./creatures.js";
+import { makeFrog, makeTurtle } from "./creatures.js";
 import { box, plane } from "./mesh.js";
 import { patchToneCurve } from "./tone.js";
 
@@ -84,6 +84,11 @@ const OBJECTS = {
 		const f = makeFrog(scene, mats, { tag: 0, perch: { x: 0, z: 0, top: 0, out: 0 }, perches: [], long, seed: 12 });
 		f.root.parent = parent;
 		return f;
+	},
+	turtle: (scene, mats, long, parent) => {
+		const t = makeTurtle(scene, mats, { tag: 0, perch: { x: 0, z: 0, top: 0, out: 0 }, long, seed: 71 });
+		t.root.parent = parent;
+		return t;
 	},
 };
 

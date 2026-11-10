@@ -14627,3 +14627,22 @@ toucan, flamingo, sloth. The tokay gecko is already built in `src/gecko.js`. The
 **NEXT.** The turtle (a small pond animal on a stone or in the shallows) and a cat in the sala, both from the Workbench.
 Both there are ports of `imports/proplathe-cat-v37.js`, which carries no licence. It came from the owner's own PropLathe,
 as the cockroach already used here did, so I am treating it as the owner's. This note is the record of that decision.
+
+### Same session, later: two turtles
+
+`models/turtle-propworkbench.js` is the Workbench's `cuteturtle` copied across: `ct...` names became `turtle...`, small
+parts built coarser (13,536 triangles became 7,936), and the squash is built into each sphere's own size instead of set as
+`scaling`, because `joinParts` (in `src/creatures.js`) bakes parts into one mesh per material and a baked non-uniform
+scale lights with the wrong normals. Its own idle and cheer were replaced by `pose(nodes, time, tuck, shut)`.
+`makeTurtle` and `bask` in `src/creatures.js` do the rest: two turtles on the rim stones that no frog sits on
+(`TURTLE_SPOTS`), shown at 20 cm (`?turtle=`), head out and slowly nodding, drawn in within 2.4 m of the visitor (1.1 m for
+the bold one) and out again a few seconds after they leave. The frogs are no longer offered the turtles' stones to hop to.
+
+**PICTURES** (read as text maps; I cannot view images in this session): `4297-turtle-out.png`, `4298-turtle-in.png`,
+`4299-turtle-night.png`, `4300-pondbank.png`. From the bank the turtles cover 502..552 and 858..878 px with a colour gap
+of 38 to 70, which is more than any frog. Frame cost with all seven animals on against off, three runs each:
+7.0/6.9/7.2 ms against 5.4/5.5/5.5 ms, about 1.5 ms. `tools/museumcheck.js` still passes. Licence: the cat and turtle
+Workbench props come from the owner's own PropLathe (`/work/PropLathe/props/cat`), so I treated them as the owner's.
+
+**NEXT.** The cat in the sala (EDICT: naps, follows the visitor) from `props/cutecat`, same route. Someone who can view images
+should open `4295-frogclose.png` and `4297-turtle-out.png` first and say whether the shapes read.
