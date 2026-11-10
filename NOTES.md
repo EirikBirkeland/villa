@@ -15439,3 +15439,18 @@ two cases are built with it. Both are guesses about the machine. They now wait f
 presence of `museumTurtle` and `museumCat` in the scene — with a thirty-second ceiling and a quiet fall-through to the assertion, which
 is where a real fault will still be named. The growth assertion itself was eased from 0.90 to 0.85, because the wait now returns the
 frame growth crosses 0.90 and a value of 0.8999 read a frame later would have reported a fault that does not exist.
+
+### A tool for the thing the pinned preview makes possible
+
+`node tools/previews.js [how many] [--out diff.png]` compares the last releases' preview pictures with the one before each, and prints
+how much of the frame changed, the worst pixel and a box round the change; `--out` writes a mask of the changed pixels in white on black
+for the pair that changed most. It only compares releases from 0.170.0 onward — the ones taken with the scene held still — and says so
+rather than printing a number that would mean nothing about the older ones.
+
+Run over the nine pinned releases:
+
+	0.171.0 -> 0.172.0 ... 0.177.0 -> 0.178.0:  0.000% changed, nothing at all
+	0.178.0 -> 0.179.0:                          0.001% changed (8 pixels), worst 59 of 765, box 0,392,6,393
+
+which is the caster fix showing at the left edge of the frame and nothing else moving — the whole point of pinning the preview: from
+0.170.0 a preview is a picture of the Villa, and a difference between two of them is a difference in the Villa.
