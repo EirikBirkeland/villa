@@ -152,6 +152,7 @@ function boot() {
 	//   ?shadowpx=4096              the sun's shadow map, in pixels across
 	//   ?dpr=1                      render at this pixel density instead of the screen's own (0.25 to 4)
 	//   ?monk=0                     leave the dawn visitor off his path (see src/visitor.js)
+	//   ?pots=0  ?fruit=0           leave the planting pots or the bananas out of the garden
 	//   ?rain=1                     it rains now, and 0 never rains; left out, two showers a day
 	//                               (see src/rain.js)
 	//   ?shadowq=high|pcss|poisson  how that map is read: crisp or soft (see src/world.js)
@@ -493,8 +494,10 @@ function boot() {
 	// pot in this garden does (see `potBlock` in src/garden.js). They have to be fenced HERE and not where they are built,
 	// because the walking ground above is read off the scene once, and anything solid made after this line is invisible to
 	// it — a blocker built with the pots themselves would have changed nothing at all.
-	for (const [i, at] of POTS.entries()) {
-		blocker(scene, `plantPotBlock${i}`, { x: 0.38, y: 0.9, z: 0.38, px: at.x, pz: at.z, py: 0.14 });
+	if (dial("pots", 1) > 0) {
+		for (const [i, at] of POTS.entries()) {
+			blocker(scene, `plantPotBlock${i}`, { x: 0.38, y: 0.9, z: 0.38, px: at.x, pz: at.z, py: 0.14 });
+		}
 	}
 	const ground = makeGround(scene, pool.walkBlocks.concat(pond.walkBlocks, stream ? stream.blockers : []));
 
@@ -1261,10 +1264,14 @@ function boot() {
 	// The visitor's own gardening: four pots on the west deck, planted and watered with two keys. They grow in
 	// villa hours, so the day length is handed over: a shorter day grows a plant faster, and a pinned one grows
 	// nothing at all, because a plant keeps no clock but the Villa's.
-	const planting = buildPlanting(scene, mats, { ground, daySeconds: still ? 0 : dial("daylen", 360), shadows });
+	// `?pots=0` and `?fruit=0` leave them out entirely, which is the convention every other addition here follows (?duck, ?shark,
+	// ?stream, ?monk): a thing that cannot be taken away cannot be weighed.
+	const wantPots = dial("pots", 1) > 0;
+	const wantFruit = dial("fruit", 1) > 0;
+	const planting = wantPots ? buildPlanting(scene, mats, { ground, daySeconds: still ? 0 : dial("daylen", 360), shadows }) : null;
 
 	// Bananas on the garden's own plants: they ripen in villa hours, drop, and are picked up with `G`.
-	const fruit = buildFruit(scene, mats, { ground, daySeconds: still ? 0 : dial("daylen", 360), shadows });
+	const fruit = wantFruit ? buildFruit(scene, mats, { ground, daySeconds: still ? 0 : dial("daylen", 360), shadows }) : null;
 
 	// The dawn visitor: a monk on his alms round up the south path, out before breakfast and gone by it.
 	const visitor = dial("monk", 1) > 0 ? buildVisitor(scene, mats, { ground }) : null;
@@ -1283,8 +1290,8 @@ function boot() {
 			held.add("KeyG");
 			// One key for picking things up: a banana lying on the grass if there is one to hand, and otherwise the flower
 			// off a pot that has come into bloom.
-			const tookFruit = fruit.pick(camera.position.x, camera.position.z);
-			if (!tookFruit) {
+			const tookFruit = fruit ? fruit.pick(camera.position.x, camera.position.z) : null;
+			if (!tookFruit && planting) {
 				const pot = planting.nearest(camera.position.x, camera.position.z);
 				if (pot) planting.harvest(pot);
 			}
@@ -1298,6 +1305,7 @@ function boot() {
 			if (event.repeat || held.has(event.code)) return;
 			if (event.code !== "KeyP" && event.code !== "KeyH") return;
 			held.add(event.code);
+			if (!planting) return;
 			const pot = planting.nearest(camera.position.x, camera.position.z);
 			if (!pot) return;
 			if (event.code === "KeyP") {
@@ -1411,8 +1419,8 @@ function boot() {
 			wetPainted = wetNow;
 			paintDry(mats, day.state.night, { shine: DRY_SHINE, lift: DRY_LIFT, wash: MOON_WASH, wet: wetNow });
 		}
-		planting.animate(still ? 0 : delta);
-		fruit.animate(still ? 0 : delta);
+		if (planting) planting.animate(still ? 0 : delta);
+		if (fruit) fruit.animate(still ? 0 : delta);
 		if (visitor) visitor.animate(day.hour, still ? 0 : delta);
 		const under = Math.max(launcher ? launcher.shade : 0, rain ? rain.shade : 0);
 		if (under > 0) {

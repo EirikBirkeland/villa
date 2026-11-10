@@ -15504,3 +15504,22 @@ directions — thirty of them, in four distinct quarters — and `tools/living.j
 **WHY IT MATTERS HERE MORE THAN ELSEWHERE.** Every other moving thing in the Villa was already seeded: the clouds, the grass, the
 creatures, the rocks. A viewer will never see the difference; a *tool* will — `tools/where.js`, `tools/compare.js`, the preview
 comparison — and a random scene turns every one of them into a measurement of noise.
+
+## Session the hundred and forty-third: two switches the folder expects
+
+Every addition in this Villa can be taken away for weighing — `?duck=0`, `?shark=0`, `?stream=0`, `?gun=0`, `?monk=0` — because a thing
+that cannot be removed cannot be compared with nothing. The planting pots and the bananas were the two this session added without one, so
+`?pots=0` and `?fruit=0` now exist, and so do the guards that make the keys harmless when they are absent.
+
+**MEASURED, all four combinations, with `P`, `H` and `G` pressed in each:**
+
+| address | pots | bunches | pot blockers | baskets | ground free where a pot stands |
+| --- | --- | --- | --- | --- | --- |
+| (nothing) | 4 | 5 | 4 | 5 | no |
+| `?pots=0` | — | 5 | 0 | 5 | **yes** |
+| `?fruit=0` | 4 | — | 4 | 0 | no |
+| `?pots=0&fruit=0` | — | — | 0 | 0 | yes |
+
+No console errors in any of them, and the fourth column matters as much as the first two: the walking ground is read AFTER the pot
+blockers are made, so with the pots gone the deck is walkable where they stood — the switch takes away the furniture, not just the
+picture. `tools/living.js` still passes with everything on.

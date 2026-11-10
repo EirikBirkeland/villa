@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.181.0 — 2026-11-10 · The pots and the bananas can be taken away
+
+- **`?pots=0` and `?fruit=0` leave the planting pots or the bananas out of the garden entirely** — the meshes, the baskets, the dishes
+  and the walking blockers with them — which is how every other addition here can be weighed against nothing. The keys do nothing
+  when the thing they act on is absent.
+- With the pots gone the deck is walkable where they stood: the switch takes away the furniture and not just the picture.
+
 ## 0.180.0 — 2026-11-10 · The rain is the same rain twice
 
 - **The rain and the falling bananas are seeded**, so a still picture of the same shower is now the same picture. Two of them used
