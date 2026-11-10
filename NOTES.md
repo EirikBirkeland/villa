@@ -14961,3 +14961,22 @@ gloss on the leaves and the frogs' decision whether to dive.
 and 15.02-15.77 h), 22 puddles stood while each fell, the ground dried to wet 0 within about an hour and a half of each, and the frogs
 stayed out for both (no frog diving while it rained) and went under again as soon as it was dry. No console errors. The release
 previews are taken at 17.5 hours and see neither.
+
+## Session the hundred and twenty-seventh: picking things up
+
+Two gaps this folder had named for itself, both closed in the same key.
+
+**THE BASKET.** A picked banana used to vanish. Each of the three plants now has a terracotta basket at its foot
+(`src/fruit.js`), and every banana picked goes into the basket of the plant it fell from, heaped a little higher with each one up
+to fourteen. Measured: with the bunches ripened at a 40-second day and the visitor walking to each plant and pressing `G`, twelve
+bananas were picked and twelve were in the baskets (four in the first), with the count reporting `inBaskets` alongside the rest.
+
+**THE FLOWER.** `G` now does both: it picks up a fallen banana if there is one within reach, and otherwise picks the flower off a
+planting pot that has come into bloom (`harvest` in `src/planting.js`). The picked plant goes back to its leaves and will bloom
+again after another watering — plant, water, watch, pick, water, watch. Measured on the middle pot at a 60-second day: grown to 1.00
+and in flower, `G` took it to 0.49 with the flower off and the stage back at leaves, and a second watering brought it to 1.00 and
+in flower again.
+
+**TRAP.** The first harvest set the plant back to 0.72, which is still above the 0.70 line where the flower switches on, so the
+flower was back on the very next frame and the pick looked as though it had done nothing at all. A threshold that switches something
+on is not a place to put a value that is meant to be off: it has to go well clear of it.

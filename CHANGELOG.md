@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.167.0 — 2026-11-10 · Picking things up
+
+- **A picked banana goes into a basket.** Each of the banana plants has a terracotta basket at its foot, and every banana you
+  pick up is laid in the basket of the plant it fell from.
+- **`G` also picks the flower off a planting pot** that has come into bloom. The plant goes back to its leaves and will flower
+  again after another watering, so the pots are a loop now rather than a thing you watch once.
+
 ## 0.166.0 — 2026-11-10 · Two showers a day
 
 - **It rains twice now.** A short shower in the morning, about half past nine, and the long one in the afternoon as before.

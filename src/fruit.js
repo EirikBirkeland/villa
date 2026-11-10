@@ -68,7 +68,15 @@ export function buildFruit(scene, mats, { ground, daySeconds = 360, tops = null 
     stalk.material = mats.stalk;
     stalk.parent = root;
     root.scaling.setAll(crown.scale);
-    bunches.push({ root, skin, bananas, crown, ripeness: 0, dropped: 0, timer: 0 });
+    // A basket at the foot of the plant, so that a picked banana goes somewhere instead of out of the world.
+    // It is the one thing in this file with no clock to it: what is in it is what the visitor put there.
+    const foot = ground ? ground.heightAt(crown.x + 0.5, crown.z + 0.5) : 0;
+    const basket = MeshBuilder.CreateCylinder(`bananaBasket${i}`, { diameterTop: 0.4, diameterBottom: 0.3, height: 0.2, tessellation: 12 }, scene);
+    basket.position.set(crown.x + 0.5, foot + 0.1, crown.z + 0.5);
+    basket.material = mats.pot;
+    basket.isPickable = false;
+    basket.receiveShadows = true;
+    bunches.push({ root, skin, bananas, crown, ripeness: 0, dropped: 0, timer: 0, basket, inBasket: [], foot });
   }
 
   /** The nearest banana lying on the ground, if a visitor is within reach of it. */
@@ -97,6 +105,19 @@ export function buildFruit(scene, mats, { ground, daySeconds = 360, tops = null 
       if (!b) return null;
       b.state = "picked";
       b.mesh.setEnabled(false);
+      // Into the basket of the plant it fell from, heaped a little higher with each one.
+      const bunch = bunches.find((one) => one.bananas.includes(b));
+      if (bunch && bunch.inBasket.length < 14) {
+        const pile = bunch.inBasket.length;
+        const fruit = MeshBuilder.CreateSphere(`bananaBasketFruit${bunch.basket.name}-${pile}`, { diameterX: 0.045, diameterY: 0.1, diameterZ: 0.045, segments: 5 }, scene);
+        const angle = pile * 2.4;
+        const out = 0.04 + (pile % 3) * 0.03;
+        fruit.position.set(bunch.basket.position.x + Math.sin(angle) * out, bunch.foot + 0.16 + Math.floor(pile / 4) * 0.035, bunch.basket.position.z + Math.cos(angle) * out);
+        fruit.rotation.set(Math.PI / 2.4, angle, 0);
+        fruit.material = bunch.skin;
+        fruit.isPickable = false;
+        bunch.inBasket.push(fruit);
+      }
       let left = 0;
       for (const bunch of bunches) for (const other of bunch.bananas) if (other.state === "fallen") left++;
       return { took: 1, left };
@@ -111,7 +132,7 @@ export function buildFruit(scene, mats, { ground, daySeconds = 360, tops = null 
           if (b.state === "fallen") fallen++;
         }
       }
-      return { hanging, fallen, picked: bunches.reduce((n, b) => n + b.bananas.filter((x) => x.state === "picked").length, 0) };
+      return { hanging, fallen, picked: bunches.reduce((n, b) => n + b.bananas.filter((x) => x.state === "picked").length, 0), inBaskets: bunches.reduce((n, b) => n + b.inBasket.length, 0) };
     },
 
     /**

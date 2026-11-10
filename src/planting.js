@@ -115,6 +115,20 @@ export function buildPlanting(scene, mats, { ground, pots = POTS, daySeconds = 3
       p.wetHours = WATER_LASTS;
       return true;
     },
+    /**
+     * Pick the flower off a plant that has come into bloom. It goes back to leaves and will bloom again after another
+     * watering and another spell of growing, which is what a marigold and a watering can actually do. Answers whether
+     * there was a flower to pick.
+     */
+    harvest(p) {
+      if (!p || !p.planted || p.growth < 0.9) return false;
+      // Back among the leaves and WELL short of flowering again: at 0.72 the plant was still above the 0.7 line where the
+      // flower switches on, so the flower was back on the next frame and the pick looked as if it had done nothing.
+      p.growth = 0.45;
+      p.flower.setEnabled(false);
+      p.heart.setEnabled(false);
+      return true;
+    },
     stageOf(p) {
       if (!p.planted) return -1; // empty
       if (p.growth < 0.25) return 0; // a shoot

@@ -1260,7 +1260,13 @@ function boot() {
 		window.addEventListener("keydown", (event) => {
 			if (event.code !== "KeyG" || event.repeat || held.has("KeyG")) return;
 			held.add("KeyG");
-			fruit.pick(camera.position.x, camera.position.z);
+			// One key for picking things up: a banana lying on the grass if there is one to hand, and otherwise the flower
+			// off a pot that has come into bloom.
+			const tookFruit = fruit.pick(camera.position.x, camera.position.z);
+			if (!tookFruit) {
+				const pot = planting.nearest(camera.position.x, camera.position.z);
+				if (pot) planting.harvest(pot);
+			}
 		});
 		window.addEventListener("keyup", (event) => held.delete(event.code));
 		window.addEventListener("blur", () => held.clear());
