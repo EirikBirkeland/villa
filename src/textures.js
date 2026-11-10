@@ -3722,42 +3722,6 @@ export function cockroachCanvas(size = 128, { seed = 91, base = [74, 44, 24] } =
 }
 
 /**
- * A frog's back: wet green with dark blotches, and a grit of moist skin over them.
- *
- * The blotches are the point. A tree frog's back is not a flat green — it is a green with darker
- * clouds and a few dark eyespots, and a frog of one flat colour is a toy. They are laid as ellipses
- * and not as a noise field because a frog's marks are big and few: a field of small noise over a
- * twelve-centimetre animal reads as dirt, not as skin.
- */
-export function frogSkinCanvas(size = 128, { seed = 471, base = [86, 110, 52] } = {}) {
-	const canvas = canvasOfSize(size);
-	const ctx = context2d(canvas);
-	ctx.fillStyle = `rgb(${base[0]},${base[1]},${base[2]})`;
-	ctx.fillRect(0, 0, size, size);
-	const cloud = noiseField(size, 4, 3, seed);
-	wash(canvas, cloud, [base[0] - 26, base[1] - 24, base[2] - 20], [base[0] + 24, base[1] + 26, base[2] + 14], 0.55);
-	const rand = randomGenerator(seed + 11);
-	for (let i = 0; i < 14; i++) {
-		const x = rand() * size;
-		const y = rand() * size;
-		const r = size * (0.045 + rand() * 0.075);
-		ctx.fillStyle = `rgba(${base[0] - 52},${base[1] - 50},${base[2] - 30},${0.34 + rand() * 0.26})`;
-		ctx.beginPath();
-		ctx.ellipse(x, y, r, r * (0.6 + rand() * 0.7), rand() * Math.PI, 0, Math.PI * 2);
-		ctx.fill();
-	}
-	// A moist sheen: pale flecks, and a pale line along the middle for the spine ridge.
-	specks(canvas, 240, seed + 5, [[52, 66, 34], [124, 146, 78], [166, 182, 116]], { min: 0.5, max: 1.5, alpha: 0.34 });
-	ctx.strokeStyle = `rgba(${base[0] + 44},${base[1] + 46},${base[2] + 30},0.5)`;
-	ctx.lineWidth = size * 0.022;
-	ctx.beginPath();
-	ctx.moveTo(size * 0.5, 0);
-	ctx.lineTo(size * 0.5, size);
-	ctx.stroke();
-	return canvas;
-}
-
-/**
  * The skin of a koi, painted as the fish is built: the canvas runs from the TAIL at its left edge to the
  * snout at its right, and it wraps ROUND the fish — the top and bottom rows of the picture are the belly
  * and meet each other, and the middle row is the dorsal line along the back.

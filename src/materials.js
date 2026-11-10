@@ -2,7 +2,8 @@
 // Each one is a physically based material built from a painted canvas pattern, so no surface
 // in the Villa is a single flat colour.
 
-import { texture, grassCanvas, paverCanvas, poolTileCanvas, plasterCanvas, teakCanvas, roofTileCanvas, palmBarkCanvas, palmBladeCanvas, bananaBladeCanvas, stalkCanvas, bushCanvas, bushEdgeCanvas, bushClusterCanvas, tuftAtlasCanvas, clothCanvas, cushionCanvas, copingCanvas, museumStoneCanvas, poolWaterCanvas, causticsCanvas, rippleCanvas, hedgeCanvas, canopyClusterCanvas, canopyAtlas, farCanopyCanvas, farRidgeCanvas, greyNoiseCanvas, bumpFromCanvas, timberCanvas, terracottaCanvas, rockCanvas, soilCanvas, rugCanvas, butterflyWingCanvas, cockroachCanvas, frogSkinCanvas, lilyPadCanvas, rippleRingCanvas, koiCanvas, sharkSkinCanvas, bloodCanvas, geckoSkinCanvas, royalCoinCanvas, puffCanvas, flashCanvas, smokeCanvas, ringCanvas, streakCanvas } from "./textures.js";
+import { texture, grassCanvas, paverCanvas, poolTileCanvas, plasterCanvas, teakCanvas, roofTileCanvas, palmBarkCanvas, palmBladeCanvas, bananaBladeCanvas, stalkCanvas, bushCanvas, bushEdgeCanvas, bushClusterCanvas, tuftAtlasCanvas, clothCanvas, cushionCanvas, copingCanvas, museumStoneCanvas, poolWaterCanvas, causticsCanvas, rippleCanvas, hedgeCanvas, canopyClusterCanvas, canopyAtlas, farCanopyCanvas, farRidgeCanvas, greyNoiseCanvas, bumpFromCanvas, timberCanvas, terracottaCanvas, rockCanvas, soilCanvas, rugCanvas, butterflyWingCanvas, cockroachCanvas, lilyPadCanvas, rippleRingCanvas, koiCanvas, sharkSkinCanvas, bloodCanvas, geckoSkinCanvas, royalCoinCanvas, puffCanvas, flashCanvas, smokeCanvas, ringCanvas, streakCanvas } from "./textures.js";
+import { materials as frogMaterials } from "../models/frog-propworkbench.js";
 
 const { PBRMaterial, StandardMaterial, Color3, Color4, Constants, Texture, ImageProcessingConfiguration } = BABYLON;
 
@@ -1796,33 +1797,20 @@ export function createMaterials(scene) {
 	mats.ripple.backFaceCulling = false;
 	mats.ripple.disableDepthWrite = true;
 
-	// The frog: eight centimetres of real animal shown at thirteen, the same honesty as the cockroach
-	// (see src/creatures.js): at arm's length a thirteen-centimetre frog is a handful of pixels, and a
-	// visitor is meant to be able to see one across the lawn.
-	mats.frogSkin = pbr(scene, "frogSkin", { roughness: 0.42, environmentalIntensity: 0.7, pattern: 0.055 });
-	mats.frogSkin.albedoTexture = texture(scene, frogSkinCanvas(128), { name: "frogSkin", scale: 1 });
-	mats.frogSkin.emissiveTexture = mats.frogSkin.albedoTexture;
+	// The frog is the Workbench's own sculpt (`models/frog-propworkbench.js`) and it brings its own paints: an
+	// olive back, a paler flank, a cream belly, darker legs with brown mottling, a gold eye and a black pupil.
+	// They are taken in here so the frog is lit by the same lights as everything else in the garden. It is
+	// eight centimetres of real animal shown at thirteen, the same honesty as the cockroach (src/creatures.js).
+	Object.assign(mats, frogMaterials(scene, mats));
+	for (const name of ["frogSkin", "frogFlank", "frogBelly", "frogLeg", "frogMottle", "frogIris", "frogPupil", "frogMouth"]) {
+		mats[name].maxSimultaneousLights = LIGHT_SLOTS;
+		mats[name].environmentIntensity = 0.7;
+	}
+	// The small glow the old frog had, so one is still found on its stone after dark: a frog is the colour of a
+	// wet stone, and without it the pond at night is five dark lumps. Back, belly and eye only.
 	mats.frogSkin.emissiveColor = new Color3(0.026, 0.036, 0.016);
-	// Wet, not varnished: a frog's skin is the one animal surface in this garden meant to be damp, but a
-	// full mirror turns it into a glazed sweet — the same lesson the leaves had, ten times over.
-	mats.frogSkin.specularIntensity = 0.45;
-	mats.frogSkin.roughness = 0.36;
-	// The belly and the throat: pale, faintly mottled, and the throat is the part that inflates.
-	mats.frogBelly = pbr(scene, "frogBelly", { roughness: 0.55, environmentalIntensity: 0.5, pattern: 0.05 });
-	mats.frogBelly.albedoColor = paint([196, 190, 152]);
-	mats.frogBelly.albedoTexture = texture(scene, greyNoiseCanvas(128, 3, 41), { name: "frogBelly skin", scale: 1 });
 	mats.frogBelly.emissiveColor = new Color3(0.05, 0.049, 0.038);
-	mats.frogBelly.specularIntensity = 0.3;
-	// The eye is a gold bead with a black bar across it. At this size the bar is the whole difference
-	// between an eye and a yellow dot, so the pupil is modelled as a second, smaller shell rather than
-	// painted: the canvas would have to be a hundred pixels to the frog to carry a bar.
-	mats.frogEye = pbr(scene, "frogEye", { roughness: 0.22, environmentalIntensity: 1.1 });
-	mats.frogEye.albedoColor = paint([188, 132, 36]);
-	mats.frogEye.emissiveColor = new Color3(0.09, 0.06, 0.014);
-	mats.frogEye.specularIntensity = 0.6;
-	mats.frogPupil = pbr(scene, "frogPupil", { roughness: 0.4, environmentalIntensity: 0.3 });
-	mats.frogPupil.albedoColor = paint([14, 12, 10]);
-	mats.frogPupil.emissiveColor = new Color3(0.006, 0.005, 0.004);
+	mats.frogIris.emissiveColor = new Color3(0.09, 0.06, 0.014);
 
 	// The koi. One skin to a fish, and four fish, because two fish wearing one canvas are twins and a pond
 	// with twins in it looks stocked from a bucket (`koiCanvas` in src/textures.js has the account of how a

@@ -48,8 +48,9 @@
 // that was modelled a second time would be a second insect, and a lie besides.
 
 import { sphere, cylinder } from "./mesh.js";
+import { build as buildFrogModel, lids as frogLids, LONG as FROG_MODEL_LONG } from "../models/frog-propworkbench.js";
 
-const { TransformNode } = BABYLON;
+const { TransformNode, Mesh, Matrix } = BABYLON;
 
 // Where the three butterflies live, what they are coloured like, and how far they swing east-west and
 // north-south (`eastWest` and `northSouth`, in metres, either side of their own patch).
@@ -542,93 +543,57 @@ const FROG_SPOTS = [
 ];
 
 /**
- * One frog: a loaf of a body with its eyes on top of it, two front legs, and the folded pair behind
- * that is the whole of its silhouette.
+ * Fold the little meshes that hang straight off a node into one mesh per material, for that node and
+ * every node below it. The nodes stay where they are and still turn; only the parts under each are joined.
  *
- * Everything is a fraction of `long`, the nose-to-vent length, so `?frog=` changes the whole animal and
- * not just its back. A frog is wider than it is tall, and the eyes are the highest thing on it: a frog
- * can lie with everything else under water and still breathe and see, and that is the shape people
- * recognise, so the eyes go up on stalks of their own and the mouth line is left to the body's front end.
+ * The Workbench frog is made of about eighty small parts — toes, pads, spots, nostrils — and five frogs of
+ * that would be four hundred draws for a few pixels of animal each. Parts under different nodes are not
+ * joined, because they move apart: a shin turns on the thigh, an eyelid on the eye.
+ */
+function joinParts(top) {
+	top.computeWorldMatrix(true);
+	const below = top.getDescendants(false);
+	for (const n of below) n.computeWorldMatrix(true);
+	const holders = [top, ...below.filter((n) => n.getClassName() === "TransformNode")];
+	for (const holder of holders) {
+		const groups = new Map();
+		for (const child of holder.getChildren((c) => c instanceof Mesh, true)) {
+			if (!child.material) continue;
+			const list = groups.get(child.material) || [];
+			list.push(child);
+			groups.set(child.material, list);
+		}
+		const back = Matrix.Invert(holder.getWorldMatrix());
+		for (const [material, parts] of groups) {
+			if (parts.length < 2) continue;
+			const joined = Mesh.MergeMeshes(parts, true, true, undefined, false, false);
+			if (!joined) continue;
+			// The library bakes each part's place in the world into the joined mesh; the holder carries
+			// that place already, so it is taken back out and the joined mesh hangs from the holder.
+			joined.bakeTransformIntoVertices(back);
+			joined.material = material;
+			joined.name = `${holder.name}:${material.name}`;
+			joined.parent = holder;
+		}
+	}
+}
+
+/**
+ * One frog: the Workbench's marsh frog (`models/frog-propworkbench.js`), set on a stone at the pond's rim.
+ *
+ * `long` is the nose-to-vent length shown, in metres. The model is scaled so its body comes to that, so
+ * `?frog=` changes the whole animal and not just its back. What moves on its own is what `croak` moves:
+ * the whole animal (it swells and leans), the throat, the eyes and their lids, the front legs and the shins.
  */
 export function makeFrog(scene, mats, { tag, perch, perches, long, seed, pond = null, bold = false, sound = null, isNight = null, croakAt = 9 }) {
-	const n = (what) => `frog${tag}${what}`;
-	const root = new TransformNode(`frog${tag}`, scene);
 	const rand = mulberry(seed);
-	const wide = long * 0.78;
-	const tall = long * 0.55;
-
-	// The loaf: nose to vent `long`, across the shoulders `wide`, and half as tall again as it is wide —
-	// which is a frog sitting up. Set on its perch so the belly is squashed onto the stone's own crown.
-	const body = sphere(scene, n("Body"), {
-		diameterX: wide, diameterY: tall, diameterZ: long, segments: 8,
-		py: tall * 0.48, mat: mats.frogSkin, parent: root, tile: 0.03,
-	});
-	// The pale front: the throat and the belly, showing under the loaf's front end. This is the part that
-	// inflates when the animal croaks, so it is kept as its own thing and not painted on the back.
-	const throat = sphere(scene, n("Throat"), {
-		diameterX: wide * 0.58, diameterY: tall * 0.3, diameterZ: long * 0.34, segments: 6,
-		py: tall * 0.14, pz: long * 0.26, mat: mats.frogBelly, parent: root, tile: 0.03,
-	});
-	// The eyes: the highest thing on the animal, on two short stalks, turned a little out so the pair
-	// covers the whole horizon behind it. Each is a gold bead with a dark bar laid across it for the
-	// pupil, which is the one mark that says eye and not bead.
-	const eyes = [];
-	for (const side of [1, -1]) {
-		const socket = new TransformNode(n(`Eye${side}`), scene);
-		socket.parent = root;
-		socket.position.set(side * wide * 0.3, tall * 0.86, long * 0.2);
-		sphere(scene, n(`EyeBall${side}`), {
-			diameter: long * 0.24, segments: 6, mat: mats.frogEye, parent: socket, tile: 0.01,
-		});
-		sphere(scene, n(`EyeBar${side}`), {
-			diameterX: long * 0.245, diameterY: long * 0.08, diameterZ: long * 0.13, segments: 4,
-			py: long * 0.045, mat: mats.frogPupil, parent: socket, tile: 0.01,
-		});
-		eyes.push(socket);
-		// remembered so `croak` can sink them without knowing the animal's size
-	}
-	// The front legs: two short props under the shoulders, taken from the shoulder to the foot in one
-	// straight lean, because at this size a bent front leg is a scratch on the picture.
-	const fronts = [];
-	for (const side of [1, -1]) {
-		const shoulder = new TransformNode(n(`Front${side}`), scene);
-		shoulder.parent = root;
-		shoulder.position.set(side * wide * 0.26, tall * 0.34, long * 0.2);
-		cylinder(scene, n(`FrontLeg${side}`), {
-			diameter: long * 0.11, height: long * 0.3, tessellation: 5, mat: mats.frogSkin, parent: shoulder,
-			py: -long * 0.14, tile: 0.01,
-		});
-		sphere(scene, n(`FrontFoot${side}`), {
-			diameterX: long * 0.16, diameterY: long * 0.05, diameterZ: long * 0.22, segments: 4,
-			py: -long * 0.29, pz: long * 0.03, mat: mats.frogSkin, parent: shoulder, tile: 0.01,
-		});
-		fronts.push(shoulder);
-	}
-	// The back legs, folded: a thigh laid along the flank and pointing forward, and a shin hanging back
-	// from its far end with a broad foot at the end of that. This is the shape of a frog at rest — the
-	// whole of it, in fact, and the reason a folded frog reads as a frog from the back across a garden.
-	const backs = [];
-	for (const side of [1, -1]) {
-		const hip = new TransformNode(n(`Hip${side}`), scene);
-		hip.parent = root;
-		hip.position.set(side * wide * 0.4, tall * 0.36, -long * 0.26);
-		sphere(scene, n(`Thigh${side}`), {
-			diameterX: long * 0.19, diameterY: long * 0.2, diameterZ: long * 0.5, segments: 6,
-			pz: long * 0.16, mat: mats.frogSkin, parent: hip, tile: 0.03,
-		});
-		const knee = new TransformNode(n(`Knee${side}`), scene);
-		knee.parent = hip;
-		knee.position.set(0, 0, long * 0.36);
-		cylinder(scene, n(`Shin${side}`), {
-			diameter: long * 0.1, height: long * 0.34, tessellation: 5, mat: mats.frogSkin, parent: knee,
-			py: -long * 0.16, tile: 0.01,
-		});
-		sphere(scene, n(`Foot${side}`), {
-			diameterX: long * 0.15, diameterY: long * 0.05, diameterZ: long * 0.26, segments: 4,
-			py: -long * 0.32, pz: long * 0.06, mat: mats.frogSkin, parent: knee, tile: 0.01,
-		});
-		backs.push({ hip, knee });
-	}
+	const nodes = buildFrogModel(scene, mats, {});
+	const root = nodes.root;
+	root.name = `frog${tag}`;
+	joinParts(root);
+	const scale = long / FROG_MODEL_LONG;
+	root.scaling.setAll(scale);
+	const eyes = [nodes.eyeL, nodes.eyeR];
 
 	// Set on the perch: on the crown of its own stone, turned to face the bank and whoever is standing on
 	// it. A frog watches whatever it is watching, and the thing a visitor most often is is an audience.
@@ -638,14 +603,12 @@ export function makeFrog(scene, mats, { tag, perch, perches, long, seed, pond = 
 
 	return {
 		kind: "frog",
-		// where the eyes sit, so `croak` can sink them without being told the animal size again
-		eyeY: tall * 0.86,
 		root,
-		body,
-		throat,
+		nodes,
+		scale,
 		eyes,
-		fronts,
-		backs,
+		// where the eyes sit, so `croak` can sink them without being told the animal size again
+		eyeY: eyes.map((eye) => eye.position.y),
 		long,
 		rand,
 		perch,
@@ -823,10 +786,12 @@ export function croak(f, time, delta) {
 	const swell = f.state === "croak" ? Math.min(1, f.croak * 5) * (0.6 + 0.4 * Math.sin(time * 34)) : 0;
 	if (f.state === "croak") f.croak += delta;
 	f.root.position.set(f.x, f.y + (f.state === "hop" ? 0 : breath * 0.0008), f.z);
-	// The body: a little taller on the breath, and thrown back at the throat when it croaks.
-	f.body.scaling.y = 1 + breath * 0.02 + swell * 0.05;
-	f.body.scaling.x = 1 - breath * 0.012;
-	f.throat.scaling.set(1 + swell * 0.85 + breath * 0.04, 1 + swell * 1.5 + breath * 0.05, 1 + swell * 0.6);
+	// The body: a little taller on the breath, and more when it calls. The whole animal is scaled, which
+	// leaves its feet where they stand.
+	f.root.scaling.set(f.scale * (1 - breath * 0.012), f.scale * (1 + breath * 0.02 + swell * 0.05), f.scale);
+	// The throat pumps on the breath, and is the part that swells to twice its size when the frog calls.
+	const pump = 0.5 + 0.5 * breath;
+	f.nodes.throat.scaling.set(1 + pump * 0.18 + swell * 0.9, 1 + pump * 0.45 + swell * 2.2, 1 + pump * 0.12 + swell * 0.8);
 	const lean = f.state === "croak" ? -0.16 * Math.min(1, f.croak * 4) : 0;
 	f.root.rotation.x = lean + (f.state === "hop" ? Math.sin(f.hop * Math.PI) * 0.18 : 0);
 	if (f.turnTo !== undefined) {
@@ -840,14 +805,14 @@ export function croak(f, time, delta) {
 	// out is a green sprout and not an animal — which is exactly what the first version of this
 	// came out as in pictures/s80-frog-first-c.png.
 	const landing = f.state === "hop" ? Math.max(0, f.hop - 0.6) / 0.4 : 0;
-	for (let i = 0; i < f.fronts.length; i++) {
-		f.fronts[i].rotation.z = (i === 0 ? 1 : -1) * (0.06 + landing * 0.3);
-	}
-	for (const b of f.backs) {
-		b.hip.rotation.x = -landing * 0.34;
-		b.knee.rotation.x = landing * 0.5;
-	}
-	// The eyes sink when a frog swallows, and it swallows when it croaks: the one animal habit that costs
-	// nothing and says the thing is alive.
-	for (const eye of f.eyes) eye.position.y = f.eyeY * (f.state === "croak" ? 0.86 : 1);
+	f.nodes.armR.rotation.z = landing * 0.3;
+	f.nodes.armL.rotation.z = -landing * 0.3;
+	f.nodes.shinR.rotation.x = landing * 0.35;
+	f.nodes.shinL.rotation.x = landing * 0.35;
+	// The eyes: a blink every few seconds, shut while it calls, and sunk a little when it swallows — the
+	// one animal habit that costs nothing and says the thing is alive.
+	const since = (time + f.phase) % 3.7;
+	const blink = since < 0.18 ? Math.sin((since / 0.18) * Math.PI) : 0;
+	frogLids(f.nodes, Math.max(blink, f.state === "croak" ? Math.min(1, f.croak * 6) : 0));
+	for (let i = 0; i < f.eyes.length; i++) f.eyes[i].position.y = f.eyeY[i] * (f.state === "croak" ? 0.94 : 1);
 }

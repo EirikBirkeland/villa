@@ -37,6 +37,7 @@ import { createMaterials } from "./materials.js";
 import { buildSky, buildLights, sunDirection } from "./world.js";
 import { skyAt } from "./daylight.js";
 import { buildGeckoBody } from "./gecko.js";
+import { makeFrog } from "./creatures.js";
 import { box, plane } from "./mesh.js";
 import { patchToneCurve } from "./tone.js";
 
@@ -79,6 +80,11 @@ const num = (name, at) => {
 // the real length in metres and a parent node, and it is put down with its belly on the plinth's top.
 const OBJECTS = {
 	gecko: (scene, mats, long, parent) => buildGeckoBody(scene, mats, { long, tag: 0, parent }),
+	frog: (scene, mats, long, parent) => {
+		const f = makeFrog(scene, mats, { tag: 0, perch: { x: 0, z: 0, top: 0, out: 0 }, perches: [], long, seed: 12 });
+		f.root.parent = parent;
+		return f;
+	},
 };
 
 const WANT = (query.get("obj") || "gecko").toLowerCase();

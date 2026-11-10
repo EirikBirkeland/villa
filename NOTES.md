@@ -14597,3 +14597,33 @@ takes the house apart a mesh at a time, and the pond's pads bob and the pool's r
 material while handing the rocket the folded list would cut another 150 draw calls, but it changes what a
 blast looks like and wants its own session and its own picture. Then the pancake heaps, still at the top of the
 list from before.
+
+## Session the hundred and eighteenth: the Workbench frog comes to the pond
+
+The owner asked for the useful animals in ../PropWorkbench, the frog first, and no monsters: this is a Thai villa.
+
+**DONE.** `models/frog-propworkbench.js` is `props/frog/sculpted.js` copied across. The `fr...` names became `frog...`, the
+toes, pads and body are built coarser (41,340 triangles a frog became 13,452), and `LONG` and `lids` were added. Its own
+idle and cheer were left behind. `makeFrog` in `src/creatures.js` builds it, joins the little parts under each moving node
+into one mesh per material (`joinParts`, 22 meshes a frog), and scales it so the body is `long` metres. `croak` still
+drives the whole animal's swell and lean, the throat, the eyes and lids, the front arms and the shins. The paints come from
+the model through `src/materials.js`, with the old frog's faint night glow kept so a frog is still found after dark. The
+old `frogSkinCanvas` is gone from `src/textures.js`. `inspect.html?obj=frog&cm=13` stands one on the bench.
+
+**WHAT THE PICTURES SAID.** I could read pixels but not view images this session. From the pond bank
+(`pictures/4294-pondbank.png`) the frogs cover 267..379, 170..761, 336..494, 60..170 and 27..750 px (the wide ranges are
+frogs that hop, dive or turn) against 139..161, 159..194, 87..90, 45..56 and 0..195 before. Four of the five stand out by
+a colour gap of 31 to 47 where it was 10 to 38; the one sitting against pale stone is unchanged (11 to 13). Close up
+(`4295-frogclose.png`) a text map of the picture shows body, two eyes on top and folded legs; at night
+(`4296-frogclose-night.png`) body and eyes still show. No console errors on the Villa or the bench, and
+`tools/museumcheck.js` passes (the Museum's frog case uses the same builder). Cost: five frogs add about 1.1 to 1.5 ms to a
+6.5 ms frame at the bank (110 draws against the old 80), and that measure is noisy. Nobody has yet LOOKED at the frog
+with eyes: whoever can view images next should open `4295-frogclose.png` first.
+
+**LEFT ALONE, AND WHY.** Monsters and things not from here stay out: the titans, demons, dragons, octopuses, owl, hedgehog,
+toucan, flamingo, sloth. The tokay gecko is already built in `src/gecko.js`. The coconut crab is 90 cm. The water buffalo
+(290 cm) and the pangolin want a place chosen for them.
+
+**NEXT.** The turtle (a small pond animal on a stone or in the shallows) and a cat in the sala, both from the Workbench.
+Both there are ports of `imports/proplathe-cat-v37.js`, which carries no licence. It came from the owner's own PropLathe,
+as the cockroach already used here did, so I am treating it as the owner's. This note is the record of that decision.
