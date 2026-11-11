@@ -15812,3 +15812,17 @@ session that changed something in almost every file: a release is a copy, and a 
 this session's own (`living-loop.mjs`, `living-waits.mjs`, `menu.mjs`, `muselamps.mjs`) and are gone. The rest belong to earlier sessions
 and three of them are cited in these notes by name (`lampwalk`, `postset`, `s107`), so they are left where they are: a later session's
 scratch is not mine to judge, and a file the notes point at should not vanish under them.
+
+### The whole standing set, at one build
+
+Only six views had been re-shot after the bananas moved to the plants by the pool and the cat to the near cushion, so the record was
+mixing two builds: `4320-4360` from before those changes and `4370-4375` from after. The whole set has now been photographed at one
+number and one build — `pictures/4410-home.png` through `pictures/4451-moonsky.png`, forty-one views, taken with
+`./tools/photos.sh --from 4410` and then `--from 4430` for the rest.
+
+Read for the faults a set shows: nothing blown to white, nothing flat. Every view is between 328 and 4,100 colour bins; the thinnest is
+`4449-skycrown.png` at 328, which is a frame of nothing but sky and cloud and is expected to be the thinnest. The earlier sets are left
+where they are — pictures are not in the repository and old ones are a record of the build they were taken at.
+
+**What this buys the next hand.** Any picture taken now can be compared with any other in the set and the difference will be the Villa
+and not the build: the cat is on its near cushion, the fruit is on the plants by the pool, and the sheet at `4400` was made before both.
