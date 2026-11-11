@@ -15663,3 +15663,26 @@ every hour of his walk, which reads as "he is not visible from the villa at all"
 (normalising the direction in place and then reading its length, which made a 10.6 m ray 3 m long); the second was the frame itself,
 because `visitor.animate` re-enables his root every frame and the "hidden" picture was not hidden. Both are already written down in these
 notes as traps, which is some evidence that writing them down does not stop the next hand from walking into them.
+
+### The Villa's own two checkers, run on the build of 0.186.0
+
+Both were here before this session and both walk paths a browser picture cannot reach, so they are worth running after any change to
+what casts or to what the page builds at boot.
+
+**`node tools/shadows.js`** — builds the world under a null engine and complains about anything handed to the shadow lamp that is not a
+mesh, because Babylon's `addShadowCaster` calls `getChildMeshes` on its argument and a plain object or an array ends the Villa before
+its first frame:
+
+	shadow casters: 446 asked for, 159 distinct kinds
+	  meshes: 446, not meshes: 0
+	every shadow caster argument is a mesh: nothing here would throw.
+
+**`node tools/standup.js`** — loads the real `src/main.js` against a stub DOM and runs four frames of the render loop:
+
+	stood up in 3.8 s: 2704 meshes, 27 lights, 179 materials, 122 textures
+	camera starts at 2.40, 1.74, 10.50; the ground under the start is 0.14 high
+	4 frames through the render loop: 4 renders, camera moved 0.000 m, no fault.
+	the Villa stands up, and its render loop runs clean.
+
+Nothing needed changing. These two are the cheapest way to know that a change to the casting or to the boot path has not broken the whole
+page, and they run without a browser, which is worth remembering on a day when the sandbox has none.
