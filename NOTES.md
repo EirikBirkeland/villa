@@ -15629,3 +15629,11 @@ rather than as a leaf.
 
 **SAID PLAINLY.** These are still small things at ten metres and more; a visitor will find them by walking, not by arriving. What has
 changed is that the fruit is now on the plants on the way, and shows from the pool.
+
+### The record re-shot where the scene changed
+
+The bananas moved to the plants by the pool and the cat to the near cushion, so the standing set of 4320-4360 was stale for the views
+that show them. `./tools/photos.sh --from 4370 pool home southborder westlawn grass sala` re-photographed those six at the build of
+0.186.0: `4370-home.png`, `4371-sala.png`, `4372-pool.png`, `4373-westlawn.png`, `4374-grass.png`, `4375-southborder.png`. Read for the
+faults a set shows: nothing blown to white or black, 2,075 to 4,113 colour bins each, means between 60 and 105. The other thirty-five
+standing views are unchanged by these two moves and still stand at 4320-4360.
