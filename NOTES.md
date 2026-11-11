@@ -15637,3 +15637,29 @@ that show them. `./tools/photos.sh --from 4370 pool home southborder westlawn gr
 0.186.0: `4370-home.png`, `4371-sala.png`, `4372-pool.png`, `4373-westlawn.png`, `4374-grass.png`, `4375-southborder.png`. Read for the
 faults a set shows: nothing blown to white or black, 2,075 to 4,113 colour bins each, means between 60 and 105. The other thirty-five
 standing views are unchanged by these two moves and still stand at 4320-4360.
+
+### Where the new things can be seen from, swept
+
+The same question as the cat behind the table, put to the rest of what this session added, with the pixels each thing paints when it is
+taken away and the picture compared:
+
+| thing | from where | pixels |
+| --- | --- | --- |
+| the four planting pots | the north end of the west deck, looking south | 795 |
+| | the middle of the west deck | 21,923 |
+| | the home stand | 1,796 |
+| the five bunches of bananas | the `pool` camera, three of them in frame | 119, 14, 19 |
+| | three metres from any bunch | 1,064 to 2,260 |
+| the dawn monk | the home stand, turned round at six | 2,695 (box 0,236 to 342,341) |
+| the sala cat | the middle of the sala floor (was 3) | 9,878 |
+
+So the pots and the monk were always findable and needed nothing; the bananas needed moving to the plants on the way, and the cat needed
+the near cushion. The sweep is worth doing for exactly that reason: two of the four were in the wrong place and two were not, and no
+amount of reading the code would have said which.
+
+**AND THE TRAP CAUGHT ME AGAIN, twice in the same measurement.** Hiding the monk's root and taking two pictures gave **0 pixels** at
+every hour of his walk, which reads as "he is not visible from the villa at all" — and was false twice over: a pick from the eye hits
+`monkRobe` at 10.4 m with nothing in between, and with `?monk=0` as the control he paints 2,695 px. The first error was mine in the ray
+(normalising the direction in place and then reading its length, which made a 10.6 m ray 3 m long); the second was the frame itself,
+because `visitor.animate` re-enables his root every frame and the "hidden" picture was not hidden. Both are already written down in these
+notes as traps, which is some evidence that writing them down does not stop the next hand from walking into them.
