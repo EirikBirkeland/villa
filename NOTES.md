@@ -15699,3 +15699,16 @@ the pots by the edge and in the shade, the cat on its new cushion, and the home 
 flat cell, a wrong crop, a picture of nothing — every one of the twelve has content of its own (mean 29 to 110, spread 19 to 45 of 255)
 and the white bands are the sheet's own label strips under each row, not blown highlights. It is named on the front page as the one
 picture to look at first.
+
+### Every release of the session walks
+
+The menu's one hard promise is that an old version stays walkable as it was. The first half of this session's releases (0.156.0 to
+0.169.0) were loaded and checked when the session was younger; the second half were loaded now, as the owner loads them —
+`releases/v<version>/index.html`, no switches:
+
+	0.170.0 2700 meshes · 0.171.0 2700 · 0.172.0 2700 · 0.173.0 2700 · 0.174.0 2704 · 0.175.0 2704 · 0.176.0 2704
+	0.177.0 2704 · 0.178.0 2704 · 0.179.0 2704 · 0.180.0 2704 · 0.181.0 2704 · 0.182.0 2704 · 0.183.0 2704
+	0.184.0 2704 · 0.185.0 2704 · 0.186.0 2704
+
+Every one stood up, none raised a console error, and nothing it asked for was missing (listened for as 404s as well as for exceptions).
+Thirty-one releases this session, and all thirty-one walk.
