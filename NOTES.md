@@ -15805,3 +15805,10 @@ published? Compared file for file — `src/`, `models/`, `index.html`, `sounds/`
 
 So the top entry in the owner's menu is the Villa as it is in the repository, not a copy of an older state. That is worth a minute after a
 session that changed something in almost every file: a release is a copy, and a copy can quietly stop being the thing it claims to be.
+
+### Scratch cleared, and whose scratch is whose
+
+`pictures/tmp/` is scratch and this folder's rule is that it is emptied at the end of a session. Twenty-four files were there; four were
+this session's own (`living-loop.mjs`, `living-waits.mjs`, `menu.mjs`, `muselamps.mjs`) and are gone. The rest belong to earlier sessions
+and three of them are cited in these notes by name (`lampwalk`, `postset`, `s107`), so they are left where they are: a later session's
+scratch is not mine to judge, and a file the notes point at should not vanish under them.
