@@ -15712,3 +15712,15 @@ The menu's one hard promise is that an old version stays walkable as it was. The
 
 Every one stood up, none raised a console error, and nothing it asked for was missing (listened for as 404s as well as for exceptions).
 Thirty-one releases this session, and all thirty-one walk.
+
+### The notes were checked against the pictures they name
+
+A memory that points at files that are not there is worse than one that says nothing. Every picture named in this session's entries was
+checked on disk — 42xx, 43xx and 44xx — and **all forty-one exist**: the frog close-up and its night, the three turtle shots, the three
+cat shots, the rain set, the koi feeding, the pots empty and grown, the bananas, the wet garden, the monk before and after his shadow, the
+museum's two cases, the pots by the edge and in shade, the cat on its new cushion, the six re-shot standing views, the twelve-picture
+sheet of the session, and the sky and cloud shots from before it.
+
+The older entries do name pictures that no longer exist — scratch crops thrown away deliberately as their sessions ended — and that is
+what a fifteen-thousand-line log looks like: it is a record of what was looked at, not an index of what is in the folder. The front page
+and the session entries of the last week are accurate, and those are the ones a new hand reads first.
