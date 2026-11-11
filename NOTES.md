@@ -32,6 +32,21 @@ pots · 0.168.0 five bunches, hung where they show · 0.169.0 the pots are solid
 as well as the list · 0.184.0 every bollard may light the animals · 0.185.0 the cat sleeps on the cushion you can see · 0.186.0 the
 bananas are on the plants you walk past.
 
+**To see what this session added, walk this route** (all of it plain keys, no switches):
+
+1. From the arrival stand, turn round and walk west along the pool. The four terracotta pots are in a line at the deck's west edge;
+   stand at one and press `P` to plant, `H` to water, and after a while `G` to pick the marigold, which goes into the dish beside it.
+2. The banana plants with fruit are the four beside the pool and the one by the south path. A bunch starts green, turns gold, then lets
+   each banana fall; stand over one and press `G` and it goes into the basket at the plant's foot.
+3. At the pond, stand on the bank and press `K`: the koi come up and take no notice of you while they eat.
+4. Wait for a shower — about half past nine or three o'clock, a villa day being six minutes. The paving darkens and fills with puddles,
+   the pond and the pool break into rings, the leaves go glossy, and the pond frogs stop diving from you and call.
+5. Turn round at dawn (or open `?hour=6`) and a monk comes round the corner by the house and walks south into the hedge.
+6. In the sala, the cat sleeps on the near cushion. Move away and come back and it wakes, stretches and follows you.
+
+`?rain=1` rains now, `?rain=0` never; `?pots=0` and `?fruit=0` take those two away; `?monk=0` takes the monk; `?turtle=`, `?frog=`,
+`?cat=` and `?roach=` set their sizes. None of them is needed to see the Villa.
+
 **The habit that found all of this.** Walking every thing of a kind in the live scene and printing one property of each is what
 turned up most of the faults after 0.169.0 — every texture's filtering, every material's lamp slots, every shadow caster and every
 receiver, every mesh's pixel density. Each is one `page.evaluate` and a few seconds, and each found a surface that was not like its
