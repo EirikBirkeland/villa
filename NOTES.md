@@ -15724,3 +15724,13 @@ sheet of the session, and the sky and cloud shots from before it.
 The older entries do name pictures that no longer exist — scratch crops thrown away deliberately as their sessions ended — and that is
 what a fifteen-thousand-line log looks like: it is a record of what was looked at, not an index of what is in the folder. The front page
 and the session entries of the last week are accurate, and those are the ones a new hand reads first.
+
+### The owner's menu, checked
+
+`releases/index.html` is the page the owner picks a version from and `AGENTS.md` says to leave it alone, so this was read and not
+touched. It lists **v0.186.0** at the head of the releases, links the development build and every version, opens one without error, and
+has no broken picture. Its one console complaint is a 404 for `/tabs.js`, which the page fetches from `http://<host>:8090/tabs.js` —
+"the portal's, which the other sandbox serves" — so it is a file OUTSIDE this folder and not the Villa's; the page carries on without it
+(the tab strip simply does not appear). Nothing to do here, but worth knowing before anyone chases that 404 through the Villa's own code.
+
+A picture of the menu as it stands is `pictures/4401-menu.png`.
