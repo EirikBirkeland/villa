@@ -51,6 +51,10 @@ and gone at noon, and the museum's turtle and cat. It answers in one line per qu
 proved to bite by setting `BUNCHES` to three, which printed "there are 3 bunches of bananas" and exited 1, and by putting the number
 back, after which it exits 0.
 
+**The whole session in one picture: `pictures/4400-session-sheet.png`.** Twelve of this session's close-ups in one 1700x772 sheet —
+the frog, the cat asleep, the grown pot, the ripe bananas, the dawn monk with his shadow, the museum's turtle and cat, the pots by the
+edge and in shade, the cat on its new cushion, and the home and pool views — made with `node tools/sheet.js <out> <in...> --cols 4`.
+One look at that says what ten separate opens would, and every cell carries its own label underneath.
 **What is NOT verified: anything seen by eye.** Every session of 2026-11-10 could read pixels and text maps and nothing more, so
 the shapes below have been measured but never looked at. Open these first, in this order, and fix what is wrong before adding
 anything: `pictures/4295-frogclose.png` (the pond frog) · `4301-cat-asleep.png` and `4302-cat-awake.png` (the sala cat) ·
@@ -15686,3 +15690,12 @@ its first frame:
 
 Nothing needed changing. These two are the cheapest way to know that a change to the casting or to the boot path has not broken the whole
 page, and they run without a browser, which is worth remembering on a day when the sandbox has none.
+
+### A sheet of the session, for one look
+
+`node tools/sheet.js pictures/4400-session-sheet.png <twelve files> --cols 4 --width 420` puts the session's close-ups into one
+1700x772 picture: the frog, the cat asleep, the grown pot, the ripe bananas, the dawn monk with his shadow, the museum's turtle and cat,
+the pots by the edge and in the shade, the cat on its new cushion, and the home and pool views. Read for the faults a sheet shows — a
+flat cell, a wrong crop, a picture of nothing — every one of the twelve has content of its own (mean 29 to 110, spread 19 to 45 of 255)
+and the white bands are the sheet's own label strips under each row, not blown highlights. It is named on the front page as the one
+picture to look at first.
