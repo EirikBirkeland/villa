@@ -36,8 +36,9 @@ bananas are on the plants you walk past.
 
 1. From the arrival stand, turn round and walk west along the pool. The four terracotta pots are in a line at the deck's west edge;
    stand at one and press `P` to plant, `H` to water, and after a while `G` to pick the marigold, which goes into the dish beside it.
-2. The banana plants with fruit are the four beside the pool and the one by the south path. A bunch starts green, turns gold, then lets
-   each banana fall; stand over one and press `G` and it goes into the basket at the plant's foot.
+2. The five banana plants with fruit stand at (7, 7) and (-7, 8) — one each side of the pool — at (6, 21) and (-5, 21) along the south
+   path, and at (16, 15) east of the sala. A bunch starts green, turns gold, then lets each banana fall; stand over one and press `G`
+   and it goes into the basket at the plant's foot.
 3. At the pond, stand on the bank and press `K`: the koi come up and take no notice of you while they eat.
 4. Wait for a shower — about half past nine or three o'clock, a villa day being six minutes. The paving darkens and fills with puddles,
    the pond and the pool break into rings, the leaves go glossy, and the pond frogs stop diving from you and call.
