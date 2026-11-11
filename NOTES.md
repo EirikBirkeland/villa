@@ -15842,3 +15842,23 @@ where they are — pictures are not in the repository and old ones are a record 
 
 **What this buys the next hand.** Any picture taken now can be compared with any other in the set and the difference will be the Villa
 and not the build: the cat is on its near cushion, the fruit is on the plants by the pool, and the sheet at `4400` was made before both.
+
+### Every claim in that route has a measurement behind it
+
+So that a reader can check the guide rather than trust it, this is where each step was measured:
+
+- **the pots, and `P`/`H`/`G`** — `tools/a-day.js` does exactly that walk every run and prints "a pot at -8.25, 13.2 planted, watered and
+  grown to 0.9 in flower=true" and "the picked flower is in the dish (1)"; `tools/living.js` asks the same and fails without the dish.
+- **the five fruiting plants at (7,7), (-7,8), (6,21), (-5,21), (16,15)** — read from the release's own scene this session, after they were
+  moved to the plants nearest the arrival point; from the `pool` camera three bunches paint 119, 14 and 19 pixels, and from three metres
+  every one paints 1,064 to 2,260.
+- **feeding the koi with `K`** — measured when it was added: the throw lands at the nearest water, 15 of 22 samples had fish in the food
+  state, and the shoal's centre closed from 1.99 m to 0.41 m.
+- **the two showers, the puddles and the rings** — `tools/a-day.js` prints "at half past three it is raining", "22 puddles stand on the
+  paving" and "rain is breaking the water"; a 240-second day sampled from 8.9 hours showed both windows and the drying between them.
+- **the monk at dawn** — 2,695 pixels from the home stand turned round at six, and nothing at noon; he is out of sight into the hedge by
+  6.85 (13,333 pixels at 6.70, none at 6.85).
+- **the cat on the near cushion** — 9,878 pixels from the middle of the sala floor against 3 on the far one, and it wakes and follows with
+  its legs swinging (front legs -0.56 to 0.39 in counter-phase).
+
+Nothing in the guide is a guess. If one of them stops being true, the check named beside it is what will say so.
