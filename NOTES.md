@@ -73,6 +73,7 @@ back, after which it exits 0.
 the frog, the cat asleep, the grown pot, the ripe bananas, the dawn monk with his shadow, the museum's turtle and cat, the pots by the
 edge and in shade, the cat on its new cushion, and the home and pool views — made with `node tools/sheet.js <out> <in...> --cols 4`.
 One look at that says what ten separate opens would, and every cell carries its own label underneath.
+
 **What is NOT verified: anything seen by eye.** Every session of 2026-11-10 could read pixels and text maps and nothing more, so
 the shapes below have been measured but never looked at. Open these first, in this order, and fix what is wrong before adding
 anything: `pictures/4295-frogclose.png` (the pond frog) · `4301-cat-asleep.png` and `4302-cat-awake.png` (the sala cat) ·
