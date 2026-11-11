@@ -15879,3 +15879,18 @@ shape can produce — a canvas that does not fill, a help line that runs off the
 Every one fills its window exactly, the help line stays inside it in all four (the media query that shrinks it below 560 px of height does
 its work in portrait), no frame is blown or black, and no page raised an error. Nothing needed changing; the Villa is read at the screen's
 own size wherever it is put.
+
+### A claim I could not stand behind, and took back
+
+Reading `src/cat.js` after the fact, the height the cat stands at looked wrong: it used `atHome`, measured at the top of the frame
+BEFORE the cat walks, so on the frame it arrived at its cushion its height was eased towards the bare floor. I changed it to ask where
+the cat is now — and then measured the thing I had assumed, counting every frame in which the cat's height went DOWN once it was on the
+cushion:
+
+	with the change:    0 frames, worst drop 0.000 m
+	with it reverted:   0 frames, worst drop 0.000 m
+
+So there was nothing to see: a cat walking home arrives at floor height and has nothing to sink from, and the cushion's 16 cm is gained
+in a rise either way. The change stays, because the height of the thing a cat stands on should follow where it is now rather than where
+it was — but the comment beside it says it is a tidy and not a cure, and this note says the same. **A fix nobody measured is a claim, and
+this folder has been burned by those before.**

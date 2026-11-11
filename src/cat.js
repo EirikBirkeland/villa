@@ -261,7 +261,11 @@ export function catAbout(c, time, delta) {
 	const rate = (c.state === 'nap' ? 0.5 : 0.8) * delta;
 	c.awake += Math.max(-rate, Math.min(rate, (c.state === 'nap' ? 0 : 1) - c.awake));
 	c.gait += c.speed * delta * 11;
-	const floor = c.ground.heightAt(c.x, c.z) + (atHome ? c.home.seat : 0);
+	// Whether the cat is on its cushion is asked HERE, after it has moved, and not reused from `atHome` at the top of the frame,
+	// which is measured before the step. Measured both ways, the two give the same picture — a cat walking home approaches at floor
+	// height and has nothing to sink from — so this is a tidy and not a cure: the height of the thing it stands on should follow
+	// where it is now, not where it was.
+	const floor = c.ground.heightAt(c.x, c.z) + (onCushion ? c.home.seat : 0);
 	c.y += (floor - c.y) * Math.min(1, delta * 9);
 	c.root.position.set(c.x, c.y, c.z);
 	c.root.rotation.y = c.heading;
