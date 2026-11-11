@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.186.0 — 2026-11-10 · The bananas are on the plants you walk past
+
+- **The fruit moved to the five banana plants nearest the arrival point** — beside the pool and along the south path — instead of the
+  first five in the garden's order, which put it twelve to twenty metres away. Measured from the pool camera: no bunch was visible at
+  all before, and three of them are now, the nearest at 119 pixels.
+- Every bunch still shows from three metres (1,064 to 2,260 pixels of fruit), so the fruit is where it can be seen and picked.
+
 ## 0.185.0 — 2026-11-10 · The cat was behind the table
 
 - **The sala cat has moved to the near cushion.** On the far one it lay behind the sala's own low table from every natural standing

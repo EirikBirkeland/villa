@@ -30,7 +30,15 @@ const mix = (a, b, t) => a + (b - a) * t;
 export function buildFruit(scene, mats, { ground, daySeconds = 360, tops = null, shadows = null } = {}) {
 	// Seeded, so which banana lets go which way is the same on every load of the same visit.
 	const dice = randomGenerator(1013);
-	const crowns = (tops || scene.bananaTops || []).slice(0, BUNCHES);
+	// The plants NEAREST the place a visitor arrives, not the first five in the garden's own order. Measured from the standing
+	// cameras before this: the first five put fruit on plants 12 to 20 metres away and every bunch was either out of frame or a
+	// forty-pixel dot from every one of them — the fruit existed and could not be found, which is the fault this folder keeps a
+	// rule about. The nearest five are beside the pool and along the south path, which is where a visitor walks.
+	const ARRIVAL = { x: 2.4, z: 10.5 };
+	const crowns = (tops || scene.bananaTops || [])
+		.slice()
+		.sort((a, b) => Math.hypot(a.x - ARRIVAL.x, a.z - ARRIVAL.z) - Math.hypot(b.x - ARRIVAL.x, b.z - ARRIVAL.z))
+		.slice(0, BUNCHES);
 	// Every part casts, added as it is made: the basket and the stalk used to be missing from the sun's list entirely.
 	const cast = (mesh) => {
 		if (mesh && shadows) {

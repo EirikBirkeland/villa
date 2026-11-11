@@ -15612,3 +15612,20 @@ floor, and none at all from the camera that stands for the room. It is on the SO
 half a second and the check read 300 ms after changing the hour, catching him on the way out. The noon read now holds the hour for a
 second, like the dawn one; two runs in a row pass. That is the third time this check has raced the clock, all three now fixed the same
 way: hold the hour for the whole measurement.
+
+## Session the hundred and forty-eighth: the bananas were on the wrong plants
+
+The garden has ten tall banana plants; the fruit went on the first five in the garden's own order, which put it 12 to 20 metres from
+where a visitor arrives and — measured from the standing cameras — made every bunch either out of frame or a dot. From the `pool`
+camera: **0, 0, 0, 0, 0 pixels**. The fruit existed and could not be found, which is the fault this folder has a rule about.
+
+**WHAT CHANGED.** The five plants NEAREST the arrival point carry the fruit now, sorted by distance from (2.4, 10.5): crowns at (7,7),
+(-7,8), (6,21), (-5,21) and (16,15), which is beside the pool and along the south path — where a visitor actually walks.
+
+**MEASURED after.** From the `pool` camera: **119, 14, 19** pixels where there were none, and the two behind the camera stay behind it.
+From three metres, every bunch still shows: best of eight directions 1,488 / 1,064 / 1,476 / 2,260 / 1,702 px, so the hang position
+measured for the old plants holds on these as well. A ripe bunch is gold against green, which is what makes 119 pixels read as fruit
+rather than as a leaf.
+
+**SAID PLAINLY.** These are still small things at ten metres and more; a visitor will find them by walking, not by arriving. What has
+changed is that the fruit is now on the plants on the way, and shows from the pool.
