@@ -41,7 +41,7 @@ neighbours. Any later session wondering whether some new thing is "hooked up" sh
 the two new cases (403 museum meshes); `tools/feet.js` says 81.1% of the garden is reachable, unchanged by the ground's new
 width argument; a three-minute soak across several villa days found no NaN, nothing strayed and no console errors; a four-view
 comparison against `v0.155.0` found the garden's own shading unchanged (the only difference was the help text); and the released
-copy of every version was opened and read for console errors after releasing. Three checks bite on demand: `node tools/living.js` (creatures, pots,
+copy of every version was opened and read for console errors after releasing. Four checks bite on demand: `node tools/a-day.js` (one visitor's afternoon end to end — pots, bananas, the shower, the dawn), `node tools/living.js` (creatures, pots,
 showers, monk, museum, the watering sound), `node tools/where.js` (how many pixels a thing actually paints, from any camera), and
 `node tools/previews.js` (how much of the picture changed between the last releases — honest from 0.170.0, where the previews were
 pinned, since before that every preview was a frame of a moving scene).
@@ -15767,3 +15767,28 @@ page, and this is the last of them:
 The one substitution is the sky cube for a downloaded HDRI, and it is deliberate for two reasons the edict itself gives: no CDNs, and
 everything the browser loads lives in this folder. A cube rendered from the Villa's own sky is the light the garden is actually standing
 under — cloud, haze and all — which an imported HDRI of somewhere else would not be.
+
+## Session the hundred and forty-ninth: one visitor's afternoon, end to end
+
+`tools/living.js` asks each thing in isolation at hours it sets by hand. Nothing asked whether they work IN SEQUENCE, with the clock
+running, in the order a visitor meets them — and that is the question a bug in the seams would fail.
+
+**`node tools/a-day.js`** walks that afternoon and asks each step the way a person would know it had worked:
+
+	ok    the visitor arrives on the paving at (2.4, 1.74, 10.5), ground 0.14
+	ok    a pot at -8.25, 13.2 planted, watered and grown to 0.9 in flower=true
+	ok    the picked flower is in the dish (1)
+	ok    bananas fell (25) and one went into a basket (0 then 1)
+	ok    at half past three it is raining, the garden is wet (1)
+	ok    22 puddles stand on the paving
+	ok    rain is breaking the water (1 rings in a second)
+	ok    at six the monk is on his way south at z 21.91
+	ok    it is not raining at six in the morning
+
+**Proved to bite**, as everything in this folder must be: with `harvest` made to return false it printed "FAULT the picked flower is in
+the dish (0)" and exited 1; put back, it exits 0 and prints "the day works: arrival, pots, bananas, the shower and the dawn, in that
+order."
+
+**What it adds that `living.js` does not.** The half-second between picking a flower and seeing it in the dish, the drop that has to fall
+before it can be picked, the rings that have to start once the rain is established — those are the joins, and they are what a tool that
+sets each hour by hand can miss.
