@@ -15792,3 +15792,16 @@ order."
 **What it adds that `living.js` does not.** The half-second between picking a flower and seeing it in the dish, the drop that has to fall
 before it can be picked, the rings that have to start once the rain is established — those are the joins, and they are what a tool that
 sets each hour by hand can miss.
+
+### The newest release is the code
+
+The last integrity question: does `releases/v0.186.0` actually hold what is in the folder, or has the working tree drifted since it was
+published? Compared file for file — `src/`, `models/`, `index.html`, `sounds/`:
+
+	src differences: 0
+	models differences: 0
+	index.html identical
+	sounds identical
+
+So the top entry in the owner's menu is the Villa as it is in the repository, not a copy of an older state. That is worth a minute after a
+session that changed something in almost every file: a release is a copy, and a copy can quietly stop being the thing it claims to be.
