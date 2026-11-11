@@ -15734,3 +15734,14 @@ has no broken picture. Its one console complaint is a 404 for `/tabs.js`, which 
 (the tab strip simply does not appear). Nothing to do here, but worth knowing before anyone chases that 404 through the Villa's own code.
 
 A picture of the menu as it stands is `pictures/4401-menu.png`.
+
+### Three close-ups, for the things built by hand
+
+The riskiest work in this session is the shape that was modelled rather than placed — the marigold's leaves, the bananas, the dish — and
+a picture of a plant at ten metres says nothing about whether a leaf is a leaf. So three pictures were taken at half a metre:
+`4402-marigold-close.png` (a pot grown to 0.86 with its flower out), `4403-bananas-close.png` (a ripe bunch), and `4404-dish-close.png`
+(the dish with flowers in it). They are there for an eye that can tell a leaf from a plate; what can be said here is only that each is a
+real picture — 3,514 to 4,098 colour bins, nothing blown to white or black, no console errors.
+
+All three are in the session sheet `pictures/4400-session-sheet.png` now, which is thirteen pictures in one look and is named on the front
+page as the first thing to open.
