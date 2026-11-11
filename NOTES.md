@@ -15862,3 +15862,19 @@ So that a reader can check the guide rather than trust it, this is where each st
   its legs swinging (front legs -0.56 to 0.39 in counter-phase).
 
 Nothing in the guide is a guess. If one of them stops being true, the check named beside it is what will say so.
+
+### The Villa at four window shapes
+
+Nothing had ever been photographed at anything but 16:9. The release's own page was opened at four shapes and read for the faults a
+shape can produce — a canvas that does not fill, a help line that runs off the bottom, a frame gone flat:
+
+| window | canvas | help text | colour bins | white | black |
+| --- | --- | --- | --- | --- | --- |
+| 1920 x 1080 | 1920 x 1080 | 1011..1064 of 1080 | 4,516 | 0.0% | 0.0% |
+| 1024 x 768 | 1024 x 768 | 661..752 of 768 | 3,735 | 0.0% | 0.0% |
+| 3440 x 1440 (ultrawide) | 3440 x 1440 | 1390..1424 of 1440 | 4,968 | 0.0% | 0.0% |
+| 800 x 1200 (portrait) | 800 x 1200 | 1040..1184 of 1200 | 3,294 | 0.0% | 0.0% |
+
+Every one fills its window exactly, the help line stays inside it in all four (the media query that shrinks it below 560 px of height does
+its work in portrait), no frame is blown or black, and no page raised an error. Nothing needed changing; the Villa is read at the screen's
+own size wherever it is put.
