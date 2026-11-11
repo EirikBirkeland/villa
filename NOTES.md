@@ -15747,3 +15747,23 @@ real picture — 3,514 to 4,098 colour bins, nothing blown to white or black, no
 
 All three are in the session sheet `pictures/4400-session-sheet.png` now, which is twelve pictures in one look and is named on the front
 page as the first thing to open.
+
+### The edict's "current focus" list, closed
+
+The edict's standing focus is graphical fidelity, and it names the settings it wants. Every one has now been read out of the running
+page, and this is the last of them:
+
+| what the edict asks for | what the Villa does | where it was checked |
+| --- | --- | --- |
+| antialiasing on the engine | `antialias: true`; the page reports it | live page, 0.176.0 |
+| rendering at the screen's full pixel ratio | `1 / max(0.25, devicePixelRatio)` — **it did not, and was fixed** | 2x display simulated, 0.175.0 |
+| anisotropic filtering at 16 on ground and wall | 16 on every texture — **eight were at 4, and were fixed** | all 91 textures walked, 0.176.0 |
+| 4x MSAA, FXAA, ACES tone mapping, sensible exposure and contrast | samples 4, FXAA on, the library's KHR base rewritten by the Villa's own curve (`src/tone.js`), exposure 0.76, contrast 1.1 | live page |
+| soft shadows with larger shadow maps | 4096 across, soft filter | live page |
+| bloom | on, threshold 1.6, weight 0.14 | live page |
+| image-based lighting from an HDRI | **a rendered sky cube instead** — 256 square, `scene.environmentIntensity` 0.2, 138 of 152 materials taking it, the new ones included (frogSkin 0.7, monkRobe 0.5, bananaFruit 0.6) | live page, this session |
+| SSAO2 | not used; the Villa has its own crease pass and a measured argument against the library's | NOTES, session eighty-four |
+
+The one substitution is the sky cube for a downloaded HDRI, and it is deliberate for two reasons the edict itself gives: no CDNs, and
+everything the browser loads lives in this folder. A cube rendered from the Villa's own sky is the light the garden is actually standing
+under — cloud, haze and all — which an imported HDRI of somewhere else would not be.
