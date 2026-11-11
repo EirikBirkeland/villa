@@ -15743,5 +15743,5 @@ a picture of a plant at ten metres says nothing about whether a leaf is a leaf. 
 (the dish with flowers in it). They are there for an eye that can tell a leaf from a plate; what can be said here is only that each is a
 real picture — 3,514 to 4,098 colour bins, nothing blown to white or black, no console errors.
 
-All three are in the session sheet `pictures/4400-session-sheet.png` now, which is thirteen pictures in one look and is named on the front
+All three are in the session sheet `pictures/4400-session-sheet.png` now, which is twelve pictures in one look and is named on the front
 page as the first thing to open.
