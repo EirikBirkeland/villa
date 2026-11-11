@@ -15894,3 +15894,29 @@ So there was nothing to see: a cat walking home arrives at floor height and has 
 in a rise either way. The change stays, because the height of the thing a cat stands on should follow where it is now rather than where
 it was — but the comment beside it says it is a tidy and not a cure, and this note says the same. **A fix nobody measured is a claim, and
 this folder has been burned by those before.**
+
+## The release that came out flat, and what caught it
+
+The cat tidy above was committed as 0.187.0 with a changelog line saying "nothing you can see", and `release.sh` came back with:
+
+	preview.png stayed flat at 640x360 on the software rasteriser through 11 asks (52 distinct colours sampled) — moving down the ladder
+	preview.png is still flat after 6 combinations of size and backend: the Villa is not drawing.
+
+It was right. **0.187.0 shipped a broken Villa**: rewriting the comment in `src/cat.js` had taken the line that declares `onCushion`
+with it, so `catAbout` threw `onCushion is not defined` every frame and the whole page stopped drawing — 2,704 meshes in the scene and a
+flat picture of 122 colours where there should be 3,700. Every check that only asks whether the page stood up said yes, because it did.
+`node --check` passes a `ReferenceError` happily.
+
+**What caught it** was `tools/photo.js`, which watches for a flat frame and refuses to believe it, and the release script printing its
+complaint rather than swallowing it. That is the whole reason the release picture is taken by a tool that looks at what it got.
+
+**The fix** is 0.187.1: the declaration restored, the Villa drawing again (3,707 colour bins at the previews' hour, no console errors,
+`tools/living.js` passing whole), and the changelog's 0.187.0 line marked BROKEN rather than left claiming a picture that was identical
+to the one before it.
+
+**The trap, written down for the third time in this file.** A patch that REPLACES A BLOCK must count the declarations inside it. This one
+took a `const` and left its use behind — the same as `side` in src/fruit.js and `out` earlier in this session. The file went from 44
+declarations to 43 and nothing noticed but the renderer.
+
+**And one more honest note.** The measurement that "proved" the tidy safe was taken BEFORE the comment rewrite that broke it, and I did not
+re-run it after; the release did, by accident, and that is how it was found. Measure after the last edit, not before it.

@@ -265,6 +265,7 @@ export function catAbout(c, time, delta) {
 	// which is measured before the step. Measured both ways, the two give the same picture — a cat walking home approaches at floor
 	// height and has nothing to sink from — so this is a tidy and not a cure: the height of the thing it stands on should follow
 	// where it is now, not where it was.
+	const onCushion = Math.hypot(c.x - c.home.x, c.z - c.home.z) < 0.4;
 	const floor = c.ground.heightAt(c.x, c.z) + (onCushion ? c.home.seat : 0);
 	c.y += (floor - c.y) * Math.min(1, delta * 9);
 	c.root.position.set(c.x, c.y, c.z);

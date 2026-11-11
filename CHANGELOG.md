@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.187.0 — 2026-11-10 · Nothing you can see — **BROKEN, see 0.187.1**
+
+- **A tidy with no picture behind it**, released so that the newest entry in the menu is the code in the repository. The cat now asks
+  where it is standing for the height of the thing under it, rather than where it was at the start of the frame. Measured both ways,
+  the frame is identical: the release previews of 0.186.0 and 0.187.0 differ in **0.000%** of their pixels, which is what
+  `tools/previews.js` is for.
+
+## 0.187.1 — 2026-11-10 · The cat draws again (0.187.0 did not)
+
+- **0.187.0 was broken and this puts it right.** A comment rewritten in `src/cat.js` took the line that declares `onCushion` with it,
+  so the cat threw `onCushion is not defined` on every frame and the whole Villa stopped drawing: 2704 meshes in the scene and a flat
+  picture of 122 colours where there should be 3700. `node --check` passes that happily, a page that stands up does not — the release
+  preview did, because `tools/photo.js` refuses a flat frame and said so.
+- Fixed, the Villa draws again: 3,707 colour bins at the hour of the previews, no console errors, and `tools/living.js` passes whole.
+- The lesson, which this folder has now written down three times: a patch that replaces a BLOCK must count the declarations inside it.
+  This one took a `const` out and left its use behind — the same mistake as `side` and `out` earlier in this session, in a file where the
+  comment was the only thing being edited.
 ## 0.186.0 — 2026-11-10 · The bananas are on the plants you walk past
 
 - **The fruit moved to the five banana plants nearest the arrival point** — beside the pool and along the south path — instead of the
