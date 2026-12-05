@@ -35,6 +35,33 @@
 		<script src="vendor/babylon/babylon.js"></script>
 		<script src="vendor/materials/babylonjs.materials.min.js"></script>
 		<script src="vendor/loaders/babylonjs.loaders.min.js"></script>
+		<script>
+			// If the Villa's own code cannot be fetched, nothing else will say so. `src/main.js` carries the report of a
+			// failure to stand up, but that report lives IN the file that failed to arrive, so a visitor gets a blank canvas
+			// and the reason only in the browser's console. Measured: opening index.html by double-clicking it draws nothing
+			// and says nothing, because a browser will not serve an ES module from a file:// address — the three libraries
+			// above are ordinary scripts and do load from a file.
+			//
+			// Listened for at the window in the capturing phase rather than on the script element. Putting the listener on
+			// the element does not work here: this script is above the element it would listen to, so the element has not
+			// been read yet and there is nothing to attach to. Measured — the window hears "error on
+			// file:///work/villa/src/main.js" and the element hears nothing at all.
+			(function () {
+				window.addEventListener("error", function (event) {
+					// A script that failed to arrive, and not a throw inside one that did: a throw has no target element,
+					// and src/main.js reports those itself. A library that fails is also src/main.js's to report, because it
+					// still arrives and still finds the library missing.
+					var who = event.target;
+					if (!who || who.tagName !== "SCRIPT" || !/main\.js$/.test(who.src || "")) return;
+					var box = document.getElementById("oops");
+					if (!box) return;
+					box.hidden = false;
+					box.textContent = "The Villa did not stand up: the browser would not load its own code"
+						+ (location.protocol === "file:" ? " because this page was opened as a file" : ".")
+						+ ". The Villa has to be served rather than opened as a file: put this folder on a web server and open it from there.";
+				}, true);
+			})();
+		</script>
 		<script type="module" src="src/main.js"></script>
 	</body>
 </html>
