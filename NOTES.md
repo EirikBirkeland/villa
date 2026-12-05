@@ -16673,3 +16673,40 @@ Add to the run-after list: **`node tools/roam.js` after any planting, wall, hedg
 
 Run after relevant changes, updated: `standup`, `walk`, `feet`, `living`, `a-day`, `museumcheck`, `sheets`, `switches`,
 `stands`, `stuck`, `stall`, `roofrain`, `torch`, `lockedout`, **`roam`**.
+
+## Session of 2026-12-05, eleventh half — a visitor could walk up the face of the terrace, and no longer can
+
+**Released as 0.187.5, "You can no longer walk up the face of the terrace".**
+
+`src/villa.js` says the terrace stair is the deck's one way up, and that without it "the sides of the plinth are
+walked up from the lawn, half a metre in one stride". Measured with a visitor walking at the front, the claim held in
+the middle and **failed at both ends: at x -7 and at x 7.5 the walk went up the 0.4 m face of the plinth in a stride
+and on across the deck and out behind the glass** — started on the paving at z 1.3, ended at z -11.3 at eye 2.10.
+The middle of the front was guarded, but only by accident: `potBlock71` and `potBlock72`, the two planting pots at
+x -5.1 and 5.1, refuse the strip in front of them, and nobody had sealed the rest of the face. Two blockers
+(`terraceFaceWest`, `terraceFaceEast`) now seal x -7.9..-2 and 2..7.9 as the sala's four faces are sealed, leaving the
+4 m stair the only way up.
+
+**`tools/faceup.js` is new and guards it.** It reads the terrace's and the stair's own footprints out of the scene,
+finds a stand every metre along the front that actually has walking room, presses W for three seconds at each, and
+reads where the visitor finished: anyone who ends at the deck's eye height came up the face, and only the stair may.
+Sixteen stands now — four up the stair, twelve refused — and the guard was proved against the state before the seal,
+where it reports `2 place(s) along the face could be walked up: x -7.5, 7.5`, exit 1. The released copy passes it.
+
+**The lesson, and it is the one this Villa keeps teaching: a proxy is not a measurement.** My first pass at this
+question read floor heights on a grid and reported **21 climbable places, most of which were already refused by a pot
+standing on the strip — and it missed the one at x -7 that was genuinely open.** Then a walk test placed its first
+three stands *inside the pool*, so it reported "stayed below" at a face it had never reached, and I nearly reverted a
+correct fix on the strength of it. What settled it was a visitor placed where the floor is free with room to walk, and
+a key held down. `climbs.js` and the first `walkup.js` are both in `pictures/tmp/` as examples of checks that were
+wrong in opposite directions.
+
+Checked and left alone: the two remaining >0.25 m floor steps anywhere in the garden are a pair of exactly 0.30 m at
+(-22, 16.4) in the jungle belt by the pond — a stone you step up onto, not a face to be climbed.
+
+Battery after the change: `standup`, `walk` (all eight places), `feet`, `roam` (nothing grown shut, the farthest
+camera still 2.5 m from walked ground) all pass, and the home view is unchanged at **850 colour bins, luminance 103.2**
+— the sealers are invisible, as they must be.
+
+Add to the run-after list: **`node tools/faceup.js` after any change to the terrace, its plinth, its stair, or
+anything placed on the strip in front of the house.**
