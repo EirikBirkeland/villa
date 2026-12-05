@@ -16640,3 +16640,36 @@ drift: `src/pool.js` names it (`WATER_Y = -0.2`, `FLOOR_Y = -1.62`, `DECK_TOP = 
 well, its surface 1.5 cm under its own shore lip, and the stream stands 0.414 against its lip at 0.435. A plunge pool
 with the water that far down the pit is a look, and with a shark in it not a wrong one; it goes on the list of things
 for the owner to decide about rather than being quietly raised.
+
+`tools/previewcheck.js` is new, and `release.sh` now refuses a version whose preview fails. It came out of asking
+what the release pipeline actually checks about the picture it puts in the owner's menu: the answer was "that the file
+is not empty". **All 236 previews were then measured: every healthy one is 1280 px wide, 707-1,129 colour bins,
+luminance 100-146.** One was not — **v0.187.0, the release that shipped broken, at 640 px wide, 62 bins, luminance
+25**. The floors were set from that distribution, and pointed at all 236 the check reports exactly that one fault and
+no other, which is the proof it wanted. A release whose tile is a black frame gets believed by the owner.
+
+## Session of 2026-12-05, tenth half — the garden is walkable end to end, and now something checks
+
+**`tools/roam.js` is new.** `stuck.js` asks whether a visitor can get *out* of a place that has closed on them and
+`lockedout.js` asks whether they can get *in* to a room that is sealed. Neither asked the question a visitor notices
+over ten minutes: can I get *to* things. A hedge that grew across a path or a ring of pots set down around the pond
+throws no error and shows in no picture, because the camera floats and photographs the place whether anyone can stand
+there or not.
+
+It asks the floor on a grid at the walk's own `0.3 m` stride, floods outward from where the visitor actually starts
+(2.4, 10.5), and lets a diagonal step through only when both sides of the corner are free — nobody squeezes a body
+two thirds of a metre wide through a corner point. Then: **40,022 places the garden will hold, 28,035 of them can be
+walked to**, and the remainder is accounted for piece by piece — 619 m² of jungle north of the hedge, 368 m² south
+of it, the 90.5 m² of the locked house, and three slivers of 0.8, 0.5 and 0.1 m² wedged behind the villa walls. The
+farthest camera from walked ground is `room`, inside that locked house, at 2.5 m. **Nothing in the garden has grown
+shut.**
+
+Both rules were proved by injection and then undone. A ring of keep-off rectangles around the sala produced `59.4 m2
+of garden at (11.6, 5) can be stood on but not walked to, and nothing about the garden accounts for it`, exit 1;
+`westlawn` parked out in the jungle at (0, -27) produced `westlawn photographs a place with no walked ground within
+3 m — the nearest is 5.8 m off`, exit 1. `src/ground.js` and `tools/cameras.txt` are back as they were.
+
+Add to the run-after list: **`node tools/roam.js` after any planting, wall, hedge, pot, water or keep-off change.**
+
+Run after relevant changes, updated: `standup`, `walk`, `feet`, `living`, `a-day`, `museumcheck`, `sheets`, `switches`,
+`stands`, `stuck`, `stall`, `roofrain`, `torch`, `lockedout`, **`roam`**.
