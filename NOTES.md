@@ -318,6 +318,11 @@ them and the page then would not stand up. And `?rain=0` means the garden is dry
   `-` raised ground, `.` lawn, `?` ground you cannot get to). Numbers only, and no pixels: it says
   nothing about how the Villa looks.
 - `node tools/walk.js` — the same walk test in the browser, eight places, W held two seconds.
+- **`node tools/roofrain.js [url]` — does it rain under a roof?** Finds the ground a visitor may stand on that a roof
+  covers, stands there in a forced shower, and counts the drops hanging in the air around them. It exits 1 on a copy
+  with the fault: `node tools/roofrain.js http://localhost:8090/villa/releases/v0.187.3/index.html` reports 46 drops
+  under the villa roof and 3 to 4 within reach of the visitor, where this folder reports none. It counts drops rather
+  than pixels, because the streaks are too thin to show in a picture.
 - **`node tools/stall.js [url]` — can a frame that took a long time throw a visitor through a wall?** Stands a
   visitor in front of the house, holds `W`, then busy-waits inside the page the way a backgrounded tab does, and asks
   whether the path crossed the walls and whether one frame carried them further than a person walks. The wall
