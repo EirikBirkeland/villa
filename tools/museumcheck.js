@@ -33,7 +33,16 @@ const flags = [
 ];
 
 const url = "http://localhost:8090/villa/index.html?down=1&quiet=1";
-const out = process.argv[2] || "pictures/museumcheck.png";
+// This tool takes one thing and it is a file name, so a flag handed to it would otherwise become the name of the
+// picture it writes — and then fail deep inside playwright with `path: unsupported mime type "null"`, which says
+// nothing about what was actually wrong. Measured: `node tools/museumcheck.js --quiet` did exactly that.
+const given = process.argv[2];
+if (given && given.startsWith("--")) {
+	console.log(`this tool takes no flags. Its one argument is the picture to write, and it defaults to pictures/museumcheck.png.`);
+	console.log(`   node tools/museumcheck.js [picture.png]`);
+	process.exit(2);
+}
+const out = given || "pictures/museumcheck.png";
 
 const browser = await chromium.launch({ executablePath: "/usr/bin/chromium", args: flags });
 const page = await browser.newPage({ viewport: { width: 1024, height: 576 } });
