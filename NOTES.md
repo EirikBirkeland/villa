@@ -318,6 +318,11 @@ them and the page then would not stand up. And `?rain=0` means the garden is dry
   `-` raised ground, `.` lawn, `?` ground you cannot get to). Numbers only, and no pixels: it says
   nothing about how the Villa looks.
 - `node tools/walk.js` — the same walk test in the browser, eight places, W held two seconds.
+- **`node tools/stall.js [url]` — can a frame that took a long time throw a visitor through a wall?** Stands a
+  visitor in front of the house, holds `W`, then busy-waits inside the page the way a backgrounded tab does, and asks
+  whether the path crossed the walls and whether one frame carried them further than a person walks. The wall
+  footprint is read out of the scene, so the check cannot drift from the building. It exits 1 on a copy with the
+  fault: `node tools/stall.js http://localhost:8090/villa/releases/v0.187.2/index.html`.
 - **`node tools/stuck.js [url] [places]` — can a visitor be left somewhere they cannot walk out of?** Asks the
   floor about every place on a two-metre grid and keeps the ones it refuses **and** closes on all eight sides, then
   walks a visitor out of a sample for real. Exits 1 on any place that holds them. Point it at an older release to see
