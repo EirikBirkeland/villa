@@ -16142,3 +16142,35 @@ which gives a function, and a function does not survive the trip back. The quest
 - The Villa at four window sizes — 360x640, 800x600, 1920x1080 and 2560x1080 — none blown, none crushed,
   2,636 to 4,540 colour bins. It takes the shapes it is given.
 - `living.js`, `a-day.js`, `museumcheck.js`, `feet.js` and `sheets.js` all pass.
+
+### The whole standing set, rephotographed and weighed against the last one
+
+`FRAMES=45 ./tools/photos.sh --from 4700` takes all forty-one standing cameras at hour 17.5 with the day pinned, and
+each view was then set against the most recent earlier picture of the same name. **Every one matches: the luminance is
+identical to the unit in all forty-one**, the colour bins move by a handful at most, and nothing is blown or crushed
+anywhere — `room` carries 0.3% black both before and after. The Villa a visitor walks in is the Villa 0.187.1 shipped.
+
+An absolute rule for "flat" was tried first and is wrong, and is written down so it is not tried again: fifteen views came
+back under 1500 colour bins, and fourteen of those are the Museum — dim rooms of plaster, which have always sat between 400
+and 1100 bins — and the fifteenth is `skycrown`, looking straight up at an open sky, which is a gradient and so is meant to
+have few bins. A view is only a fault when it is thinner than it was, not when it is thinner than a number.
+
+**No release was cut, and the reason is that nothing to see changed.** `tools/scan_old_new.js 4410 4700` on the nineteen
+views where the two sets line up gives `+0` luminance and a lit band of the same colour in every one; `home` is byte for byte
+the same at 205,208,180 with a spread of 32. The one thing a visitor could see is the banner for opening `index.html` as a
+file, which is only visible on a path most visitors do not take. A version in the owner's menu that looks exactly like
+0.187.1 spends their attention for nothing. **The next change anyone can see should ride a release.**
+
+### A gap found and left open, on purpose
+
+**Nothing in this folder moves the eye between frames**, so nothing tests whether a surface shimmers as the visitor walks.
+`tools/flicker.js` holds the camera still and stops the world with `?still=1`, which is right for what it is for — but a
+seam between two near-coplanar faces resolves differently at different distances, so it can be calm in a still picture and
+shimmer in motion. The master's original complaint was exactly that: "the dark panel inside the grey frame on the side of
+the house flickers. It has been glitchy for a very long time." That case is fixed and measured, and `tools/coplanar.js`
+walks the geometry for it, but that tool reads bounding boxes and so reports pots *standing on* paving as coplanar — it is a
+hunt aid, not a pass or fail, and it exits 0 with forty pairs.
+
+It is left open because there is no evidence such a fault is in the Villa now, and a check written against an imagined
+fault is work that cannot be judged. If a shimmer is ever seen, that is the check to write: the same stand photographed
+twice a walking step apart, and the patches that swap between two materials counted.
