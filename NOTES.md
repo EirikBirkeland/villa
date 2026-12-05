@@ -16059,3 +16059,76 @@ the head of the entry above. `EDICT.md` also asks for two things the Villa does 
 in here: SSAO2 (the Villa has its own crease pass, with a measured argument against the library's) and a Poly
 Haven HDRI (no CDNs, and nothing to download from in this sandbox). Both substitutions are written up in the
 fidelity table near the top of this file and neither should be reopened as though it were an oversight.
+
+## Session the hundred and fifty-first: the switches, and a blank page that said nothing
+
+### Opening index.html as a file said nothing at all
+
+Measured first, because the edict says a visitor opens `index.html` in a browser and stands in the Villa at
+once. Double-click it and the canvas stays blank: `src/main.js` is an ES module and a browser will not read a
+module from a `file://` address. The three libraries above it are ordinary scripts and do load from a file, so
+only the Villa's own code is missing — and the report of a failure to stand up lives *inside* the file that
+failed to arrive, so nothing on the page says anything. The reason is in the console and nowhere else.
+
+The page already had a banner for this (`#oops`, styled in `src/style.css`, filled by `reportFailure` in
+`src/main.js`). It simply could never fire for this case. So the window now listens, in the capturing phase,
+for a script that fails to arrive, and fills the banner when the one that fails is the Villa's own code.
+
+Attaching that listener to the script element does not work, which cost a first attempt: the listener script
+sits above the element it would listen to, so the element has not been read yet and there is nothing to attach
+to. Measured — the window hears `error on file:///work/villa/src/main.js` and the element hears nothing at all.
+
+Verified both ways after: over the server the Villa stands up, the banner stays hidden and the console is
+clean; opened as a file the banner shows the explanation. `index.html` is already in `walkable_items` in
+`release.sh`, so a release carries it. The releases already cut keep the old page, and old release folders are
+not edited.
+
+### Every switch the address bar is documented to take, walked one at a time
+
+`src/main.js` carries about seventy lines saying what every `?switch=` does. Nothing checked that, and the
+switches are not only for looking while the Villa is being built: **the tools in this folder measure the Villa
+through them.** `?still=1` is the sharpest case. It does not stop the Villa, it stops the clock — it sets
+`daySeconds` to zero — so that a picture can be drawn twice and mean the same thing. If it ever stopped
+pinning, every tool that passes `?still=1` would start photographing a moving Villa and calling it a still.
+
+`tools/switches.js` reads the list of switches out of the comment in `src/main.js` rather than writing it down
+again, which is the only way the list cannot drift from what the file says. Then two questions per switch:
+
+1. **Does it stand up?** Each one is stood up on its own through `tools/standup.js`, in its own process, since
+   a switch that throws during the build takes the build with it. **70 of 70 stand up, none throw.**
+2. **Does the mark it names move?** Eighteen of them leave a mark a script can read, and those are asked in a
+   real browser, twice — with the switch and without — because a switch that is honoured and then does nothing
+   is a lie in the documentation and the first question cannot see it. **All 18 move.** `?hour=21` takes the
+   hour from 17.75 to 21.15; `?still=1` pins it (17.5 and 17.5 two and a half seconds apart, against 17.78 and
+   17.95 without it); `?rain=1` takes wetness from 0 to 1; `?pots=0`, `?fruit=0`, `?museum=0`, `?duck=0`,
+   `?shark=0`, `?gun=0`, `?rocket=0`, `?monk=0` and `?stream=0` each take their thing out; `?slots=6` takes the
+   light budget from 8 to 6; `?fov=0.45` narrows the eye; `?dpr=2` doubles the render width; `?shadowpx=512`
+   shrinks the sun's map from 4096; `?ao=0` puts the crease shadows off; `?wet=0` makes the wet strip a copy of
+   its dry neighbour.
+
+**Both halves were proved to bite before being trusted**, which is the rule for a check in this folder. For the
+first: a throw injected behind `?rain` printed `?rain THROWS — THE VILLA DID NOT STAND UP` with its stack and
+exited 1. For the second, and this is the one that matters: `?wet` made to ignore its own dial printed
+`?wet DOES NOTHING — "its own dark colour" both ways` and exited 1.
+
+### Three questions that were wrong before the Villa was
+
+Worth writing down, because each looked like a fault in the Villa and was a fault in the question.
+
+- `?dpr=1` moved nothing. The harness runs at a device ratio of one, so asking for one is asking for what it
+  already has. `?dpr=2` gives 320 -> 640.
+- `?wet=0` moved nothing measured by mesh count, because the wet strip is the same mesh wearing a darker
+  material. What the switch does is make `poolWet` and `copingWet` copies of their dry neighbours — measured,
+  `poolWet` goes from 0.26,0.31,0.32 to 1,1,1.
+- This Babylon build has no `Light.getShadowMap()`; asking for it throws, and `scene.shadowGenerators` is
+  empty. The map is in the scene's texture list as `sun_shadowMap`, which is how it is read now.
+
+And one that was not the Villa's either: every question came back `undefined` on the first run and every switch
+looked dead, because an arrow function handed to `page.evaluate` as a *string* is evaluated as an expression,
+which gives a function, and a function does not survive the trip back. The questions are functions now.
+
+### Also measured this session, all clean
+
+- The Villa at four window sizes — 360x640, 800x600, 1920x1080 and 2560x1080 — none blown, none crushed,
+  2,636 to 4,540 colour bins. It takes the shapes it is given.
+- `living.js`, `a-day.js`, `museumcheck.js`, `feet.js` and `sheets.js` all pass.
