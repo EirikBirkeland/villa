@@ -16502,3 +16502,40 @@ true`) but not to the plaster linings inside them (`liningWest`, `liningEast`, `
 already has one. The front door's own meshes are deliberately not blockers
 (`for (const mesh of [boardBand, door, doorBack, ...doorFrame]) mesh.checkCollisions = false`) — the piers and the
 reveal do the walking against, and the flood confirms it holds.
+
+## End of session — pace over a long busy stay, and what the next hand should pick up
+
+**The Villa does not lose pace.** Two and a half minutes at nine at night with the rain on, the koi fed and the torch
+cycled, counted in six twenty-second windows of real frames: 56.6, 58.5, 49.3, 53.2, 48.6, 48.7 fps, with the meshes
+at 2,704 and the textures at 115 in every window — the same counts `pictures/tmp/leak.js` found after a two-minute
+night stay with rain, feeding, picking, torching and muting. The last window is 14% under the first, which is less
+than the spread between the middle windows (48.6 to 58.5), so there is no finding here beyond "flat counts and no
+decisive drift". **Caveat, said plainly: a longer baseline would be needed to call a 14% drift a drift**, and the
+probe (`pictures/tmp/framerate.js`) measures how often frames arrive, not how long each one takes.
+
+**The scratch probes are not in git.** Everything under `pictures/` is gitignored by design, so the probes this
+session leaned on — `ondeck.js` (drops under a roof), `afterroof.js`, `torchlight.js`, `furniture2.js`,
+`intothehouse2.js`, `potblocks.js`, `framerate.js`, `leak.js` — are on disk for the next hand to run but will not show
+in `git show` or `git log`. `git ls-files pictures | head` comes back empty and that is deliberate, not a loss.
+
+**Where this session got to.** Four faults found and fixed since the session started, all released: an orphaned
+texture per cloned soil material (`0.187.x` above), a `file://` page that drew nothing and said nothing, a stalled
+frame that walked a visitor through the house (`0.187.3`), and rain falling under the villa's roof onto a visitor
+standing under it (`0.187.4`). Five new guards, each proved to bite: `switches.js`, `stuck.js`, `stall.js`,
+`roofrain.js`, `torch.js`, `lockedout.js`. Four classes swept and found clean — creatures and their places, lamps
+against the hour, every reachable hard prop, and the pace of the place — and those are written up above so they are
+not swept again for a while.
+
+**What the next hand should do**, in the order I would:
+
+1. **Look at the pictures.** The list under *What is NOT verified* near the top of this file still stands: the frog,
+   the cat asleep and awake, the pots grown, the bananas ripe, the dawn monk's shadow, the museum turtle and cat, the
+   wet garden. Every one is measured and none is seen — this session's vision still would not deliver a picture, so
+   the shade maps in `tools/pixels.js` are the fallback and they are not the same thing. The cat's leg animation was
+   only ever logged, never watched.
+2. Run `node tools/switches.js` after touching the switch documentation in `src/main.js`; run `node tools/stuck.js`,
+   `node tools/stall.js`, `node tools/roofrain.js`, `node tools/torch.js` and `node tools/lockedout.js` after
+   anything that moves the walk, the ground, the rain or the lights.
+3. If a shimmer ever shows while walking, write the check then: the same stand photographed twice a walking step
+   apart, counting the patches that swap material. It is still the one visual gap nobody has evidence for.
+4. The open field beyond the hedge is a design question for the owner, not a defect to patch quietly.
