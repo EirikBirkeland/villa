@@ -16293,3 +16293,75 @@ are what it looks like from out there.
 checks where it lands. That is deliberate: the journey is to the *nearest* point the floor will hold, so it is short,
 and checking every step would mean the same one-step-at-a-time question that caused the fault in the first place. It
 is written here because it is the one place in the walk where a visitor is moved without the floor's leave.
+
+## Session of 2026-12-05, third half — a stalled frame walked a visitor through the house
+
+A visitor holding `W` moves `speed x delta` metres, and `delta` is the time the last frame took, taken raw from
+`engine.getDeltaTime()`. Nothing capped it. So any hold of the page hands the walk seconds, and a long step is only
+ever asked about the place it *ends*.
+
+**Measured before the fix**, on the lawn south of the villa with `W` held and the page busy-waited for two seconds:
+the visitor went from (2.4, 11) to (2.4, **-1.54**), which is inside the villa's own walls — 12.54 m gone through the
+building in a single frame. A three second hold covered 17.23 m on open lawn. The engine was handing the walk a
+2.517 s delta; the walk's own `step()` had no ceiling in it.
+
+This is not exotic. A browser stops its own pages for ordinary reasons: the tab goes behind another window, the
+laptop lid closes, the collector runs, an alert opens. The visitor in that measurement was walking north the whole
+time with nothing odd about it.
+
+**The fix is strides, not a clamp.** The frame's distance is now broken into strides of at most 0.3 m and each
+stride's destination is asked of the ground before it is taken, capped at twenty-four strides (7.2 m) in one frame.
+A clamp on `delta` was the obvious alternative and is worse: this sandbox draws one frame every quarter second at the
+best of times, so any ceiling low enough to stop a stall would slow a slow machine's walk. Strides cost nothing on a
+fast frame and cannot be outrun by a slow one.
+
+Measured after: the same two second hold leaves the visitor at (0, 7.18) — **stopped by the wall**, the same line an
+ordinary walk stops at — and 1.94 m covered. On open lawn a long hold still carries a visitor about 5.6 m, which is
+honest: they held `W` for that long, and every quarter metre of the way was legal.
+
+**`tools/stall.js` is the guard, and it was proved against the copy that has the fault:**
+
+```
+node tools/stall.js http://localhost:8090/villa/releases/v0.187.2/index.html
+the house walls occupy x -6.13..6.13, z -1.77..1.77 (17 meshes)
+ended at 0.00, -3.34 — 12.56 m covered, on a frame the walk was told was 2.01 s long
+the visitor was carried across the house walls at 0.00, 1.65: a stalled frame walked them through the building
+one frame carried the visitor 12.56 m, past what 8 m allows          exits 1
+```
+
+against this folder it stops at 7.18 and exits 0. It reads the wall footprint out of the scene rather than a number
+written into the tool, so it cannot drift from the building. Its first version asked whether the visitor *ended*
+inside the walls and reported nothing, because a frame that long walks clean through and out the other side; it now
+samples the line walked at a quarter metre. The vertical case was checked and is already safe: a fall is
+`Math.max(target, feet - FALL * delta)` and the ease is `Math.min(1, delta * 14)`, so a huge delta snaps to the
+floor instead of punching through it.
+
+## Three classes swept and found clean, with what each measured
+
+These are written down so they are not swept again by the next hand.
+
+**Keys pressed in a state they were not written for.** Every key the hint offers, pressed on foot, on the wing and
+down in the Museum: nothing threw, nothing went non-finite, `R` from downstairs came correctly back up to the start,
+and the torch works in both worlds. Two things this found were faults in my probe and not in the Villa: a dim room
+gives about 190 colour bins at 320x200 (183 measured, L 83.1, range 14..237, plaster and cases), which is not the
+"only 196 bins, is it still drawing?" alarm I first raised; and `flashlight.lamp` is a *number*, not a lamp, so the
+readable mark of the torch is `.lit`.
+
+**Resizing the window.** Render size follows the window at 400x250, 1280x720, 480x1000 and 1600x500; the sight is
+held at a fixed vertical field of view with the horizontal following the aspect, which is why a roof point stays at
+0.59 down the frame while sliding from 0.615 to 0.884 across it — no stretch. Shrinking back to the starting size
+returns 674 bins and the same projected point, byte for byte. Nothing threw.
+
+**A long stay.** Two minutes of night with the rain on, feeding the koi, planting, watering, picking, torching and
+muting each twice over, sampled every round: meshes 2704, materials 179, textures 115, lights 27, transform nodes
+233, geometries 1305 — **identical at the end**, 264 MB of JS heap, no errors. No leak.
+
+## And one blind spot in how the tools look
+
+**A tour that never touches the page never loads a single sound.** The four recordings (`frogs-night`, `gecko-tokay`,
+`raven-croak`, `stream-trickle`) are fetched only after a click or a key wakes the ear, so every request audit run
+without one reports "56 files, none of them audio" and calls that clean. Measured with a click: all four are asked
+for, all four return 200, and they decode — `recordingsReady` 4, `recordingError` none, frog 34.65 s, gecko 5.17 s,
+raven 1.33 s, trickle 12.50 s. `tools/ears.js` already clicks, which is why the sound has been fine all along. Also
+measured here: **`?quiet=1` is read by nothing in `src/`** — it is a habit in three tools, not a switch. The page is
+quiet at load anyway: zero console errors and warnings across four tours once Babylon's own MSAA notice is ignored.

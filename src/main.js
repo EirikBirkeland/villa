@@ -1511,7 +1511,12 @@ function boot() {
 	// walk is given the `footing`, which asks the garden or the Museum according to where the visitor is standing.
 	// A tool that asks `ground` about a place in the Museum is asking the wrong ground and gets an answer about
 	// the lawn six metres above — which is how a check of this file came to be written against the wrong floor.
-	window.__villa = { engine, scene, camera, mats, planting, fruit, visitor, sun, sunLight: light, hemi, bounce, ground, footing, walk, pipeline, tone, occlusion, rain, creatures, koi, shark, pond, pool, stream, duck, fireflies, day, sound, geckos, raven, gun, launcher, flashlight, museum, clouds };
+	//
+	// And `museum` is asked for rather than handed over, for the same kind of reason. The hall is not built until a
+	// visitor asks for it with `B`, which is long after this line runs, so a plain copy here would freeze the `null`
+	// of that moment and a tool would read "no Museum" forever — measured, a sweep of the keys pressed `B`, went down,
+	// and was told by `__villa.museum` that nothing had happened. A getter reads the live one.
+	window.__villa = { engine, scene, camera, mats, planting, fruit, visitor, sun, sunLight: light, hemi, bounce, ground, footing, walk, pipeline, tone, occlusion, rain, creatures, koi, shark, pond, pool, stream, duck, fireflies, day, sound, geckos, raven, gun, launcher, flashlight, get museum() { return museum; }, clouds };
 	// The two numbers a bite leaves, for the tools. Read them to see what the animal left behind; write them to
 	// pose a flinch, because a jolt that lasts a third of a second is not something a picture can wait for.
 	window.__villa.bite = {
@@ -1788,12 +1793,26 @@ function setupWalking(ground, { wantLock = true } = {}) {
 						}
 						if (ground.free(camera.position.x, camera.position.z)) wayOut = null;
 					} else {
-						// one axis at a time, so a wall slides you along it instead of stopping you
-						const nx = camera.position.x + dx;
-						const nz = camera.position.z + dz;
+						// The frame's distance, taken in strides and each stride asked of the ground before it is taken.
+						// One test of one long step asks only about the place it ENDS, and a frame that took a long time IS a
+						// long step: measured, a visitor at (2.4, 11) holding W through a two second hold of the page ended at
+						// (2.4, -1.54) — inside the villa's own walls, 12.54 m gone through the building in a single frame.
+						// A browser holds itself still for ordinary reasons (the tab goes behind another window, the lid
+						// closes, the collector runs, an alert opens), and the visitor in that measurement was walking north
+						// the whole time with nothing odd about it. A three second hold covered 17.23 m.
+						const STRIDE = 0.3;
+						// Strides counted and capped, because a stall of five minutes is not owed a walk across the county.
+						// Twenty four of them is 7.2 m in a frame, which is more than a person covers in half a second of
+						// running, so no machine that draws more than one frame every two seconds is slowed by this.
+						const strides = Math.min(24, Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / STRIDE)));
 						let walked = false;
-						if (ground.free(nx, camera.position.z)) { camera.position.x = nx; walked = true; }
-						if (ground.free(camera.position.x, nz)) { camera.position.z = nz; walked = true; }
+						for (let stride = 0; stride < strides; stride++) {
+							// one axis at a time, so a wall slides you along it instead of stopping you
+							const nx = camera.position.x + dx / strides;
+							const nz = camera.position.z + dz / strides;
+							if (ground.free(nx, camera.position.z)) { camera.position.x = nx; walked = true; }
+							if (ground.free(camera.position.x, nz)) { camera.position.z = nz; walked = true; }
+						}
 						// And when neither is free, ask whether the visitor is ENCLOSED — every point within an arm's
 						// reach refused — which is where a flight that came down over a tree belt or the water leaves them.
 						// Every step's destination is then inside the same keep-off rectangle, so no step is ever allowed
