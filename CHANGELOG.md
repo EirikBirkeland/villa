@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.187.5 — 2026-12-05 · You can no longer walk up the face of the terrace
+
+- **The terrace has a stair, and the house says it is the only way up.** It was not. A visitor at x -7 or x 7.5 —
+  either end of the front, where no planting pot stands — walked into the 0.4 m face of the plinth and were eased up
+  onto the deck in a stride, then walked on across the terrace and out behind the glass: measured ending at z -11.3
+  at eye height 2.10, having started on the paving at z 1.3.
+- Two blockers seal the face either side of the stair, which is 4 m wide at x -2 to 2, in the same way the sala's four
+  faces are sealed. Now a visitor at every stand along the front either stays below or comes up at the stair, and
+  `tools/faceup.js` walks all sixteen stands to keep that true: before the seal it reported two places that could be
+  walked up, exit 1; now it says "the stair is the only way up the deck".
+- Checked after the change: nothing in the garden has grown shut (`tools/roam.js`), the eight walking places still
+  stand and hold, feet heights are right, the house is still locked out, and the home view is unchanged at 850 colour
+  bins and luminance 103.2 — the sealers are invisible, as they should be.
+
 ## 0.187.4 — 2026-12-05 · It no longer rains under the villa's roof
 
 - **Stand on the villa's covered gallery in a shower and you got wet.** The rain was meant to stop at a roof, and the

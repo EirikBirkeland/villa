@@ -127,6 +127,14 @@ export function buildVilla(scene, mats, shadows) {
 	// back of the house too, since the plinth runs on behind it.
 	blocker(scene, "terraceEndWest", { x: 0.4, y: 1, z: 12.8, px: -8.1, pz: -5.5 });
 	blocker(scene, "terraceEndEast", { x: 0.4, y: 1, z: 12.8, px: 8.1, pz: -5.5 });
+	// The ends are sealed and the back is sealed, but the south face was left to the pots, and the pots only stand at
+	// x -5.1 and 5.1. Measured with a real visitor walking at it: at x -4.5 and at x 4.9 the walk stops short, at x 0
+	// it goes up the stair as it should, and at x -7 — where no pot stands — it walked up the 0.4 m face of the plinth
+	// and on across the terrace and out behind the glass, which is the one thing the paragraph above says the steps
+	// prevent. The stair is 4 m wide at x -2 to 2; these two seal the rest of the face so the stair is the only way
+	// up, as the sala's own faces are sealed.
+	blocker(scene, "terraceFaceWest", { x: 5.9, y: 1, z: 0.4, px: -4.95, pz: 0.7 });
+	blocker(scene, "terraceFaceEast", { x: 5.9, y: 1, z: 0.4, px: 4.95, pz: 0.7 });
 	blocker(scene, "terraceBack", { x: 16.6, y: 1, z: 0.4, px: 0, pz: -12.3 });
 
 	// ---- the walls --------------------------------------------------------
