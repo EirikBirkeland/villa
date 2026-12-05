@@ -15925,7 +15925,10 @@ re-run it after; the release did, by accident, and that is how it was found. Mea
 ## Session the hundred and fiftieth: the writing on the plates, measured
 
 **Nothing here changed a pixel of the Villa**, so there is no release: the walkable Villa is what 0.187.1
-shipped. One check was added and a few facts worth writing down were found.
+shipped. One check was added and a few facts worth writing down were found. For the record, the working tree
+is no longer byte-identical to `releases/v0.187.1`: `src/textures.js` differs by seven lines, every one of
+them a comment, and `diff` with the comment lines dropped says the two are identical. `index.html`,
+`models/` and `sounds/` are unchanged.
 
 ### The pictures did not reach this hand, and that should be said first
 
