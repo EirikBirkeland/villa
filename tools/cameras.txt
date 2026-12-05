@@ -48,7 +48,11 @@ westwall    -13,1.6,-8,1.57,0             -
 grass       -13.5,1.5,8,-1.57,0.18          -
 southborder 6,1.6,13,0.27,0            -
 backstore   5.6,1.6,-19,0,-0.14        -
-streamup    -19.4,1.62,11.6,3.14,-0.04  -
+# `streamup` used to stand at (-19.4, 11.6), which is in the water, and the banana on the east bank at
+# (-18.6, 8.3) grew into the sight: measured with a grid of rays over the frame, 45% of it landed within 1.6 m of
+# the lens and the middle of the picture was a leaf at 0.4 m. It stands on the west bank now, on ground the walk
+# will hold, and the water still fills the same share of the frame (7% either way) with nothing in front of it.
+streamup    -22.0,1.62,12.2,3.14,-0.06  -
 streamdown  -19.4,1.62,-19.2,0,-0.04    -
 room        -1.2,2.3,-6.0,3.1416,0.04       -
 # The exhibit cameras after them were written from the numbers in `src/museum.js`, not guessed: a stand about

@@ -16605,3 +16605,38 @@ Proved to bite twice, both by editing `tools/cameras.txt` and putting it back wi
 The honest note for whoever writes the next camera: **a camera is allowed where a visitor is not.** Four of them hang over the stream or a flower bed, and `free` refusing that spot means nothing for a camera at eye height — it means only that the picture is taken from over water. What matters is that the eye is above the floor and not in it.
 
 **The released copy was weighed against the working folder, and matched.** All 64 walkable files (`index.html`, `inspect.html`, `src`, `vendor`, `sounds`, `models`) are byte for byte the same in `releases/v0.187.4/` — nothing missed by the copy list, nothing stale in it. One note while in there: `release.sh` lists an `assets` folder that this Villa has never had, which the script walks past without complaint. Left alone on purpose; if an `assets` folder is ever made, it is already listed.
+
+## Session of 2026-12-05, ninth half — `streamup` was a banana, and the pool's water level is a choice
+
+**One of the 41 standing cameras was photographing a leaf.** Fired as a grid of rays across the frame rather than one
+ray down the middle, `streamup` had **45% of its frame landing within 1.6 m of the lens, chiefly `folded:bananaLeaf`,
+and the middle of the picture was a leaf at 0.4 m**. It stood at (-19.4, 11.6) — in the water — looking straight down
+the watercourse, and the banana the garden planted on the east bank at (-18.6, 8.3) grew into the sight line.
+
+The banana stays. `src/garden.js` says bananas go on the bank beside the water, "where they always grow", and it has
+a `bananaOnLand` mover that refuses to leave one in the channel. **The camera was the stale thing.** Seven stands were
+tried by the same ray grid, and two of them stand on ground the walk will hold; `streamup` now stands on the west bank
+at (-22.0, 12.2) with the same sight: **0% blocked, the water still filling the same 7% of the frame, the middle of
+the picture 41.8 m away at the far belt instead of 0.4 m away in a leaf.** The picture (`pictures/4480-streamup-west-bank.png`)
+comes back at 1,806 distinct colours, sky blue-grey at the top, greens through the middle, nothing blown and nothing
+crushed.
+
+**`tools/stands.js` now does the crowding test as well as the floor test**, so the next leaf that grows into a
+standing camera is a fault the Villa reports rather than a picture nobody looks at. It prints every camera's subject
+and its crowding — `home centre 14.4 m frontGlass, 0% within 1.6 m` — and all 41 pass. The garden limit is a quarter
+of the frame within arm's reach; the three Museum case cameras are exempt and it says so, because a glass case that
+fills the frame is the subject and not an obstruction. Proved by putting the old stand back: `streamup: 45% of the
+frame lands within 1.6 m of the lens, chiefly folded:bananaLeaf`, exit 1.
+
+**A habit worth keeping, learned the hard way: commit before proving with `git checkout`.** The proof above reverted
+the camera line to test that the rule bites, and because the move had not been committed yet, the revert *was* the
+undo of the fix — found only because `git status` came back clean afterwards in a way that did not fit. Restore from a
+copy in `/tmp` if the change is uncommitted; `git checkout --` is only safe as a proof once the good state is in the
+history.
+
+**Checked and left alone: the water levels.** Read in world space, the pool's surface (`water`) stands at -0.2 against
+a coping top of 0.23 and a basin floor at -1.62 — the surface is 0.34 m below the deck. That is not an accident or a
+drift: `src/pool.js` names it (`WATER_Y = -0.2`, `FLOOR_Y = -1.62`, `DECK_TOP = 0.14`). The pond is tighter and reads
+well, its surface 1.5 cm under its own shore lip, and the stream stands 0.414 against its lip at 0.435. A plunge pool
+with the water that far down the pit is a look, and with a shark in it not a wrong one; it goes on the list of things
+for the owner to decide about rather than being quietly raised.
