@@ -15,6 +15,12 @@
 //   node tools/ears.js --listen 60              how long to stand in the garden and count
 //   node tools/ears.js --view 0,1.6,12,0.1     where to stand while counting
 //
+// Third, it asks where each sound was put. The ear follows the visitor, so a noise can still come from the wrong
+// place if a caller names a remembered spot instead of the animal: a frog heard from the middle of the pond after it
+// hopped along the bank. Every call is weighed against where every living thing stood at that instant, and the held
+// bed sounds are asked whether they swell near the water and die away from it. A misplaced call or a bed that answers
+// to nothing is a fault, and this exits 1 on one.
+//
 // Peak is the loudest single sample and rms is the steady loudness, both of a full-scale 1. A call that comes
 // out under about 0.02 peak is a call nobody would hear over the wind in the palms.
 
@@ -320,23 +326,96 @@ console.log("recordings:", JSON.stringify(takes, null, 1));
 if (!only("--voices")) {
 	// Stand in the garden and count what it says. The counter is wrapped around the Villa's own `play`, so it
 	// hears exactly what the animals hear and not what this tool hopes they say.
+	//
+	// And it measures where each call was put. The ear follows the visitor, so the remaining way for a noise to
+	// come from the wrong place is a caller that names a remembered spot instead of the animal: a frog calling
+	// from the middle of the pond when it has hopped four metres along the bank. Every call is therefore weighed
+	// against where every living thing stood at that instant.
 	await page.evaluate(() => {
-		const ear = window.__villa.sound;
+		const villa = window.__villa;
+		const ear = villa.sound;
 		window.__counted = {};
+		window.__misplaced = [];
+		const living = () => {
+			const out = [];
+			const push = (kind, list) => {
+				if (!list) return;
+				for (const c of list) {
+					if (!c) continue;
+					// Where a body actually is, read off each shape as it is: creatures hang off a `root`, the koi and
+					// the shark keep their bodies under their own name, the raven answers `where`, and the turtles carry
+					// plain x, y, z. Guessing at these is how a first pass reported ten gecko calls as misplaced when the
+					// geckos live at `geckos.geckos` and the tool was asking `geckos.list`.
+					const m = c.mesh || c.rootMesh || c.node || c.root;
+					if (m && m.position) out.push({ kind, x: m.position.x, y: m.position.y, z: m.position.z });
+					else if (c.where && Number.isFinite(c.where.x)) out.push({ kind, x: c.where.x, y: c.where.y || 0, z: c.where.z });
+					else if (Number.isFinite(c.x) && Number.isFinite(c.z)) out.push({ kind, x: c.x, y: c.y || 0, z: c.z });
+				}
+			};
+			const cr = villa.creatures || {};
+			push("frog", cr.frogs);
+			push("turtle", cr.turtles);
+			push("cat", cr.cats);
+			push("butterfly", cr.butterflies);
+			push("cockroach", cr.cockroaches);
+			push("koi", villa.koi && villa.koi.koi);
+			push("shark", villa.shark && villa.shark.shark ? [villa.shark.shark] : null);
+			push("duck", villa.duck ? [villa.duck] : null);
+			push("raven", villa.raven ? [villa.raven] : null);
+			push("gecko", villa.geckos && villa.geckos.geckos);
+			return out;
+		};
+		// A sound that names a living thing has to come from that living thing. One that does not — the wish coin,
+		// which the visitor throws, and the beds, which are held rather than played — is not judged here, but it is
+		// counted and printed, so the tool stays honest about what it skipped rather than silently passing it.
+		const OWNED = ["frog", "gecko", "raven", "koi", "duck", "cat", "turtle", "butterfly", "cockroach", "shark"];
 		const before = ear.play.bind(ear);
 		ear.play = (what, at, loud) => {
 			window.__counted[what] = (window.__counted[what] || 0) + 1;
+			const own = living().filter((c) => c.kind === what);
+			if (!OWNED.includes(what) || own.length === 0) {
+				window.__unjudged = window.__unjudged || {};
+				window.__unjudged[what] = (window.__unjudged[what] || 0) + 1;
+				return before(what, at, loud);
+			}
+			const near = own.map((c) => Math.hypot(c.x - at.x, c.y - at.y, c.z - at.z)).sort((a, c) => a - c)[0];
+			if (near > 1.5) window.__misplaced.push(`${what} placed at (${at.x.toFixed(1)}, ${at.y.toFixed(1)}, ${at.z.toFixed(1)}), nearest ${what} ${near.toFixed(1)} m away`);
 			return before(what, at, loud);
 		};
 	});
+	// Where the ear is while the garden talks, and what the held sounds answer there.
 	await new Promise((resolve) => setTimeout(resolve, listenFor * 1000));
-	const chorus = await page.evaluate(() => ({
-		counted: window.__counted,
-		voices: window.__villa.sound.voices,
-		abroad: window.__villa.geckos ? window.__villa.geckos.abroad : null,
-		hour: Number(window.__villa.day.hour.toFixed(2)),
-	}));
+	const nearEar = await page.evaluate(() => window.__villa.sound.murmurs || []);
+	// Then stand at the stream head, where the water noise ought to be loudest, and then on dry ground by the sala.
+	// A held sound that answers to nothing would sit at the same level everywhere, which is a stream poured into the
+	// visitor's ear rather than one lying out in the garden.
+	const levelsAt = async (x, z) => {
+		await page.evaluate(([x, z]) => window.__villa.camera.position.set(x, 1.7, z), [x, z]);
+		await new Promise((resolve) => setTimeout(resolve, 5000));
+		return page.evaluate(() => window.__villa.sound.murmurs || []);
+	};
+	const atStream = await levelsAt(-19.5, 12);
+	const atSala = await levelsAt(8, 5);
+	const farEar = await page.evaluate(() => ({ counted: window.__counted, unjudged: window.__unjudged || {}, misplaced: window.__misplaced, voices: window.__villa.sound.voices, abroad: window.__villa.geckos ? window.__villa.geckos.abroad : null, hour: Number(window.__villa.day.hour.toFixed(2)) }));
+	const chorus = { counted: farEar.counted, voices: farEar.voices, abroad: farEar.abroad, hour: farEar.hour };
 	console.log(`night over ${listenFor}s:`, JSON.stringify(chorus));
+	console.log(`held sounds — here: ${JSON.stringify(nearEar)}, at the stream head: ${JSON.stringify(atStream)}, dry by the sala: ${JSON.stringify(atSala)}`);
+	if (Object.keys(farEar.unjudged).length) console.log(`not judged on place, because they name no living thing: ${JSON.stringify(farEar.unjudged)}`);
+
+	const faults = [...farEar.misplaced];
+	const loud = (rows) => Math.max(0, ...rows.map((m) => m.level));
+	const wet = Math.max(loud(nearEar), loud(atStream));
+	const dry = loud(atSala);
+	if (nearEar.length + atStream.length + atSala.length === 0) faults.push("nothing is being held: no bed sound is running, so the garden has no weather in it");
+	else if (wet <= dry) faults.push(`the held sound is ${wet} by water and ${dry} by the sala — it answers to distance like a tap left running`);
+	const total = Object.values(chorus.counted).reduce((a, c) => a + c, 0);
+	if (total === 0) faults.push("nothing was said at all in the night window");
+	if (faults.length) {
+		console.log("\n" + faults.join("\n"));
+		await browser.close();
+		process.exit(1);
+	}
+	console.log(total + " calls made; every one that names a living thing came from that living thing, and the held sound swells by water and dies away from it.");
 }
 
 await browser.close();

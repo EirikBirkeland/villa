@@ -16721,3 +16721,31 @@ the guard was proved by deleting `salaFaceNorth`: `a visitor came up the north f
 never reaching the face, and on the first run its north and south stands were pointed the wrong way and had walked
 16 m *away* from it while reporting "stayed below". That is why a stand that moves less than 0.3 m is now reported as
 proving nothing instead of being passed.
+
+## Session of 2026-12-05, twelfth half — the sound is where the animal is, and `ears.js` now keeps it there
+
+The last gap written down as a next step was whether sound comes from the thing you can see. **Measured, and it
+does.** With the ear woken and the garden left to talk for ninety seconds at ten in the evening: **119 calls, 101 of
+them frogs, every frog call placed 0.0 m from a frog** (the nearest gecko was 0.4 m off its own wall). And the held
+bed answers to distance the way water should: the trickle sits at level 0 by the pool and by the sala and rises to
+**0.12 standing at the stream head**.
+
+**`tools/ears.js` now guards that**, in a third section after the voices and the chorus count, and it exits 1: a call
+that names a living thing must come from that living thing, and a bed sound must be louder by water than on dry
+ground. Proved by injection — frog calls aimed at the sala gave `nearest frog 27.1 m away` and a trickle given a
+constant distance gave `the held sound is 0.029 by water and 0.029 by the sala — it answers to distance like a tap
+left running`, exit 1 both; both sources then restored.
+
+**Twice in a row now a first draft of a check was wrong about the Villa rather than the Villa being wrong**, so the
+details are worth writing. The first version reported ten misplaced gecko calls: `window.__villa.geckos` keeps its
+animals at `.geckos`, not `.list`, and the geckos were where they always are, on the villa's walls at y 2. The same
+draft then faulted the trickle for being silent by the pond — which is right, the trickle is the *stream*, 20 m away;
+the near stand has to be the stream head. The shapes are now read as they are, and recorded here because a tool that
+guesses at them will produce confident false faults: `creatures.frogs / turtles / cats / butterflies / cockroaches`
+are arrays of things with a `root`; `villa.koi.koi` and `villa.shark.shark` hide one level down; `villa.raven`
+answers `where`; turtles carry plain `x, y, z`; and `villa.geckos` is `{ geckos, count, abroad, night, visit }`.
+A sound kind that names no living thing — the wish coin, the held beds — is counted as unjudged and printed, rather
+than silently passed.
+
+Add to the run-after list: **`node tools/ears.js` after any change to `src/sound.js`, `src/creatures.js` or anything
+that calls `sound.play`.**
