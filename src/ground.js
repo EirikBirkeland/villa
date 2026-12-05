@@ -69,5 +69,42 @@ export function makeGround(scene, water = []) {
 			}
 			return true;
 		},
+
+		/**
+		 * The nearest point a person may stand at, searched outwards from a point they are not allowed to be at.
+		 *
+		 * Why this is needed. The walk asks `free` of the place a step would END, one step at a time. Inside a
+		 * keep-off rectangle every one of those places is inside the same rectangle, so no step is ever allowed and a
+		 * visitor standing in one can never take a step toward its edge — they are held, however long W is pressed.
+		 * Measured: a visitor who flies out over the western tree belt and taps space to come down is left at
+		 * (-19.4, 11.6), where `free` is false and the nearest point the garden will take them is 1.5 m away, and
+		 * they walk 0.00 m north, south, east and west. Flying is what puts them there: on the wing the keep-off
+		 * rectangles are let go of on purpose, so the belt is somewhere a visitor can reach and then be stuck in.
+		 *
+		 * The search widens in steps and stops at the first ring that holds a standable point, so the usual answer is
+		 * found on the first or second ring rather than by scanning the whole garden. It answers null only when there
+		 * is nothing within 80 m, which is well past the hedge.
+		 */
+		nearestFree(x, z, radius = RADIUS) {
+			if (this.free(x, z, radius)) return { x, z, distance: 0 };
+			for (let reach = 0.5; reach <= 80; reach *= 2) {
+				// The step grows with the ring, so a far ring is not paid for with a hundred thousand questions.
+				const step = Math.max(0.5, reach / 6);
+				let best = null;
+				for (let dx = -reach; dx <= reach; dx += step) {
+					for (let dz = -reach; dz <= reach; dz += step) {
+						// Only the band between this reach and the last one, so nearer rings are not walked over twice.
+						const adx = Math.abs(dx), adz = Math.abs(dz);
+						if (Math.max(adx, adz) < reach - step) continue;
+						const px = x + dx, pz = z + dz;
+						if (!this.free(px, pz, radius)) continue;
+						const distance = Math.hypot(dx, dz);
+						if (!best || distance < best.distance) best = { x: px, z: pz, distance };
+					}
+				}
+				if (best) return best;
+			}
+			return null;
+		},
 	};
 }

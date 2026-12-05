@@ -16174,3 +16174,59 @@ hunt aid, not a pass or fail, and it exits 0 with forty pairs.
 It is left open because there is no evidence such a fault is in the Villa now, and a check written against an imagined
 fault is work that cannot be judged. If a shimmer is ever seen, that is the check to write: the same stand photographed
 twice a walking step apart, and the patches that swap between two materials counted.
+
+## Session of 2026-12-05, second half — a visitor who comes down inside a tree belt could not walk out
+
+`tools/walk.js` was extended to report the distance a visitor covers, and three of its eight spots came back with
+**0.0 m walked**: `behindPot (-8.25, 15.6)`, `inJungle (-20, -20)` and `streamHead (-19.4, 11.6)`. That is not a slow
+walk. Confirmed in all four yaw directions at each: north, south, east and west, 0.00 m every time.
+
+**The cause is in how the walk asks.** It asks `ground.free` of the place a step would *end*, one step at a time.
+Inside a keep-off rectangle every one of those places is inside the same rectangle, so no step is ever allowed and a
+visitor standing in one can never take a step toward its edge — held, however long `W` is pressed. The nearest point
+the garden would take them at (-19.4, 11.6) is 1.5 m away; at (-20, -20) it is 1.03 m; at (-8.25, 15.6) it is 0.75 m.
+Close enough to see, far enough that no single step reaches.
+
+**Flying is what puts a visitor there.** On the wing the walk lets go of every keep-off rectangle on purpose, so the
+western tree belt and the stream head are places a visitor can reach and then be stuck in: fly out over the belt, tap
+`space` to come down, and `W` does nothing at all.
+
+### What was built, and what it was measured against
+
+`nearestFree(x, z)` in `src/ground.js`, and the same on the Museum's own ground in `src/museum.js`. It widens in
+rings and stops at the first ring holding a standable point, so the usual answer is found on the first or second ring
+rather than by scanning the whole garden. The Museum's asks `this.free` rather than copying the rules, so the two can
+never disagree about what is standable. The walk then takes an enclosed visitor to that point at the pace they asked
+for, and stops the moment the ground will hold them.
+
+**The first version of this was wrong, and the measurement is worth keeping.** Rescuing only on the frames where a
+step happened to be blocked — the obvious way to write it — crawls: the walk direction is free on most frames, so the
+rescue ran on a few of them and a visitor at (-26, -22) moved **0.28 m in three and a half seconds**, and eleven
+enclosed places tested gave **none** of them out. Rescuing is its own kind of step and ignores what the visitor is
+pressing. Written that way: **14 of 14** enclosed places tested let a visitor walk out.
+
+**The trap is being enclosed, not standing somewhere `free` refuses.** `free` pads a wall by half the width of whoever
+asks — 0.32 m for a visitor — so a person walking up to a wall is standing in refused ground the whole time they are
+against it, and rescuing on that alone would push them away from any wall they leaned on. So the walk asks whether all
+eight directions within 0.42 m are refused. Measured against the villa's front: **holding `W` into it for three seconds
+drifts 0.03 m** — the wall holds — while `W` along it still slides 5.23 m and away from it 13.57 m. `tools/walk.js`
+passes all eight of its spots unchanged.
+
+### A wrong ground, found by writing the check
+
+The Museum has its own ground, and the walk is given a `footing` that asks the garden or the Museum by where the
+visitor stands. **`window.__villa.ground` is the garden's, not the footing's** — so a check written against
+`__villa.ground` about a place in the Museum gets an answer about the lawn six metres above. That is how the first pass
+of this check came to report twelve trapped places down in the Museum that were never trapped. `footing` is now on
+`window.__villa` beside `ground`, with a note saying which is which.
+
+Asked of the right floor, of the Museum: of the first ten enclosed places, six were moved clear by the room's own
+clamping, three were got out by the new walk, and the tenth — at (9, -4), which settles at (11.85, -4) — turned out
+**not to be trapped at all**. Two of its eight directions were open, and a visitor who *turns* and walks gets clear
+(measured: to 21.58, 4.15, standable). The first pass of that test never turned, only held `W` facing north, and so
+reported a fault that was not there. Worth writing down: **a place is trapped only when every direction is closed**,
+because a visitor can always turn.
+
+Nothing else moved. `living`, `a-day`, `museumcheck`, `feet`, `sheets`, `switches` all pass; the forty-one standing
+cameras were not rephotographed because not one pixel of a still frame depends on this; `tools/flicker.js` at hour
+17.5 still reports 0.00% of pixels changed between frames.

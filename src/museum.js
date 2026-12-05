@@ -994,6 +994,29 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 				}
 				return true;
 			},
+			// The way out of a rectangle this room refuses, and the reason is the same as `nearestFree` in
+			// src/ground.js: the walk asks for one step at a time, so a visitor standing inside a tank or a case finds
+			// every step's destination inside it too and can never walk toward its edge. The room keeps a visitor in
+			// (see `animate` below), so the search stops at the hall's own walls rather than reaching for the garden.
+			// It asks `this.free` rather than copying the rules, so the two can never disagree about what is standable.
+			nearestFree: function (x, z) {
+				if (this.free(x, z)) return { x, z, distance: 0 };
+				for (let reach = 0.5; reach <= 40; reach *= 2) {
+					const step = Math.max(0.5, reach / 6);
+					let best = null;
+					for (let dx = -reach; dx <= reach; dx += step) {
+						for (let dz = -reach; dz <= reach; dz += step) {
+							if (Math.max(Math.abs(dx), Math.abs(dz)) < reach - step) continue;
+							const px = x + dx, pz = z + dz;
+							if (!this.free(px, pz)) continue;
+							const distance = Math.hypot(dx, dz);
+							if (!best || distance < best.distance) best = { x: px, z: pz, distance };
+						}
+					}
+					if (best) return best;
+				}
+				return null;
+			},
 		},
 		animate(time, delta) {
 			// Confined while they are down here. On the wing the walk lets go of every keep-off rectangle in

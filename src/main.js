@@ -838,6 +838,10 @@ function boot() {
 	const footing = {
 		heightAt: (x, z) => (museum && museum.inside() ? museum.ground.heightAt(x, z) : ground.heightAt(x, z)),
 		free: (x, z) => (museum && museum.inside() ? museum.ground.free(x, z) : ground.free(x, z)),
+		// And the way out of a place the floor refuses, asked of whichever world the visitor is standing in. A visitor
+		// in the Museum can be left inside one of its own keep-off rectangles by a flight that came down in there, the
+		// same as out in the garden, so the search has to answer for the tiles as well as for the lawn.
+		nearestFree: (x, z) => (museum && museum.inside() ? museum.ground.nearestFree(x, z) : ground.nearestFree(x, z)),
 	};
 	const walk = setupWalking(footing, { wantLock: dial("lock", 1) > 0 });
 	// The ear. Until now this Villa has been stone dead silent, and a garden at ten at night is not silent.
@@ -1503,7 +1507,11 @@ function boot() {
 	document.body.classList.add("ready");
 	// `clouds` is here for `tools/skybands.js`, which reads the hour back off the dome's own material
 	// (`mat.painted`, written by `paint` in `src/clouds.js`) to check what elevation the sun stands at.
-	window.__villa = { engine, scene, camera, mats, planting, fruit, visitor, sun, sunLight: light, hemi, bounce, ground, walk, pipeline, tone, occlusion, rain, creatures, koi, shark, pond, pool, stream, duck, fireflies, day, sound, geckos, raven, gun, launcher, flashlight, museum, clouds };
+	// `footing` as well as `ground`, and the two are not the same thing. `ground` is the garden's own ground; the
+	// walk is given the `footing`, which asks the garden or the Museum according to where the visitor is standing.
+	// A tool that asks `ground` about a place in the Museum is asking the wrong ground and gets an answer about
+	// the lawn six metres above — which is how a check of this file came to be written against the wrong floor.
+	window.__villa = { engine, scene, camera, mats, planting, fruit, visitor, sun, sunLight: light, hemi, bounce, ground, footing, walk, pipeline, tone, occlusion, rain, creatures, koi, shark, pond, pool, stream, duck, fireflies, day, sound, geckos, raven, gun, launcher, flashlight, museum, clouds };
 	// The two numbers a bite leaves, for the tools. Read them to see what the animal left behind; write them to
 	// pose a flinch, because a jolt that lasts a third of a second is not something a picture can wait for.
 	window.__villa.bite = {
@@ -1645,6 +1653,22 @@ function setupWalking(ground, { wantLock = true } = {}) {
 	const forward = new Vector3(0, 0, 1);
 	const right = new Vector3(1, 0, 0);
 	let feet = 0;
+	// The nearest point a person may stand at, for a visitor who has come down inside a keep-off rectangle and cannot
+	// walk out of it by asking for one step at a time. See `nearestFree` in src/ground.js for how it came to be needed.
+	let wayOut = null;
+
+	// Whether there is nowhere to put a foot within reach of this point. Eight directions, a little over half a metre:
+	// a visitor leaning on a wall has the direction leading away from it open, and a visitor inside a keep-off
+	// rectangle has all eight refused. Asked only when a step has just been blocked, which is rare.
+	const REACH = 0.42;
+	function enclosed(ground, x, z) {
+		if (ground.free(x, z)) return false;
+		for (let i = 0; i < 8; i++) {
+			const angle = (i * Math.PI) / 4;
+			if (ground.free(x + Math.cos(angle) * REACH, z + Math.sin(angle) * REACH)) return false;
+		}
+		return true;
+	}
 
 	/** Put the visitor down on the ground under them, at once. */
 	const settle = () => {
@@ -1737,12 +1761,59 @@ function setupWalking(ground, { wantLock = true } = {}) {
 					camera.position.y = Math.min(CEILING, Math.max(floor, camera.position.y));
 					feet = camera.position.y;
 				} else {
-					// one axis at a time, so a wall slides you along it instead of stopping you
-					const nx = camera.position.x + dx;
-					const nz = camera.position.z + dz;
-					if (ground.free(nx, camera.position.z)) camera.position.x = nx;
-					if (ground.free(camera.position.x, nz)) camera.position.z = nz;
+					// Being walked out of a keep-off rectangle the visitor cannot walk out of themselves. This is its own
+					// kind of step, and it ignores what the visitor is pressing: they are already somewhere they may not be,
+					// and the only thing to do is take them to ground the garden will hold. Doing it only on the frames
+					// where a step happened to be blocked was tried and is wrong — the walk direction is free on most
+					// frames, so the rescue ran on a few of them and crawled: measured, a visitor at (-26,-22) moved 0.28 m
+					// in three and a half seconds of holding W, and eleven enclosed places tested gave none of them out.
+					if (wayOut) {
+						const ox = wayOut.x - camera.position.x;
+						const oz = wayOut.z - camera.position.z;
+						const far = Math.hypot(ox, oz);
+						// Arrived, and still somewhere the garden refuses: ask again from here rather than standing on
+						// a point that turned out to be no way out at all.
+						if (far <= step || ground.free(camera.position.x, camera.position.z)) {
+							wayOut = ground.free(camera.position.x, camera.position.z) ? null : ground.nearestFree(camera.position.x, camera.position.z);
+							if (wayOut && wayOut.distance < 0.001) wayOut = null;
+						}
+						if (wayOut) {
+							const hx = wayOut.x - camera.position.x;
+							const hz = wayOut.z - camera.position.z;
+							const how = Math.hypot(hx, hz);
+							if (how > 0.0001) {
+								camera.position.x += (hx / how) * step;
+								camera.position.z += (hz / how) * step;
+							}
+						}
+						if (ground.free(camera.position.x, camera.position.z)) wayOut = null;
+					} else {
+						// one axis at a time, so a wall slides you along it instead of stopping you
+						const nx = camera.position.x + dx;
+						const nz = camera.position.z + dz;
+						let walked = false;
+						if (ground.free(nx, camera.position.z)) { camera.position.x = nx; walked = true; }
+						if (ground.free(camera.position.x, nz)) { camera.position.z = nz; walked = true; }
+						// And when neither is free, ask whether the visitor is ENCLOSED — every point within an arm's
+						// reach refused — which is where a flight that came down over a tree belt or the water leaves them.
+						// Every step's destination is then inside the same keep-off rectangle, so no step is ever allowed
+						// and W can be held forever without moving anything: measured at (-19.4, 11.6), 0.00 m in all four
+						// directions with the nearest standable point 1.5 m away.
+						//
+						// Enclosed, and not merely standing somewhere `free` refuses. `free` pads a wall by half the width
+						// of whoever asks — 0.32 m for a visitor — so a person walking up to a wall is standing in refused
+						// ground the whole time they are against it, and rescuing on that alone would push them away from
+						// any wall they leaned on: measured, holding W into the villa's front for four seconds drifted 0.04 m,
+						// which is the wall holding. Someone against a wall always has one direction that is open: the one
+						// leading away. Someone inside a belt has none.
+						if (!walked && enclosed(ground, camera.position.x, camera.position.z)) {
+							wayOut = ground.nearestFree(camera.position.x, camera.position.z);
+							if (wayOut && wayOut.distance < 0.001) wayOut = null;
+						}
+					}
 				}
+				// Out of it, or never was in: the way out is only worth remembering while it is being used.
+				if (wayOut && ground.free(camera.position.x, camera.position.z)) wayOut = null;
 			}
 			// the ground either holds you up or it does not: ease the height so a step up is not a jump
 			if (gravity) {
