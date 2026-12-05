@@ -318,6 +318,12 @@ them and the page then would not stand up. And `?rain=0` means the garden is dry
   `-` raised ground, `.` lawn, `?` ground you cannot get to). Numbers only, and no pixels: it says
   nothing about how the Villa looks.
 - `node tools/walk.js` — the same walk test in the browser, eight places, W held two seconds.
+- **`node tools/stuck.js [url] [places]` — can a visitor be left somewhere they cannot walk out of?** Asks the
+  floor about every place on a two-metre grid and keeps the ones it refuses **and** closes on all eight sides, then
+  walks a visitor out of a sample for real. Exits 1 on any place that holds them. Point it at an older release to see
+  it fail: `node tools/stuck.js http://localhost:8090/villa/releases/v0.187.1/index.html` reports 3 of 3 HELD. It asks
+  `footing` and not `ground`, because the walk is given the footing and `ground` answers about the lawn for a place
+  down in the Museum.
 - **`node tools/standup.js [--frames 30] [--key KeyW] [--url "?view=..."]` — does the Villa stand up?
   The only tool that walks the browser's own path without a browser.** It loads `src/main.js` itself, the
   file the page loads, with a small DOM, a blank canvas 2d context and Babylon's NullEngine in place of
