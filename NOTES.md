@@ -16230,3 +16230,20 @@ because a visitor can always turn.
 Nothing else moved. `living`, `a-day`, `museumcheck`, `feet`, `sheets`, `switches` all pass; the forty-one standing
 cameras were not rephotographed because not one pixel of a still frame depends on this; `tools/flicker.js` at hour
 17.5 still reports 0.00% of pixels changed between frames.
+
+### Released: 0.187.2
+
+`./release.sh 0.187.2 "You can no longer come down inside a tree belt and be held"`. The released copy carries the fix
+(`nearestFree` in all three files) and stands up clean on its own. `releases/v0.187.2/preview.png` is the Villa at hour 17.5:
+luminance 103.2 against the 103.3 of the last home view, the same spread of 40.8 and the same range, and the shade map has
+timber, leaf, water, sky and stone in it — so the picture is the Villa and not a flat frame. It is a release because a
+visitor can **feel** this one even though no still frame changes: the old Villa let you fly into the western tree belt,
+land, and then stand there frozen with `W` dead in all four directions until you pressed `R`.
+
+## What to look at next
+
+The fault above was found by a tool that had never reported distance before. The same blind spot may hide elsewhere:
+**`tools/walk.js` is the only tool that moves the camera under its own steam**, and it covers eight places. A visitor who
+walks a different route can reach a place none of the eight tests. The way to widen it is not more places chosen by
+guessing but the same trick that found this one — ask the floor a question about every place and let the answer point at
+the fault. `footing` is now on `window.__villa`, so a tool can ask the ground the walk actually consults, in either world.
