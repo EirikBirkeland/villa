@@ -18,6 +18,11 @@ the world (measured: the start view ended at y = -45 m). Do not put it back.
 
 ## Where the Villa stands — read this first
 
+**Two things the edict names are not in the Villa, on purpose.** Both are written up in the fidelity table under "session the hundred
+and forty-eighth" below — search this file for `what the edict asks for` — and neither is an oversight to be corrected: image-based
+lighting comes from a cube rendered of the Villa's own sky rather than a downloaded HDRI, and the tone curve is the Villa's own rather
+than ACES, weighed against ACES head to head before it was chosen. `?tonemap=aces` puts ACES back in one browser.
+
 **Released:** `releases/v0.187.1`, in the owner's menu. Everything the edict asked for is in it. (0.187.0 came before it and was
 broken — see the session at the foot of this file.) The releases of the session of
 2026-11-10, in order, were: 0.156.0 the Workbench frog on the pond's stones · 0.157.0 a ginger cat in the sala · 0.158.0 the
@@ -15775,8 +15780,8 @@ page, and this is the last of them:
 | --- | --- | --- |
 | antialiasing on the engine | `antialias: true`; the page reports it | live page, 0.176.0 |
 | rendering at the screen's full pixel ratio | `1 / max(0.25, devicePixelRatio)` — **it did not, and was fixed** | 2x display simulated, 0.175.0 |
-| anisotropic filtering at 16 on ground and wall | 16 on every texture — **eight were at 4, and were fixed** | all 91 textures walked, 0.176.0 |
-| 4x MSAA, FXAA, ACES tone mapping, sensible exposure and contrast | samples 4, FXAA on, the library's KHR base rewritten by the Villa's own curve (`src/tone.js`), exposure 0.76, contrast 1.1 | live page |
+| anisotropic filtering at 16 on ground and wall | 16 on every texture — **eight were at 4, and were fixed**; eight more turned up later and were fixed too, so this row has been wrong twice | all textures walked, 0.176.0, and again in session 151: 115 in the garden, 129 with the Museum, none left over | 
+| 4x MSAA, FXAA, ACES tone mapping, sensible exposure and contrast | samples 4, FXAA on, exposure 0.76, contrast 1.1 — and **not ACES**: the library's KHR base is rewritten by the Villa's own curve (`src/tone.js`), a deliberate departure from this row weighed against ACES itself | live page; the weighing is in session sixteen (2026-10-15) and in `tools/shoulder.json` |
 | soft shadows with larger shadow maps | 4096 across, soft filter | live page |
 | bloom | on, threshold 1.6, weight 0.14 | live page |
 | image-based lighting from an HDRI | **a rendered sky cube instead** — 256 square, `scene.environmentIntensity` 0.2, 138 of 152 materials taking it, the new ones included (frogSkin 0.7, monkRobe 0.5, bananaFruit 0.6) | live page, this session |
@@ -15785,6 +15790,11 @@ page, and this is the last of them:
 The one substitution is the sky cube for a downloaded HDRI, and it is deliberate for two reasons the edict itself gives: no CDNs, and
 everything the browser loads lives in this folder. A cube rendered from the Villa's own sky is the light the garden is actually standing
 under — cloud, haze and all — which an imported HDRI of somewhere else would not be.
+
+Two rows above are departures from what the edict names, and both were decided by measurement rather than by taste, so they should not
+be "fixed" back without weighing them again: the sky cube for a downloaded HDRI, and the Villa's own tone curve for ACES. The tone curve
+was set against ACES head to head on five views at four exposures each (`tools/shoulder.json`, session sixteen, 2026-10-15), and
+`?tonemap=aces` is still on the address bar for anyone who wants to put ACES back in one browser.
 
 ## Session the hundred and forty-ninth: one visitor's afternoon, end to end
 
@@ -16058,7 +16068,7 @@ Everything seen by eye, as before — and this session could not be shown a pict
 the head of the entry above. `EDICT.md` also asks for two things the Villa does not have and cannot be given
 in here: SSAO2 (the Villa has its own crease pass, with a measured argument against the library's) and a Poly
 Haven HDRI (no CDNs, and nothing to download from in this sandbox). Both substitutions are written up in the
-fidelity table near the top of this file and neither should be reopened as though it were an oversight.
+fidelity table in the entry for session eighty-four, well down this file, and neither should be reopened as though it were an oversight.
 
 ## Session the hundred and fifty-first: the switches, and a blank page that said nothing
 
