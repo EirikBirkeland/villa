@@ -323,6 +323,7 @@ them and the page then would not stand up. And `?rain=0` means the garden is dry
   with the fault: `node tools/roofrain.js http://localhost:8090/villa/releases/v0.187.3/index.html` reports 46 drops
   under the villa roof and 3 to 4 within reach of the visitor, where this folder reports none. It counts drops rather
   than pixels, because the streaks are too thin to show in a picture.
+- **`node tools/stands.js [base-url]`** — is every standing camera still somewhere it can see something? Reads `tools/cameras.txt`, asks the live Villa for the floor under each eye (the Museum's own floor for the lines marked `down=1`), and fails a camera that is buried, floating, aimed at the sky, or duplicating another camera's place *and* its sight. All 41 pass; proved by burying `westlawn` and by pointing `skyline` the same way as `westlawn`, both restored afterwards.
 - **`node tools/lockedout.js [base-url]`** — can a visitor walk into the villa room? A grid at the walk’s own 0.3 m stride floods the ground from outside and asks whether any cell inside the room’s floor is reached; it must be none. Proved by making `wallWest` stop blocking, which lets 995 cells inside be walked to and exits 1. The room’s furniture carries no blocks on this understanding, so this is what keeps that safe.
 - **`node tools/torch.js [url]`** — does `F` light the torch, and does the torch light anything? It presses the key in a real browser and weighs the frame rather than the flag: the lower half of a night frame must gain 1.5 luma or more and the flag must come back down on the second press. Proved by breaking `toggle()` so the flag flipped and the lamp stayed off, which made it report “the torch came on but lights nothing” and exit 1.
 - **`node tools/stall.js [url]` — can a frame that took a long time throw a visitor through a wall?** Stands a
@@ -16586,3 +16587,19 @@ Also swept and clean, both recorded so they are not reopened:
   visitor rises to y -2.35 and stays there, which is the hall's own ceiling, and never reaches the lawn above; B
   brings them back up at (2.4, 10.5) with the walk asking the garden's floor again, and Space again lands them
   walking. Nothing tunnels out of the hall from inside it.
+
+## Session of 2026-12-05, eighth half — `tools/stands.js`: are the standing cameras still looking at anything
+
+The standing set is what every picture comparison leans on, and nothing checked the cameras themselves. **`tools/stands.js`** (new) now asks the live Villa, for each of the 41: is the eye above the floor under it, is the pitch a view rather than the sky or the paving, and is another camera already standing there looking the same way.
+
+```
+41 cameras in tools/cameras.txt (13 of them under the lawn in the Museum)
+41 of 41 cameras stand where they can see something, 4 of them hang over water or a flower bed,
+which a camera may do and a visitor may not
+```
+
+Proved to bite twice, both by editing `tools/cameras.txt` and putting it back with `git checkout`: burying `westlawn` gives `the eye sits -0.60 m above the floor`, and giving `skyline` the same pitch as `westlawn` gives `skyline stands 0.00 m away looking the same way — one camera doing two jobs`. Both exit 1.
+
+**Two of its first verdicts were wrong and say more than the pass does.** It called the thirteen Museum cameras buried — they hang at y -4.7 under the lawn, and `footing` answers about the *lawn* for a camera that is standing above it, so the check has to read the Museum's floor from a page that has gone `down=1`, which is now what it does for the lines carrying that flag. And it called `westlawn`/`skyline` and `lampwalk`/`moonsky` duplicates: they are on the same spot at the same yaw, but 0.3 and 0.45 radians of pitch up, because `skyline` and `moonsky` are the sky and the terraces and `westlawn` and `lampwalk` are the garden. **Two cameras on one plinth are two views if they are aimed differently**, so the doubling rule now needs the pitch to match as well as the place and the yaw. It also wanted an eye at least 1.1 m off the floor and complained about `deck` at 1.06 — a camera crouching by the pool coping is a view, not a fault; the limit is 0.35 now, which catches a camera lying in the grass or sunk in the paving and leaves the crouching one alone.
+
+The honest note for whoever writes the next camera: **a camera is allowed where a visitor is not.** Four of them hang over the stream or a flower bed, and `free` refusing that spot means nothing for a camera at eye height — it means only that the picture is taken from over water. What matters is that the eye is above the floor and not in it.
