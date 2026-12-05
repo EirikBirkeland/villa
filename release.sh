@@ -68,7 +68,17 @@ if command -v screenshot >/dev/null 2>&1; then
   # with it, two runs are byte-identical (measured, 0.00%). A preview that is a different frame every time cannot be
   # compared with the one before it, which is the whole use of having a preview in the menu.
   node tools/photo.js "http://localhost:8090/villa/$destination/index.html?hour=17.5&daylen=0&still=1" "$(pwd)/$destination/preview.png" 1280 720 40 || true
-  [ -s "$destination/preview.png" ] || echo "WARNING: no picture was taken. Look at the release yourself."
+  if [ ! -s "$destination/preview.png" ]; then
+    echo "REFUSED: no picture was taken, so the release is not listed. The copy is in $destination; fix why the picture failed and run this version again."
+    exit 1
+  fi
+  # And the picture has to be a picture of the Villa. Every healthy preview here runs 707+ colour bins at luminance
+  # 100-146; v0.187.0 shipped broken and its preview came back 640 px wide, 62 bins, luminance 25. A release whose
+  # tile is a black frame gets seen by the owner and believed, so the frame is checked before the version is listed.
+  if ! node tools/previewcheck.js "$destination/preview.png"; then
+    echo "REFUSED: that picture does not show the Villa, so the release is not listed. The copy is in $destination; fix what the picture showed and run this version again."
+    exit 1
+  fi
 fi
 
 node --input-type=commonjs -e '
