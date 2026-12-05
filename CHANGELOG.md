@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.187.3 — 2026-12-05 · A stalled frame no longer walks you through the house
+
+- **Hold `W`, let the browser pause the page, and you were thrown.** A tab put behind another window, a laptop lid,
+  the collector, an alert: the next frame is handed the whole time it waited, and the walk moves you `speed x that time`
+  in one jump, testing only where the jump lands. Measured: from (2.4, 11) facing the villa, two seconds of the page
+  held still put a visitor at (2.4, -1.54) — **inside the villa's walls**, 12.54 m straight through the building. Three
+  seconds on open lawn covered 17.23 m.
+- The frame's distance is now taken **in strides of at most 0.3 m**, each one asked of the ground before it is taken,
+  capped at twenty-four strides a frame. The same two second hold now leaves you at (0, 7.18), stopped by the wall
+  where an ordinary walk stops you.
+- Why strides and not a cap on the frame time: this sandbox draws one frame every quarter second at best, so a ceiling
+  low enough to stop a stall would slow a slow machine's walk for everyone. Strides cost nothing on a fast frame and
+  cannot be outrun by a slow one.
+- `tools/stall.js` guards it, and it was proved by pointing it at 0.187.2, which still has the fault: it reports a
+  visitor carried across the walls at 0.00, 1.65 and fails. It reads the wall footprint out of the scene, so it cannot
+  drift from the building.
+- Also in this version: `window.__villa.museum` is read live instead of frozen, so a check can now tell whether a
+  visitor is downstairs at all — it used to stay the `null` from before anyone pressed `B`, which is how a sweep of the
+  keys measured the garden three times and reported the Museum as fine. And `museumcheck` says plainly when it is
+  handed a flag instead of a picture.
+- Three classes were swept and found clean, and are written up in `NOTES.md` so they are not swept twice: every key
+  pressed in a state it was not written for, resizing the window, and a two minute stay with the rain and the animals
+  and the garden's keys all running. No leak, no error, no stretch.
+
 ## 0.187.2 — 2026-12-05 · You can no longer come down inside a tree belt and be held
 
 - **A visitor who flew out over the western tree belt and tapped `space` to land was frozen.** `W` did nothing in any
