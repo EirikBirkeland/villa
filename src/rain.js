@@ -75,9 +75,12 @@ export function buildRain(scene, { camera, hourNow, force = -1, ground = null, w
 		.map((m) => {
 			m.computeWorldMatrix(true);
 			const box = m.getBoundingInfo().boundingBox;
-			return { x0: box.minimumWorld.x, x1: box.maximumWorld.x, z0: box.minimumWorld.z, z1: box.maximumWorld.z };
+			return { x0: box.minimumWorld.x, x1: box.maximumWorld.x, z0: box.minimumWorld.z, z1: box.maximumWorld.z, top: box.maximumWorld.y };
 		});
 	const underRoof = (x, z) => roofs.some((r) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1);
+	// Which roof, if any, is over this spot — and how high its tiles stand. The drops need the height: rain that has
+	// reached the top of a roof has landed on it, and where it is from then on matters.
+	const roofOver = (x, z) => roofs.find((r) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1) || null;
 
 	// One thin box, and the rest of the rain is copies of it. A drop is a streak rather than a ball because that
 	// is what a falling drop is to the eye at ten paces, and a thin box is still a streak from any side, which
@@ -267,12 +270,24 @@ export function buildRain(scene, { camera, hourNow, force = -1, ground = null, w
 				// Kept in the box around the visitor: a shower is not left behind when they walk on.
 				let x = cam.x + ((((d.x - cam.x + SPREAD / 2) % SPREAD) + SPREAD) % SPREAD) - SPREAD / 2;
 				let z = cam.z + ((((d.z - cam.z + SPREAD / 2) % SPREAD) + SPREAD) % SPREAD) - SPREAD / 2;
-				// Nothing falls through a roof: a drop over the house or the sala is moved to the other side of the
-				// box, which is done once here rather than tested again in the air.
-				if (underRoof(x, z)) {
-					x += SPREAD / 2;
-					if (x > cam.x + SPREAD / 2) x -= SPREAD;
-					if (underRoof(x, z)) x -= SPREAD / 2;
+				// Nothing falls through a roof. This used to move such a drop sideways out of the roof's footprint, and
+				// the escape did not work: the villa's roof is 17.6 m across and the sideways shove was half the box,
+				// 13 m, so the drop landed inside the same roof again and came to rest under the tiles. Measured, with
+				// a visitor standing under the villa's cover in a downpour, 39 drops hung below the tiles and 22 of
+				// them between the floor and head height — rain indoors. The sala got clear only because its roof is
+				// 7.4 m across, narrower than the shove.
+				//
+				// So a drop that reaches the top of a roof has landed on it, which is what rain does to a roof: it runs
+				// off and is not to be seen under it. The drop goes back to the top of the box to fall again somewhere
+				// else, which keeps the field the same weight of rain and leaves the air under a roof empty, where it
+				// belongs. Hiding the drop was tried first and cannot be done: an instance of this field will not go away
+				// on its own — hiding every other one of 1,400 changed the frame's bright pixels by 2%, which is the
+				// noise floor, not a hiding.
+				const over = roofOver(x, z);
+				if (over && d.y < over.top) {
+					d.y = TOP;
+					copies[i].position.set(x, d.y, z);
+					continue;
 				}
 				copies[i].position.set(x, d.y, z);
 			}

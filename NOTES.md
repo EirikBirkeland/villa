@@ -16370,3 +16370,49 @@ for, all four return 200, and they decode — `recordingsReady` 4, `recordingErr
 raven 1.33 s, trickle 12.50 s. `tools/ears.js` already clicks, which is why the sound has been fine all along. Also
 measured here: **`?quiet=1` is read by nothing in `src/`** — it is a habit in three tools, not a switch. The page is
 quiet at load anyway: zero console errors and warnings across four tours once Babylon's own MSAA notice is ignored.
+
+## Session of 2026-12-05, fourth half — it was raining under the villa's roof
+
+`src/rain.js` says, in a comment and in intention, that nothing falls through a roof: every mesh called `roof` or
+`salaRoof` is read, and a drop that would fall inside one is shoved sideways out of its footprint. **The escape did
+not work.** The villa's roof is 17.6 m across, and the sideways shove was half the rain box, 13 m, so a drop shoved
+once landed inside the same roof again; the code tried the other direction and gave up. Measured against the copy
+as shipped, with a visitor standing on the covered gallery under that roof in a downpour:
+
+```
+the covered gallery, centre (0, -8): 47 drops under the cover
+the covered gallery, west  (-4, -6): 41 drops under the cover, 3 of them within two metres of the visitor
+the covered gallery, east  (3, -10): 50 drops under the cover
+```
+
+and the lowest of them at y 0.02, an inch off the floor. The sala was clean only by luck: its roof is 7.4 m across,
+narrower than the shove, so one shove always cleared it.
+
+**What it means for a visitor:** stand on the villa's covered gallery in a shower and it rains on you. The ground
+there is open to a visitor (`ground.free` at (0,-8), (-4,-6) and (3,-10), floor at 0.6 m), so this is not a
+theoretical volume nobody reaches.
+
+**The fix.** A drop that reaches the top of a roof has landed on it, which is what rain does to a roof: it runs off
+and is not seen underneath. Such a drop now goes back to the top of the box to fall again elsewhere. The air under a
+roof is empty, the field keeps all 1,400 drops, and the rain out in the open is the same weight as it was
+(7.13% of the paving frame above luma 170 after against 7.10% before). After: **0 drops under the cover at all
+three stands, 0 within arm's reach.**
+
+**Hiding the drop was tried first and cannot be done.** `setEnabled(false)` on one instance of a thin-instanced
+field does nothing: hiding every other one of 1,400 changed the frame's pale pixels by 2%, which is the noise floor
+and not a hiding. So nothing is taken away; it is moved instead.
+
+**What I could not show, said plainly.** Two picture pairs at two stands came back **byte for byte identical** —
+looking into the room from inside it, and looking at the covered ground from the rear stand at hour 16 with
+`still=1` so the two frames were meant to match. A live three-frame weight from the covered ground itself came out
+14.87% and 16.74% pale against the old 14.83% and 16.78%. **The streaks were too thin and too faint (alpha 0.42,
+1.2 cm wide) against that background to move a frame.** This is written down as a correctness fix measured in the
+world, not as a picture that got better; the number to believe is 47 hanging drops to 0, not a pixel count.
+
+Two of my own probes were wrong on the way and are worth noting, because both made a fault look different than it was:
+one asked whether a drop was "below the tiles" using the *bottom* of the roof's bounding box, which counted every
+drop above the tiles as being under them; the other tested the roof's real footprint with a point-in-triangle loop
+that reported 0% cover, and the mesh's own triangles turn out to project to exactly its bounding box (197.1 m2
+against 197.1 m2) — the box is honest, the loop was broken. A ray pick threw inside Babylon
+(`TransformNormalToRef` reading `_x` of undefined) and mesh-by-mesh `intersectsMesh` threw the same way, so neither
+was used.
