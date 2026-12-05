@@ -16710,3 +16710,14 @@ camera still 2.5 m from walked ground) all pass, and the home view is unchanged 
 
 Add to the run-after list: **`node tools/faceup.js` after any change to the terrace, its plinth, its stair, or
 anything placed on the strip in front of the house.**
+
+`tools/faceup.js` was then widened to **both** raised platforms — the terrace and the sala — since "the ends were
+sealed and the middle was left to whatever pots happened to stand there" is a failure shape, not a one-off. It reads
+each platform's own footprint and its stair's out of the scene, walks a visitor at every metre of each face that has
+room to walk, and only allows an arrival at platform height across the stair's own width. **The sala turned out to be
+correctly sealed on all four faces already** — its two steps are the only way up, as claimed — and the sala half of
+the guard was proved by deleting `salaFaceNorth`: `a visitor came up the north face at 10.2 — ended at (10.2, 2.26,
+4.52)`, exit 1, then restored. Two blind passes were caught on the way to that: three of the sala's first stands were
+never reaching the face, and on the first run its north and south stands were pointed the wrong way and had walked
+16 m *away* from it while reporting "stayed below". That is why a stand that moves less than 0.3 m is now reported as
+proving nothing instead of being passed.
