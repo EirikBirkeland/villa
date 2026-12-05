@@ -355,7 +355,7 @@ export function buildSound(camera) {
 			return true;
 		},
 
-		/** How many are sounding or recently were. For `tools/sound.js` and for anybody counting. */
+		/** How many are sounding or recently were. For anybody counting. */
 		get voices() {
 			return voices;
 		},

@@ -1,7 +1,7 @@
 // diffgrid — where two pictures of one view differ, in a coarse grid.
 //
-// `tools/compare.js` says how far apart two pictures are overall and `tools/diffbbox.js` names the
-// single biggest change; neither says WHERE the change sits when the whole frame jitters a little
+// `tools/compare.js` says how far apart two pictures are overall and `tools/diffpic.js` paints where
+// they differ; neither says WHERE the change sits when the whole frame jitters a little
 // (the film grain moves every pixel by a point or two between loads). This counts, for each cell of a
 // grid, how many pixels changed by more than a threshold, so the answer to "where does that doorway
 // actually land in the frame?" is a shape and not a shrug.

@@ -15,8 +15,9 @@
 #
 # `backstore` is the seventeenth, and it is there because the sixteen before it never looked at the
 # back of the house east of the store room: stand on `rear`, 5 m off the north face, and every point
-# of the store's own face projects outside the right edge of the picture (`tools/bandwhere.json`
-# says OUT OF FRAME for x = 5.1 and everything east of it). So the store room's face — and the band
+# of the store's own face projects outside the right edge of the picture (`tools/inframe.js` projects
+# a mesh into the frame and says whether it is in it; that is how it was found, for x = 5.1 and every
+# point east of it). So the store room's face — and the band
 # of glass cut into it — was in no picture this folder takes. If a view comes and goes here the set no
 # longer lines up by counting, so add new cameras at the end and never in the middle.
 #

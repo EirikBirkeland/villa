@@ -182,7 +182,7 @@ export function buildPool(scene, mats, shadows) {
 	// answer about the pool.
 	//
 	// `rx = +PI/2` is the way up, the same as the caustics sheets below. The check is not the share and not
-	// the pick: it is that the picture CHANGES when the sheet is switched off (`tools/waterprobe3.js`).
+	// the pick: it is that the picture CHANGES when the sheet is switched off (`tools/watertest.js`).
 	const water = plane(scene, "water", {
 		width: X1 - X0,
 		height: zSpan,

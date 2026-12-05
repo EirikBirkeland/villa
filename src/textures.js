@@ -7,7 +7,7 @@ import { randomGenerator, noiseField, ridgeField, bumpFromField } from "./noise.
 const { DynamicTexture, Texture } = BABYLON;
 
 // How hard textures are filtered where they run away from the eye. Sixteen is what the master asked for;
-// `?aniso=` is there so the claim can be measured and not asserted — see `tools/grazing.js`, and the note on
+// `?aniso=` is there so the claim can be measured and not asserted — see `tools/sharpness.js`, and the note on
 // `anisotropicFilteringLevel` inside `texture()` below.
 const ANISOTROPY = (() => {
 	// Guarded because the same modules are read by the tools that run in node, where there is no window at
@@ -48,7 +48,7 @@ export function texture(scene, canvas, { name = "pattern", scale = 1, gamma = tr
 	// the only sharpness dial that costs no colour: it stops a texture being averaged into porridge when it is
 	// seen at a graze — the lawn at the far side of the court, the plaster seen along its face, the mosaic
 	// courses under the pool's film (see the long note by the pool joint in this file). `?aniso=` is there so
-	// the claim can be measured rather than asserted — `tools/grazing.js` reads the grain of the ground at a low
+	// the claim can be measured rather than asserted — `tools/sharpness.js` reads the grain of the ground at a low
 	// stand with this at 1, 4, 8 and 16 — and past sixteen the driver clamps it in any case.
 	tex.anisotropicFilteringLevel = ANISOTROPY;
 	return tex;
