@@ -16749,3 +16749,21 @@ than silently passed.
 
 Add to the run-after list: **`node tools/ears.js` after any change to `src/sound.js`, `src/creatures.js` or anything
 that calls `sound.play`.**
+
+## Where this leaves the Villa, 2026-12-05
+
+Current release **0.187.5**, "You can no longer walk up the face of the terrace"; all 64 walkable files in
+`releases/v0.187.5/` are byte-identical to this folder. Every guard this session wrote or changed passes against it:
+`standup`, `walk`, `feet`, `roam`, `faceup`, `stands`, `stuck`, `stall`, `roofrain`, `torch`, `lockedout`,
+`museumcheck`, `living`, `a-day`, `sheets`, `switches`, `ears`.
+
+New checking this session, all proved to bite before being trusted: `tools/roam.js` (can a visitor walk to
+everything the garden offers), `tools/faceup.js` (each raised platform is mounted at its stair and nowhere else),
+`tools/previewcheck.js` (a release's tile has to be a picture of the Villa), and the placement section of
+`tools/ears.js`. `tools/stands.js` learned a crowding test and lost a stale camera; `release.sh` refuses a version
+whose preview fails.
+
+Still unverified, and it needs eyes: the shapes under *What is NOT verified* near the top of this file — the close
+frog, the cat's leg animation, the ripe bananas, the dawn monk's shadow, the museum turtle and cat, the wet garden.
+All measured, none seen: vision has not reached this model all session, and `tools/pixels.js --shade` has been the
+substitute.
