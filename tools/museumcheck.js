@@ -132,7 +132,75 @@ const plates = await page.evaluate(() => {
 if (plates.length) faults.push(...plates);
 say(`plates: ${plates.length ? "turned the wrong way" : "all of them look out at the visitor"}`);
 
-// 5. The light budget of every mesh in here. Babylon is asked the same question the renderer asks — is this
+// 5. The writing on every plate must FIT inside the plate. The master's word was that on the koi case the title
+// was cut off at both ends (only "CERY AND GO" showed) and the note under it ran right to the edges of the
+// bronze (`pictures/096-museplaque.png`). `plateCanvas` in src/textures.js now measures a line, shrinks it and
+// then wraps it — but nothing checked that it works, and the plates are the only writing in the Villa, so a
+// line that runs off one of them is a sign nobody finishes reading. This reads the painted canvas of every card
+// back out of the live page and measures where the letters actually end, which is the question a person asks.
+const writing = await page.evaluate(() => {
+	const v = window.__villa;
+	const rows = [];
+	const bad = [];
+	for (const m of v.scene.meshes) {
+		if (!/museumPlate.*Card$/.test(m.name)) continue;
+		const tex = m.material && m.material.albedoTexture;
+		const ctx = tex && typeof tex.getContext === "function" ? tex.getContext() : null;
+		if (!ctx || !ctx.canvas) { bad.push(`${m.name} has no canvas to read the writing off`); continue; }
+		const canvas = ctx.canvas;
+		const w = canvas.width;
+		const h = canvas.height;
+		const data = ctx.getImageData(0, 0, w, h).data;
+		const at = (x, y) => {
+			const i = (y * w + x) * 4;
+			return 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+		};
+		// The plate's own edge is left out of the measure: `plateCanvas` draws a hairline 3 px in from every
+		// side and a second dark line just above the bottom one, and neither is writing. The band is named in
+		// pixels rather than by a rule about brightness, so a letter that reaches the edge is still caught.
+		const edge = (x, y) => x <= 7 || x >= w - 8 || y <= 7 || y >= h - 8 || (y >= h - 13 && y <= h - 9);
+		// A letter is a pixel much lighter than the row it sits in. The bronze runs from L 66 at the top to
+		// L 40 at the bottom and the writing is #efe3c6, L 226, so forty points of light is writing and not
+		// the plate. Taking each row's own dim fifth as that row's bronze keeps the gradient from counting.
+		let minX = w;
+		let maxX = -1;
+		let minY = h;
+		let maxY = -1;
+		let letters = 0;
+		for (let y = 0; y < h; y++) {
+			const row = [];
+			for (let x = 0; x < w; x++) row.push(at(x, y));
+			const sorted = row.slice().sort((a, b) => a - b);
+			const bronze = sorted[Math.floor(sorted.length * 0.2)];
+			for (let x = 0; x < w; x++) {
+				if (edge(x, y) || row[x] <= bronze + 40) continue;
+				letters++;
+				if (x < minX) minX = x;
+				if (x > maxX) maxX = x;
+				if (y < minY) minY = y;
+				if (y > maxY) maxY = y;
+			}
+		}
+		const label = m.name.replace(/^museumPlate/, "").replace(/Card$/, "") || "a blank card";
+		const margin = Math.round(w * 0.07); // the margin `plateCanvas` itself keeps
+		const clear = { left: minX, right: w - 1 - maxX, top: minY, bottom: h - 1 - maxY };
+		rows.push(`${label.padEnd(18)} ${w}x${h}  letters ${String(letters).padStart(5)}  clear left ${String(clear.left).padStart(3)} right ${String(clear.right).padStart(3)} top ${String(clear.top).padStart(3)} bottom ${String(clear.bottom).padStart(3)} (margin ${margin})`);
+		const name = label;
+		if (!letters) bad.push(`${name} has no writing on it at all`);
+		else {
+			if (clear.left < margin) bad.push(`${name} runs ${margin - clear.left} px into the left margin`);
+			if (clear.right < margin) bad.push(`${name} runs ${margin - clear.right} px into the right margin`);
+			if (clear.top < 8) bad.push(`${name} reaches the top edge of the bronze (${clear.top} px clear)`);
+			if (clear.bottom < 8) bad.push(`${name} reaches the bottom arris of the bronze (${clear.bottom} px clear)`);
+		}
+	}
+	return { rows, bad };
+});
+for (const line of writing.rows) say(`  ${line}`);
+if (writing.bad.length) faults.push(...writing.bad);
+say(`writing: ${writing.bad.length ? "runs off the bronze" : "every plate keeps its letters inside the margin"}`);
+
+// 6. The light budget of every mesh in here. Babylon is asked the same question the renderer asks — is this
 // lamp speaking to this mesh — with its own rule read out here, because the shipped build does not hand the
 // answerer `canBeAffected` to the page: a lamp shut out of a mesh stays shut out even if it was also asked.
 const lights = await page.evaluate(() => {
@@ -162,7 +230,7 @@ const lights = await page.evaluate(() => {
 say(`lights: worst mesh ${lights.worstName} takes ${lights.worst}, meshes over the six-light ceiling: ${lights.offenders}, museum meshes: ${lights.total}`);
 if (lights.offenders) faults.push(`${lights.offenders} museum meshes are lit by more than six lamps`);
 
-// 5. The torch, counted on the same mesh the same way. A visitor in a hall lit by six lamps will reach for the
+// 7. The torch, counted on the same mesh the same way. A visitor in a hall lit by six lamps will reach for the
 // torch, and a seventh lamp on a mesh that may take only six is answered by Babylon switching one of them off:
 // a museum that is exactly full before the torch is a museum that goes DARKER when it is lit. So the torch is
 // switched on here and the hall is photographed both ways, and what a person gets is measured rather than hoped.
@@ -193,5 +261,5 @@ if (torch[0] > 6) {
 await page.screenshot({ path: out });
 await browser.close();
 
-say(faults.length ? `FAULTS:\n  ${faults.join("\n  ")}` : "the Museum holds: floor, cases, key and lamps all answer");
+say(faults.length ? `FAULTS:\n  ${faults.join("\n  ")}` : "the Museum holds: floor, cases, key, lamps and writing all answer");
 if (faults.length) process.exitCode = 1;

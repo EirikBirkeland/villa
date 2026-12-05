@@ -257,9 +257,24 @@ sense, so they are set down here:
   shadow. Made by `cast()` in `src/villa.js` and by the `add` helpers in `src/garden.js` and
   `src/props.js`; listed by `tools/shadows.js`, and used by the shadow map in `tools/draw.js` so the
   drawing shades exactly what the Villa shades.
-- **standing camera**: one of the fourteen places a picture of the Villa is always taken from, so that
-  one session's picture can be set against the next one's. Listed in `tools/cameras.txt`; taken by
-  `tools/photos.sh` (a real browser) and drawn by `tools/views.sh` (the CPU drawing).
+- **standing camera**: one of the places a picture of the Villa is always taken from, so that
+  one session's picture can be set against the next one's. There are forty-one of them, and the count moves
+  when a place is added — add at the end of the list, never in the middle, or the set stops lining up by
+  counting. Listed in `tools/cameras.txt`; taken by `tools/photos.sh` (a real browser) and drawn by
+  `tools/views.sh` (the CPU drawing).
+- **the standing set**: the pictures of the Villa taken from every standing camera at one build and one
+  number, so any two of them can be compared and the difference is the Villa and not the build. The newest
+  whole set is `pictures/4410-` to `4451-`.
+- **colour bin**: one distinct colour in a picture, counted by `tools/pixels.js`. It is how a flat frame is
+  told from a drawn one without looking at it: a Villa that has stopped drawing comes back with a few dozen
+  bins where a real frame has three or four thousand.
+- **the lift** (`matte` in `src/materials.js`): the brightness paid back into a material's own colour after
+  its shine has been cut. `specularIntensity` ships at 1 on every material, which is the shine of a mirror
+  and not of grass; cutting it takes a white glare off a surface, and the glare was carrying light the
+  surface should have been showing, so `albedoColor` is multiplied up to give it back — by as much as 4.2 in
+  the red on the lawn. It is the reason the `rgb` column of `tools/cover.js --untexed` can read above 255:
+  that column is a material's colour in bytes, and a lifted colour is above white on purpose. Not a blown
+  pixel.
 - **cover** (of a picture): which materials the browser used up painting the frame, and what colour each
   of them came out. `tools/cover.js` reports it, one grid point at a time.
 - **mown bands**: the paler and darker stripes a mower leaves, running across the lawn in one direction.

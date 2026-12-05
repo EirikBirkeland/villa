@@ -18,7 +18,8 @@ the world (measured: the start view ended at y = -45 m). Do not put it back.
 
 ## Where the Villa stands — read this first
 
-**Released:** `releases/v0.186.0`, in the owner's menu. Everything the edict asked for is in it. The releases of the session of
+**Released:** `releases/v0.187.1`, in the owner's menu. Everything the edict asked for is in it. (0.187.0 came before it and was
+broken — see the session at the foot of this file.) The releases of the session of
 2026-11-10, in order, were: 0.156.0 the Workbench frog on the pond's stones · 0.157.0 a ginger cat in the sala · 0.158.0 the
 afternoon shower, puddles and frogs out in the rain · 0.159.0 feeding the koi with `K` · 0.160.0 four planting pots on the west
 deck, `P` to plant and `H` to water · 0.161.0 bananas that ripen, fall and are picked up with `G` · 0.162.0 wet surfaces that
@@ -15920,3 +15921,81 @@ declarations to 43 and nothing noticed but the renderer.
 
 **And one more honest note.** The measurement that "proved" the tidy safe was taken BEFORE the comment rewrite that broke it, and I did not
 re-run it after; the release did, by accident, and that is how it was found. Measure after the last edit, not before it.
+
+## Session the hundred and fiftieth: the writing on the plates, measured
+
+**Nothing here changed a pixel of the Villa**, so there is no release: the walkable Villa is what 0.187.1
+shipped. One check was added and a few facts worth writing down were found.
+
+### The pictures did not reach this hand, and that should be said first
+
+`EDICT.md` says vision is on. It was not, for this session: `read` on any PNG — a 1.6 MB standing view, or an
+80x48 crop of one — came back `model does not support images`. So the instruction near the top of this file
+to *open these pictures first and fix what is wrong* could not be carried out as written. Every picture in
+this session was judged with `node tools/pixels.js <file> --shade`, which prints a frame twice over as two
+maps of one character per cell: how bright each cell is, and what it is made of (timber, leaf, water, sky,
+stone, dark). **A session that cannot be shown a picture judges it that way, and the next one should not
+spend its opening minutes finding that out again.**
+
+### The one complaint that had only ever been checked by eye
+
+The master's word was that on the koi case the title was cut off at both ends and the note ran to the edges
+of the bronze. `plateCanvas` in `src/textures.js` was given the fitting — shrink a line, then wrap it — and
+`tools/museumcheck.js` case 4 checks that a card faces its reader. **Nothing checked that the fitting
+worked**, so "make every sign's text fit inside its plate with a margin" was only ever true of the two signs
+somebody had happened to look at.
+
+`tools/museumcheck.js` case 5 now reads the painted canvas of every card out of the live page and measures
+where the letters actually end. The plate's own bevel is left out by naming the band in pixels and not by a
+rule about brightness, so a letter that reaches the edge is still caught. All fourteen plates pass, the
+tightest of them exactly at the margin:
+
+	TheMuseum          512x160  clear left  36 right  37 top  38 bottom  30  (margin 36)
+	TheDuck            512x160  clear left  42 right  40 top  38 bottom  30  (margin 36)
+	LaceryandGold      512x160  clear left  49 right  51 top  49 bottom  30  (margin 36)
+	Kohaku             512x160  clear left 106 right 105 top  38 bottom  30  (margin 36)
+
+**Proved to bite**, as everything in this folder must be: one card's title was changed to "The Little
+Cockeyed Koi Of The Northern Bank", and the check printed "runs 28 px into the left margin" and "runs 28 px
+into the right margin" and exited 1. Put back, it passes and prints fourteen lines of clearances.
+
+**What the check says about the fitting itself.** A title is shrunk but never wrapped, and the shrinking
+stops at `height * 0.16`, so a title long enough to still be too wide there would run off the bronze the old
+way. No title in the Villa is near it — the longest settles 49 px clear of each edge against a margin of 36 —
+and `plateCanvas` now says so in a comment and points at the check. **Wrapping a title was not added**: it
+would be a branch that no sign in the Villa takes, written by a hand that cannot see the result. The check
+turns the quiet fault into a loud one, which is the whole of what was wanted.
+
+### The flicker the master reported is gone from every view, not only the wall
+
+A still picture cannot show a flicker, and `tools/flicker.js` exists because two surfaces at the same depth
+look calm in one frame and quarrel in the next. It had been run on the wall that was reported. It has now
+been run over all thirty-seven standing cameras that can be photographed with the clock stopped, at 17.5:
+
+	0 pixels of 230400 (0.00%) changed by more than 18 of 255 between frames — on every one
+
+Front and rear of the house, the sala, the deck, the pool, the pond, the stream, both lawns, the colonnade,
+the museum hall and all twelve of its exhibit stands. The sweep is a loop over `tools/cameras.txt`, about
+twenty seconds a view; `pictures/4460-after-check.png` is the arrival view taken after the edits above, at
+3,913 colour bins against the 4,000 of `4410-home.png`.
+
+### The rest of the standing set, and the standing checks
+
+Every picture of the last set (`4410` to `4451`) was read for the two faults a number can show: none is blown
+(0.0% pure white and 0.0% pure black in all fifty-seven) and none is flat (the thinnest is `4449-skycrown`
+at 328 colour bins, which is a frame of sky and cloud). `tools/living.js` and `tools/a-day.js` both pass
+whole, `tools/museumcheck.js` passes with the new case, and 403 museum meshes take at most six lamps.
+
+**One number that is not a fault, so it is not chased again.** The `rgb` column of `tools/cover.js
+--untexed` is a material's `albedoColor` written in bytes, and it can exceed 255 — `duck rgb 387,247,17`,
+`interiorGlow rgb 445,334,233`. That is the `lift` in `src/materials.js`, measured and written down at
+length: the glare taken out of the specular lobe is paid back as the surface's own colour. It is not a blown
+pixel and not an over-bright surface.
+
+### What should come next
+
+Look at the pictures with eyes, if the next hand has them, starting with the list under *What is NOT
+verified* near the top of this file — the pond frog, the cat asleep and awake, a marigold in a pot, a ripe
+bunch, the monk's shadow at dawn. Every one of those has been measured and none has been seen. If the next
+hand cannot be shown them either, the way through is `--shade` and `--patch`, and a fault worth hunting next
+is whether any of those five shapes reads wrong in the maps.

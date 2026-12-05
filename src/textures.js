@@ -4606,6 +4606,13 @@ export function plateCanvas({ title = "", note = "", width = 512, height = 160 }
 	// last word is bitten off is a card nobody finishes reading, so the name and the note are now measured and,
 	// if they overflow, shrunk a step and then wrapped, in that order — a plate should keep its type size if it can
 	// and break its line if it must.
+	// A name is shrunk but never wrapped, and the shrinking stops at `height * 0.16` — so a title long enough
+	// to still be too wide there would run off the bronze the old way. No title in the Villa is near that: the
+	// longest, "Lacery and Gold", settles with 49 px clear of each edge against a margin of 36. The measure is
+	// `tools/museumcheck.js`, case 5, which reads the painted canvas of every card and fails the build when the
+	// letters come inside the margin — proved to bite by giving one card the title "The Little Cockeyed Koi Of
+	// The Northern Bank", which it caught at 28 px into each margin. So a long title now fails loudly instead of
+	// quietly, and whoever adds one has to break it into words.
 	const margin = width * 0.07;
 	const wrapAt = (text, px) => {
 		ctx.font = px;
