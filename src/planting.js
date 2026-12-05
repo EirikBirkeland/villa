@@ -65,9 +65,22 @@ export function buildPlanting(scene, mats, { ground, pots = POTS, daySeconds = 3
 		const damp = mats.soil.clone(`plantSoil${i}`);
 		// Cloning a material COPIES its textures, and a texture copy falls back to the engine's default anisotropy of 4:
 		// measured, these four soils were the only surfaces in the whole garden not at 16. The original soil's textures are
-		// shared back, so there is one set of canvases and the pots filter like everything else.
+		// shared back, so the pots filter like everything else.
+		//
+		// Sharing a texture back does not let go of the copy it replaced, and that was left standing. Measured on the live
+		// page: eight textures worn by nothing — a pair of soil and soil bump for each of the four pots, 327,680 pixels of
+		// them, all at anisotropy 4. That is also why an audit asking "is every ground texture at sixteen?" kept finding
+		// soil: the pots were never the fault, the leftovers were. So each copy is let go of here. Measured before doing
+		// it, because a dispose that takes a canvas with it would strip the pots of their soil: the original's canvas holds
+		// the same ink before and after (11,687,150 and 7,509,177 summed), it is still ready, and plantSoil0 still wears
+		// both originals.
 		for (const key of ["albedoTexture", "bumpTexture", "emissiveTexture", "metallicTexture"]) {
-			if (mats.soil[key]) damp[key] = mats.soil[key];
+			if (!mats.soil[key]) continue;
+			const copy = damp[key];
+			damp[key] = mats.soil[key];
+			// Only the clone's own copy is let go of. If the two are already one texture there is nothing to dispose, and
+			// disposing a texture another material wears would take it off that material.
+			if (copy && copy !== mats.soil[key]) copy.dispose();
 		}
 		const soil = cylinder(scene, `plantSoil${i}`, {
 			diameter: 0.3, height: 0.03, tessellation: 12, px: at.x, py: y + 0.275, pz: at.z, mat: damp, tile: 0.2,

@@ -16002,3 +16002,60 @@ verified* near the top of this file — the pond frog, the cat asleep and awake,
 bunch, the monk's shadow at dawn. Every one of those has been measured and none has been seen. If the next
 hand cannot be shown them either, the way through is `--shade` and `--patch`, and a fault worth hunting next
 is whether any of those five shapes reads wrong in the maps.
+
+### Eight textures nothing wore, and the audit that kept finding soil
+
+The edict asks for anisotropic filtering at sixteen on the ground, and `tools/pixels.js`'s neighbour walks
+settled that at 0.176.0. Walking all 129 textures of the live scene this session found thirteen that are not
+at sixteen — and twelve of the thirteen are meant to be: the sun's shadow map (aniso 1, filtering a shadow map
+is meaningless), the engine's own BRDF table, the sky cube, the crease pass's depth renderer, and the pool's
+reflection cube. **The eighth and ninth were not**: four `soil` and four `soilBump`, all at four, worn by
+nobody.
+
+They came from `src/planting.js`. Each of the four planting pots clones `mats.soil` so its soil can go dark
+when watered, and cloning a material COPIES its textures. The file already knew that and shares the originals
+back — but sharing a texture back does not let go of the copy it replaced, so every clone left a pair of
+textures standing: 327,680 pixels of them, and the reason an audit asking "is every ground texture at
+sixteen?" kept coming back with soil. The pots were never the fault; the leftovers were. The comment beside
+the loop claimed "there is one set of canvases", which was not true — there were five.
+
+Each copy is now disposed where it is made, and only the clone's own copy: if the two are already one texture
+there is nothing to let go of, and disposing a texture another material wears would take it off that material.
+
+**Measured before doing it**, because a dispose that frees a canvas with it would have stripped the pots of
+their soil: the original's canvas holds the same ink before and after (11,687,150 summed for the albedo,
+7,509,177 for the bump), it is still ready, and `plantSoil0` still wears both originals. **Measured after**:
+the scene went from 123 textures to 115, and with the Museum built (`?down=1`, which is where the other four
+material clones in this folder live — the fourteen museum plates and the two firefly pairs) there are still
+zero textures nothing wears. `tools/living.js` passes whole, the pot loop and all: "planted true, grown to
+0.91 in flower=true; after G it is 0.52 with flower=false, and the dish holds 1". And
+`pictures/4462-pots-after-fix.png` is the pots themselves, stood at (-8.25, 1.6, 16.5) looking north and
+down, where the picker says `plantPotRim0`, `plantPot1` and `plantPot2` paint (92,55,25), (89,53,16) and
+(127,68,22) — terracotta, at 2.6 to 4.2 metres.
+
+**How to take the measurement again**, since no tool was added for it: stand the page, walk every property of
+every material, and collect anything that is a texture. Two traps, both of which produced a wrong answer
+first time. A material holds `_scene`, and `_scene.textures` is the scene's whole list, so a walk that does
+not skip keys starting with `_scene` marks every texture worn and reports nothing. And the engine's own
+textures — shadow map, BRDF table, depth renderer, the two cubes — are worn by nobody by design, so they have
+to be named and left out or the count is meaningless.
+
+### Two more hypotheses that closed, written down so they are not reopened
+
+- **The environment cube is rendered once** (`envCube.refreshRate = 0`) on the stated ground that "the sky
+  does not move" — but the Villa has a day and a night, so the reflected *content* is frozen while
+  `scene.environmentIntensity` is driven by the hour (`src/daylight.js`). Measured at the pool camera across
+  four hours, the pool follows the sky anyway: (71,125,141) at noon, (74,120,132) at half past five,
+  (33,67,75) at half past nine and (31,66,73) at one, against a scene intensity of 0.37, 0.2, 0.054 and 0.05.
+  A frozen cube is cheap and the night pool is not wrong, so this is left alone.
+- **Fifteen materials take no sky light.** All fifteen have `disableLighting` on and are self-lit — muzzle
+  flash, the ripple, the flashlight beam, blood, smoke, fire, the museum lamp. That is what a glowing thing
+  should be, so the "138 of 152" in the fidelity table is really "all fifteen that do not are meant to not".
+
+### What is still not verified
+
+Everything seen by eye, as before — and this session could not be shown a picture either, for the reason at
+the head of the entry above. `EDICT.md` also asks for two things the Villa does not have and cannot be given
+in here: SSAO2 (the Villa has its own crease pass, with a measured argument against the library's) and a Poly
+Haven HDRI (no CDNs, and nothing to download from in this sandbox). Both substitutions are written up in the
+fidelity table near the top of this file and neither should be reopened as though it were an oversight.
