@@ -323,6 +323,8 @@ them and the page then would not stand up. And `?rain=0` means the garden is dry
   with the fault: `node tools/roofrain.js http://localhost:8090/villa/releases/v0.187.3/index.html` reports 46 drops
   under the villa roof and 3 to 4 within reach of the visitor, where this folder reports none. It counts drops rather
   than pixels, because the streaks are too thin to show in a picture.
+- **`node tools/lockedout.js [base-url]`** — can a visitor walk into the villa room? A grid at the walk’s own 0.3 m stride floods the ground from outside and asks whether any cell inside the room’s floor is reached; it must be none. Proved by making `wallWest` stop blocking, which lets 995 cells inside be walked to and exits 1. The room’s furniture carries no blocks on this understanding, so this is what keeps that safe.
+- **`node tools/torch.js [url]`** — does `F` light the torch, and does the torch light anything? It presses the key in a real browser and weighs the frame rather than the flag: the lower half of a night frame must gain 1.5 luma or more and the flag must come back down on the second press. Proved by breaking `toggle()` so the flag flipped and the lamp stayed off, which made it report “the torch came on but lights nothing” and exit 1.
 - **`node tools/stall.js [url]` — can a frame that took a long time throw a visitor through a wall?** Stands a
   visitor in front of the house, holds `W`, then busy-waits inside the page the way a backgrounded tab does, and asks
   whether the path crossed the walls and whether one frame carried them further than a person walks. The wall
@@ -16458,3 +16460,45 @@ and exits 1. A first attempt at that injection made the module a syntax error in
 The torch is `F`. It took me a wrong key to find the gap: I pressed `K` first, watched `lit` stay false, and wrote it
 down as a fault before reading `src/main.js`, where line 1063 binds it to `KeyF`. **A failed key press is a failed
 key press; check the binding before you believe the fault.**
+
+## Session of 2026-12-05, sixth half — furniture you can walk through, and a trap in how `free` is read
+
+**`tools/lockedout.js` (new) — the villa's room stays a room you look at.** `src/interior.js` says plainly that none
+of the room's furniture is given a block to walk against — the sofa, the table, the pot in the west corner at
+(-5.4, -10.4) — *because* "a visitor cannot get into this room (the glass, the piers and the walls are walked
+against)". That is a load-bearing claim: cut a door, or lay a floor past the walls, or turn a wall into scenery, and
+every one of those things silently becomes something a visitor walks through. So the claim is now checked, and the
+check uses the walk's own rule — a grid at the walk's stride of 0.3 m, a cell stood on only where `footing.free`
+says so, the flood starting outside the house:
+
+```
+the room's own floor: x -7.0..7.0, z -11.8..-4.2
+a grid of 107x86 at 0.3 m: 7490 cells will hold a visitor, 6510 of them on the outer ring where the flood starts
+cells inside the house the flood reached: 0
+```
+
+Proved to bite by making the west wall stop walking against (`/wallWest/` skipped in `src/ground.js`, one line,
+restored after): **995 cells inside the house become reachable, first at -6.7, -4.6**, exit 1.
+
+The first version of this check pressed `W` from eight bearings instead, and I ran that too: none of the eight got
+in, but **bearings 0 and 180 moved 0.0 m** — the visitor was standing on a narrow coping with the pool in front of
+them and slid nowhere — so those two bearings were not passes, they were blindness. The grid replaced it because a
+grid cannot be caught out like that and runs in seconds instead of two minutes of page loads. A bearing, or a
+camera, or a probe that returns the same number both ways is not a pass: it is a hole in the check.
+
+**`ground.free` says yes inside a sealed room, and that fooled me first.** Sweeping every hard prop in the garden
+(14 furniture items read from their own world boxes, instances and all) reported two props "a visitor can stand
+inside": the interior pot `poturn23` at (-5.4, -10.4) and the store jar at (4.98, -13.2). Both are *inside the
+house*. `free` asks whether a point is inside a wall's rectangle; standing inside the ring of walls is not inside any
+wall, so every point of a sealed room reads as standable and a check that reads that as "reachable" is wrong. Every
+garden prop that a visitor can actually reach does hold: the three loungers, both deck chairs, all three side tables,
+the sala table, the bench, the big pots, the lamp posts, the rocks, the pond boulders and the four planting pots all
+refuse a visitor's feet, and each carries its own `*Block` mesh with `checkCollisions` set. Nothing to fix, and
+`tools/lockedout.js` is what keeps it true.
+
+Read out of the scene while I was there, for the next hand: **the house is `interiorFloor`, x -7..7, z -11.8..-4.2**,
+the room's `back` is -11.575, and `src/villa.js` gives blockers to the walls it builds (`wallWithOpenings`, `blockers:
+true`) but not to the plaster linings inside them (`liningWest`, `liningEast`, `blockers: false`) because the wall
+already has one. The front door's own meshes are deliberately not blockers
+(`for (const mesh of [boardBand, door, doorBack, ...doorFrame]) mesh.checkCollisions = false`) — the piers and the
+reveal do the walking against, and the flood confirms it holds.
