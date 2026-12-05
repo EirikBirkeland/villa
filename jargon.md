@@ -264,7 +264,7 @@ sense, so they are set down here:
   `tools/views.sh` (the CPU drawing).
 - **the standing set**: the pictures of the Villa taken from every standing camera at one build and one
   number, so any two of them can be compared and the difference is the Villa and not the build. The newest
-  whole set is `pictures/4410-` to `4451-`.
+  whole set is `pictures/4700-` to `4740-`, taken 2026-12-05.
 - **colour bin**: one distinct colour in a picture, counted by `tools/pixels.js`. It is how a flat frame is
   told from a drawn one without looking at it: a Villa that has stopped drawing comes back with a few dozen
   bins where a real frame has three or four thousand.
@@ -934,3 +934,9 @@ Lamps and the sharing of a surface:
   the **laying pass** multiplies the sheet back over the frame at the frame's own size. Three passes instead
   of one because a single half-size pass hands the rest of the chain a half-size frame, and the whole picture
   comes back soft. `src/occlusion.js`, `?aohalf=`.
+- **keep-off rectangle**: a rectangle of ground the walk refuses, so a visitor cannot end a step inside it. Water,
+  flower beds and the strip along a plinth's face all have one, and most are made by a `blocker`. `free` in
+  `src/ground.js` is what answers whether a place has one on it, and it pads a wall by half the visitor's width
+  (0.32 m) but leaves a water rectangle unpadded. A place refused on all eight sides is what `tools/stuck.js`
+  calls enclosed; a piece of standable ground the flood from the start never reaches is a pocket, which is what
+  `tools/roam.js` looks for.
