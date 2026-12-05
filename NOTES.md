@@ -16247,3 +16247,43 @@ The fault above was found by a tool that had never reported distance before. The
 walks a different route can reach a place none of the eight tests. The way to widen it is not more places chosen by
 guessing but the same trick that found this one — ask the floor a question about every place and let the answer point at
 the fault. `footing` is now on `window.__villa`, so a tool can ask the ground the walk actually consults, in either world.
+
+## `tools/stuck.js` — the fault above now has a guard, proved against the copy that has it
+
+`node tools/stuck.js` asks the floor about every place on a two-metre grid, keeps the ones the floor refuses **and**
+closes on all eight sides, and then walks a visitor out of a sample of them for real: flight on, put above the place,
+flight off, hold `W`, and ask whether they ended up somewhere the floor holds.
+
+**It was proved to bite before it was trusted**, by pointing it at the release that does not have the fix:
+
+```
+node tools/stuck.js http://localhost:8090/villa/releases/v0.187.1/index.html
+places the floor refuses and closes on all eight sides: 98
+ -26, -22 -> -26.00,-22.00  moved 0.00 m  HELD
+  -4,   4 ->  -4.00, 4.00  moved 0.00 m  HELD
+3 of 3 places hold a visitor who cannot get out.        exits 1
+```
+
+and against this folder, `all 11 places let a visitor walk out`, exit 0. The same tool, the same code path, one verdict
+each way — which is the only reason to believe either verdict.
+
+The first draft of this tool was wrong in a way worth writing down: it held `W` facing north and never turned, so it
+reported twelve places down in the Museum as trapped that were never trapped. Two of the eight directions were open at
+every one of them, and a visitor who *turns* walks clear. **A place is a trap only when every direction is closed**,
+because a visitor can always turn. The tool now says so in its own header, so the next hand does not write the same
+draft.
+
+### Two things seen while measuring, and not fixed
+
+**A visitor can walk out past the hedge**, and the floor holds them for as far as 400 m — measured by walking south
+from the middle of the garden in tens of metres until `free` says no, and it never says no. That is not standing on
+nothing: the lawn meshes really do run out to x ±130 and z ±66, so what is out there is lawn, drawn and lit. Looking
+back at the Villa from 41 m south shows the house and the tree belt above a field of green with a spread of 29.6 and a
+range of 1 to 187 — not a flat frame. So it is a garden with no fence rather than a fault, and a boundary is a design
+decision for the owner, not a defect to be quietly patched. **`pictures/4471-void-south.png` and `4472-void-north.png`**
+are what it looks like from out there.
+
+**The rescue walks a visitor out without asking `free` at each step** — it moves toward the point it chose and only
+checks where it lands. That is deliberate: the journey is to the *nearest* point the floor will hold, so it is short,
+and checking every step would mean the same one-step-at-a-time question that caused the fault in the first place. It
+is written here because it is the one place in the walk where a visitor is moved without the floor's leave.
