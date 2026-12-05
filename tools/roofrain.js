@@ -54,8 +54,8 @@ const stands = await page.evaluate(() => {
 	for (const roof of roofs) {
 		roof.computeWorldMatrix(true);
 		const bb = roof.getBoundingInfo().boundingBox;
-		for (let x = bb.minimum.x + 1; x < bb.maximum.x; x += 2) {
-			for (let z = bb.minimum.z + 1; z < bb.maximum.z; z += 2) {
+		for (let x = bb.minimumWorld.x + 1; x < bb.maximumWorld.x; x += 2) {
+			for (let z = bb.minimumWorld.z + 1; z < bb.maximumWorld.z; z += 2) {
 				if (villa.ground.free(x, z)) places.push({ x, z, roof: roof.name });
 			}
 		}
@@ -89,7 +89,7 @@ for (const stand of stands.slice(0, 6)) {
 			const q = inst.position;
 			const covered = roofs.some((m) => {
 				const bb = m.getBoundingInfo().boundingBox;
-				return q.x > bb.minimum.x && q.x < bb.maximum.x && q.z > bb.minimum.z && q.z < bb.maximum.z && q.y < bb.maximumWorld.y;
+				return q.x > bb.minimumWorld.x && q.x < bb.maximumWorld.x && q.z > bb.minimumWorld.z && q.z < bb.maximumWorld.z && q.y < bb.maximumWorld.y;
 			});
 			if (!covered) continue;
 			underRoof++;

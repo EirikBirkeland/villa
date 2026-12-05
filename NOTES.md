@@ -329,7 +329,7 @@ them and the page then would not stand up. And `?rain=0` means the garden is dry
   visitor in front of the house, holds `W`, then busy-waits inside the page the way a backgrounded tab does, and asks
   whether the path crossed the walls and whether one frame carried them further than a person walks. The wall
   footprint is read out of the scene, so the check cannot drift from the building. It exits 1 on a copy with the
-  fault: `node tools/stall.js http://localhost:8090/villa/releases/v0.187.2/index.html`.
+  fault: `node tools/stall.js http://localhost:8090/villa/releases/v0.187.2/index.html`. It reads the house in world space now, and picks its stand by testing which face the visitor will actually walk at: an earlier version read local boxes and was guarding a yard of lawn ten metres south of the building.
 - **`node tools/stuck.js [url] [places]` — can a visitor be left somewhere they cannot walk out of?** Asks the
   floor about every place on a two-metre grid and keeps the ones it refuses **and** closes on all eight sides, then
   walks a visitor out of a sample for real. Exits 1 on any place that holds them. Point it at an older release to see
@@ -16539,3 +16539,50 @@ not swept again for a while.
 3. If a shimmer ever shows while walking, write the check then: the same stand photographed twice a walking step
    apart, counting the patches that swap material. It is still the one visual gap nobody has evidence for.
 4. The open field beyond the hedge is a design question for the owner, not a defect to patch quietly.
+
+## Session of 2026-12-05, seventh half — my own stall guard was measuring a lawn, not the house
+
+While chasing something else I asked the scene which meshes `tools/stall.js` believes are the villa's walls, and it
+turned out the guard had been reading **`boundingBox.minimum` and `.maximum`, which are a mesh's local box**. The
+villa's walls are built in parts, each with its own origin, so the union of their local boxes was
+
+```
+what the guard believed:   x -6.13..6.13,  z -1.77..1.77     <- a yard of lawn
+what the walls are:        x -7.35..7.35,  z -11.98..-4.15   <- from minimumWorld / maximumWorld
+```
+
+— a patch of ground some ten metres south of the building it was supposed to walk a visitor into. **The guard did
+catch the fault it was written for, but by luck**: it reported a crossing at `0.00, 1.65`, which is the teak terrace's
+edge, not a villa wall. A guard that is right by accident is the worst kind, because it teaches you to trust it.
+
+Fixed: the footprint is read from `minimumWorld`/`maximumWorld`, and the stand is now chosen rather than assumed —
+three metres off the west face, or the east if the west will not do, each tried with a short step first and thrown
+away if the visitor does not walk toward the house, so a stand that cannot move is never counted as a pass. Re-proved
+both ways:
+
+```
+this folder:  stood west of the house at -9.16, -8.06 — 0.53 m covered on a 2.01 s frame. passes.
+v0.187.2:     ended at 3.49, -8.06 — 12.74 m covered, carried across the west wall at -7.25. exit 1.
+```
+
+**The same mistake was looked for everywhere else, and only one other place had it.** `tools/roofrain.js` was asking
+the roof meshes with local boxes too; those two meshes happen to be built at the world origin, so it was right, but
+it is now world-space as well and re-proved (0 drops under the cover here, 38 hanging under a roof on `v0.187.3`,
+exit 1). Everything else already got it right, mostly with a comment saying so: `feet.js` and `main.js` read
+`minimumWorld`; `koishot.js` and `coplanar.js` carry the eight local corners through the world matrix by hand, and
+`coplanar.js` has a comment explaining that otherwise "every box in the Villa answers centred on the origin and the
+whole garden is reported as one heap of quarrelling faces"; `stream.js` uses the local top and says why in as many
+words; `garden.js` uses a local box as a *shape* measure for a bush's skin, which is the one place a local box is
+what you want. **Rule worth keeping: a box is only a place if it is a world box.** Anything reading geometry out of
+the scene to answer "where" has to go through `minimumWorld`/`maximumWorld`, a `centerWorld`, or the corners
+transformed by `getWorldMatrix()`.
+
+Also swept and clean, both recorded so they are not reopened:
+
+- **Puddles keep out of the covered ground.** A minute of rain lays 22 `rainPuddle` decals, and not one of them is
+  under the villa's roof or the sala's. The old puddle code asked the roof footprints correctly even while the drop
+  escape was broken, so this was already right.
+- **Flying underground does not break the room.** Pressing Space in the Museum hall, then holding W looking up: the
+  visitor rises to y -2.35 and stays there, which is the hall's own ceiling, and never reaches the lawn above; B
+  brings them back up at (2.4, 10.5) with the walk asking the garden's floor again, and Space again lands them
+  walking. Nothing tunnels out of the hall from inside it.
