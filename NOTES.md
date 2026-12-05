@@ -16421,3 +16421,40 @@ that reported 0% cover, and the mesh's own triangles turn out to project to exac
 against 197.1 m2) — the box is honest, the loop was broken. A ray pick threw inside Babylon
 (`TransformNormalToRef` reading `_x` of undefined) and mesh-by-mesh `intersectsMesh` threw the same way, so neither
 was used.
+
+## Session of 2026-12-05, fifth half — three classes swept, two of them clean, and one gap in the checking closed
+
+**The living things are where they should be.** I sampled every creature's place at hour 10, 19.5 and 22.5 and asked
+each one whether it was in the world it belongs to. Nothing was buried, nothing had escaped the garden, and the
+day-and-night put-away works: fireflies and geckos are out of the world at hour 11 and 17.5 and in it at 20 and 23,
+the butterflies the other way about. The koi sit in the pond at x -20 with their backs at y -0.13 to -0.19, the
+shark is in the pool, the duck on the pool's surface, the cat on the sala cushion at 10.6, 6.25, the frogs on the
+pond stones where the garden rightly refuses a visitor's feet. Two things that looked like faults were my own
+misreadings, and are written here so nobody reopens them:
+
+- **The raven does come.** Three hours sampled at six seconds each said `abroad=false` every time, which is what a
+  bird that has not landed looks like from too few looks. Two minutes of sampling at hour 18 caught it perched at
+  (1.7, 7.4, -3.9) and (-2.2, 6.8, -7.8) and once in flight at (-7.2, 9.4, -12.8). Its own clock runs on the frame
+  delta, so **`still=1` freezes the bird**: the first two minutes of this were spent watching a raven I had switched
+  off myself. `raven.arrive(0)` does place it, but returns `undefined` rather than the perch, because the perch is
+  taken after a flight. That is a loose tool door, not a visitor's fault, and it is left alone.
+- **The lamps match the hour.** Of 27 lights, 11 are lit at noon (the sun, the sky's fill, the bounce, the pool
+  fills and the interior lamps, which stay on because the sealed rooms are dark at midday: L 60.9 in the west room)
+  and 26 at hour 21. The sun light does not go to zero at night — 7.0 at hour 21 against 2.6 at half past seven
+  evening — because that is the moon, and it is what the `nookmoon` and `moonlit room` standing cameras photograph.
+  Fireflies parked at 0, 0, 0 in the daytime are put away, so the origin under the house is not a floating mote.
+
+**`tools/torch.js` (new) — the torch is proved to light something.** `F` had only ever been checked for not throwing.
+A key that does nothing also throws nothing, so that was a gap and not a pass. Pressing F at night on the paving by
+the pool: `lit` goes false → true → false, the lower half of the frame rises from 46.4 to 54.3 luma (**+7.8**) and
+the share above luma 60 from 31.8% to 36.9%, and the light lands where a torch lands — the bottom third of the
+frame gains 9.0 luma while the top third, which is sky, gains none (-0.17).
+
+The guard was proved to bite before it was trusted. With the flag left flipping but the beam and the lamp forced off
+inside `toggle()`, it says `the torch came on but lights nothing: the lower half of the frame gained only -0.2 luma`
+and exits 1. A first attempt at that injection made the module a syntax error instead, which the tool also caught
+(the Villa never stood up) but for the wrong reason, so it was redone properly.
+
+The torch is `F`. It took me a wrong key to find the gap: I pressed `K` first, watched `lit` stay false, and wrote it
+down as a fault before reading `src/main.js`, where line 1063 binds it to `KeyF`. **A failed key press is a failed
+key press; check the binding before you believe the fault.**
