@@ -92,7 +92,11 @@ nightsky    2.4,1.74,10.5,0.3,-0.55      -
 # the wires have carried for twenty-nine sessions — glowing bulbs with no lamp behind them — could not be seen
 # from any of the eighteen views above. This stands a person on the deck among the posts and looks along the
 # wire, which is where a festoon is either a light or a lie. Photograph it at night: `HOUR=21.5 tools/photos.sh deck`.
-deck        -4,1.6,-2.2,1.57,-0.1        -
+# `deck` stands on the terrace, whose planks are 0.54 m over the lawn, and `?view=` settles a visitor onto the ground
+# under them — so the height here is the height the Villa answers with (1.6 m of eye over the deck), not 1.6 over the
+# lawn. Written down because a camera whose recorded height is not the height its picture was taken at is a camera that
+# photographs a different Villa from the one the standing set holds.
+deck        -4,2.14,-2.2,1.57,-0.1        -
 
 # The newest standing camera is the garden's own eight lamp posts, and it exists because they had been measured
 # as a null change at six different strengths. `tools/inframe.js` says why: from `home` one of the eight is in

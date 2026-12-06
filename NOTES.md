@@ -17498,8 +17498,10 @@ day as `43ad742`, which came after it: the bare band is `bermAtRun`, a floor of 
 last flood took soil, deliberately out of step with the bends. Measured in the running Villa, sedge starts where the
 berm ends — tuft vertices by distance from the channel's centre line read 11 within 1 m (that is the water: the channel
 is 1.1 to 2.1 m wide), 112 in the next metre, and then it climbs (`pictures/tmp/streamband.js`). Nothing is bare that
-was meant to be green. Its item 1 is the un-convolved sky above. Its item 2, the veil's straight corners at the mouth,
-stands, and its item 4, the trickle's volume, waits on the owner.
+was meant to be green. Its item 1 is the un-convolved sky above. Its item 2, the veil's straight corners, is stale too: `e0ef2d4`, also
+later that day, rebuilt the sheet as a nine-by-three grid with a scalloped crest cut down up to 13 cm where the
+fingers thin, columns that gather towards the middle and wander sideways as they fall, and each column's own texture
+coordinate so no thread stretches. Of the four items, only the trickle's volume is left, and it waits on the owner's ear rather than on a change.
 
 ## `tools/flicker.js --all`: the owner's flicker complaint now has a guard over the whole standing set, 2026-12-07
 
@@ -17535,3 +17537,13 @@ that route stands ready for the next fault rather than proving this one.)
 **Run it after** any change to the render loop in `src/main.js`, to anything handed `still ? 0 : time`, to a post-process
 or the grain, to a camera or pointer handler, or to any animation that might keep running when the Villa is told to hold
 still.
+**One camera's height in the file was a fiction, and the sweep is what said so.** `deck` was listed at eye 1.6 over the
+lawn, but the terrace planks there stand 0.54 m up and `?view=` settles a visitor onto the ground under them, so every
+picture of `deck` ever taken was shot from 2.14. `tools/photos.sh` does not pass `float=1`, so the standing set holds
+the 2.14 view while the file claimed 1.6 — a camera whose recorded height is not the height its own pictures were taken
+at. The line now says 2.14 and says why. `tools/stands.js` passes 41 of 41 after it, and the pictures are unchanged,
+because the file moved to meet them rather than the other way about.
+
+**Run at night too.** `node tools/flicker.js --all 22` comes back `nothing flickers: 41 stands` as well, which is the
+answer wanted: a lantern flame, a star field or a firefly that changed of its own accord would show only after the sun
+is down, and at 17.5 this sweep could not have seen one.
