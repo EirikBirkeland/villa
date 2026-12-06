@@ -17059,3 +17059,14 @@ be shown counting something before it is believed. Second: `git status` is how I
 **Released as 0.187.7**, "The quiet line under the name can be read too". Preview weighed at 846 colour bins and
 luminance 97.3; `tools/releasecheck.js` (248 releases, shelf complete) and `tools/menucheck.js` (menu marks
 `v0.187.7` Newest and can walk into it) both pass; `releases/v0.187.7/src` is identical to `src`.
+
+## `tools/doubleclick.js`: the no-server half was measured once and never kept, 2026-12-06
+
+A `file://` page may not load its own modules, so a double-clicked `index.html` is a blank page that says nothing, and
+`index.html` carries a small listener to fill the `#oops` banner when that happens. It had been measured by hand when
+it was written and never guarded since. Now it is, both ways: opened as a file the banner must be up and must say the
+folder has to be served (measured: "…the browser would not load its own code because this page was opened as a file"),
+and opened from `http` the banner must be hidden with the Villa standing there in 2706 meshes — a banner that cries
+wolf is as bad as none. Proved by neutering the listener, which brought "the page drew nothing and said nothing — the
+banner in index.html is not filling", exit 1, with the `http` half still passing. Restored. **Run after:** any change
+to `index.html`'s head, its inline listener, or the `#oops` banner.
