@@ -111,10 +111,11 @@ function boot() {
 	//   ?lantern=60              the lamp hanging in the sala (see src/villa.js); 0 puts it out
 	//   ?back=2                  the two lanterns on the back wall, as a fraction of their flame; 0 puts them out
 	//                            (they are the only light on that wall, and the dial its black is weighed with)
-	//   ?slots=6                 how many lights one surface may be told about at once; 8 is what ships and 6 is
-	//                            the budget that used to be (see `LIGHT_SLOTS` in src/materials.js — the night's
-	//                            lamps are the only ones that ever filled it, and it is a shader switch, so the
-	//                            whole scene is rebuilt when the address bar asks for another number)
+	//   ?slots=6                 how many lights one surface may be told about at once; 12 is what ships, 8 is the
+	//                            budget before five lamps were found burning and lighting nothing, and 6 the one before
+	//                            that (see `LIGHT_SLOTS` in src/materials.js — the night's lamps are the only ones that
+	//                            ever fill it, and it is a shader switch, so the whole scene is rebuilt when the address
+	//                            bar asks for another number; `tools/lampwear.js` is the guard)
 	//   ?tonemap=aces  ?shoulder=-40   the tone curve, and a pull on the bright end
 	//   ?tonemap=villa|khronos|lin ?knee= ?white= ?desat=   the Villa's own curve and its three numbers
 	//   ?contrast=1  ?vignette=0   the last two nudges, which are in the way when a light is read off

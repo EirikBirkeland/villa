@@ -17690,3 +17690,14 @@ worst 3.46% on the museum's shark case, nothing blown or crushed. **The newest w
 For the next hand: **run `node tools/lampwear.js` after any lamp is added, moved, re-strengthed, or gated with
 `includedOnlyMeshes`**, and after any change to `LIGHT_SLOTS`. It is the only guard that knows a lamp can be present and
 powerless. If a lamp is ever added whose neighbourhood already holds twelve lamps, this is where you would find out.
+
+**A sweep for things that are there and never used, closed as clean.** `pictures/tmp/deadweight.js` counts what the running
+Villa holds: 3,109 meshes, 197 materials, and **eleven materials no mesh wears**. All eleven are accounted for, and the
+list is worth having so nobody redoes the hunt: four are particle skins, which are worn by particles and not by meshes
+(`spurtWater`, `spurtBlood`, `smokeCap`, `blastFire`, and the raven's `royalGold` coin — `src/raven.js`), two more are
+firefly particle parts, `musePlate` is the parent of the museum's per-plate clones (`src/museum.js`), `rainPuddle` and
+`fruit` belong to meshes made on demand or not at all in a dry hour, and `default material` is Babylon's own. On the
+geometry side the counts are by design too: 86 meshes with no material are the invisible walk blockers (the terrace faces
+and window sills), 164 hidden meshes are pooled ripples and puffs waiting for a raindrop or a hit, and no mesh has zero
+triangles. The one true leftover is `mats.fruit`, painted a red-ripe colour in `src/materials.js` and worn by nothing
+since the bananas took per-bunch materials; it costs a JS object and is left where it is rather than risked for nothing.
