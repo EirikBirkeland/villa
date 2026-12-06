@@ -1,7 +1,8 @@
 // gaits — does the life in the Villa actually move?
 //
-//   node tools/gaits.js                 both passes: a morning hour and a night hour
-//   node tools/gaits.js --hour 21.5     one pass at one hour
+//   node tools/gaits.js                 both passes: a morning hour and a night hour, plus the Museum
+//   node tools/gaits.js --hour 21.5     one pass at one hour (and no Museum pass)
+//   node tools/gaits.js --no-museum     skip the Museum downstairs
 //   node tools/gaits.js --window 40000  a longer watching window, in milliseconds
 //
 // Every creature here was built by hand out of spheres and cylinders, or posed out of a model file, and each one has
@@ -63,6 +64,25 @@ const AIR_AND_WATER = [
 	{ pre: "raven", name: "the raven", floor: 5, maybe: true },
 	{ pre: "gecko", name: "the geckos", floor: 1, when: "night" },
 ];
+// The museum downstairs gets its own pass, and a rule that runs both ways. Its floor rides the lift, so every part is
+// weighed against the floor itself rather than the world — measured plainly, every mesh down there "moves" 3.5 metres
+// on the way down, which is the building, not the animal. Some of what is down there is a specimen and must NOT move:
+// the cat in the case is made with `visitor: null` and cannot wake, and the butterflies are pinned. Measured against
+// the floor: the shark's fins 2.8 m, the cockroach 1.44 m, the koi 1.25 m, a firefly 63 cm, the duck's head 24 cm, a
+// gecko on the wall 8.7 cm — and the cat and the butterflies 0.00 cm, which is what a case is for.
+const MUSEUM_LIVING = [
+	{ pre: "museumshark", name: "the museum's shark", floor: 50 },
+	{ pre: "museumcockroach", name: "the museum's cockroach", floor: 20 },
+	{ pre: "museumkoi", name: "the museum's koi", floor: 20 },
+	{ pre: "museumff", name: "the museum's fireflies", floor: 10 },
+	{ pre: "museumduck", name: "the museum's duck", floor: 4 },
+	{ pre: "museumgecko", name: "the museum's geckos", floor: 1 },
+];
+const MUSEUM_POSED = [
+	{ pre: "museumcat", name: "the museum's cat" },
+	{ pre: "museumbutterfly", name: "the museum's butterflies" },
+];
+
 const browser = await chromium.launch({ executablePath: "/usr/bin/chromium", args: ["--no-sandbox", "--disable-dev-shm-usage", "--use-angle=vulkan", "--enable-features=Vulkan", "--disable-gpu-sandbox"] });
 const problems = [];
 const notes = [];
@@ -220,6 +240,72 @@ for (const hour of passes) {
 		}
 	}
 	if (errors.length) problems.push(`hour ${hour}: the page threw: ${errors.join(" | ")}`);
+}
+
+if (!only && !argv.includes("--no-museum")) {
+	const page = await browser.newPage({ viewport: { width: 700, height: 460 } });
+	const errors = [];
+	page.on("pageerror", (e) => errors.push(String(e.message).slice(0, 140)));
+	await page.goto("http://localhost:8090/villa/index.html?hour=10&down=1", { waitUntil: "load", timeout: 180000 });
+	await new Promise((r) => setTimeout(r, 14000)); // the ride down has to finish before the floor stands still
+	const museums = await page.evaluate(async ([wanted, windowMs]) => {
+		const scene = window.__villa.scene;
+		const deck = scene.meshes.find((m) => m.name === "museumFloor");
+		if (!deck) return { absent: true };
+		const track = [];
+		for (const pre of wanted) {
+			for (const m of scene.meshes) {
+				if (m.isEnabled() && m.name.toLowerCase().startsWith(pre)) track.push({ pre, m, lo: [9e9, 9e9, 9e9], hi: [-9e9, -9e9, -9e9] });
+			}
+		}
+		const t0 = performance.now();
+		await new Promise((resolve) => {
+			const tick = () => {
+				deck.refreshBoundingInfo();
+				const d = deck.getBoundingInfo().boundingBox.centerWorld;
+				for (const s of track) {
+					s.m.refreshBoundingInfo();
+					const c = s.m.getBoundingInfo().boundingBox.centerWorld;
+					const v = [c.x - d.x, c.y - d.y, c.z - d.z];
+					for (let i = 0; i < 3; i++) {
+						if (v[i] < s.lo[i]) s.lo[i] = v[i];
+						if (v[i] > s.hi[i]) s.hi[i] = v[i];
+					}
+				}
+				if (performance.now() - t0 < windowMs) requestAnimationFrame(tick);
+				else resolve();
+			};
+			requestAnimationFrame(tick);
+		});
+		const best = {};
+		let parts = 0;
+		for (const s of track) {
+			parts++;
+			const move = Math.max(s.hi[0] - s.lo[0], s.hi[1] - s.lo[1], s.hi[2] - s.lo[2]) * 100;
+			if (!best[s.pre] || move > best[s.pre].move) best[s.pre] = { move };
+		}
+		return { best, parts };
+	}, [[...MUSEUM_LIVING, ...MUSEUM_POSED].map((f) => f.pre), WINDOW]);
+	await page.close();
+
+	console.log("underground, weighed against the museum's own floor:");
+	if (museums.absent) problems.push("the Museum did not come up with down=1, so nothing below could be weighed");
+	else {
+		console.log(`  ${"(parts weighed)".padEnd(26)} ${museums.parts}`);
+		for (const f of MUSEUM_LIVING) {
+			const got = museums.best[f.pre];
+			if (!got) problems.push(`${f.name}: nothing called "${f.pre}..." was drawn down there — the case is empty`);
+			else if (got.move < f.floor) problems.push(`${f.name} moved only ${got.move.toFixed(2)} cm against the museum floor in ${(WINDOW / 1000).toFixed(0)} seconds, where the Villa moves ${f.floor} or more — it is frozen in its case`);
+			else console.log(`  ${f.name.padEnd(26)} most any part moved ${got.move.toFixed(1)} cm (floor ${f.floor})`);
+		}
+		for (const f of MUSEUM_POSED) {
+			const got = museums.best[f.pre];
+			if (!got) problems.push(`${f.name}: nothing called "${f.pre}..." was drawn down there — the case is empty`);
+			else if (got.move > 1) problems.push(`${f.name} moved ${got.move.toFixed(1)} cm, and it is a specimen: the museum cat is made with nobody to wake it and the butterflies are pinned`);
+			else console.log(`  ${f.name.padEnd(26)} still, as a specimen should be (${got.move.toFixed(2)} cm)`);
+		}
+		if (errors.length) problems.push(`the Museum: the page threw: ${errors.join(" | ")}`);
+	}
 }
 
 for (const g of AIR_AND_WATER) {

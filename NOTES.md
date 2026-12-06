@@ -17088,3 +17088,28 @@ bananas, the dawn monk's shadow, the wet garden — and one thing measured today
 repeating: nothing in this Villa animates a leaf, so the garden stands perfectly still while the water, the clouds and
 every creature move. That is how it is built, not a fault, and it is the obvious thing to ask about next if the owner
 wants wind.
+
+## The Museum's animals, added to `tools/gaits.js` — and its exhibits are meant to be still, 2026-12-06
+
+Downstairs there are living things in the cases and a shark in a tank, and `gaits.js` had never been down there. Now it
+has, and the rule runs both ways, which is what made this worth writing.
+
+**The floor moves.** Weighed in world space, every mesh in the Museum "moves" about 3.5 metres, because the whole room
+comes down the lift while the visitor rides. That is the building, not the animal. So every part below is weighed
+against `museumFloor`'s own centre. First run, done before the ride had finished, showed 350 cm for a cat that had not
+stirred — the same trap as the local-box world trap, in a different clothes.
+
+**What moves** (floors about a fifth of the measurement): the shark's fins 4.2 m, its cockroach 1.41 m, its koi 1.36 m,
+its fireflies 0.78 m, its duck 0.30 m, its geckos 0.15 m.
+
+**What must not.** The cat in the glass case is a specimen — `src/museum.js` builds it with `visitor: null` and says so
+in a comment: "it does not wake, because there is nobody standing at the glass to wake it". The butterflies are pinned.
+Both are now held to under 1 cm, and the cat does breathe: 0.41 cm of it, which is why the rule is 1 cm and not zero.
+
+**Both halves proved.** Freezing `museum.animate` brought "the museum's shark moved only 0.00 cm against the museum
+floor in 12 seconds — it is frozen in its case" and the same for the cockroach, koi, fireflies, duck and geckos, exit
+1, while the specimens correctly passed. For the other half, handing the museum cat a visitor did *not* wake it — and
+that turned out to be a second lock worth knowing: `catAbout` ignores any eye below `y = -1`, since "a visitor down
+there is not in the garden at all". So the specimen rule was proved by making the exhibit bob instead, which brought
+"the museum's cat moved 28.0 cm, and it is a specimen", exit 1. Both injections restored; `src/museum.js` and
+`src/main.js` are byte-identical to what is committed.
