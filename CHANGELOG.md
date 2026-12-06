@@ -1,7 +1,37 @@
 # Changelog
 
 
-## 0.189.0 — three ravens on a table in the museum
+
+## 0.190.0 — the master chose the raven, and it is Fable's
+
+The raven is the face of the Villa, so it got built properly rather than approximately.
+
+**Three candidates were stood side by side on a table in the Museum for the master to choose between.** He looked
+at them on the bench and chose. What he chose was modelled by **Claude Fable 5.2**, called over the bridge — the
+first piece of this Villa built by another model. It is a better bird than anything built here before:
+
+- a **throat pouch with a fan of hackles** across it, the bristly bib a raven puffs — the single most
+  recognisable raven feature, and all three earlier candidates were missing it;
+- a **heavy brow** over the eye and an ovoid skull rather than a ball;
+- a **bill lofted through tapering cross-sections**, straight on the upper ridge and hooked at the tip, instead of
+  a wedge or a box;
+- **folded wings lofted through rings of points**, so they taper and lie along the flanks, with the primaries
+  stacked as blades whose tips cross over the tail — not plates sticking out sideways.
+
+It flies, perches, turns its head, cocks its tail and drops its coin, exactly as the old bird did.
+
+**What happened to the others:** the feather-by-feather candidate is deleted — 117 meshes, and the two things the
+eye landed on first were a bill like a stapler and wings like cardboard. The stone candidate is kept as an **art
+piece on the shelf of the lit teak alcove inside the house**, beside the brass bowl. The museum's comparison table
+is gone.
+
+**A colour fault the pictures found and no number could.** The wing material was a solid blue, on the theory that
+gloss plus blue would suggest the oil of a raven's wing. It suggested a jay: a bright blue patch on the flank of
+every bird in the Villa. It is dark now, and the shift comes from iridescence rather than paint.
+
+**Two checks were fixed on the way.** `ravencoin.js` found the bird by hunting meshes named `ravenHead*`, which
+the new bird does not have — it would have reported a miss that never happened. It asks the bird now, and says so
+out loud when it cannot find it. `museumcheck.js` weighs both surviving birds for completeness and seating.## 0.189.0 — three ravens on a table in the museum
 
 The master wanted several ravens built and stood side by side to choose between. There are three now, on a table in
 the Museum, each with its own card:

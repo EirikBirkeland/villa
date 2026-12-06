@@ -2,13 +2,23 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
-## Read this before you believe anything below: the builder cannot see
+## Read this before you believe anything below: how much of this was ever looked at
 
-The agent building this Villa **has no vision.** `PI_MODEL=Qwen4-35B-A3B`, and the harness strips images before
-they reach it: opening any PNG comes back as `(tool image omitted: model does not support images)`. Pasting a
-picture into the chat is a different route and has not been shown to work either.
+**The builder can see now, but most of this Villa was built without seeing it.**
 
-So every one of the 252 releases has been checked **structurally and never visually.**
+For most of the project the harness stripped every image: opening a PNG came back as `(tool image omitted: model
+does not support images)`. The master fixed the paste path and pictures arrive now — but everything before that
+fix was checked **structurally and never visually.** So:
+
+- Anything shipped before this session's pictures has never been looked at by anyone on the building side.
+  Structure was proved; appearance was not.
+- The failures that only a look can catch are real and were found late. Three raven candidates were built, all
+  three were structurally sound, and all three looked wrong — one read as a bird mated with a rock formation. A
+  guard would never have caught any of it.
+- **So: look at the picture before believing a claim about how the Villa appears.** `tools/photo.js` takes one and
+  `read` will show it.
+
+What the checks in `tools/` really prove:
 
 What the checks in `tools/` really prove:
 
@@ -29,9 +39,10 @@ flat", because nobody looked at it. A Villa can pass every guard here and still 
 have no way to notice. So:
 
 - Treat "all guards pass" as **"nothing is broken"**, never as **"it looks right"**.
-- Any line in this file or in `CHANGELOG.md` that says how something *looks* is the builder's guess, not an
-  observation. Do not repeat it as though it were measured.
-- The master's eyes are the only instrument for appearance. Ask him to look before claiming a thing is finished.
+- Any line in this file or in `CHANGELOG.md` that says how something *looks* is a guess unless it was written
+  after looking at a picture. Do not repeat it as though it were measured.
+- The master's eye is better than the builder's, and it has seen more of this Villa. Ask him to look before
+  claiming a thing is finished — but do look yourself first, so you are not sending him your homework.
 
 ### What was used instead of eyes, and how much to trust it
 
@@ -42,7 +53,65 @@ have no way to notice. So:
   a flat white screen or illegible text. Not enough to catch anything merely ugly.
 - **ASCII shade maps** — weak, and often unreadable. Do not lean on them.
 
-## Session: the three ravens actually stand on the table
+
+## Session: the master chose — Fable's raven is the Villa's raven
+
+- **The builder learned it has no vision, and then it got some.** `read` on a PNG came back `(tool image omitted:
+  model does not support images)`, so 252 releases had been checked structurally and never looked at. The master
+  fixed the paste path mid-session and images now arrive. There is a warning at the top of this file about what the
+  guards can and cannot prove; keep it there.
+- **Fable 5.2 was called over the bridge.** `PI_PROVIDER`'s `claude` provider was pointing at a dead machine
+  (`169.254.1.2:3001`); the master repointed it to `169.254.227.65:3001` and it answers. Two lessons about the
+  bridge, both learned the hard way:
+  - **It needs 3–5 minutes for a real job.** A 16k-token request returns nothing but `: still working` keepalives
+    and dies; two ~2500-token requests both came back clean. So the bird was asked for in pieces.
+  - **`pkill -f <pattern>` matches my own shell** if the pattern appears in the command line. It killed the
+    session twice. Kill by PID.
+- **What Fable made, and why it is better than mine.** It invented a technique I have not used here: `loft`, a
+  closed skin run through rings of four points. That is what gives a folded wing real taper, and it is why the
+  primaries can be stacked blades whose tips cross the midline over the tail instead of plates sticking out
+  sideways. It also built the thing all three of my candidates missed — **the throat pouch with a fan of hackles
+  across it**, the heavy brow, and a bill lofted through tapering cross-sections with a hooked tip.
+- **The master's verdict, after looking:** "much nicer. Use ravenfable. Delete Ravenfeathers. Keep Ravenstone as
+  an art piece inside the villa lol." So:
+  - `buildBird` now delegates to `buildRavenFable`, and re-names the nodes `raven`, `ravenBody`, `ravenHead`,
+    `ravenTail`, `ravenWing±1` so every tool that looks for those names goes on working across the swap. The
+    garden bird, the museum cage and the bench all got the new bird from that one change.
+  - `src/raven-feathers.js` is deleted. 117 meshes, and the two things the eye landed on first were a bill like a
+    stapler and wings like cardboard.
+  - The stone candidate is kept as an art piece: **on the shelf of the lit teak alcove inside the house**, beside
+    the brass bowl, at `long: 0.38` so it stands wholly on the 0.5 m shelf. It lost as a bird and is a good object.
+  - The museum's three-candidate table is gone. `tools/museumcheck.js`'s raven case was rewritten for the two
+    birds that remain.
+- **A material fault the pictures found and the numbers could not.** `ravenSheen` was `paint([30, 40, 66])` — a
+  solid blue — and its own comment claimed the gloss plus the blue albedo would "suggest the oil of a raven's
+  wing". Looked at, it did not suggest oil: it put a **bright blue patch on the flank of every bird in the Villa**,
+  which reads as a jay or as a mistake, and it was the first thing the eye landed on in all three candidates. Now
+  `paint([21, 22, 27])` with `environmentalIntensity` down from 1.3 to 0.9 — a raven is black everywhere and the
+  shift comes from iridescence, not from paint.
+- **A check that was about to go blind.** `tools/ravencoin.js` found the bird by looking for meshes named
+  `ravenHead*`. The new bird's meshes are named `ravenFable*`, so that filter would have found nothing and
+  reported "out of frame" on every run — a miss that never happened. It now asks `raven.where()`, and says
+  **"COULD NOT BE FOUND — this is a gap, not a miss"** when the bird cannot be located.
+- **What was proved, not assumed:**
+  - the swap: 48 parts, all Fable's, zero old lumps, and all 5 animation nodes present;
+  - the bird **flies, perches, turns its head, cocks its tail and flies off** — checked by watching the node
+    rotations change over time, because Fable's bird had never been animated before;
+  - the alcove raven: 25 parts, and the picker finds `alcoveShelf` directly under it at exactly the same y;
+  - `museumcheck` exit 0, `stands` 42 of 42, `ravencoin` exit 0, and a clean boot with no page errors and no
+    failed requests (2757 meshes, down from 3109).
+- **`ravenstone` in `tools/cameras.txt`** now stands in the house looking at the alcove shelf. Note that
+  `stands.js` reports the *centre ray*, which slipped past the bird and named the alcove's back wall; a screen
+  sweep found 107 points hitting it and the bird projects to dead centre. The picture is the honest instrument.
+
+### Next
+- **The wing still has no definition.** With the blue gone the bird reads black all over, which is right, but the
+  folded wing is merged into the body — no visible wing edge, no primaries. That is geometry, and the loft rings
+  are too shallow to catch light. A second pass at Fable on just the wings would be the next improvement.
+- **The chest is too round** — more pigeon than raven. A raven is deeper through the shoulders.
+- **12,612 triangles** against the 6,000 budget the brief set. More than double; worth a look if the Villa's
+  frame time ever matters.
+- **Still open from before:** the trickle's 11.6 dB shortfall under its own target.## Session: the three ravens actually stand on the table
 
 - **The stone raven was standing on nothing.** It was built with a plinth, and the plinth's two boxes were made
   with `box(scene, name, {...})` and **no `parent`**. That is not an error: the mesh is simply left where it was
