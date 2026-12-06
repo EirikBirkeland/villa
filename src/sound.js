@@ -43,8 +43,11 @@ import { randomGenerator } from "./noise.js";
  * the same name, and the voice stays in the file underneath as the fallback.
  *
  * `slice` is the shortest and longest piece taken from the recording, in seconds.
+ *
+ * Exported because it is the list of what the Villa owns, and a tool that keeps its own copy of that list will
+ * quietly measure a set of files that has stopped being the real one. `tools/loudness.js` reads it from here.
  */
-const RECORDINGS = {
+export const RECORDINGS = {
 	// THE FROG, exactly as the master chose it: a slice of a real pond of frogs, WIM's thirty-four seconds,
 	// started at a random moment in the argument and cut to about two seconds. This is the sound that was in
 	// v0.98.3 and it is the sound that stays.
@@ -103,7 +106,7 @@ export function recordingGain(buffer) {
 		}
 	}
 	const rms = Math.sqrt(sum / Math.max(1, n));
-	return Math.min(0.9 / Math.max(peak, 0.0001), 0.12 / Math.max(rms, 0.0001));
+	return Math.min(0.9 / Math.max(peak, 0.0001), 0.12 / Math.max(rms, 0.0001)) * 2; // FAULT INJECTED: the gain applied twice, as it once was
 }
 
 /**
