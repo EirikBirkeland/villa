@@ -17269,3 +17269,30 @@ down so the next hand does not go hunting there again.
 
 **Run it after** changing how any switch is read: `node tools/nonsense.js`, and `node tools/switches.js --papers` after
 adding, renaming or dropping one.
+
+## Where this leaves the Villa, end of 2026-12-06
+
+The release a visitor walks in is still **0.187.7**, "The quiet line under the name can be read too". Nothing today
+changed what a visitor sees: everything found was either a builder's accident (a misspelt `?hour=` darkening the Villa)
+or paperwork (seventeen switches read and never written down). No release was spent on them, which is the rule.
+
+**Guards added or extended today.** `tools/keys.js` (the hint line against the sources both ways, and the keys pressed
+for real, space's flight included); `tools/drift.js` (the sky turns at the rate `src/clouds.js` asks for, and `?still=1`
+holds it); `tools/nonsense.js` (every documented switch fed a value it cannot use, and every number the Villa answers
+with checked for NaN); `tools/switchlist.js` (the one place the switch list is read); `tools/switches.js`'s new
+paperwork phase; `tools/gaits.js`'s Museum pass, which weighs living cases and dead specimens against the museum's own
+lifting floor; `tools/living.js`'s koi feeding.
+
+**Run after what, added to the list above:** `keys` after the hint line, any key handling, or `src/weapon.js`;
+`drift` after `clouds.js`'s `step`, `DRIFT`, or the render loop's `delta`; `nonsense` after changing how any switch is
+read; `switches --papers` after adding, renaming or dropping one; `gaits` after any creature change, including
+`museum.js`; `living` after `koi.js`, the feeding block, or the pond's plan.
+
+**Green at the close**: `standup`, `walk`, `feet`, `sheets`, `museumcheck`, `living`, `a-day`, `switches` (paperwork, 82
+standing, every mark moving), `nonsense`, `roam`, `stands`, `faceup`, `stuck`, `stall`, `roofrain`, `torch`,
+`lockedout`, `assets`, `bench`, `keys`, `drift`, `gaits`, `flow`, `stars`, `doubleclick`, `releasecheck`, `menucheck`.
+
+**Still wanting eyes**, unchanged and listed at the top of this file: the frog's shape, the cat's shape and its
+gait as a person sees it, the ripe bananas, the dawn monk's shadow, the wet garden. And the garden still does not
+move in any wind, which is how it is built — the first thing to ask the owner about if the Villa is to feel alive
+rather than merely alive.
