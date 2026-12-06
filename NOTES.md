@@ -2,7 +2,48 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
-## Walking in
+
+## Session: the three ravens actually stand on the table
+
+- **The stone raven was standing on nothing.** It was built with a plinth, and the plinth's two boxes were made
+  with `box(scene, name, {...})` and **no `parent`**. That is not an error: the mesh is simply left where it was
+  made, at the world origin. On the bench the bird stands at the origin too, so the plinth looked built and the
+  fault was invisible. In the hall the bird was carried to the museum and its plinth stayed in the grass, so the
+  bird hovered **15 cm above the table** with two of its twenty-five parts lying under the east lawn. Fixed by
+  parenting them to the plinth node.
+- **The plinth's height was also unscaled.** The plinth is scaled by the bird's own size but the bird was set at a
+  fixed 0.24, so at the 0.447 the hall asked for the bird floated another 3.4 cm over its own plinth. Now both are
+  scaled together. At 0.52 the two agree, which is why the bench never showed it.
+- **The feathered bird lost its bill the same way** — `ravenFeatheredBillUpper/Lower` had no parent either.
+  Fixed. All four orphans fixed; a scene query now finds none left.
+- **`tools/museumcheck.js` gained a case for this class of fault**, and it was proved to bite: put the fault back
+  and it says `museumRavenstone is floating 15 cm above the table it stands on` and exits 1; restored and it
+  passes. It checks parts against a floor, seating against the table, and any part of those builders that belongs
+  to no bird. The garden raven is deliberately left out — it is made by the same builder with the same part names,
+  and counting it would put twenty-two false faults on every run.
+- **A check that silently skips is worse than one that fails.** The first version looked for a mesh called
+  `museumRavenTableSlab` to get the table height. That mesh never exists — `mergeStatic` folds it into
+  `museumFolded` — so the check printed "NOWHERE" and then **skipped the floating test**, which is a blind pass.
+  It now drops a ray from above the table and asks the picker, and if it finds no table it faults rather than
+  looking away.
+- **The three birds, measured in the hall:** the villa's own 22 parts seated at -5.396, the stone one 25 parts at
+  -5.380 on its plinth, the feathered one 117 parts at -5.391. Table top -5.38. All three seated.
+- **Each one really paints.** Hiding a bird and measuring the frame: the villa's own moves 2.16% of the frame, the
+  stone one 1.65% over a taller box because it stands on its plinth, the feathered one 1.05%. Three different shapes.
+- **Four standing cameras added** at the end of `tools/cameras.txt`: `ravenall`, `ravenbird`, `ravenstone`,
+  `ravenfeathers`. The first version of them was wrong twice — missing the `down=1` marker the other Museum stands
+  carry, so the eye was judged against the garden floor, and pitched at 0.12, which put the centre of the frame on
+  the sky dome 464 m away instead of on the birds. Pitches now computed from the birds' real heights;
+  `tools/stands.js` reports **45 of 45**, and every raven stand centres on a bird at 1.3-2.9 m.
+
+### Next
+
+- **The master chooses.** Walk in, stand at `ravenall`, then `ravenbird`, `ravenstone`, `ravenfeathers`. Then two
+  of the three come out.
+- **Ask whether the plinth is wanted at all** — the other two have nothing under them.
+- **A scene-wide sweep for orphaned primitives.** This one was found by accident. Any box or sphere made with no
+  parent is left at the world origin and nothing complains. Worth checking the whole Villa, not just the ravens.
+- **Still open from before:** the trickle's 11.6 dB shortfall under its own target, and the volume question.## Walking in
 
 Serve is `http://localhost:8090/` (this folder is `/villa/`). Open `index.html` and you are standing
 on the paving south of the pool, the villa's front in front of you, `W A S D` to walk (Shift to run),
