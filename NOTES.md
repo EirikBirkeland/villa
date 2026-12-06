@@ -16767,3 +16767,63 @@ Still unverified, and it needs eyes: the shapes under *What is NOT verified* nea
 frog, the cat's leg animation, the ripe bananas, the dawn monk's shadow, the museum turtle and cat, the wet garden.
 All measured, none seen: vision has not reached this model all session, and `tools/pixels.js --shade` has been the
 substitute.
+
+## The menu, the shelf, and a cockroach weighed against the one the edict named — 2026-12-05
+
+Nothing had ever checked the thing the owner actually looks at. `releases/index.html` is how a released version gets
+walked, and behind it sit 246 folders, a JSON ledger, notes files and preview pictures — all written by `release.sh`,
+none of it weighed.
+
+Three new guards, each proved to bite before being trusted:
+
+- **`tools/releasecheck.js`** weighs the shelf: 246 ledger entries each with a folder, an `index.html`, a summary and
+  a place in the order; no version twice; no folder unlisted; a CHANGELOG heading means a notes file, because that is
+  what the menu fetches for `?v=`; every local file a released page asks for is in that folder; and the newest
+  previews are weighed as pictures. Proved on a scratch shelf in `/tmp` carrying all five faults at once — unlisted
+  folder, wrong order, missing notes, a file the released page asks for but does not have, and a black preview — and
+  every one was named, exit 1.
+- **`tools/menucheck.js`** opens the menu in a browser: 247 rows printed, `v0.187.5` marked Newest and printed first,
+  development pointing at the working copy, a version page carrying its description, an older one doing the same, and
+  the released copy answering 200. Proved with a wrong `--newest` and a missing menu, both exit 1. The only missing
+  file on any page is `http://localhost:8090/tabs.js`, the portal's project tabs, which is served above this folder
+  and is not the Villa's to provide.
+- **`tools/assets.js`** matches what the sources name against what is in the folder. A missing `sounds/*.mp3` is a
+  silent gecko that no picture will ever show, and everything in `vendor/`, `sounds/` and `models/` travels to every
+  visitor. Nothing is missing. Three files are named by nothing: `vendor/gui/babylon.gui.min.js` (686 KB — no code
+  asks for it, so a browser never fetches it and it costs disk in the folder rather than the visitor's bandwidth),
+  `models/gecko-dook.glb` (the bench's `?model=` switch takes it from the address bar), and
+  `models/cockroach-proplathe.js`, dealt with below.
+
+**Found and filled:** `0.99.0` and `0.98.3` have CHANGELOG entries but no notes file, so those two pages of the menu
+said nothing about themselves. Both written out of the CHANGELOG the same way `release.sh` writes them; the menu shows
+them now, checked in the browser.
+
+**`tools/bench.js`** — `inspect.html` is shipped and released and had never been opened. It builds, draws and names
+its object and asks for nothing it does not have. Proved twice: switching every mesh off drops the middle of the frame
+from 95 colour bins to 1 while the whole frame still measures 81, so a missing object is caught by the middle of a
+picture and not by the whole of it; and making the page throw is reported as a throw.
+
+**The cockroach the edict named.** `EDICT.md` line 27 says "New cockroach: `models/cockroach-proplathe.js`. Use it."
+The Villa never used it: `src/creatures.js` builds its own animal. Both are now on the bench, `?obj=roach` and
+`?obj=roachvilla`, and were photographed on one plinth in one light against the same plinth with nothing on it, so
+the difference is the shape. Measured at 18.6 h and again at 12.5 h, at 4.5 cm and 0.26 m out:
+
+| | what it changes of the frame | darker / lighter | mean change | its own colour |
+|---|---|---|---|---|
+| edict's model | 2.5% / 3.3% | 1852 / 3479, 3488 / 2656 | 242, 108 | 153,130,103 · 206,191,176 |
+| the Villa's | 3.1% / 3.9% | 3783 / 2597, 5318 / 2090 | 190, 190 | 108,90,74 · 162,152,140 |
+
+The edict's model is 38 meshes and 11,568 triangles; the Villa's is 13 and 2,128. Read as text silhouettes, the
+Villa's shows a body with legs and antennae reaching out below it; the edict's is a compact blob with nothing
+reaching out, and it comes out *lighter* than the paving it stands on — a wood shaving rather than a cockroach —
+worst in the midday sun, where it washes to 206,191,176. So the walk keeps the animal in `src/creatures.js`, which is
+also the one with legs that lift and antennae that move while it stops. This is a departure from a line in the edict,
+made on measurements at two hours rather than quietly: **the owner's call if they want their model in the walk
+anyway**, and it is now one address away (`inspect.html?obj=roach`) to be looked at.
+
+`git checkout` bit me once here: reverting `src/inspect.js` to test the scaling also reverted the fix sitting in it.
+The rule in NOTES is right and I had not committed first; the bench work was redone and committed straight away.
+
+Add to the run-after list: **`node tools/releasecheck.js` and `node tools/menucheck.js` after any release**, and
+**`node tools/assets.js` after adding a sound, a model, a vendor library or a released file**; **`node
+tools/bench.js` after any change to `src/inspect.js` or `inspect.html`**.

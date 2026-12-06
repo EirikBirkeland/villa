@@ -940,3 +940,9 @@ Lamps and the sharing of a surface:
   (0.32 m) but leaves a water rectangle unpadded. A place refused on all eight sides is what `tools/stuck.js`
   calls enclosed; a piece of standable ground the flood from the start never reaches is a pocket, which is what
   `tools/roam.js` looks for.
+- **the shelf** and **the ledger**: the shelf is the `releases/` folder, where every released version is kept as its
+  own walkable copy; the ledger is `releases/releases.json`, the list the owner's menu (`releases/index.html`) prints
+  and the only thing that says which folders on the shelf are meant to be walked in. `tools/releasecheck.js` weighs
+  the shelf against the ledger, the CHANGELOG, the notes files beside the menu, and each released copy's own file
+  list. A folder on the shelf that the ledger does not name is unreachable from the menu; a ledger entry with no
+  folder is a link to nothing.
