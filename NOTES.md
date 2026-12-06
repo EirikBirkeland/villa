@@ -17433,3 +17433,70 @@ Left alone on purpose. `EDICT.md` asks for a browser on a screen, not a phone; `
 keyboard; and tightening the panel per word would move the letters off a dark ground and onto the moving garden, which is
 the thing that was just fixed. The number is written down so that if the owner ever asks for a phone layout, the first
 thing to cut is already named: the keys line at narrow widths, not the plate and not the panel.
+
+## Guard on the hall's pillars, and the edict's fidelity list weighed in a live browser, 2026-12-07
+
+**`tools/museumcheck.js` now weighs the Museum's eight pilasters.** The edict's fourth line — "the pillars along the west
+wall are even with the wall itself, and they flicker" — was fixed in `11887fd` and is in `v0.187.8`, but nothing guarded
+it, so a future hand could bury them again and no check would say so. They cannot be weighed by name: the hall folds its
+static geometry into merged meshes (`src/merge.js`) and the names go with the fold, and there is no `museumPilaster...`
+mesh in the scene at all. So the check asks the geometry instead, at the four bays the pilasters are laid at — which it
+**reads out of `src/museum.js`** rather than restating, so a change to the rhythm of the hall cannot leave this check
+quoting an old rhythm. Healthy: `west wall: z 1.4 12 verts @34 cm  z -3.6 12 ...` and the same on the east, eight bays
+all at 34 cm out. Proved by putting the fault back (`inward = side === "W" ? 0 : -1`, the west rank's face flush with
+the wall's own plane): `the west pilaster at z 1.4 does not stand out of the wall (0 vertices 30-40 cm off it)`, four
+times, exit 1.
+
+Two versions of this check were written and thrown away before the one that works, and both are worth remembering as
+ways of getting a blind pass. The first counted every vertex in a wide band beside each wall: the west count came from
+**the pinned butterflies in a case standing 34 cm off that wall**, and the east count from two large gecko models, and
+the two walls "disagreed" 1104 to 19000 over exhibits, not pilasters. The second filtered vertices to a mid-height
+band, and **a box only carries vertices at its top and bottom** — a pilaster's corners are at the floor and the ceiling,
+never in the middle of its own face — so that version saw no pilasters at all and passed a buried rank without a word.
+The rule that survived tests the mesh's whole height and the vertex's own position, and it names each bay.
+
+**The edict's fidelity list, measured rather than assumed.** All of the "first the simple settings" list is in place;
+this is what the numbers are, read out of a running Villa:
+
+| the edict asks | what the Villa does, measured |
+| --- | --- |
+| antialiasing on the engine | `new Engine(canvas, true, { antialias: true })`, `src/main.js:196` |
+| full pixel ratio | at `devicePixelRatio 2` the canvas renders **1600x1000** for an 800x500 window, hardware scaling 0.5 |
+| anisotropic filtering at 16 | **109 of 114 textures sit at 16**. What is under it: the sun's shadow map at 1, Babylon's own BRDF lookup, the sky and pool cubes, and the depth pass — none of them a surface a visitor looks along |
+| 4x MSAA | `pipeline.samples = 4`, and `?msaa=` changes it from the address bar |
+| FXAA | on |
+| tone mapping | the Villa's own curve, not ACES — a weighed departure, recorded in session sixteen |
+| soft shadows, larger maps | 4096 map, percentage-closer filtering, `?shadowpx=` and `?filter=` dial it |
+| bloom on the lamps | on, threshold 1.6, weight 0.14 |
+| ambient occlusion | SSAO2 enabled |
+| IBL from a real HDRI | a procedural sky cube instead — a weighed departure |
+
+**The standing claim that the un-convolved sky cube marks rough faces does not reproduce.** Session eighty-five left
+"the sky cube is still not convolved" as *the one standing fault the measurements keep pointing at*, blamed for a
+diagonal and a comb of level marks on rough faces. Measured today at both places it was blamed — `westwall`, and the
+store's face at `backstore`, the panel the master's flicker picture was about — photographing each with the Villa's own
+environment level and with `?env=0` (`pictures/tmp/envcomb.js`):
+
+    west wall    steps over 1.5 between rows: 106 with env, 95 without   diagonal residual 0.185 with, 0.346 without
+    store face   steps over 1.5 between rows: 135 with env, 112 without   diagonal residual 0.170 with, 0.178 without
+
+The steps are the same either way (they are geometry: roofline, mullions, the edge of the deck), and along a diagonal
+the picture with the environment light in it is **smoother**, not rougher. So there is nothing for an HDRI to fix in
+either of the two places named, and the item is retired. Worth knowing from the same A/B: the environment light is not a
+garnish in here — the shaded west wall is L 94 with it and **L 21 without**. Do not dim it to save a frame.
+
+**MSAA cannot be judged in this box, and FXAA is a softener.** Same stand four ways (`pictures/tmp/aacost.js`): with
+FXAA off the mean brightness step across the frame goes 21.37 → 25.57 and the step across edge pixels 66.1 → 74.3, so
+FXAA is taking about a fifth of the edge definition away. `?msaa=1` against the shipped 4 changes **nothing
+measurable** — with FXAA off the two are identical to three decimals, which means this software renderer is not
+multisampling at all. So the sandbox cannot say what the 4 samples buy on the owner's card, and "turn FXAA off, it is
+soft" would be a change made on a number from a renderer that is not the one the edict is written for. Left as it is.
+
+**Two of session eighty-five's standing items are stale, and this is where the numbers against them are.** Its item 3,
+"the channel's banks are flat brown dirt with straight cut edges... the stream never caught up", was written the same
+day as `43ad742`, which came after it: the bare band is `bermAtRun`, a floor of 16 cm swinging to about 1.1 m where the
+last flood took soil, deliberately out of step with the bends. Measured in the running Villa, sedge starts where the
+berm ends — tuft vertices by distance from the channel's centre line read 11 within 1 m (that is the water: the channel
+is 1.1 to 2.1 m wide), 112 in the next metre, and then it climbs (`pictures/tmp/streamband.js`). Nothing is bare that
+was meant to be green. Its item 1 is the un-convolved sky above. Its item 2, the veil's straight corners at the mouth,
+stands, and its item 4, the trickle's volume, waits on the owner.
