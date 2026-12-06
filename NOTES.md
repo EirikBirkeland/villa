@@ -17701,3 +17701,14 @@ geometry side the counts are by design too: 86 meshes with no material are the i
 and window sills), 164 hidden meshes are pooled ripples and puffs waiting for a raindrop or a hit, and no mesh has zero
 triangles. The one true leftover is `mats.fruit`, painted a red-ripe colour in `src/materials.js` and worn by nothing
 since the bananas took per-bunch materials; it costs a JS object and is left where it is rather than risked for nothing.
+
+**One stale number the lighting change exposed, and the night battery after it.** `tools/museumcheck.js` had been
+faulting any museum mesh handed more than **six** lamps — written when six was the budget, and it would have started
+faulting legitimate light the moment a thirteenth candidate appeared. It now reads the ceiling off the Villa's own
+materials in the page it is testing and prints `meshes over the 12-lamp ceiling its own material asks for: 0`, so if
+`LIGHT_SLOTS` ever moves the check moves with it. Its torch rule reads the same number: a hall that is already full is one
+where the torch makes the room darker, and that is what it would name. Everything else that a wider light budget could
+plausibly have disturbed was re-run after the release and passed: `stars` (the night sky still lights 283 pixels of the
+upper half, so five more lamps did not wash it out), `museumcheck` whole, `flicker --all` at hour 22 over all 41 stands,
+`torch` (`F` lifts the lower half of the frame by 6.0 luma and back down again), `flow`, `a-day`, `noonandmidnight`,
+`legible`, `stands`, `switches --papers`, `releasecheck`, `menucheck`.
