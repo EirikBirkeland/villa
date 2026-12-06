@@ -170,6 +170,10 @@ if (!(shipped >= 0.2 && shipped <= 0.9)) fail(`six seconds moved the hour ${ship
 const pinned = await clock("with ?daylen=0", "hour=8&daylen=0");
 if (!(pinned <= 0.02)) fail(`a pinned clock still moved ${pinned.toFixed(2)} h in six seconds`);
 const quick = await clock("with ?daylen=90", "hour=8&daylen=90");
+// Asked both ways on purpose. Against the shipped rate is the honest comparison, but if the shipped rate is itself
+// broken to nothing then "four times nothing" is nothing and passes; so the hour a 90-second day must move in six
+// seconds is also asked for outright (24 x 6 / 90 = 1.6 h).
+if (!(quick >= 1.0 && quick <= 2.4)) fail(`a 90-second day moved the hour ${quick.toFixed(2)} h in six seconds, where it should move about 1.6`);
 if (!(quick >= 3 * shipped && quick <= 5 * shipped)) fail(`a 90-second day ran ${quick.toFixed(2)} h against the shipped ${shipped.toFixed(2)} h — that is ${(quick / (shipped || 1e-9)).toFixed(1)} times as fast, not four times`);
 
 await browser.close();

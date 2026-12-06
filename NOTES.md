@@ -17314,3 +17314,38 @@ quiet: the master volume reads 0.8999999761581421, where the ear should be at 0"
 startup instead of waiting for a gesture, "the ear was already awake before anything was pressed, armed by "start"",
 exit 1. Both restored. Side effect of the run worth knowing: the first `F` press shows as `changed lit, gain`, which is
 the gesture waking the ear, so the tool's own output demonstrates the rule it is guarding.
+
+## `tools/noonandmidnight.js`: the day gets bright and dark, and the clock actually runs, 2026-12-06
+
+Every day-cycle check in this folder asked about a *part*: `drift.js` the sky's turn, `stars.js` the star field,
+`living.js` the monk and the frogs, `a-day.js` the events in order. None asked the first question a visitor asks, which
+is whether the picture changes at all. A day cycle could advance its hour, fire every event, and leave the Villa lit
+exactly as flatly at midnight as at noon and every check here would have passed — and white-and-flat is precisely the
+fault the old Villa died of.
+
+**What is weighed.** The visitor's own arrival stand, `home` read out of `tools/cameras.txt`, photographed at four
+hours and measured the way a release preview is measured, with `day.night`, the sun's elevation and the sun's intensity
+beside it. Measured: **midnight L38 / 2.0% black / 2,304 colours, dawn L40, noon L108 / 4,302 colours, dusk L59**; the
+night factor runs 1.00 → 0.53 → 0.00 → 0.51; the sun stands 72° up at noon and 1-2° at the boundaries, and carries 78.5
+by day against 8.0 at night. Thresholds sit well away from all of that: noon at least twice midnight, midnight between
+20 and 62 and never over 12% black, no hour blown, no hour under 600 colours.
+
+**A trap worth writing down before anyone "fixes" it**: at 0.25 the light called `sun` has intensity 8 and stands 46
+degrees up. That is the moon — the same light re-coloured to 0.40,0.50,0.76 and carried to the far side of the sky,
+which `?moonwash=` dials. It is not a sun that forgot to set.
+
+**Second half, which nothing guarded at all: that the clock runs.** `switches.js` proves `?hour=` sets where the day
+starts and that `?daylen=0` stands the Villa up; neither proves the hour goes anywhere, and almost every other check
+pins the hour itself, so a stopped clock hides behind all of them. The hour is read twice six seconds apart three
+ways, and the shipped answers are exact: **0.40 h in six seconds as shipped** (a 360-second day), **0.00 with
+`?daylen=0`**, **1.60 with `?daylen=90`**, four times the shipped rate.
+
+**Proved twice**, fix committed first both times. `day.advance(0)` — a clock that ticks and goes nowhere — brought
+"six seconds moved the hour 0.00 h, where a six-minute day asks for about 0.4". Forcing `skyAt` to answer as if it were
+noon at every hour brought four faults at once: "at midnight the day says it is 0% night", the same at dawn and dusk, and
+"the sun stands 70 degrees up at dawn, where it should be on the line of the horizon". Writing the second proof also
+showed a hole in the tool: with the shipped clock broken to nothing, "four times nothing" is nothing and passed, so the
+90-second day is now asked for outright as well as in ratio. Both injections restored; the tool passes clean.
+
+**Run it after** any change to `src/daylight.js`, to `day.advance` or the render loop's `delta`, to the lamp curves, or
+to `?daylen=` and `?hour=`.
