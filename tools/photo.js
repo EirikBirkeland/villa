@@ -99,7 +99,10 @@ if (named) {
 			// that stands in the hall came out as a picture of the RAIN ON THE LAWN — a picture of the wrong place,
 			// which is worse than no picture because it gets believed. Anything on the line shaped like `key=value`
 			// is now carried across.
-			const flags = line.slice(2).filter((f) => /^[A-Za-z]+=/.test(f));
+			// ...and only the ones not already asked for. `tools/photos.sh` reads the same file and appends the same
+			// column itself, so a run through it would otherwise put `down=1` on the address bar twice. Harmless, but
+			// a URL that says the same thing twice is a URL that makes you read it twice.
+			const flags = line.slice(2).filter((f) => /^[A-Za-z]+=/.test(f) && !new RegExp(`[?&]${f.split("=")[0]}=`).test(shot));
 			if (flags.length) {
 				const joined = flags.join("&");
 				shot = /\?/.test(shot) ? `${shot}&${joined}` : `${shot}?${joined}`;
