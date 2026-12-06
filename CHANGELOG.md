@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.187.7 — 2026-12-06 · The quiet line under the name can be read too
+
+- **The note under the name of the place was 3.4 to 4.1 to 1 at noon.** It wore the name's ink at 0.8 opacity, which
+  over a bright garden put it under the 4.5 to 1 the other words are held to — and nothing had been weighing it, since
+  its faded ink counted as neither letter nor ground. It is now a shade darker ink at full strength, and the panel it
+  sits on is a little deeper: measured 4.8 to 5.7 to 1, with the name above it up from 5.5-7.7 to 7.6-9.1.
+- **Three guards added, each proved by putting the fault back.** `tools/gaits.js` watches the animals' limbs (the cat's
+  paws swing 9.2 cm against its own body when it follows you; a cockroach's legs move 5.5 cm as it scurries),
+  `tools/flow.js` watches the water (the pool's skin slides 0.28 of its width in 20 seconds, and rings travel 1.5 m),
+  and `tools/stars.js` watches the night sky (the star field lights 283 pixels of sky at midnight and none at noon).
+
 ## 0.187.6 — 2026-12-06 · The words over the garden can be read now
 
 - **The name of the place and the line of keys were pale ink over a bright garden.** Measured at noon: the name reached

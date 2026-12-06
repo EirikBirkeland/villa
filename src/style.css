@@ -35,7 +35,7 @@ body {
 	   reached 2.0:1 against what it stood on and the line of keys 1.4:1 — WCAG asks 4.5:1 for letters this size.
 	   A soft dark ground behind the words takes them to 5.2:1 and 4.6:1, and unlike a shadow that has to be
 	   cranked up it costs the picture nothing outside the words themselves. Probes: `pictures/tmp/wordfix.js`. */
-	background: rgba(16, 10, 5, 0.54);
+	background: rgba(16, 10, 5, 0.7);
 	padding: 5px 11px;
 	border-radius: 3px;
 }
@@ -56,7 +56,11 @@ body {
 #plate .note {
 	font-size: 13px;
 	font-style: italic;
-	opacity: 0.8;
+	/* It used to be the name's ink at 0.8 opacity, which over a bright garden put it at 3.4 to 4.1 to 1 — under the
+	   floor the rest of the words are held to, and measured by nothing at all until `tools/legible.js` started
+	   weighing it on its own. It is still the quieter line: a shade darker ink, smaller and italic. */
+	opacity: 1;
+	color: #ded5c3;
 }
 
 #hint {

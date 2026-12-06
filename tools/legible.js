@@ -67,6 +67,15 @@ const shoot = async (page) => {
 			const r = el.getBoundingClientRect();
 			return { id: el.id, x: Math.max(0, Math.floor(r.left)), y: Math.max(0, Math.floor(r.top)), w: Math.round(r.width), h: Math.round(r.height), colour: getComputedStyle(el).color, overflowX: el.scrollWidth - el.clientWidth };
 		});
+		// The plate's second line — "a Thai pool villa, half past five" — is worn at 0.8 opacity, which puts its ink
+		// between the name's colour and the panel behind it. Measured as part of `#plate` it counts as ground and is
+		// weighed as nothing, so it is weighed on its own below, against the panel it is actually drawn on.
+		const note = document.querySelector("#plate .note");
+		if (note) {
+			const r = note.getBoundingClientRect();
+			const cs = getComputedStyle(note);
+			rects.push({ id: "note", x: Math.max(0, Math.floor(r.left)), y: Math.max(0, Math.floor(r.top)), w: Math.round(r.width), h: Math.round(r.height), colour: cs.color, opacity: Number(cs.opacity) || 1, overflowX: 0 });
+		}
 		for (const el of words) el.style.visibility = "hidden";
 		await new Promise((r) => setTimeout(r, 500));
 		return rects;
@@ -86,6 +95,7 @@ const shoot = async (page) => {
 const weigh = (label, shot) => {
 	const { bare, withWords, hidden, first, second } = shot;
 	for (const rect of hidden) {
+		if (rect.id === "note") continue; // weighed with the plate, whose panel is its ground
 		// Does this strip move between two frames of a pinned day? Take both frames before the words are touched,
 		// or the difference is the words themselves. A lantern flame or a bit of water inside the words' own box is
 		// far too local to show up as the whole frame moving, and it wrecks the reading: a night stand by the sala
@@ -121,6 +131,7 @@ const weigh = (label, shot) => {
 		// in daylight and wrong at night, where a dark panel over a dark garden changes almost nothing and the
 		// ground comes back as the letters' own dim edges — which rated a night stand at 4.3:1 over black ground.
 		let letterR = 0, letterG = 0, letterB = 0, letters = 0, groundSum = 0, groundN = 0, stripSum = 0, stripN = 0;
+		let groundR = 0, groundG = 0, groundB = 0;
 		for (let y = rect.y; y < y1; y++) {
 			for (let x = rect.x; x < x1; x++) {
 				const i = (bare.width * y + x) * 4;
@@ -134,6 +145,7 @@ const weigh = (label, shot) => {
 					continue;
 				}
 				groundSum += rel(withWords.data[i], withWords.data[i + 1], withWords.data[i + 2]);
+				groundR += withWords.data[i]; groundG += withWords.data[i + 1]; groundB += withWords.data[i + 2];
 				groundN++;
 			}
 		}
@@ -148,6 +160,47 @@ const weigh = (label, shot) => {
 			+ `${letters} letter pixels at ${Math.round(letterR / letters)},${Math.round(letterG / letters)},${Math.round(letterB / letters)}, `
 			+ `ground ${groundN} pixels at rel ${(groundSum / groundN).toFixed(3)}, box without words rel ${(stripSum / stripN).toFixed(3)}`);
 		if (r < MIN_RATIO) problems.push(`${label}: ${rect.id} only reaches ${r.toFixed(1)}:1 against what is behind it`);
+		// And the plate's quiet line, whose ink is the name's worn by its own opacity on the way in.
+		if (rect.id === "plate" && groundN) {
+			const note = hidden.find((h) => h.id === "note");
+			if (note && note.w > 4 && note.h > 4) {
+				const panelR = groundR / groundN, panelG = groundG / groundN, panelB = groundB / groundN;
+				const wear = note.opacity;
+				// The note's own ink, not the name's: it is a shade darker on purpose, and blending the wrong colour
+				// is how this first found no note letters at all.
+				const worn = /rgba?\((\d+), (\d+), (\d+)/.exec(note.colour);
+				const wr = worn ? Number(worn[1]) : tr;
+				const wg = worn ? Number(worn[2]) : tg;
+				const wb = worn ? Number(worn[3]) : tb;
+				const nr = wear * wr + (1 - wear) * panelR;
+				const ng = wear * wg + (1 - wear) * panelG;
+				const nb = wear * wb + (1 - wear) * panelB;
+				let nR = 0, nG = 0, nB = 0, nLetters = 0, nGround = 0, nGroundN = 0;
+				const nx1 = Math.min(bare.width, note.x + note.w), ny1 = Math.min(bare.height, note.y + note.h);
+				for (let y = Math.max(0, note.y); y < ny1; y++) {
+					for (let x = Math.max(0, note.x); x < nx1; x++) {
+						const i = (bare.width * y + x) * 4;
+						const changed = Math.abs(withWords.data[i] - bare.data[i]) + Math.abs(withWords.data[i + 1] - bare.data[i + 1]) + Math.abs(withWords.data[i + 2] - bare.data[i + 2]);
+						const near = Math.abs(withWords.data[i] - nr) + Math.abs(withWords.data[i + 1] - ng) + Math.abs(withWords.data[i + 2] - nb);
+						if (changed >= 20 && near < 70) {
+							nR += withWords.data[i]; nG += withWords.data[i + 1]; nB += withWords.data[i + 2];
+							nLetters++;
+							continue;
+						}
+						nGround += rel(withWords.data[i], withWords.data[i + 1], withWords.data[i + 2]);
+						nGroundN++;
+					}
+				}
+				if (nLetters < 40 || !nGroundN) {
+					seen.push(`${label} note: too few letter pixels found to weigh (${nLetters}) — the ink is not where the stylesheet says it is`);
+				} else {
+					const noteL = rel(nR / nLetters, nG / nLetters, nB / nLetters);
+					const nr2 = ratio(noteL, nGround / nGroundN);
+					seen.push(`${label} note: ${nr2.toFixed(1)}:1, ${nLetters} letter pixels at ${Math.round(nR / nLetters)},${Math.round(nG / nLetters)},${Math.round(nB / nLetters)} (the name's ink worn to ${(wear * 100).toFixed(0)}% on a panel at ${Math.round(panelR)},${Math.round(panelG)},${Math.round(panelB)}), ground rel ${(nGround / nGroundN).toFixed(3)}`);
+					if (nr2 < MIN_RATIO) problems.push(`${label}: the plate's note line only reaches ${nr2.toFixed(1)}:1 against the panel it sits on`);
+				}
+			}
+		}
 	}
 };
 
