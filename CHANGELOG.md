@@ -1,6 +1,21 @@
 # Changelog
 
-## 0.188.0 — 2026-12-07 · Five of the Villa's lamps now actually light it
+
+## 0.189.0 — three ravens on a table in the museum
+
+The master wanted several ravens built and stood side by side to choose between. There are three now, on a table in
+the Museum, each with its own card:
+
+- **The villa's own bird** — the one already in the garden, the same geometry.
+- **Cut from one block** — fewer, larger pieces, closer to how the Villa's own raven is made.
+- **Feather by feather** — 117 pieces, the plumage modelled rather than suggested.
+
+Four standing cameras were added so they can be looked at from the entrance and up close: `ravenall`,
+`ravenbird`, `ravenstone`, `ravenfeathers`.
+
+Also fixed on the way: the stone raven's plinth and the feathered raven's bill were built with no parent and were
+left at the world origin, so the stone bird stood 15 cm above its table. `tools/museumcheck.js` now checks that
+every exhibit is complete and seated, and was proved to catch the fault.## 0.188.0 — 2026-12-07 · Five of the Villa's lamps now actually light it
 
 - **Two of the terrace bollards and three of the festoon lamps were burning and throwing no light at all.** Not a little
   less light: switching them on changed exactly zero pixels at a stand two metres in front of them. Alone, with every
