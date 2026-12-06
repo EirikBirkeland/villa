@@ -66,9 +66,16 @@ export function buildRavenFable(scene, mats, { long = 0.52, tag = 0 } = {}) {
 
 	// The teardrop. Overlapping ellipsoids rather than one, because a single ellipsoid shades as one clean
 	// gradient and reads as a ball; four of them give a shoulder, a breast and a rump.
-	ball("Torso", { diameterX: 0.125, diameterY: 0.13, diameterZ: 0.24, py: 0.165 }, body);
-	ball("Chest", { diameterX: 0.115, diameterY: 0.125, diameterZ: 0.15, py: 0.185, pz: 0.055 }, body);
-	ball("Rump", { diameterX: 0.09, diameterY: 0.08, diameterZ: 0.16, py: 0.15, pz: -0.085 }, body);
+	//
+	// The proportions were looked at and changed. The first cut was 0.125 wide by 0.13 deep over a 0.24 length,
+	// which made the body very nearly a circle from the side and a sphere from the front: a fat pigeon, not a
+	// raven. A raven is a WEDGE — deep through the shoulders, narrow on the flank, and drawn in toward the tail.
+	// So the body is shallower top to bottom, narrower across, and the breast is pushed forward of the shoulder
+	// rather than sitting on top of it. The rump used to be the widest part of the whole bird, which is backwards:
+	// a bird tucks in at the rear, it does not flare.
+	ball("Torso", { diameterX: 0.108, diameterY: 0.116, diameterZ: 0.245, py: 0.168 }, body);
+	ball("Chest", { diameterX: 0.1, diameterY: 0.112, diameterZ: 0.155, py: 0.176, pz: 0.062 }, body);
+	ball("Rump", { diameterX: 0.078, diameterY: 0.072, diameterZ: 0.16, py: 0.152, pz: -0.092 }, body);
 	ball("Neck", { diameterX: 0.07, diameterY: 0.1, diameterZ: 0.075, py: 0.235, pz: 0.095 }, body);
 
 	// The skull is an ovoid, deeper at the back of the jaw than a ball would be.
@@ -127,9 +134,15 @@ export function buildRavenFable(scene, mats, { long = 0.52, tag = 0 } = {}) {
 		parts.push(poly(scene, `ravenFable${name}${tag}`, { positions, indices, uvs, mat: mats.ravenSheen, parent: onto }));
 	};
 
-	// The tail: long, narrow, a shallow diamond section, widest two-thirds of the way back, closing to a point,
-	// sloping slightly down. A raven does not fan. Written relative to TAILROOT so the node can cock it.
-	loft("Tail", [[-0.1, 0.148, 0.02, 0.008], [-0.22, 0.131, 0.032, 0.005], [-0.29, 0.121, 0.026, 0.003], [-0.335, 0.115, 0, 0]]
+	// The tail: long, narrow, a shallow diamond section, sloping slightly down. A raven does not fan.
+	//
+	// It was a needle. The last ring closed to w=0, h=0 — the trick that seals a loft, since four points in one
+	// place make a cap — but it sealed it from a width of 0.026, so the whole rear of the bird came to a thorn.
+	// Seen from the side that is what the picture showed: a spike off the back of a pigeon. A raven's tail is
+	// CUNEIFORM, wedge-shaped: narrow where it leaves the body, broadening as it goes back, and ending broad and
+	// nearly square. So it now holds its full width to two thirds of the way along and only seals over the last
+	// couple of centimetres. Written relative to TAILROOT so the node can cock it.
+	loft("Tail", [[-0.1, 0.148, 0.021, 0.011], [-0.2, 0.136, 0.031, 0.009], [-0.27, 0.127, 0.037, 0.0075], [-0.322, 0.12, 0.04, 0.006], [-0.345, 0.117, 0, 0]]
 		.map(([z, y, w, h]) => [[0, y + h - TAILROOT.y, z - TAILROOT.z], [w, y - TAILROOT.y, z - TAILROOT.z], [0, y - h - TAILROOT.y, z - TAILROOT.z], [-w, y - TAILROOT.y, z - TAILROOT.z]]), false, tail);
 
 	for (const s of [1, -1]) {
