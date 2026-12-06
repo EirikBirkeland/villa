@@ -17621,3 +17621,11 @@ released anyway. All 64 walkable files in `releases/v0.187.9/` are now byte-iden
 Worth keeping: after a release, comparing the release folder file by file against the working tree is two lines of
 `cmp`, and it is the only check so far that caught a fix left behind on the shelf. If a future hand adds one thing to
 the end-of-session battery, make it that.
+
+**The shelf-vs-this-folder comparison is now a check, not a habit.** `tools/releasecheck.js` reads the
+`walkable_items` line out of `release.sh` — the same trick `tools/switchlist.js` uses with the address-bar switches, so
+the two lists cannot drift — and compares every one of those files, byte for byte, against the newest folder on the
+shelf. Clean it says `newest release v0.187.9 against this folder: 64 files byte-identical, 0 different, 0 not copied`.
+Proved by making today's fault again — one added line in `src/materials.js`, which is precisely a fix that did not ship:
+`the newest release on the shelf, v0.187.9, is not this Villa: 1 file(s) differ — src/materials.js`, exit 1, restored.
+It also notes, without faulting, that `release.sh` names an `assets` folder this Villa does not have.

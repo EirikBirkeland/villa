@@ -19,6 +19,8 @@
 //                  what the menu fetches for `?v=<version>`.
 //   THE COPY       every local file the release's own index.html asks for is in that folder — a file the Villa
 //                  started loading after release.sh's list was last read is exactly how a released copy goes blank.
+//   THE NEWEST COPY  every file release.sh says it copies is compared byte for byte against the newest folder
+//                  on the shelf, because a fix can be committed and never shipped.
 //   THE PICTURE    the newest previews are weighed with the same floors release.sh uses, so a shelf that has been
 //                  tampered with or half-copied shows up as a flat or black frame.
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
@@ -127,6 +129,51 @@ if (pictureCount > 0) {
 		const luma = sum / total;
 		if (bins.size < 250 || luma < 40 || luma > 220) problems.push(`v${r.version}: preview.png is ${bins.size} colour bins at luminance ${luma.toFixed(1)} — that is not the Villa`);
 	}
+}
+
+// THE NEWEST COPY IS THIS FOLDER. A fix can be made, committed, and never shipped: the teak dedupe of December 2026
+// sat in `src/materials.js` through two releases because `release.sh` had copied the folder before it, and the menu
+// went on offering the older Villa as the newest thing there is. Nothing but a file-by-file comparison says so, so
+// this does it: every file `release.sh` says it copies is compared, byte for byte, against the newest folder on the
+// shelf. The list is read out of `release.sh` rather than restated, so the two cannot drift apart.
+const script = existsSync("release.sh") ? readFileSync("release.sh", "utf8") : "";
+const itemList = script.match(/^walkable_items="([^"]+)"/m);
+if (!itemList) {
+	problems.push("release.sh's list of walkable files could not be read, so the newest release could not be compared with this folder — fix this check before believing it");
+} else if (!list.length) {
+	// nothing listed, nothing to compare; the ledger phase has already said so
+} else {
+	const newest = list[0];
+	const here = [];
+	const absent = [];
+	const walk = (dir, base) => {
+		for (const entry of readdirSync(join(".", dir), { withFileTypes: true })) {
+			const rel = `${base}/${entry.name}`;
+			if (entry.isDirectory()) walk(join(dir, entry.name), rel);
+			else here.push(rel);
+		}
+	};
+	for (const item of itemList[1].split(/\s+/)) {
+		if (!existsSync(join(".", item))) {
+			absent.push(item);
+			continue;
+		}
+		if (statSync(join(".", item)).isDirectory()) walk(item, item);
+		else here.push(item);
+	}
+	const same = [];
+	const changed = [];
+	const leftOut = [];
+	for (const f of here) {
+		const inRelease = join(shelf, `v${newest.version}`, f);
+		if (!existsSync(inRelease)) leftOut.push(f);
+		else if (!readFileSync(join(".", f)).equals(readFileSync(inRelease))) changed.push(f);
+		else same.push(f);
+	}
+	if (changed.length) problems.push(`the newest release on the shelf, v${newest.version}, is not this Villa: ${changed.length} file(s) differ — ${changed.slice(0, 8).join(", ")}${changed.length > 8 ? "..." : ""}`);
+	if (leftOut.length) problems.push(`v${newest.version} is missing ${leftOut.length} file(s) this folder has: ${leftOut.slice(0, 8).join(", ")}`);
+	if (absent.length) notes.push(`release.sh names [${absent.join(", ")}] which this folder does not have — harmless until it does`);
+	console.log(`newest release v${newest.version} against this folder: ${same.length} files byte-identical, ${changed.length} different, ${leftOut.length} not copied`);
 }
 
 console.log(`${copiesChecked} released copies asked for their own files, and ${pictureCount} previews weighed as pictures`);
