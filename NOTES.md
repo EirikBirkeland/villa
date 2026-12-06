@@ -17500,3 +17500,38 @@ berm ends — tuft vertices by distance from the channel's centre line read 11 w
 is 1.1 to 2.1 m wide), 112 in the next metre, and then it climbs (`pictures/tmp/streamband.js`). Nothing is bare that
 was meant to be green. Its item 1 is the un-convolved sky above. Its item 2, the veil's straight corners at the mouth,
 stands, and its item 4, the trickle's volume, waits on the owner.
+
+## `tools/flicker.js --all`: the owner's flicker complaint now has a guard over the whole standing set, 2026-12-07
+
+Both of the edict's flicker complaints were depth quarrels, and the tool that measures that class — hold a stand still,
+photograph it six times, count the pixels that will not settle — could only ever be pointed at **one stand at a time**.
+So it had no pass or fail, and a fault anywhere else in the garden would have waited for someone to walk there.
+
+`node tools/flicker.js --all [hour] [frames] [base url]` now walks every line of `tools/cameras.txt`, in one running
+page: the visitor is stood at each line in turn and the frames are shot there, which takes about four minutes instead of
+the quarter of an hour a reload per camera would. The room under the lawn is a second pass opened once with `down=1`,
+and the lift gets its sixteen seconds. Each pass runs with `float=1` as well as `still=1`, so the camera is pinned
+exactly where the file puts it, and the camera's position is read back after the frames: **a stand the Villa moves with
+nobody pressing a key is reported as a fault in its own right**, because an unprompted camera move is the same family of
+fault as an unsettled pixel. That rule earned its place at the first run — it said out loud that the `deck` camera's
+height in the file is not the height the Villa puts a visitor at, since `?view=` settles a visitor onto the deck under
+them (+0.54 m there). Every one of the 41 stands currently settles between frames: `nothing flickers: 41 stands`.
+
+**Proved by putting a fault back, not by the pass.** The natural injection — clone a wall mesh exactly onto itself and
+give it another colour, which is "two faces in one plane" — does nothing, and knowing why matters: a *still* camera draws
+two coincident faces the same way every frame, so coplanar geometry quarrels while the visitor walks and not while they
+stand. Coplanarity is `tools/coplanar.js`'s business; what `flicker.js` weighs is frame-to-frame change. So the
+injection was the fault session eighty-four named as the tool's real reason for existing: `pool.animate(time +
+performance.now() * 0.001, delta)`, water told to move in a scene told to hold still. The sweep answered
+`FAULT pool will not settle: 8356 px of 230400 (3.63%)`, and named `home` at 0.63%, `colonnade` at 0.32% and `west` at
+0.11% for the same water seen further off, while the thirteen stands under the garden stayed at 0 px because there is no
+pool under them. Exit 1. Restored, the pool stand reads 0 again.
+
+`--all` also takes a base url, which is how a guard is shown to work against an old release rather than against the
+current one — `node tools/flicker.js "5.6,1.6,-19,0,-0.14" 17.5 6 "" http://localhost:8090/villa/releases/v0.100.1`
+photographs the store's face in that release. (That release came back at 0.00%: the panel flicker was older than it, so
+that route stands ready for the next fault rather than proving this one.)
+
+**Run it after** any change to the render loop in `src/main.js`, to anything handed `still ? 0 : time`, to a post-process
+or the grain, to a camera or pointer handler, or to any animation that might keep running when the Villa is told to hold
+still.
