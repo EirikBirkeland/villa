@@ -50,6 +50,7 @@ import { makeFrog, makeTurtle, joinParts, makeCockroach, scurry } from "./creatu
 import { buildBird } from "./raven.js";
 import { buildRavenStone } from "./raven-stone.js";
 import { buildRavenFeathers } from "./raven-feathers.js";
+import { buildRavenFable } from "./raven-fable.js";
 import { build as buildRoachModel } from "../models/cockroach-proplathe.js";
 import { box, plane } from "./mesh.js";
 import { patchToneCurve } from "./tone.js";
@@ -154,6 +155,13 @@ const OBJECTS = {
 	},
 	ravenfeathers: (scene, mats, long, parent) => {
 		const bird = buildRavenFeathers(scene, mats, { long, tag: 0, rows: num("rows", 7) });
+		bird.root.parent = parent;
+		return bird;
+	},
+	ravenfable: (scene, mats, long, parent) => {
+		// The bird Claude Fable 5.2 was asked for: realistic, slightly menacing, because the master said the raven
+		// is the face of the Villa. Lofted wings and primaries rather than plates, and a throat pouch.
+		const bird = buildRavenFable(scene, mats, { long, tag: 0 });
 		bird.root.parent = parent;
 		return bird;
 	},

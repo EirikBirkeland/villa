@@ -2037,13 +2037,21 @@ export function createMaterials(scene) {
 	mats.ravenFeather.albedoColor = paint([19, 21, 28]);
 	mats.ravenFeather.emissiveColor = new Color3(0.007, 0.008, 0.012);
 	mats.ravenFeather.specularIntensity = 0.5;
-	mats.ravenSheen = pbr(scene, "ravenSheen", { roughness: 0.24, metalness: 0.42, environmentalIntensity: 1.3 });
-	mats.ravenSheen.albedoColor = paint([30, 40, 66]);
-	mats.ravenSheen.emissiveColor = new Color3(0.01, 0.014, 0.026);
-	// The blue-green oil of a raven's wing, if this build of Babylon will take it. It is not needed — the gloss
-	// and the blue albedo do most of the work on their own — so it is tried and not relied on.
-	mats.ravenSheen.iridescence = 0.55;
-	mats.ravenSheen.iridescenceIntensity = 0.6;
+	// THE WING, AND A LESSON ABOUT COLOUR. This used to be `paint([30, 40, 66])` — a solid blue — on the theory
+	// that the gloss and the blue albedo would between them suggest the oil of a raven's wing. Looked at, it did
+	// not suggest oil: it put a bright blue patch on the flank of every bird in the Villa, which reads as a jay or
+	// as a mistake, and it was the first thing the eye landed on in all three of the earlier raven candidates.
+	//
+	// A real raven is black everywhere, and the wing shows a faint purple-to-green oil only where the light catches
+	// it. So the albedo is now almost the same dark neutral as the feather, the gloss does the work, and the shift
+	// comes from iridescence rather than from paint. `environmentalIntensity` comes down with it: a metalness of
+	// 0.42 under a strong sky multiplies whatever colour is underneath, so a dark albedo is what keeps the wing
+	// dark rather than a highlight.
+	mats.ravenSheen = pbr(scene, "ravenSheen", { roughness: 0.26, metalness: 0.4, environmentalIntensity: 0.9 });
+	mats.ravenSheen.albedoColor = paint([21, 22, 27]);
+	mats.ravenSheen.emissiveColor = new Color3(0.008, 0.009, 0.012);
+	mats.ravenSheen.iridescence = 0.5;
+	mats.ravenSheen.iridescenceIntensity = 0.5;
 	// The bill, the shanks and the toes: horn, which is darker than the feather and a little waxy.
 	mats.ravenBill = pbr(scene, "ravenBill", { roughness: 0.42, environmentalIntensity: 0.7 });
 	mats.ravenBill.albedoColor = paint([26, 24, 23]);
