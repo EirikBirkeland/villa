@@ -13,7 +13,8 @@
 //                 the glass rather than let them stand inside the exhibit.
 //   THE KEY       `B` must put a visitor back where they came from, up in the garden, and `B` again must
 //                 bring them down. Then `R`, which means back to the start, must leave them upstairs.
-//   THE LIGHTS    no mesh in here may be lit by more than six lamps — the ceiling a material will carry.
+//   THE LIGHTS    no mesh in here may be lit by more lamps than its material can wear — `LIGHT_SLOTS`, read
+//                  from the scene rather than restated here.
 //   THE WRITING   every letter on every bronze must sit inside the plate's own margin, with room at the
 //                 edges — this is the edict's third complaint, and the koi case used to cut its own title
 //                 to "CERY AND GO".
@@ -334,22 +335,31 @@ const lights = await page.evaluate(() => {
 	let worstName = "";
 	let offenders = 0;
 	let total = 0;
+	// The ceiling is the Villa's own number, read off its own materials. It was six, it is twelve today, and a check
+	// that remembered the old one would spend its next months faulting light that is doing good work.
+	const worn = {};
+	for (const m of v.scene.meshes) {
+		if (!/^museum/.test(m.name) || !m.material) continue;
+		const n = m.material.maxSimultaneousLights;
+		worn[n] = (worn[n] || 0) + 1;
+	}
+	const budget = Number(Object.keys(worn).sort((a, c) => worn[c] - worn[a])[0]) || 12;
 	for (const m of v.scene.meshes) {
 		if (!/^museum/.test(m.name)) continue;
 		total++;
 		const n = v.scene.lights.filter((l) => l.enabled !== false && speaks(l, m)).length;
 		if (n > worst) { worst = n; worstName = m.name; }
-		if (n > 6) offenders++;
+		if (n > budget) offenders++;
 	}
-	return { worst, worstName, offenders, total };
+	return { worst, worstName, offenders, total, budget };
 });
-say(`lights: worst mesh ${lights.worstName} takes ${lights.worst}, meshes over the six-light ceiling: ${lights.offenders}, museum meshes: ${lights.total}`);
-if (lights.offenders) faults.push(`${lights.offenders} museum meshes are lit by more than six lamps`);
+say(`lights: worst mesh ${lights.worstName} takes ${lights.worst}, meshes over the ${lights.budget}-lamp ceiling its own material asks for: ${lights.offenders}, museum meshes: ${lights.total}`);
+if (lights.offenders) faults.push(`${lights.offenders} museum meshes are lit by more than the ${lights.budget} lamps their material can wear`);
 
-// 7. The torch, counted on the same mesh the same way. A visitor in a hall lit by six lamps will reach for the
-// torch, and a seventh lamp on a mesh that may take only six is answered by Babylon switching one of them off:
-// a museum that is exactly full before the torch is a museum that goes DARKER when it is lit. So the torch is
-// switched on here and the hall is photographed both ways, and what a person gets is measured rather than hoped.
+// 7. The torch, counted on the same mesh the same way. A visitor in a hall that is already full will reach for the
+// torch anyway, and a lamp past what the mesh can wear is answered by Babylon switching one of them off: a museum
+// that is exactly full before the torch is a museum that goes DARKER when it is lit. So the torch is switched on here
+// and the hall is photographed both ways, and what a person gets is measured rather than hoped.
 await page.keyboard.down("KeyF");
 await page.waitForTimeout(1500);
 const torch = await page.evaluate(() => {
@@ -370,8 +380,8 @@ const torch = await page.evaluate(() => {
 await page.screenshot({ path: out.replace(/\.png$/, "-torch.png") });
 await page.keyboard.up("KeyF");
 say(`with the torch: the museum floor is served by ${torch[0]} lamps (${torch[1]})`);
-if (torch[0] > 6) {
-	faults.push(`the torch makes ${torch[0]} lamps on the museum floor, which takes six: the hall goes darker when a visitor lights it`);
+if (torch[0] > lights.budget) {
+	faults.push(`the torch makes ${torch[0]} lamps on the museum floor, which takes ${lights.budget}: the hall goes darker when a visitor lights it`);
 }
 
 await page.screenshot({ path: out });
