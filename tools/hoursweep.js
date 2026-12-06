@@ -27,7 +27,7 @@
 // Third, no pixel coordinates are carried between the page and the picture: the engine renders at its own
 // resolution and a screenshot comes back at the viewport's, and scaling one by the other and wrapping past the
 // row is how a lawn once got reported as a green sky a second time.
-import { chromium } from "playwright-core";
+import { launchBrowser, settle } from "./browser.js";
 import { PNG } from "pngjs";
 import fs from "fs";
 
@@ -37,17 +37,14 @@ const TO = process.argv[4] !== undefined ? Number(process.argv[4]) : 23;
 const STEP = process.argv[5] ? Number(process.argv[5]) : 1;
 const W = 480, H = 270;
 
-const browser = await chromium.launch({
-	executablePath: "/usr/bin/chromium",
-	args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"],
-});
+const { browser: browser } = await launchBrowser();
 
 const rows = [];
 for (let hour = FROM; hour <= TO; hour += STEP) {
 	const page = await browser.newPage({ viewport: { width: W, height: H } });
 	await page.goto(`http://localhost:8090/villa/index.html?view=${VIEW}&hour=${hour}&still=1`, { waitUntil: "domcontentloaded" });
 	await page.waitForFunction(() => window.__villa && window.__villa.scene.isReady(), null, { timeout: 120000 });
-	await page.waitForTimeout(7000);
+	await settle(page);
 	const file = `/tmp/sweep-${String(hour).replace(".", "_")}.png`;
 	await page.screenshot({ path: file });
 

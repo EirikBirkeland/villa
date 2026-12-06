@@ -11,7 +11,7 @@
 // whole-frame mean before and after the materials are raised from six slots to thirteen.
 //
 //   node tools/lightslots.js ["x,y,z,yaw,pitch"] [hour] [part of a lamp name] [strength to test]
-import { chromium } from "playwright-core";
+import { launchBrowser, settle } from "./browser.js";
 import { PNG } from "pngjs";
 import fs from "fs";
 
@@ -20,14 +20,11 @@ const HOUR = process.argv[3] || "22";
 const MATCH = process.argv[4] || "lampPostLight";
 const FLAME = process.argv[5] ? Number(process.argv[5]) : 115;
 
-const b = await chromium.launch({
-	executablePath: "/usr/bin/chromium",
-	args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"],
-});
+const { browser: b } = await launchBrowser();
 const page = await b.newPage({ viewport: { width: 480, height: 270 } });
 await page.goto(`http://localhost:8090/villa/index.html?view=${VIEW}&hour=${HOUR}&still=1`, { waitUntil: "domcontentloaded" });
 await page.waitForFunction(() => window.__villa && window.__villa.scene.isReady(), null, { timeout: 120000 });
-await page.waitForTimeout(9000);
+await settle(page);
 
 const names = await page.evaluate((m) => window.__villa.scene.lights.filter((l) => l.name.includes(m)).map((l) => l.name), MATCH);
 if (!names.length) { console.log(`no lamp whose name holds "${MATCH}"`); process.exit(1); }

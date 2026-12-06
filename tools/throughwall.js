@@ -10,7 +10,7 @@
 // lamp that has to be kept outside, and `excludeMeshes` is how.
 //
 //   node tools/throughwall.js ["x,y,z,yaw,pitch"] [hour] [world point on the wall]
-import { chromium } from "playwright-core";
+import { launchBrowser, settle } from "./browser.js";
 import { PNG } from "pngjs";
 import fs from "fs";
 
@@ -19,14 +19,11 @@ const HOUR = process.argv[3] || "22";
 const POINT = (process.argv[4] || "-2.5,1.8,-12.0").split(",").map(Number);
 const MATCH = "backLanternLight";
 
-const b = await chromium.launch({
-	executablePath: "/usr/bin/chromium",
-	args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"],
-});
+const { browser: b } = await launchBrowser();
 const page = await b.newPage({ viewport: { width: 480, height: 270 } });
 await page.goto(`http://localhost:8090/villa/index.html?view=${VIEW}&hour=${HOUR}&still=1`, { waitUntil: "domcontentloaded" });
 await page.waitForFunction(() => window.__villa && window.__villa.scene.isReady(), null, { timeout: 120000 });
-await page.waitForTimeout(9000);
+await settle(page);
 
 const names = await page.evaluate((m) => window.__villa.scene.lights.filter((l) => l.name.includes(m)).map((l) => l.name), MATCH);
 if (!names.length) { console.log(`no lamp whose name holds "${MATCH}"`); process.exit(1); }

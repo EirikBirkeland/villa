@@ -7,19 +7,16 @@
 // the nearest real light is from it. A glow with no light within a metre or so is a painted bulb.
 //
 //   node tools/lamplight.js [hour]
-import { chromium } from "playwright-core";
+import { launchBrowser, settle } from "./browser.js";
 
 const HOUR = process.argv[2] || "22";
 const GLOW = ["lampGlow", "poolLamp", "lanternGlass"];
 
-const browser = await chromium.launch({
-	executablePath: "/usr/bin/chromium",
-	args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"],
-});
+const { browser: browser } = await launchBrowser();
 const page = await browser.newPage({ viewport: { width: 320, height: 200 } });
 await page.goto(`http://localhost:8090/villa/index.html?hour=${HOUR}&still=1`, { waitUntil: "domcontentloaded" });
 await page.waitForFunction(() => window.__villa && window.__villa.scene.isReady(), null, { timeout: 120000 });
-await page.waitForTimeout(6000);
+await settle(page);
 
 const report = await page.evaluate((names) => {
 	const V = window.__villa;

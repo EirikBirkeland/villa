@@ -10,7 +10,7 @@
 // FAN= is a list of bearings to stand at, degrees from north; the Villa's own compass is used, so the sunset's
 // bearing is what `tools/cloudprobe.js` prints.
 
-import { chromium } from "playwright-core";
+import { launchBrowser, settle } from "./browser.js";
 import { PNG } from "pngjs";
 import fs from "node:fs";
 import { requireHeadroom } from "./headroom.js";
@@ -30,14 +30,11 @@ const PLACE = process.env.PLACE || "2.4,1.74,10.5";
 const PITCH = Number(process.env.PITCH || -0.4);
 const lum = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
-const browser = await chromium.launch({
-	executablePath: "/usr/bin/chromium",
-	args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"],
-});
+const { browser: browser } = await launchBrowser();
 const page = await browser.newPage({ viewport: { width: W, height: H } });
 await page.goto(`http://localhost:8090/villa/index.html?daylen=0&still=1`, { waitUntil: "domcontentloaded" });
 await page.waitForFunction(() => window.__villa && window.__villa.scene.isReady(), null, { timeout: 180000 });
-await page.waitForTimeout(7000);
+await settle(page);
 fs.mkdirSync(OUT, { recursive: true });
 
 const [x, y, z] = PLACE.split(",").map(Number);

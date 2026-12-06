@@ -14,7 +14,7 @@
 //
 // The camera's own pitch is the other way about from intuition: minus looks up. See tools/hoursweep.js.
 
-import { chromium } from "playwright-core";
+import { launchBrowser, settle } from "./browser.js";
 import { PNG } from "pngjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -44,14 +44,11 @@ const PATCH = process.env.PATCH || "";
 const SKYEL = process.env.SKYEL === undefined ? null : Number(process.env.SKYEL);
 const lum = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
-const browser = await chromium.launch({
-	executablePath: "/usr/bin/chromium",
-	args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"],
-});
+const { browser: browser } = await launchBrowser();
 const page = await browser.newPage({ viewport: { width: W, height: H } });
 await page.goto(`http://localhost:8090/villa/${BASE}?view=${VIEW}&daylen=0&still=1`, { waitUntil: "domcontentloaded" });
 await page.waitForFunction(() => window.__villa && window.__villa.scene.isReady(), null, { timeout: 180000 });
-await page.waitForTimeout(7000);
+await settle(page);
 
 fs.mkdirSync(OUT, { recursive: true });
 for (const hour of HOURS) {

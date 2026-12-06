@@ -7,16 +7,13 @@
 // strength and reach, so a black wall can be blamed on something with a name.
 //
 //   node tools/whowlights.js "<x,y,z,yaw,pitch>" [hours, comma separated]
-import { chromium } from "playwright-core";
+import { launchBrowser } from "./browser.js";
 
 const VIEW = process.argv[2] || "0,1.6,-19,0,0.06";
 const HOURS = (process.argv[3] || "10,17.5,22").split(",");
 const NAMED = process.argv[4] || "wallBackPart0,storeWallNorthPart1,backBand";
 
-const browser = await chromium.launch({
-	executablePath: "/usr/bin/chromium",
-	args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"],
-});
+const { browser: browser } = await launchBrowser();
 for (const hour of HOURS) {
 	const page = await browser.newPage({ viewport: { width: 400, height: 240 } });
 	await page.goto(`http://localhost:8090/villa/index.html?view=${VIEW}&hour=${hour}&still=1`, { waitUntil: "domcontentloaded" });

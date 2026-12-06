@@ -21,7 +21,7 @@
 // then not in most of the frame. Nothing else about the Villa is special here — the same day, the same
 // tone curve, the same sky material a visitor sees.
 
-import { chromium } from "playwright-core";
+import { launchBrowser, settle } from "./browser.js";
 import { PNG } from "pngjs";
 import fs from "node:fs";
 import { requireHeadroom } from "./headroom.js";
@@ -40,16 +40,13 @@ const point = (yaw) => ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 	[Math.round((((180 - (yaw * 180) / Math.PI) % 360) + 360) % 360 / 45) % 8];
 const W = 480, H = 300;
 
-const browser = await chromium.launch({
-	executablePath: "/usr/bin/chromium",
-	args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"],
-});
+const { browser: browser } = await launchBrowser();
 const page = await browser.newPage({ viewport: { width: W, height: H } });
 await page.goto(
 	`http://localhost:8090/villa/${process.env.BASE || "index.html"}?view=${STAND.join(",")}&hour=${HOUR}&daylen=0&clouds=0&float=1&fov=${FOV}${EXP}`,
 	{ waitUntil: "domcontentloaded" });
 await page.waitForFunction(() => window.__villa && window.__villa.scene.isReady(), null, { timeout: 180000 });
-await page.waitForTimeout(6000);
+await settle(page);
 
 const lum = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 const hueName = ([r, g, b]) => {

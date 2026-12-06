@@ -21,7 +21,7 @@
 import fs from "fs";
 import path from "path";
 import { pathToFileURL } from "url";
-import { chromium } from "playwright-core";
+import { launchPageOnly } from "./browser.js";
 import { requireHeadroom } from "./headroom.js";
 
 const argv = process.argv.slice(2);
@@ -32,17 +32,15 @@ const readFlag = (name, dflt) => {
 };
 const hasFlag = (name) => argv.includes(`--${name}`);
 
-const flags = [
-	"--no-sandbox",
-	"--disable-dev-shm-usage",
-	"--disable-gpu",
-	"--use-gl=swiftshader",
-];
+// NO RASTERISER IS ASKED FOR HERE, and that is not software rendering: this tool never draws the Villa. It
+// reads a search page, so it needs a browser and nothing else. It used to ask for `--use-gl=swiftshader`,
+// which is software rendering and is banned in this folder; `launchPageOnly` asks for no GL at all.
+// `tools/browser.js` is where the GPU comes from for everything that does draw.
 
 /** Read one search page, or one sound page, and hand back what the site put in it. */
 export async function withPage(run) {
 	requireHeadroom();
-	const browser = await chromium.launch({ executablePath: "/usr/bin/chromium", args: flags });
+	const { browser } = await launchPageOnly();
 	const page = await browser.newPage({ viewport: { width: 1200, height: 1000 } });
 	try {
 		return await run(page);

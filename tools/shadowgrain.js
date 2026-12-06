@@ -11,7 +11,7 @@
 //   node tools/shadowgrain.js [hours]
 import fs from "node:fs";
 import { PNG } from "pngjs";
-import { chromium } from "playwright-core";
+import { launchBrowser } from "./browser.js";
 
 const HOURS = (process.argv[2] || "8,10,17").split(",").map(Number);
 const W = 640, H = 360;
@@ -53,10 +53,7 @@ function grain(img) {
 	};
 }
 
-const browser = await chromium.launch({
-	executablePath: "/usr/bin/chromium",
-	args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"],
-});
+const { browser: browser } = await launchBrowser();
 const rows = [];
 for (const v of VIEWS) {
 	for (const hour of HOURS) {

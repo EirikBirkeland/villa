@@ -12,7 +12,7 @@
 // finds there (which is the honest test for "is that the sky or is that a palm").
 //
 //   node tools/skyprobe.js [hour] [pitch, comma separated]
-import { chromium } from "playwright-core";
+import { launchBrowser, settle } from "./browser.js";
 import { PNG } from "pngjs";
 import fs from "fs";
 
@@ -20,17 +20,14 @@ const HOUR = process.argv[2] || "12";
 const PITCHES = (process.argv[3] || "1.2,0.7,0.3,0,-0.4").split(",").map(Number);
 const STAND = "-4,1.6,10";
 
-const b = await chromium.launch({
-	executablePath: "/usr/bin/chromium",
-	args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"],
-});
+const { browser: b } = await launchBrowser();
 for (const pitch of PITCHES) {
 	const view = `${STAND},0,${pitch}`;
 	const ctx = await b.newContext({ viewport: { width: 480, height: 270 } });
 	const p = await ctx.newPage();
 	await p.goto(`http://localhost:8090/villa/index.html?view=${view}&hour=${HOUR}&still=1`, { waitUntil: "domcontentloaded" });
 	await p.waitForFunction(() => window.__villa && window.__villa.scene.isReady(), null, { timeout: 120000 });
-	await p.waitForTimeout(8000);
+	await settle(p);
 	const t = await p.evaluate(() => {
 		const V = window.__villa, tally = {};
 		for (const y of [6, 20, 40, 60]) {

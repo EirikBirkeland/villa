@@ -7,7 +7,7 @@
 // neighbour. A banded patch has few shades and hard steps; a dithered one has many shades and only soft ones.
 //
 //   node tools/grades.js ["x,y,z,yaw,pitch"] [hour] [fraction of width for the patch]
-import { chromium } from "playwright-core";
+import { launchBrowser, settle } from "./browser.js";
 import { PNG } from "pngjs";
 import fs from "fs";
 
@@ -15,16 +15,13 @@ const VIEW = process.argv[2] || "5.6,1.6,-19,0,-0.14";
 const HOUR = process.argv[3] || "10";
 const SPAN = process.argv[4] ? Number(process.argv[4]) : 0.12;
 
-const b = await chromium.launch({
-	executablePath: "/usr/bin/chromium",
-	args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"],
-});
+const { browser: b } = await launchBrowser();
 const page = await b.newPage({ viewport: { width: 1280, height: 960 } });
 
 const read = async (dial, tag) => {
 	await page.goto(`http://localhost:8090/villa/index.html?view=${VIEW}&hour=${HOUR}&still=1&dither=${dial}${process.env.EXTRA || ""}`, { waitUntil: "domcontentloaded" });
 	await page.waitForFunction(() => window.__villa && window.__villa.scene.isReady(), null, { timeout: 180000 });
-	await page.waitForTimeout(11000);
+	await settle(page);
 	const f = `/tmp/grades-${tag}.png`;
 	await page.screenshot({ path: f });
 	const img = PNG.sync.read(fs.readFileSync(f));

@@ -19,7 +19,7 @@
 // In the JavaScript these names are in scope: `scene`, `day`, `light` (the sun or moon), `hemi` (the sky's
 // fill), `bounce`, and `sky`.
 
-import { chromium } from "playwright-core";
+import { launchBrowser, settle } from "./browser.js";
 import { PNG } from "pngjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -48,15 +48,12 @@ const BASE = process.env.BASE || "http://localhost:8090/villa/index.html";
 const OUT = process.env.OUT || "pictures/tmp/whichlamp";
 const lum = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
-const browser = await chromium.launch({
-	executablePath: "/usr/bin/chromium",
-	args: ["--no-sandbox", "--disable-dev-shm-usage", "--use-angle=vulkan", "--enable-features=Vulkan", "--ignore-gpu-blocklist", "--hide-scrollbars"],
-});
+const { browser } = await launchBrowser({ extra: ["--ignore-gpu-blocklist", "--hide-scrollbars"] });
 const page = await browser.newPage({ viewport: { width: W, height: H } });
 page.on("pageerror", (e) => console.log("PAGEERROR", String(e).split("\n")[0]));
 await page.goto(`${BASE}?view=${VIEW}&daylen=0&still=1`, { waitUntil: "load", timeout: 180000 });
 await page.waitForFunction(() => window.__villa && window.__villa.scene.isReady(), null, { timeout: 180000 });
-await page.waitForTimeout(7000);
+await settle(page);
 
 fs.mkdirSync(OUT, { recursive: true });
 let base = null;

@@ -16,7 +16,7 @@
 //   node tools/sharpness.js ["x,y,z,yaw,pitch"] [hour] ["query, query, ..."]
 // e.g. node tools/sharpness.js "0,1.6,14,0,-0.03" 10 "msaa=1,msaa=4,msaa=8"
 //      node tools/sharpness.js "0,0.9,6.5,0,-0.16" 10 "aniso=1,aniso=4,aniso=8,aniso=16"
-import { chromium } from "playwright-core";
+import { launchBrowser, settle } from "./browser.js";
 import { PNG } from "pngjs";
 import fs from "fs";
 
@@ -25,10 +25,7 @@ const HOUR = process.argv[3] || "10";
 const CASES = (process.argv[4] || "msaa=1,msaa=4,msaa=8").split(",").map((s) => s.trim());
 const W = 640, H = 360;
 
-const browser = await chromium.launch({
-	executablePath: "/usr/bin/chromium",
-	args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"],
-});
+const { browser } = await launchBrowser();
 
 function measure(img) {
 	const { width: w, height: h, data } = img;
@@ -59,7 +56,7 @@ for (const q of CASES) {
 	const page = await browser.newPage({ viewport: { width: W, height: H } });
 	await page.goto(`http://localhost:8090/villa/index.html?view=${VIEW}&hour=${HOUR}&still=1&${q}`, { waitUntil: "domcontentloaded" });
 	await page.waitForFunction(() => window.__villa && window.__villa.scene.isReady(), null, { timeout: 120000 });
-	await page.waitForTimeout(11000);
+	await settle(page);
 	const file = `/tmp/sharp-${q.replace(/[^a-z0-9]/gi, "")}.png`;
 	await page.screenshot({ path: file });
 	const state = await page.evaluate(() => ({

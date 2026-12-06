@@ -14,7 +14,7 @@
 //   node tools/matchowner.js <picture.png> [candidates|all] [hours]
 import fs from "node:fs";
 import { PNG } from "pngjs";
-import { chromium } from "playwright-core";
+import { launchBrowser } from "./browser.js";
 
 const PICTURE = process.argv[2] || "owner-flickering-wall.png";
 const WHICH = process.argv[3] || "owners";
@@ -99,10 +99,7 @@ for (const [r, label] of [[3, "row 4"], [4, "row 5"]]) {
 	console.log("   " + label + ": " + owner[r].map((c) => `(${c.map(Math.round).join(",")})`).join(" "));
 }
 
-const browser = await chromium.launch({
-	executablePath: "/usr/bin/chromium",
-	args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"],
-});
+const { browser: browser } = await launchBrowser();
 const results = [];
 for (const v of VIEWS) {
 	for (const hour of HOURS) {

@@ -17,7 +17,7 @@
 // Each reading is the middle of the frame, a hand's width across, so it is that elevation and not its
 // neighbours: the eye angle is left wide (1.15 radians) but the patch is small.
 
-import { chromium } from "playwright-core";
+import { launchBrowser, settle } from "./browser.js";
 import { PNG } from "pngjs";
 import fs from "node:fs";
 import { requireHeadroom } from "./headroom.js";
@@ -41,10 +41,7 @@ const W = 480, H = 300;
 const PATCH = 30;
 const lum = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
-const browser = await chromium.launch({
-	executablePath: "/usr/bin/chromium",
-	args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"],
-});
+const { browser: browser } = await launchBrowser();
 fs.mkdirSync(OUT, { recursive: true });
 const runs = {};
 let antiAz = null;
@@ -56,7 +53,7 @@ for (const base of BASES) {
 		`http://localhost:8090/villa/${base}?view=0,300,0,0,0&hour=${HOUR}&daylen=0&still=1&float=1&fov=1.15${process.env.EXTRA || ""}`,
 		{ waitUntil: "domcontentloaded" });
 	await page.waitForFunction(() => window.__villa && window.__villa.scene.isReady(), null, { timeout: 180000 });
-	await page.waitForTimeout(7000);
+	await settle(page);
 	antiAz = await page.evaluate((h) => {
 		window.__villa.day.set(h);
 		return window.__villa.day.state.az;

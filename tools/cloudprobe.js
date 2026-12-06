@@ -9,7 +9,7 @@
 //
 // The camera is the standing one unless VIEW= says otherwise: VIEW="x,y,z,yaw,pitch".
 
-import { chromium } from "playwright-core";
+import { launchBrowser, settle } from "./browser.js";
 import { requireHeadroom } from "./headroom.js";
 
 requireHeadroom();
@@ -22,14 +22,11 @@ if (!HOURS.length) {
 const VIEW = process.env.VIEW || "6,1.6,13,0.27,-0.45";
 const BASE = process.env.BASE || "index.html";
 
-const browser = await chromium.launch({
-	executablePath: "/usr/bin/chromium",
-	args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"],
-});
+const { browser: browser } = await launchBrowser();
 const page = await browser.newPage({ viewport: { width: 320, height: 200 } });
 await page.goto(`http://localhost:8090/villa/${BASE}?view=${VIEW}&daylen=0`, { waitUntil: "domcontentloaded" });
 await page.waitForFunction(() => window.__villa && window.__villa.scene.isReady(), null, { timeout: 180000 });
-await page.waitForTimeout(7000);
+await settle(page);
 
 for (const hour of HOURS) {
 	const report = await page.evaluate((h) => {

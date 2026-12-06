@@ -7,7 +7,7 @@
 // should be the palest thing in the frame.
 //
 //   node tools/interiordoor.js [outfile]
-import { chromium } from "playwright-core";
+import { launchBrowser } from "./browser.js";
 import fs from "node:fs";
 import { PNG } from "pngjs";
 
@@ -19,10 +19,7 @@ const VIEWS = [
 ];
 const eye = (v) => v.split(",").map(Number);
 
-const browser = await chromium.launch({
-	executablePath: "/usr/bin/chromium",
-	args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"],
-});
+const { browser: browser } = await launchBrowser();
 fs.mkdirSync(OUT.replace(/\/[^/]*$/, ""), { recursive: true });
 
 for (const { name, view } of VIEWS) {

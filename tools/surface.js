@@ -9,7 +9,7 @@
 // there to do.
 //
 //   node tools/surface.js ["x,y,z,yaw,pitch"] [hour] [mesh name]
-import { chromium } from "playwright-core";
+import { launchBrowser, settle } from "./browser.js";
 import { PNG } from "pngjs";
 import fs from "fs";
 
@@ -17,14 +17,11 @@ const VIEW = process.argv[2] || "5.6,1.6,-19,0,-0.14";
 const HOUR = process.argv[3] || "10";
 const MESH = process.argv[4] || "storeWallNorthPart1";
 
-const b = await chromium.launch({
-	executablePath: "/usr/bin/chromium",
-	args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"],
-});
+const { browser: b } = await launchBrowser();
 const page = await b.newPage({ viewport: { width: 1280, height: 960 } });
 await page.goto(`http://localhost:8090/villa/index.html?view=${VIEW}&hour=${HOUR}&still=1${process.env.EXTRA || ""}`, { waitUntil: "domcontentloaded" });
 await page.waitForFunction(() => window.__villa && window.__villa.scene.isReady(), null, { timeout: 180000 });
-await page.waitForTimeout(10000);
+await settle(page);
 // `PRE` runs in the page before anything is measured, so a material property can be tried without touching
 // the source: PRE='window.__villa.mats.plasterDark.reflectionIntensity = 0' node tools/surface.js ...
 if (process.env.PRE) await page.evaluate(process.env.PRE);

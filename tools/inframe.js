@@ -16,7 +16,7 @@
 // The camera used is the one the picture will be taken with, read out of the live page, so nothing here is
 // computed by hand from yaw and pitch.
 
-import { chromium } from "playwright-core";
+import { launchBrowser, settle } from "./browser.js";
 import { requireHeadroom } from "./headroom.js";
 
 requireHeadroom();
@@ -45,14 +45,11 @@ if (CAMS.has(VIEW)) {
 
 const url = `http://localhost:8090/villa/index.html?view=${view}&hour=${HOUR}&daylen=0&still=1${fov !== "-" ? `&fov=${fov}` : ""}${extra ? `&${extra}` : ""}`;
 
-const browser = await chromium.launch({
-	executablePath: "/usr/bin/chromium",
-	args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"],
-});
+const { browser: browser } = await launchBrowser();
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 await page.goto(url, { waitUntil: "domcontentloaded" });
 await page.waitForFunction(() => window.__villa && window.__villa.scene.isReady(), null, { timeout: 120000 });
-await page.waitForTimeout(7000);
+await settle(page);
 
 const rows = await page.evaluate((match) => {
 	const V = window.__villa, S = V.scene, cam = V.camera, eng = S.getEngine();

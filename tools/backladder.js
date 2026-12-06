@@ -24,7 +24,7 @@
 //
 // `still=1` is in the URL on purpose: with the day cycle running it rewrites every lamp from the hour on the
 // next frame and the ladder measures the cycle instead of the setting (see `tools/lampgain.js`).
-import { chromium } from "playwright-core";
+import { launchBrowser, settle } from "./browser.js";
 import { PNG } from "pngjs";
 import fs from "fs";
 
@@ -45,14 +45,11 @@ const BOXES = {
 	"ground strip": [0.0, 0.60, 1.0, 0.86],
 };
 
-const browser = await chromium.launch({
-	executablePath: "/usr/bin/chromium",
-	args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"],
-});
+const { browser: browser } = await launchBrowser();
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 await page.goto(`http://localhost:8090/villa/index.html?view=${VIEW}&hour=${HOUR}&still=1`, { waitUntil: "domcontentloaded" });
 await page.waitForFunction(() => window.__villa && window.__villa.scene.isReady(), null, { timeout: 120000 });
-await page.waitForTimeout(9000);
+await settle(page);
 
 const built = await page.evaluate((m) => {
 	const found = window.__villa.scene.lights.filter((l) => l.name.includes(m));

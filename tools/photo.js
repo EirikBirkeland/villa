@@ -48,10 +48,10 @@
 //	which is the unit that lied (see `glances` below). Every caller may keep passing it and it now means nothing
 //	stricter than "let the compositor have its first few frames".
 
-import { chromium } from "playwright-core";
 import fs from "node:fs";
 import { PNG } from "pngjs";
 import { requireHeadroom } from "./headroom.js";
+import { launchBrowser } from "./browser.js";
 
 requireHeadroom();
 
@@ -111,27 +111,21 @@ if (unknownName) {
 	process.exit(3);
 }
 
-const backends = [
-	["vulkan", ["--use-angle=vulkan", "--enable-features=Vulkan"]],
-	["the software rasteriser", ["--use-gl=swiftshader", "--enable-unsafe-swiftshader"]],
-];
-// Whole, three quarters, half. The middle step is there because a machine that refuses a third more pixels than
-// this one will often take these.
+// ONE BACKEND, AND IT IS THE GPU. This used to walk down from the GPU to the software rasteriser when a picture
+// came back flat, on the reasoning that a smaller or slower picture beats none. Software rendering is banned in
+// this folder now, so the ladder is gone: `tools/browser.js` starts the GPU or throws, and a flat picture here
+// is reported as a flat picture rather than retried on a different renderer.
+// The ladder that IS still here is the size one below, which is a different question and a fair one: a picture a
+// third smaller is still a picture of the same Villa.
 const steps = [1, 0.75, 0.5];
 // How many times one combination looks at the canvas, and how long it sits between looks. This is the real
 // patience, and it is in milliseconds — see `glances` above for why it is not in frames.
 
-const launch = (extra) =>
-	chromium.launch({
-		executablePath: "/usr/bin/chromium",
-		args: [
-			"--no-sandbox",
-			"--disable-dev-shm-usage",
-			...extra,
-			"--hide-scrollbars",
-			"--mute-audio",
-			"--force-device-scale-factor=1",
-		],
+// Every picture in this folder comes through here, so the flags every other tool needs live in `browser.js`
+// and are asked for once rather than copied again into this file.
+const launch = () =>
+	launchBrowser({
+		extra: ["--hide-scrollbars", "--mute-audio", "--force-device-scale-factor=1"],
 	});
 
 // How much colour a picture has. Sampled thin and capped early: a drawn frame runs into thousands of tints and
@@ -168,17 +162,16 @@ const sit = (count) => new Promise((done) => {
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const glances = [1500, 2000, 2000, 3000, 3000, 4000, 5000, 5000, 8000, 8000, 10000];
 
+// One rung per size. There is no longer a backend to walk down, because the GPU is the only renderer here.
 const attempts = [];
-for (const [backend, extra] of backends) {
-	for (const step of steps) attempts.push({ backend, extra, step });
-}
+for (const step of steps) attempts.push({ step });
 
 let go = 0;
 for (const a of attempts) {
 	const w = Math.round(width * a.step);
 	const h = Math.round(height * a.step);
 	go += 1;
-	const browser = await launch(a.extra);
+	const { browser } = await launch();
 	const page = await browser.newPage({ viewport: { width: w, height: h } });
 	page.on("pageerror", (e) => console.log("pageerror:", e.message));
 	await page.goto(shot, { waitUntil: "load", timeout: 120000 });

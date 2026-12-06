@@ -128,3 +128,13 @@ skyline     -23.6,1.62,1.5,1.57,-0.3   -
 # what you are looking at, and at half past nine it is faint enough to run out of bytes. `tools/pixels.js`
 # cannot see the terraces; `tools/terraces.js moonsky --hour 21.5 --more "clouds=0"` does, and the why of it is under OUTPUT DITHERING in src/main.js.
 moonsky     -8.4,1.7,15.5,3.14,-0.45    -
+
+# The three ravens on the museum table, one stand for each candidate and one for the table from the doorway.
+# The hall runs under the east lawn with its floor at -6.3, so these are the only stands in the file below the
+# garden. Each is stood where a visitor stops to read the card: 1.9 m back from the table, eye at 1.62 m above
+# the tiles, looking north and a little down. The last line is the table seen from the doorway, so the three can
+# be taken in together and the master's choice made from further back than the close ones allow.
+ravenall  17.6,-4.68,1.9,3.1416,-0.24 -
+ravenbird 18.7,-4.68,-0.4,1.42,-0.24  -
+ravenstone 19.6,-4.68,-0.4,1.5708,-0.24 -
+ravenfeathers 20.5,-4.68,-0.4,1.72,-0.24 -

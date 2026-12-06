@@ -10,7 +10,7 @@
 //
 //   node tools/shadowcrawl.js "<x,y,z,yaw,pitch>" [hour] [step] [probe list]
 // Probe lists are named in PROBES below; "room" are the surfaces of the main room's back wall.
-import { chromium } from "playwright-core";
+import { launchBrowser } from "./browser.js";
 import fs from "node:fs";
 import { PNG } from "pngjs";
 
@@ -56,10 +56,7 @@ const [x0, y0, z0, yaw, pitch] = VIEW.split(",").map(Number);
 const right = [Math.cos(yaw), 0, -Math.sin(yaw)];
 const stands = [-1, -0.5, 0, 0.5, 1].map((k) => `${(x0 + right[0] * STEP * k).toFixed(3)},${y0},${(z0 + right[2] * STEP * k).toFixed(3)},${yaw},${pitch}`);
 
-const browser = await chromium.launch({
-	executablePath: "/usr/bin/chromium",
-	args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"],
-});
+const { browser: browser } = await launchBrowser();
 const rows = PROBES[WHICH].map((p) => ({ ...p, seen: [], colours: [] }));
 const luma = (c) => Math.round((c[0] * 299 + c[1] * 587 + c[2] * 114) / 1000);
 for (const stand of stands) {

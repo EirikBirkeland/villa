@@ -15,7 +15,7 @@
 // the next picture is drawn and the whole measurement reads as nothing. That trap cost an hour: the same test
 // without the switch reported that the back-door lanterns lit nothing, and with it the rear view goes 22.9 to
 // 7.9 the moment they are put out.
-import { chromium } from "playwright-core";
+import { launchBrowser, settle } from "./browser.js";
 import { PNG } from "pngjs";
 import fs from "fs";
 
@@ -24,14 +24,11 @@ const HOUR = process.argv[3] || "22";
 const MATCH = process.argv[4] || "stringLight";
 const INTENSITY = process.argv[5] ? Number(process.argv[5]) : null;
 
-const browser = await chromium.launch({
-	executablePath: "/usr/bin/chromium",
-	args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"],
-});
+const { browser: browser } = await launchBrowser();
 const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
 await page.goto(`http://localhost:8090/villa/index.html?view=${VIEW}&hour=${HOUR}&still=1`, { waitUntil: "domcontentloaded" });
 await page.waitForFunction(() => window.__villa && window.__villa.scene.isReady(), null, { timeout: 120000 });
-await page.waitForTimeout(9000);
+await settle(page);
 
 const built = await page.evaluate((m) => {
 	const found = window.__villa.scene.lights.filter((l) => l.name.includes(m));
