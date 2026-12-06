@@ -365,9 +365,10 @@ if (!only("--voices")) {
 			push("gecko", villa.geckos && villa.geckos.geckos);
 			return out;
 		};
-		// A sound that names a living thing has to come from that living thing. One that does not — the wish coin,
-		// which the visitor throws, and the beds, which are held rather than played — is not judged here, but it is
-		// counted and printed, so the tool stays honest about what it skipped rather than silently passing it.
+		// A sound that names a living thing has to come from that living thing. One that does not — the coin, which
+		// answers three different things (the raven's offering, arming the gun, and the launcher's mode), and the
+		// held beds, which are run rather than played — is not judged here, but it is counted and printed, so the
+		// tool stays honest about what it skipped rather than silently passing it.
 		const OWNED = ["frog", "gecko", "raven", "koi", "duck", "cat", "turtle", "butterfly", "cockroach", "shark"];
 		const before = ear.play.bind(ear);
 		ear.play = (what, at, loud) => {
