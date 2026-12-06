@@ -4614,6 +4614,13 @@ export function plateCanvas({ title = "", note = "", width = 512, height = 160 }
 	// The Northern Bank", which it caught at 28 px into each margin. So a long title now fails loudly instead of
 	// quietly, and whoever adds one has to break it into words.
 	const margin = width * 0.07;
+	// The size the note is drawn at. Set BEFORE the name is measured, because `plateCanvas` measures against
+	// whatever font the context happens to hold and the context's font is whatever the last card set — the first
+	// card in a page is measured at the browser's own 10 px, and a card of the right size then gets a note measured
+	// far too small. Every card here is 512x160 and hides it; a wider card shows it at once: the note came out
+	// running the whole width of the bronze with 8 px to spare and still "passed" a margin of 36, because the note
+	// is not spaced and the measure of a card is of its letters.
+	const notePx = Math.round(height * 0.165);
 	const wrapAt = (text, px) => {
 		ctx.font = px;
 		const maxW = width - margin * 2;
@@ -4633,16 +4640,30 @@ export function plateCanvas({ title = "", note = "", width = 512, height = 160 }
 		return lines;
 	};
 	const titleSpaced = spaced(title.toUpperCase(), " ");
+	// The note's own size is set before the name is measured, so that the measuring below happens at a font that
+	// means something on this canvas rather than at whatever the last card left the context wearing.
+	ctx.font = `italic ${notePx}px Georgia, serif`;
+	// WHY THE NAME IS MEASURED AT THE SIZE IT WILL BE DRAWN. The old loop shrank the name in steps of eight
+	// tenths and stopped at `height * 0.16` — but the shrink is a RATIO, so a name long enough never arrives at a
+	// size that fits: it runs out of shrink and keeps the size it last had, which is wider than the plate. Three of
+	// the new ravens' cards came out that way, their names running to 8 px of a 36 px margin, and every one of the
+	// Villa's older cards was short enough to hide it. So the loop now steps down in a FIXED eighth of a pixel at a
+	// time and is given a real floor to stop at, and after it the name is checked once more and, if it still does
+	// not fit, is wrapped onto a second line rather than allowed off the bronze.
 	let titlePx = Math.round(height * 0.3);
+	const titleFloor = Math.round(height * 0.14);
 	ctx.font = `600 ${titlePx}px Georgia, serif`;
-	while (ctx.measureText(titleSpaced).width > width - margin * 2 && titlePx > height * 0.16) {
-		titlePx = Math.round(titlePx * 0.92);
+	for (let guard = 0; guard < 200 && ctx.measureText(titleSpaced).width > width - margin * 2 && titlePx > titleFloor; guard++) {
+		titlePx = Math.max(titleFloor, titlePx - 1);
 		ctx.font = `600 ${titlePx}px Georgia, serif`;
 	}
-	ctx.fillText(titleSpaced, width / 2, height * 0.44);
+	// One line sits where it always did; two sit a little higher, so the second clears the note below.
+	const titleLines = ctx.measureText(titleSpaced).width > width - margin * 2 ? wrapAt(title, `600 ${titlePx}px Georgia, serif`) : [titleSpaced];
+	const titleTop = titleLines.length > 1 ? height * 0.3 : height * 0.44;
+	for (let i = 0; i < titleLines.length; i++) ctx.fillText(titleLines[i], width / 2, titleTop + i * titlePx * 1.1);
 	if (note) {
 		ctx.fillStyle = "rgba(226,213,183,0.82)";
-		let size = Math.round(height * 0.165);
+		let size = notePx;
 		let lines = [note];
 		// Shrink first, to eight-tenths of the size the plate was drawn at; wrap when shrinking is spent.
 		for (let guard = 0; guard < 8; guard++) {

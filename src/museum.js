@@ -45,6 +45,8 @@ import { buildShark } from "./shark.js";
 import { buildDuck } from "./duck.js";
 import { buildGeckos } from "./gecko.js";
 import { buildBird } from "./raven.js";
+import { buildRavenStone } from "./raven-stone.js";
+import { buildRavenFeathers } from "./raven-feathers.js";
 import { buildFireflies } from "./fireflies.js";
 import { mergeStatic } from "./merge.js";
 
@@ -808,6 +810,79 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 			bird.tail.rotation.x = Math.sin(time * 0.63) * 0.14;
 			bird.body.rotation.z = Math.sin(time * 0.37) * 0.03;
 		});
+	}
+
+	// ---- 8b. three ravens on a table -----------------------------------------
+	// Three candidates for the bird the cage already holds, set out side by side for the master to choose between.
+	// They are here as they are built and they move nothing: a specimen is a specimen, and the museum's own rule
+	// holds a still thing under a centimetre. The first is the bird from `raven.js`, the second is cut from a block
+	// of black stone (`raven-stone.js`), the third wears its feathers in rows (`raven-feathers.js`). The cage by
+	// the door is untouched — this is a table beside it, not a replacement for it.
+	{
+		const at = { x: 19.6, z: 1.9 };
+		const FLOOR = F;
+		const wide = 2.9;
+		const deep = 0.9;
+		const top = FLOOR + 0.92;
+		box(scene, "museumRavenTableSlab", { x: wide, y: 0.07, z: deep, px: at.x, py: top - 0.035, pz: at.z, mat: mats.musePlinth, tile: 0.8 });
+		box(scene, "museumRavenTableBody", { x: wide - 0.22, y: 0.85, z: deep - 0.18, px: at.x, py: FLOOR + 0.425, pz: at.z, mat: mats.musePanel, tile: 1.2 });
+		box(scene, "museumRavenTableFoot", { x: wide - 0.1, y: 0.06, z: deep - 0.06, px: at.x, py: FLOOR + 0.03, pz: at.z, mat: mats.musePlinth, tile: 0.8 });
+		const LONG = 0.52;
+		const spacing = wide / 3;
+		const candidates = [
+			{
+				tag: "caged",
+				title: "Raven, the villa's own",
+				note: "three lumps and two folded plates: the bird that calls from the ridge",
+				build: () => {
+					const bird = buildBird(scene, mats);
+					bird.root.setEnabled(true);
+					bird.root.scaling.scaleInPlace(LONG / 0.52);
+					bird.root.position.y = top;
+					return bird;
+				},
+			},
+			{
+				tag: "stone",
+				title: "Raven, cut from one block",
+				note: "faceted stone on its own plinth, flat planes only",
+				build: () => {
+					const stone = buildRavenStone(scene, mats, { long: LONG * 0.86, tag: 0 });
+					stone.root.position.y = top;
+					return stone;
+				},
+			},
+			{
+				tag: "feathers",
+				title: "Raven, feather by feather",
+				note: "coverts over secondaries over primaries, laid on in rows",
+				build: () => {
+					const bird = buildRavenFeathers(scene, mats, { long: LONG, tag: 0, rows: 7 });
+					bird.root.position.y = top;
+					return bird;
+				},
+			},
+		];
+		for (let i = 0; i < candidates.length; i++) {
+			const c = candidates[i];
+			const x = at.x + (i - 1) * spacing;
+			const made = c.build();
+			// Every part of a candidate is named for the candidate, so a guard can weigh one without weighing the
+			// others, and the master's choice can be taken out of the Villa without leaving the others named wrong.
+			// The old part's own name is kept behind a tag rather than overwritten: overwriting it produced meshes
+			// called `Ravencutfromoneblock`, which is a name and not a name.
+			made.root.name = `museumRaven${c.tag}`;
+			for (const m of made.root.getChildMeshes(false)) m.name = `museumRaven${c.tag}Part:${m.name}`;
+			made.root.rotation.y = Math.PI / 2 - 0.5;
+			made.root.position.x = x;
+			made.root.position.z = at.z;
+			// A card standing at the front of the table, one per candidate, so the visitor can tell them apart.
+			// A card wider than the hall's own 0.56 m: the three names are longer than a hall card is built for, and
+			// `plateCanvas` shrinks a title but never wraps one, so a narrow card turns the name into fine print or
+			// lets it run off the bronze — `tools/museumcheck.js` weighs every card and names the fault.
+			plate({ x: x - 0.16, y: top - 0.02, z: at.z - deep / 2 - 0.02, from: { x: x - 0.9, z: at.z - 2.2 }, title: c.title, note: c.note, wide: 0.94, high: 0.24 });
+		}
+		block(at.x - wide / 2 - 0.12, at.x + wide / 2 + 0.12, at.z - deep / 2 - 0.12, at.z + deep / 2 + 0.12);
 	}
 
 	// ---- 9. the fireflies ----------------------------------------------------

@@ -47,6 +47,9 @@ import { buildGeckoBody } from "./gecko.js";
 import { makeCat } from "./cat.js";
 import { pose as catPose } from "../models/cat-propworkbench.js";
 import { makeFrog, makeTurtle, joinParts, makeCockroach, scurry } from "./creatures.js";
+import { buildBird } from "./raven.js";
+import { buildRavenStone } from "./raven-stone.js";
+import { buildRavenFeathers } from "./raven-feathers.js";
 import { build as buildRoachModel } from "../models/cockroach-proplathe.js";
 import { box, plane } from "./mesh.js";
 import { patchToneCurve } from "./tone.js";
@@ -135,6 +138,26 @@ const OBJECTS = {
 		root.parent = parent;
 		return root;
 	},
+	raven: (scene, mats, long, parent) => {
+		// The Villa's own bird, the one that calls from the ridge and drops coins. `buildBird` starts it switched
+		// off, so it has to be woken here as the Museum wakes it.
+		const bird = buildBird(scene, mats);
+		bird.root.setEnabled(true);
+		bird.root.scaling.scaleInPlace(long / 0.52);
+		bird.root.parent = parent;
+		return bird;
+	},
+	ravenstone: (scene, mats, long, parent) => {
+		const stone = buildRavenStone(scene, mats, { long, tag: 0 });
+		stone.root.parent = parent;
+		return stone;
+	},
+	ravenfeathers: (scene, mats, long, parent) => {
+		const bird = buildRavenFeathers(scene, mats, { long, tag: 0, rows: num("rows", 7) });
+		bird.root.parent = parent;
+		return bird;
+	},
+	rroachvilla_UNUSED: null,
 	roachvilla: (scene, mats, long, parent) => {
 		// The Villa's own cockroach, so the two can be looked at one after the other on the same plinth in the
 		// same light. It walks on the visitor's ground and turns back at the edge of its own paving, so here it
