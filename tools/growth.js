@@ -1,6 +1,6 @@
-// growth — does standing in the Villa leak anything, and is anything left worn by nobody
+// growth — does standing in the Villa leak anything, and does every texture answer to a name of its own
 //
-//   node tools/growth.js            (about three minutes: a stand, two trips downstairs, and a look at what is left worn)
+//   node tools/growth.js            (about three minutes: a stand, two trips downstairs, and a naming count)
 //
 // This folder has already had a real leak in it. `src/planting.js` cloned the pot material to give each of its four pots a
 // skin of its own, and a cloned material takes its own copy of every texture it wears; the file handed the shared originals
@@ -10,11 +10,15 @@
 //
 // So this asks twice.
 //
-// **Once at the end of a stand: is every texture worn by something?** Everything in `scene.textures` is compared against
-// everything the scene can be holding a texture with — every material's own slots (walked by property, not by a list of slot
-// names that would go out of date), every mesh's material, the post-process passes, the rendering pipelines, the sky and the
-// environment, the mirrors. Anything left is named. Post-process and sky textures are not orphans and are not treated as
-// such: they are held by things that are not materials, which is exactly why the walk is over holders rather than materials.
+// **Once at the end: does every texture answer to a name of its own?** Two textures wearing one name is the fingerprint of a
+// cloned material that was never let go of, because `material.clone()` copies the textures it wears and the copies come out
+// wearing the original's name. Two things that genuinely want one picture should share the object — which is what
+// `mats.teakFloor` now does with `mats.teak`'s roughness noise, instead of drawing an identical texture twice under one name.
+//
+// Two other rules were tried here and neither saw the leak, which is worth writing before anyone rewrites this: walking every
+// object that could hold a texture reported every texture as worn, leaked copies and all; and Babylon's own
+// `texture._references` reads 0 for every texture in this Villa (measured: 123 of 123), so it cannot tell a worn texture from
+// a forgotten one. The names can, and this check was proved on the real fault rather than on a made-up one.
 //
 // **Once more as a trend: does anything grow while nobody does anything?** Samples across about two minutes, with a trip
 // down to the Museum and back *twice* in the middle of them — that trip builds a whole hall and is the obvious place for
@@ -56,48 +60,21 @@ const COUNT = () => {
 	};
 };
 
-// What is holding a texture. Walked by property rather than by slot names, because a PBR material has thirty-odd slots and
-// a list of them would be wrong the day Babylon adds one.
-const WORN = () => {
+// What the textures are called. A repeated name is what a material clone leaves behind.
+const NAMES = () => {
 	const scene = window.__villa.scene;
-	const isTexture = (x) => !!x && typeof x === "object" && typeof x.getClassName === "function" && /Texture|CubeTexture/.test(x.getClassName());
-	const worn = new Set();
-	const hold = (owner) => {
-		if (!owner) return;
-		for (const key of Object.keys(owner)) {
-			const value = owner[key];
-			if (isTexture(value)) worn.add(value.name || value.getClassName());
-		}
-	};
-	for (const m of scene.materials) hold(m);
-	for (const m of scene.meshes) {
-		hold(m.material);
-		if (isTexture(m.customMaterial)) worn.add("custom material");
-	}
-	for (const p of scene.postProcesses || []) hold(p);
-	for (const pipe of scene.postProcessRenderPipelineManager?.supportedPipelines || []) {
-		// Pipelines hold their passes, and their passes hold their textures: walk two levels in.
-		for (const key of Object.keys(pipe)) {
-			const part = pipe[key];
-			if (part && typeof part === "object") {
-				hold(part);
-				for (const inner of Object.keys(part)) {
-					const deeper = part[inner];
-					if (deeper && typeof deeper === "object") hold(deeper);
-				}
-			}
-		}
-	}
-	hold(scene.imageProcessingConfiguration);
-	if (isTexture(scene.environmentTexture)) worn.add(scene.environmentTexture.name || "environment");
-	for (const m of scene.meshes) for (const layer of m.layers || []) hold(layer);
-	const names = scene.textures.map((t) => t.name || t.getClassName());
-	const orphans = [];
+	const tally = new Map();
 	for (const t of scene.textures) {
 		const key = t.name || t.getClassName();
-		if (!worn.has(key)) orphans.push({ key: `${key} ${(t.getSize().width || 0)}x${(t.getSize().height || 0)}`, users: t._references ? t._references : 0 });
+		const row = tally.get(key) || { n: 0, sizes: [] };
+		row.n++;
+		const size = t.getSize();
+		row.sizes.push(`${size.width}x${size.height}`);
+		tally.set(key, row);
 	}
-	return { worn: worn.size, total: names.length, orphans };
+	const dup = [];
+	for (const [key, row] of tally) if (row.n > 1) dup.push(`${key} x${row.n} (${row.sizes.join(", ")})`);
+	return { total: scene.textures.length, distinct: tally.size, dup };
 };
 
 const samples = [];
@@ -149,16 +126,16 @@ same("after", 0);
 same("animation", 0);
 same("resize", 0);
 
-const worn = await page.evaluate(WORN);
-if (worn.orphans.length) {
-	faults.push(`${worn.orphans.length} texture(s) are worn by nothing: ${worn.orphans.map((o) => o.key).join(", ")}`);
+const names = await page.evaluate(NAMES);
+if (!names.total) faults.push("the scene had no textures at all, so the naming count weighed nothing");
+if (names.dup.length) {
+	faults.push(`${names.dup.length} texture name(s) worn by more than one texture: ${names.dup.join("; ")}`);
 }
-console.log(`  ${worn.total} textures in the scene: ${worn.total - worn.orphans.length} of them worn by something, ${worn.orphans.length} worn by nobody (${worn.worn} texture-holding things were looked at)`);
-if (!worn.worn) faults.push("the count of held textures came back empty — the check is not looking at anything");
+console.log(`  ${names.total} textures in the scene, ${names.distinct} names between them, ${names.dup.length} name worn more than once`);
 
 await browser.close();
 if (faults.length) {
 	console.log("\n" + faults.join("\n"));
 	process.exit(1);
 }
-console.log("nothing grows while a visitor stands about, goes downstairs and comes back, and every texture is worn by something.");
+console.log("nothing grows while a visitor stands about, goes downstairs and comes back, and every texture has a name to itself.");

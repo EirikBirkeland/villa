@@ -599,7 +599,9 @@ export function createMaterials(scene) {
 	// floor's own corners, and src/teak.js is the reason.
 	mats.teakFloor = pbr(scene, "teakFloor", { roughness: 0.75 });
 	mats.teakFloor.albedoTexture = texture(scene, teakCanvas(512, 6, { wood: "deck" }), { name: "teakFloor", scale: 1 });
-	mats.teakFloor.roughnessTexture = roughTexture(scene, { cells: 24, seed: 331, low: 0.68, high: 1 });
+	// The same noise the uprights wear, asked for with the same seed and the same numbers — which means it was being
+	// drawn twice and living as two identical 256-pixel textures, both named `rough331`. One texture now, worn twice.
+	mats.teakFloor.roughnessTexture = mats.teak.roughnessTexture;
 	// A gentler bump than the timber uprights wear, and that is measured, not taste. The board grooves in
 	// this pattern are 30 cm apart and the relief map is steep: with the 0.55 the uprights use, two places
 	// 2 m apart on the sunlit deck read (219,144,93) and (107,64,21) when seen from 7 m up, because whole
