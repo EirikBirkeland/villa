@@ -1,4 +1,6 @@
-// Do the garden's lamps come alive when the materials are given more light slots? Six, and thirteen.
+// Do the garden's lamps come alive when the materials are given more light slots? The budget now is twelve
+// (`LIGHT_SLOTS` in `src/materials.js`); this takes a stand, a lamp set and a strength and weighs what a wider or
+// narrower budget is worth there. `tools/lampwear.js` is the guard: it names a lamp that lights nothing.
 //
 // Every material in the Villa is capped at six simultaneous lights (`src/materials.js`), and the terrace and
 // the lawn are offered eleven or thirteen by the time the pool fittings and the two back-door lanterns are

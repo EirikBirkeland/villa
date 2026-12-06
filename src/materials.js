@@ -100,17 +100,31 @@ export const MOON_TINT = [0.42, 0.58, 1];
  * the frame changed, and every daylight stand measured — half past five, noon — came back byte for byte the
  * same, because by day nothing competes: there are three lights and six chairs.
  *
- * Eight, and not thirteen: eight is the number this Villa's own lamps need today, and the cost of a wider
- * budget is paid in shader work on every pixel of every surface, which is a thing to buy when the lamps ask
- * for it. `?slots=6` puts the old budget back for the weighing (`tools/lightslots.js` asks the same question
- * for the garden's posts and festoons).
+ * Eight, and not thirteen: eight was the number this Villa's own lamps needed then, and the cost of a wider budget is
+ * paid in shader work on every pixel of every surface, which is a thing to buy when the lamps ask for it.
+ *
+ * The lamps asked, and the asking is measured (`tools/lampwear.js`). At eight, five of the Villa's thirty-one lit lamps
+ * change EXACTLY no pixels at a stand two metres in front of them: two of the terrace bollards and three of the festoon
+ * lamps. Not a small contribution — none. Alone, with every other lamp put out, the same five move 4,800 to 40,000
+ * pixels, so the bulbs work and the contest is what drops them: by night there are twenty-six lamps burning and a
+ * surface may only hear eight of them, chosen by distance, so the little lamps lose to the big ones everywhere and
+ * throw no light at their own feet. The picture the owner gets at eight is a terrace whose festoon string is a row of
+ * bright bulbs that light nothing.
+ *
+ * Twelve was bought, and the money is only spent where it is needed. Measured at nine stands, same page, same hour, eight
+ * against twelve: at hour 22 the deck goes from mean 34.8 to 46.5 and 24.5% of its frame changes, the front corner
+ * 32.1 to 41.4 (21.2%), the arrival stand 36.4 to 40.5 (9.6%), the sala +2.4, the west walk +2.1, and nothing anywhere
+ * is burned out — no stand had a single blown pixel before or after. At hour 13 every one of those nine stands came back
+ * byte for byte the same, because by day nothing competes. Eleven is the floor: at ten the two bollards still move two
+ * and six pixels; at eleven all five are back. Twelve is kept for the room of one more lamp. `?slots=8` puts the old
+ * budget back for the weighing, and `?slots=6` the oldest (`tools/lightslots.js`).
  */
 export const LIGHT_SLOTS = (() => {
 	// Guarded for the tools that read these modules in node, where there is no window at all.
 	const search = typeof window === "undefined" ? "" : window.location.search;
 	const asked = new URLSearchParams(search).get("slots");
-	const n = asked === null ? 8 : Number(asked);
-	return Number.isFinite(n) && n >= 1 ? Math.min(16, Math.round(n)) : 8;
+	const n = asked === null ? 12 : Number(asked);
+	return Number.isFinite(n) && n >= 1 ? Math.min(16, Math.round(n)) : 12;
 })();
 
 function pbr(scene, name, { color = [255, 255, 255], roughness = 0.8, metalness = 0, alpha = 1, environmentalIntensity = 1, pattern = 0 } = {}) {
