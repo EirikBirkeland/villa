@@ -17382,3 +17382,41 @@ words (note 4.9:1, name 7.6-8.2:1).
 colour bins and luminance 97.3; the shelf reports 249 releases and is complete; the released `src` is identical to this
 folder's; and the copy on the shelf was asked directly — at `?hour=9` with the clock running it read "9.4 and the plate
 says a Thai pool villa, in the morning", which is the hour moving and the plate following it in one line.
+
+## `tools/growth.js`, a second texture fault found on the way, and a standing set that had gone stale, 2026-12-06
+
+**The leak guard.** `tools/growth.js` stands in the garden at half past five, goes down to the Museum and back twice, and
+counts meshes, materials, textures, lights, particle systems and the render-loop observers as it goes. Current: **2,706
+meshes, 179 materials, 114 textures on arrival; 3,109 / 197 / 128 after the first trip; and the same numbers again after
+a second trip and two more waits.** A second trip costing nothing is the claim, so the growth is judged among the samples
+taken with the hall already built — comparing across the trip would report the Museum being built once as a leak. The
+render-loop observers matter most: `1/0/0` steady is the answer, and an observer that creeps up is invisible until the
+frame time is.
+
+**Two rules that failed to see the leak, which is why the third is the way it is.** The leak this folder already had —
+four cloned pot materials each keeping their own copy of the soil texture — was the test. First I walked every object that
+could be holding a texture, by property, and reported every texture worn: the leaked copies were "worn" too. Then I asked
+Babylon's own `texture._references`, and it reads **0 for every texture in this Villa, 123 of 123**, so it cannot
+separate a worn texture from a forgotten one. What works is the *names*: a cloned material's copies come out wearing the
+original's name, so a name answered to twice is the fingerprint. With the leak put back the tool says "soil x5 (256x256,
+x5) … soilBump x5 (128x128, x5)" and exits 1; with the fix it says 128 textures and 128 names, and proves it is not
+vacuous by naming the counts it read.
+
+**A second duplicate found the same way, and fixed**: `mats.teak` and `mats.teakFloor` each asked for roughness noise with
+the same seed and the same numbers, so two identical 256-pixel textures were being drawn, both named `rough331`. The
+floor now wears the uprights' texture object. Shown to be invisible before it was trusted: the same view loaded twice
+before and after differs by 0.18% of pixels, against a **0.11% noise floor** measured by loading one view twice and
+diffing it against itself. Textures went 115 to 114.
+
+**The standing set had gone stale, and the noise floor is what proved it.** Chasing the teak change I diffed a fresh
+`home` shot against `pictures/4700-home.png` and found **10.3%** of the frame changed — then measured the noise floor at
+0.11%, restored yesterday's `clouds.js` (0.31%) and yesterday's `materials.js` (0.18%), and was left with a difference
+that had nothing to do with anything I had touched today: the bottom-left of every frame, which is where the keys line
+lives, and the keys line gained its dark panel in 0.187.6. The set was stale by a released change, not by a fault.
+**`FRAMES=45 ./tools/photos.sh --from 4800`** now gives the newest whole set, `pictures/4800-` to `4840-`, all 41
+cameras, and `tools/stands.js` passes on all of them. `tools/scan_old_new.js 4700 4800` reads as the panels should:
+bin counts down 1-5, average luminance down a point or five, "in colour" up two or three points, nothing blown or
+crushed. `jargon.md` carries the new range and both numbers to read a comparison against.
+
+**Run it after** any change that adds a material, a texture, a Museum build path, or anything in the render loop:
+`node tools/growth.js`. It takes three minutes, so it is a check for the end of a session rather than after every edit.

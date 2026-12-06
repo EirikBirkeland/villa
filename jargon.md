@@ -264,7 +264,10 @@ sense, so they are set down here:
   `tools/views.sh` (the CPU drawing).
 - **the standing set**: the pictures of the Villa taken from every standing camera at one build and one
   number, so any two of them can be compared and the difference is the Villa and not the build. The newest
-  whole set is `pictures/4700-` to `4740-`, taken 2026-12-05.
+  whole set is `pictures/4800-` to `4840-`, taken 2026-12-06. Two numbers to read any comparison against:
+  the same view loaded twice in a row differs by about 0.1% of pixels, and a whole set goes stale when a
+  change to the words over the picture is released — `4700-` to `4740-` was superseded when the keys' dark
+  panel went in with 0.187.6, which showed up as 10% of a frame and nothing to do with the garden.
 - **colour bin**: one distinct colour in a picture, counted by `tools/pixels.js`. It is how a flat frame is
   told from a drawn one without looking at it: a Villa that has stopped drawing comes back with a few dozen
   bins where a real frame has three or four thousand.
