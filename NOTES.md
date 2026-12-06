@@ -17202,3 +17202,34 @@ feeding state". Tightening the throw's reach in `src/main.js` from 4.5 m to 0.1 
 0 seconds of food at null". All restored; `git diff src/` empty; `tools/living.js` green end to end.
 
 **Run it after** any change to `src/koi.js`, to the feeding block in `src/main.js`, or to the pond's plan.
+
+## The address bar's paperwork: `switches.js` now checks both directions, 2026-12-06
+
+`tools/switches.js` has always claimed, in its own header, that reading the switch list out of `src/main.js` means
+"a switch that is documented and unread, or read and undocumented, shows up". It never checked either. It does now, as
+a phase that takes a tenth of a second and needs no browser: `node tools/switches.js --papers`.
+
+**What was wrong when first weighed.** Seventeen names were taken from the address bar and written down nowhere —
+`sunAzimuth`, `sunElevation`, `turb`, `rayl`, `starseed`, `strib`, `duckx`, `duckz`, `foldcell`, `gecko`,
+`bloomThreshold`, `bloomWeight`, `flash`, and the bench's `awake`, `walk`, `gait`, `flags` and `models`. All seventeen
+are written now, in the block in `src/main.js` for the Villa's and in the head of `src/inspect.js` for the bench's. In
+the other direction two lies turned up: `?noenv=1` is still in the block and has done nothing since the reflected sky
+became `?env=0`, and `src/clouds.js` was advertising `?shade=` after the dial had become `?cloudshade=`. Both
+corrected. That is 142 names read, 80 of them in the block, and 80 of 82 standing the Villa up with their marks moving.
+
+**Two ways this check was wrong before it was right, both the same mistake.** First I let "written down" mean "the
+word appears in the file": `const sound = dial("sound", 1)` then counts as documentation for `?sound=`, and 1,188
+ordinary assignments came back as stale switches. Written down now means *named in a comment*. Then "read" as "any
+`for (x of [...])` list" turned every mesh-name list into a knob list and reported 45 phantoms; a list counts only when
+the loop body reaches for `switches.get`/`.has`. A check that reports a thousand faults reports nothing.
+
+**Proved by renaming a switch**, which faults both directions at once: `dial("flash", 1)` made `dial("torchlight", 1)`
+brought "torchlight is taken from the address bar in src/main.js and written down nowhere — write the line, or take the
+dial out" *and* "?flash= is written in the block in src/main.js and nothing reads it — the block is what the tools here
+trust", exit 1.
+
+**And the oldest lesson here came back.** The proof ended with `git checkout -- src/main.js`, which took the injection
+back — and with it the seventeen documentation lines, which were still uncommitted. `git status` gave them away, and
+they were re-typed. NOTES has said "commit before using git checkout as proof" for weeks; this is why it says it.
+
+**Run it after** adding, renaming or removing any `?switch=`: `node tools/switches.js --papers`.
