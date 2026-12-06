@@ -17547,3 +17547,44 @@ because the file moved to meet them rather than the other way about.
 **Run at night too.** `node tools/flicker.js --all 22` comes back `nothing flickers: 41 stands` as well, which is the
 answer wanted: a lantern flame, a star field or a firefly that changed of its own accord would show only after the sun
 is down, and at 17.5 this sweep could not have seen one.
+
+## `tools/stretch.js`: how many pixels does a visitor actually get, 2026-12-07
+
+The edict's standing focus is fidelity on a card that could render this at more resolution than the eye can use, and
+one way to spend that card badly is a big face wearing a small texture. **`node tools/stretch.js [least triangle area]
+[how many lines] [more address bar]`** now weighs it: for every mesh it takes the colour texture the material really
+wears and, triangle by triangle, that triangle's own area in the world against its own area in the texture, giving
+`size * sqrt(uScale*vScale*uvArea/area)` pixels to the metre, and reports the most stretched triangle per mesh.
+Say `down` in the third place and it rides the lift first, because the hall under the lawn is not built until somebody
+asks and a mesh that is not there yet cannot be weighed. Current answer, 64,850 triangles over 337 mesh-and-texture
+combinations: the thinnest things in the Villa are scenery (`ridgeFarBand` 4 px/m, `farBelt` 6, `jungleHighBelt` 30,
+`jungleBelt` 54, `farPalmFronds` 69) and everything a visitor can walk up to is **140 px/m or more** — lawn 156, sala
+beams 160, the villa's roof 152, the museum's ceiling the thinnest of those at 142, its dados 213, its plinths 284.
+
+**The thin ones were each checked against the distance they are seen from, because pixels per metre alone is not a
+fault.** The pale ridge wears 4 px/m and stands some hundreds of metres out; the far wood wears 30 px/m on a ring
+sixty-eight metres away, where a standing frame resolves about 34 px/m anyway, and `src/world.js` says it was painted
+at crowns six to twelve metres wide precisely because that is the size a far tree head IS from there. The near jungle
+belt was the one worth worrying about — 54 px/m, and the nearest ground a visitor may stand on is a few metres from a
+card — so it was photographed from 4 m off and weighed: mean brightness step across the middle of the frame **29.2**,
+against a bush at the same range at 28.7 and a hedge at 48.4. It holds its detail. The belt is not a fault; the tool is
+written up as a hunt aid rather than a verdict for exactly this reason.
+
+**Two rounds of fixing the measurement before it could be believed, and both would have been silent.** First it asked
+each mesh's bounding box, which in this Villa is meaningless: the garden folds into merged meshes, so "all the far palm
+fronds" is a box the size of the garden and reported 2 px/m on a frond half a metre across. Second, and worse, it asked
+`material.diffuseTexture` — and in this Babylon a PBR material keeps its pattern in `albedoTexture`, so the whole
+PBR population of the villa read as untextured and the check weighed **33 combinations out of 299**. Then the tiling
+was left out: `mats.roof` asks `scale: 5`, so the roof came out at 30 px/m when it wears 152, and a tile that is
+really 28 cm across looked like it was 3 metres wide. Fixed both, the count went 33 → 299 → 337 combinations and the
+bottom of the list changed character entirely. A texture count that quietly measures a third of the Villa and calls the
+rest clean is the same failure as a picture of a NaN camera, and this session made both mistakes once, below.
+
+**A camera that is not a number photographs nothing, and the picture looks fine.** Twice in one hour a probe of mine
+reported a clean, consistent number while it was actually blind: a bad index made a yaw `NaN`, `camera.rotation.set(0,
+NaN, 0)` poisons the view matrix, and every screenshot came back **byte-identical** — three "different" stands, three
+copies of one frozen frame, and a mean brightness step identical to two decimals. The numbers were not wrong; they
+were about nothing. The rule now taken into the probes: read the camera back after moving it, and throw if the eye or
+the sight is not finite (`tools/flicker.js --all` already fails a stand whose camera drifts, and a NaN would show
+there as a vast drift). Before believing a measurement, ask what would have made it different — if nothing could have,
+it is measuring the fixture and not the Villa.
