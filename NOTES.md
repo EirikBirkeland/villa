@@ -17002,3 +17002,30 @@ frame-to-frame growth and fading, which is why the frozen pool was caught.
 Nothing in the Villa was wrong. This closes a class, not a fault. **Run after:** `node tools/flow.js` after any change
 to `src/pool.js`, `src/pond.js`, `src/stream.js`, `src/materials.js`, or to the `animate` lines they are given in
 `src/main.js`.
+
+## `tools/stars.js`: the night sky is asked whether it is night, 2026-12-06
+
+`tools/starmap.js` has weighed the painted star field for ages — how many, how bright, where the dust band lies. What
+nothing had asked is whether the field is *shown* at the right hours, which is the half a visitor would notice. This
+uses the Villa's own `?stars=0`: the same frame twice, once with the field and once without, and the difference between
+the two is the star layer itself, measured in the upper half of a frame pointed up the garden.
+
+| hour | pixels of sky lit by the star layer | mean lift | brightest |
+|---|---|---|---|
+| 22 | 283 | 33.4 | 80 |
+| 5.5 | 65 | 24.1 | 41 |
+| 13 | 0 | 0.0 | 0 |
+
+Midday at zero is the interesting line: the stars are not merely washed out by the sun, they are not in the daylight sky
+at all. Dawn sits between, which is the fade working. Proved to bite by forcing `stars: 0` in `src/main.js`: midnight
+and the dawn both failed — "the field lit 0 pixels of sky where the Villa lights 120 or more at this hour" — while
+midday correctly said nothing, exit 1. Restored, `src/main.js` byte-identical to what is committed.
+
+What this cannot tell, and does not pretend to: a field painted in the wrong place, or one set a shade too dim, would
+pass. `tools/starmap.js` is the tool that knows what the field looks like. **Run after:** `node tools/stars.js` after
+any change to `src/stars.js`, `src/loft.js` or the sky's night factor in `src/daylight.js`.
+
+**One thing measured and left alone.** A leaf, a frond and a bush were watched for twenty seconds to see whether the
+garden moves in a wind: every one of them is still to the last decimal, and nothing in `src/` animates a leaf at all.
+That is how the garden is built — the clouds drift, the water moves, the creatures move, the planting stands — and it
+is a feature to add, not a fault to fix, so no check was written that would demand it.
