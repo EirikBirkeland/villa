@@ -17349,3 +17349,36 @@ showed a hole in the tool: with the shipped clock broken to nothing, "four times
 
 **Run it after** any change to `src/daylight.js`, to `day.advance` or the render loop's `delta`, to the lamp curves, or
 to `?daylen=` and `?hour=`.
+
+## The plate says what time of day it is — `0.187.8`, 2026-12-06
+
+The quiet line under the name read "a Thai pool villa, half past five". That hour was written into `index.html` on the
+day the Villa was written to start at half past five, and the Villa stops being at half past five a minute after it
+loads: `src/main.js` runs a whole day in six minutes of real time, deliberately and explained in its own comment ("the
+light is visibly different whenever a visitor looks up from one corner to another"). So the plate was stating an hour the
+sky had already left behind — and proving the clock really does run is what `tools/noonandmidnight.js`, written the same
+session, is for.
+
+**What it says now**: the time of day in a word — at night, at dawn, in the morning, around midday, in the afternoon, at
+dusk — taken from `day.hour`, the same clock every lamp and every animal reads. Measured at ten hours: 0.25 and 3 at
+night, 5 at dawn, 9 in the morning, 12.5 around midday, 15 in the afternoon, 17.5 and 19 at dusk, 21 and 23.5 at night.
+A word and not a clock face, because six minutes to a day would have put a stopwatch on the plate: digits changing every
+second, and a time you cannot act on. The flying note still takes the line over when the visitor is on the wing.
+
+**Two things that were harder than they look.** The plate code lives in `setupWalking`, which cannot see `day` — both are
+in `boot`'s body but in different functions — so the hour is handed over as a question (`hourOf: () => day.hour`) rather
+than a number, and the render loop calls `walk.sayTheTime()` each frame; `setNote` compares before writing, so an hour
+that has not crossed into a new word replaces nothing. And the first version of the word chain let midnight fall through
+into "in the morning", which only measuring all ten hours caught.
+
+**Guards.** `tools/noonandmidnight.js` now expects the plate to match the hour it photographs — "at night" at midnight,
+"at dawn", "around midday", "at dusk" — and `tools/keys.js` reads the plate while the visitor is off the ground and again
+after landing: "and the plate says "on the wing over the garden"", then ""a Thai pool villa, at dusk"". Proved both ways:
+putting the fixed hour back faulted at all four hours, and dropping the flying branch brought "the visitor is on the wing
+but the plate reads "a Thai pool villa, at dusk"", exit 1. Both restored, `tools/legible.js` still passes with the new
+words (note 4.9:1, name 7.6-8.2:1).
+
+**Released as 0.187.8**, "The plate says what time of day it is, not an hour from the markup". Preview weighed at 846
+colour bins and luminance 97.3; the shelf reports 249 releases and is complete; the released `src` is identical to this
+folder's; and the copy on the shelf was asked directly — at `?hour=9` with the clock running it read "9.4 and the plate
+says a Thai pool villa, in the morning", which is the hour moving and the plate following it in one line.

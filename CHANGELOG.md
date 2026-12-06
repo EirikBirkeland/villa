@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.187.8 — 2026-12-06 · The plate says what time of day it is
+
+- **The quiet line under the name used to read "a Thai pool villa, half past five"**, which was true on the day the
+  Villa was written to start at half past five and stopped being true a minute later. A whole day here takes six minutes
+  of real time on purpose, so that a visitor looks up into a different light; the plate was stating an hour the sky had
+  already left behind.
+- **It now says the time of day in a word** — at night, at dawn, in the morning, around midday, in the afternoon, at
+  dusk — from the same clock every lamp in the garden reads. A word rather than a clock face on purpose: a villa day is
+  six minutes long, so digits would have raced across the plate like a stopwatch.
+- **Two checks weigh what it says.** The day guard photographs the arrival stand at four hours and expects the plate to
+  match the hour; the key guard reads the plate while the visitor is on the wing and again after landing. Each was
+  proved by putting the old fixed hour back and watching it fail.
+
 ## 0.187.7 — 2026-12-06 · The quiet line under the name can be read too
 
 - **The note under the name of the place was 3.4 to 4.1 to 1 at noon.** It wore the name's ink at 0.8 opacity, which
