@@ -27,6 +27,7 @@
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import fs from "node:fs";
+import { documentedSwitches } from "./switchlist.js";
 
 const require = createRequire(import.meta.url);
 const args = process.argv.slice(2);
@@ -41,33 +42,9 @@ const URL = "http://localhost:8090/villa/index.html";
 
 // ---------------------------------------------------------------- the list, read out of src/main.js
 //
-// The block starts at the line that says these are small switches and ends where the file reads the address
-// bar. Reading it this way means a switch that is documented and unread, or read and undocumented, shows up
-// as something to look at rather than being silently absent from a hand-written list.
-function documentedSwitches() {
-	const lines = fs.readFileSync("src/main.js", "utf8").split("\n");
-	const start = lines.findIndex((l) => l.includes("Small switches, for looking at the Villa"));
-	const end = lines.findIndex((l, i) => i > start && l.includes("new URLSearchParams(window.location.search)"));
-	if (start < 0 || end < 0) throw new Error("the switch list in src/main.js could not be found");
-	const block = lines.slice(start, end).join("\n");
-
-	// Every `?name=value` in the block, in the order they are written.
-	const found = new Map();
-	for (const m of block.matchAll(/\?([a-zA-Z][a-zA-Z0-9]*)=([^\s,;)]*)/g)) {
-		if (!found.has(m[1])) found.set(m[1], m[2]);
-	}
-	// Three of them are written with the value left blank because any number will do, and two need a value
-	// the comment cannot give in one word. Filled here, and nowhere else.
-	const fill = {
-		view: "-8.25,1.6,16.5,3.1416,0.35",
-		shadowq: "high",
-		knee: "0.6",
-		white: "1.4",
-		desat: "0.3",
-	};
-	for (const [name, value] of Object.entries(fill)) if (!found.has(name) || !found.get(name) || /^[|x]/.test(found.get(name))) found.set(name, value);
-	return found;
-}
+// The list itself is read in ./switchlist.js, out of the block in src/main.js, so that a switch added to the Villa
+// turns up here and in tools/nonsense.js the day it is added, and neither list can drift from what the file says.
+// Reading it this way is also what lets phase nought below call a documented switch that nothing reads a fault.
 
 // `?shadowq=` is documented as taking three readings, so it is walked three times rather than once.
 const MULTI = { shadowq: ["high", "pcss", "poisson"] };

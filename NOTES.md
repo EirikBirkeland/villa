@@ -17233,3 +17233,39 @@ back — and with it the seventeen documentation lines, which were still uncommi
 they were re-typed. NOTES has said "commit before using git checkout as proof" for weeks; this is why it says it.
 
 **Run it after** adding, renaming or removing any `?switch=`: `node tools/switches.js --papers`.
+
+## `tools/nonsense.js`: a misspelt switch must not darken the Villa, 2026-12-06
+
+The address bar belongs to whoever is building the Villa, so a mistyped switch is an ordinary accident. A NaN does not
+throw: it goes into a light's intensity or a colour, the Villa draws a black frame, and it says nothing — which looks
+like a broken graphics card and not at all like a typo. Measured on the Villa as it stood: **`?hour=nonsense` left
+`sunLight.intensity` and `hemi.intensity` NaN.**
+
+**The fix is at the source.** `dial()` in `src/main.js` was `switches.has(name) ? Number(switches.get(name)) : value`
+and now refuses a value it cannot read as a number, leaving the Villa's own number in place — the rule `LIGHT_SLOTS`
+in `src/materials.js`, `posts` in `src/garden.js`, the hall dial in `src/museum.js` and the three tone knobs already
+followed. Four readers had no such guard and were given one: `?room=`, `?lantern=`, `?dryshine=`/`?drylift=` and the
+gecko's `?wart=`. That is why `?hour=noon`, `?sun=` from a script with no number to pass and `?wet=yes` are now
+non-events.
+
+**The guard.** `tools/nonsense.js` takes every name the block in `src/main.js` documents — read through
+`tools/switchlist.js`, the new one place that list lives, which `tools/switches.js` now reads from too so the two tools
+cannot drift — sets all eighty of them at once to a word, and then to nothing, in a browser, and asks whether every
+light, material colour, mesh position, rotation, scale, camera number and the frame size is a number. Current: **27
+lights, 179 materials and 2,706 meshes clean as shipped; 33, 197 and 3,109 clean with everything misspelt** (the
+misspelt runs build more of the Villa, because `?down=` counts as asked whatever is in it). The Villa-as-shipped is run
+through the same net first, so a check that finds nothing anywhere can be told apart from one that looks at nothing.
+
+**Proved by putting the old `dial` back**: "with every switch set to a word, the Villa has numbers that are not
+numbers: light sun.intensity, light sun.diffuse, light sky-fill.intensity … and 65 more", and a **1x1 frame** where
+`?dpr=` went NaN — exit 1. Restored, and this time the fix was committed *before* the `git checkout` that did the
+restoring, which is the lesson from two sections up actually being used.
+
+**Also measured, nothing found**: every "take it out" switch thrown at once (gun, rocket, torch, shark, duck, stream,
+Museum, gecko, frog, cat, turtle, bugs, monk, fruit, ear, clouds, stars, ambient occlusion, shadows, fog, raven, rain,
+wet, net, day pinned, tone changed and the lamps dialled — one URL) stands and runs clean, as do eighteen awkward pairs
+including `?down=1&museum=0`, `?gun=0&rocket=1`, `?stars=1&clouds=0` and `?ao=0&aodisplay=3`. Nothing to fix; written
+down so the next hand does not go hunting there again.
+
+**Run it after** changing how any switch is read: `node tools/nonsense.js`, and `node tools/switches.js --papers` after
+adding, renaming or dropping one.
