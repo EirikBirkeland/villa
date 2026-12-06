@@ -133,6 +133,62 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 	if (picked.flower) fault("the flower is still on after picking it");
 	if (picked.inDish !== 1) fault(`the picked flower did not go into the dish: it holds ${picked.inDish}`);
 
+	// Feeding the koi (`K`). This is the one key on the hint line whose whole point is being somewhere, so it is weighed
+	// here rather than by `tools/keys.js`, which presses the keys that work from anywhere.
+	const byPond = await page.evaluate(() => {
+		const v = window.__villa;
+		const p = v.pond.plan;
+		v.camera.position.set(p.x0 - 1.2, 1.74, p.cz); // the west bank, a pace and a half from the water's edge
+		return { fish: v.koi.koi.length };
+	});
+	await wait(900);
+	await page.keyboard.press("KeyK");
+	await wait(1200);
+	const thrown = await page.evaluate(() => {
+		const f = window.__villa.koi.food;
+		return { left: +f.left.toFixed(1), at: f.at ? { x: +f.at.x.toFixed(2), z: +f.at.z.toFixed(2) } : null };
+	});
+	if (!thrown.at || thrown.left <= 0) {
+		fault(`K at the pond threw nothing: ${thrown.left} seconds of food at ${JSON.stringify(thrown.at)}`);
+	} else {
+		// What the mechanism actually promises (`src/koi.js`): while the food is live every fish re-aims at a spot
+		// within about half a metre of the crumbs, once a second or so, at its own slow speed. A fish starting at the
+		// far rim of a five-metre pond cannot get there inside the fourteen seconds the crumbs last, so "arrives" is
+		// the wrong rule — it faults a healthy shoal that happened to be on the wrong side. What has to be true is
+		// that the shoal closes on the crumbs and answers them at all.
+		const watch = await page.evaluate(async (where) => {
+			const v = window.__villa;
+			const samples = [];
+			const t0 = performance.now();
+			await new Promise((res) => {
+				const tick = () => {
+					const d = v.koi.koi.map((k) => Math.hypot(k.x - where.x, k.z - where.z));
+					samples.push({
+						mean: d.reduce((a, b) => a + b, 0) / d.length,
+						nearest: Math.min(...d),
+						feeding: v.koi.koi.filter((k) => k.state === "feed").length,
+					});
+					if (performance.now() - t0 < 12000) setTimeout(tick, 400);
+					else res();
+				};
+				tick();
+			});
+			const first = samples[0];
+			const last = samples[samples.length - 1];
+			return {
+				first: { mean: +first.mean.toFixed(2), nearest: +first.nearest.toFixed(2) },
+				last: { mean: +last.mean.toFixed(2), nearest: +last.nearest.toFixed(2) },
+				bestNearest: +Math.min(...samples.map((s) => s.nearest)).toFixed(2),
+				mostFeeding: Math.max(...samples.map((s) => s.feeding)),
+				frames: samples.length,
+			};
+		}, thrown.at);
+		say(`feeding: crumbs at (${thrown.at.x}, ${thrown.at.z}), ${thrown.left}s of interest in them; over twelve seconds the shoal of ${byPond.fish} came from ${watch.first.mean} m off on average to ${watch.last.mean}, the closest any fish got was ${watch.bestNearest} m (from ${watch.first.nearest}), and ${watch.mostFeeding} of them were in their feeding state at the busiest moment`);
+		if (watch.frames < 10) fault(`only ${watch.frames} readings of the shoal in twelve seconds — nothing was really weighed`);
+		if (watch.bestNearest > watch.first.nearest - 0.4) fault(`no fish came for the crumbs: the nearest was ${watch.first.nearest} m off when they landed and got no closer than ${watch.bestNearest} m`);
+		if (watch.mostFeeding < Math.max(1, Math.ceil(byPond.fish / 2))) fault(`the shoal did not answer the crumbs: ${watch.mostFeeding} of ${byPond.fish} fish were in their feeding state at the busiest moment`);
+	}
+
 	// The two showers and the drying between them, asked of the module that decides it rather than by waiting for one.
 	const weather = await page.evaluate(async () => {
 		const mod = await import("/villa/src/rain.js");

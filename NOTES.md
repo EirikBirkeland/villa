@@ -17175,3 +17175,30 @@ seconds/milliseconds mistake looks like. Both restored; `git diff src/` empty. N
 source, so editing `DRIFT` itself cannot fool it — the second injection had to go in at the use site.
 
 **Run it after** any change to `src/clouds.js`'s `step`, to `DRIFT`, or to the render loop's `delta` in `src/main.js`.
+
+## `K` — feeding the koi — is weighed now, in `tools/living.js`, 2026-12-06
+
+The hint line promises "K — feed the koi" and nothing in this folder had ever pressed it. `tools/keys.js` matches the
+letter against the source but deliberately does not press keys that need a place to work, and `tools/living.js` covered
+the pot loop (`P`, `H`, `G`) but stopped short of the pond. So the only key on the line whose entire point is standing
+somewhere was guarded by nothing.
+
+**Measured before being ruled.** A probe (since removed) stood on the west bank, threw, and read the shoal every second:
+mean distance to the crumbs 2.27 m falling to 1.31 m over twelve seconds, nearest fish 1.35 m to 0.20 m, three of four
+fish in their feeding state within three seconds.
+
+**Two wrong rules, both caught by running it twice.** First I wrote "the shoal is within 1.9 m after eight seconds, and
+one fish within 1.2 m" — healthy in one run, faulty in the next, because where the fish happen to be when the crumbs
+land is not fixed. Then "a fish must reach the crumbs while the food is live", which is honest but still wrong: read
+`src/koi.js` and the mechanism is that each fish re-aims once a second or so at a spot within half a metre of the
+crumbs, at its own slow speed, in a pond five metres across — a fish at the far rim cannot get there in fourteen
+seconds and is not broken for trying. So the rule is now about **closing and answering**: the nearest fish must come
+0.4 m nearer than it was when the crumbs fell, and at least half the shoal must be in its feeding state at the busiest
+moment of the twelve-second watch. Current run: mean 2.26 m → 1.33 m, nearest 1.49 m → 0.8 m, 4 of 4 feeding.
+
+**Proved three ways.** Food made uninteresting to the fish (`if (false && k.food ...)`) brought "no fish came for the
+crumbs: the nearest was 1.45 m off when they landed and got no closer than 1.07 m" and "0 of 4 fish were in their
+feeding state". Tightening the throw's reach in `src/main.js` from 4.5 m to 0.1 m brought "K at the pond threw nothing:
+0 seconds of food at null". All restored; `git diff src/` empty; `tools/living.js` green end to end.
+
+**Run it after** any change to `src/koi.js`, to the feeding block in `src/main.js`, or to the pond's plan.
