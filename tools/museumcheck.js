@@ -384,6 +384,82 @@ if (torch[0] > lights.budget) {
 	faults.push(`the torch makes ${torch[0]} lamps on the museum floor, which takes ${lights.budget}: the hall goes darker when a visitor lights it`);
 }
 
+// THE THREE RAVENS ON THE TABLE. This case exists for one fault and one fault only, and the fault is this: a mesh
+// made with `box(scene, name, {...})` and no `parent` is not an error, it is simply left where it was made — at
+// the world origin. On the bench the bird stands at the origin too, so a builder with orphaned parts looks
+// perfectly built there, and the parts only show as missing once the bird is carried somewhere else. The stone
+// raven lost its plinth that way and stood 25 cm above the table it was meant to stand on, with two of its
+// twenty-five parts lying in the grass under the east lawn. Nothing in the source says so and no picture of the
+// bench says so, so this weighs the birds where they are hung.
+//
+// It does NOT ask whether the ravens are good. Which one the master keeps is his call; this only says that each
+// one is complete and standing on the table rather than hovering over it or coming apart.
+const ravens = await page.evaluate(() => {
+	const V = window.__villa;
+	const rows = [];
+	// The table's own top, asked of the PICKER and not of a mesh name. The first version of this looked for a mesh
+	// called `museumRavenTableSlab` and reported "NOWHERE" when it was not there — which it never is, because
+	// `mergeStatic` folds the static solids into `museumFolded` — and then SKIPPED the floating check, which is the
+	// worst kind of pass: a check that measures nothing and says nothing is wrong. So this drops a ray from above a
+	// point on the table that no bird is standing on, and takes the first surface it meets. If that finds nothing the
+	// caller faults rather than looks away.
+	const ray = new BABYLON.Ray(new BABYLON.Vector3(19.1, -4.6, 1.9), new BABYLON.Vector3(0, -1, 0), 4);
+	const hit = V.scene.pickWithRay(ray, (m) => m.isPickable && m.isEnabled() && !/^museumRaven(caged|stone|feathers)/.test(m.name));
+	const tableTop = hit && hit.hit ? +hit.pickedPoint.y.toFixed(3) : null;
+	const candidates = [
+		{ root: "museumRavencaged" },
+		{ root: "museumRavenstone" },
+		{ root: "museumRavenfeathers" },
+	];
+	for (const c of candidates) {
+		const node = V.scene.getTransformNodeByName(c.root);
+		if (!node) { rows.push({ root: c.root, missing: true }); continue; }
+		const parts = node.getChildMeshes(false);
+		let lowest = Infinity;
+		for (const m of parts) lowest = Math.min(lowest, m.getBoundingInfo().boundingBox.minimumWorld.y);
+		rows.push({ root: c.root, parts: parts.length, lowest: +lowest.toFixed(3), missing: false });
+	}
+	// Anything built by those two builders that belongs to no candidate at all. The GARDEN raven is left out on
+	// purpose: it is made by the same `buildBird` and its parts are named the same, and counting it here would put
+	// twenty-two false faults on every run.
+	const loose = [];
+	for (const m of V.scene.meshes) {
+		if (!/^ravenStone|^ravenFeathered/.test(m.name)) continue;
+		let p = m.parent;
+		let owned = false;
+		while (p) { if (/^museumRaven(stone|feathers)$/.test(p.name)) { owned = true; break; } p = p.parent; }
+		if (!owned) loose.push(m.name);
+	}
+	return { tableTop: tableTop === null ? null : +tableTop.toFixed(3), rows, loose };
+});
+// How many parts each bird must have. This is the other half of the plinth fault: two of the stone raven's
+// twenty-five parts were left behind, and a count is how that shows up even when the remaining parts are all in
+// the right place. The floors are set a few below what each bird has, so a rebuild that adds feathers does not
+// fault and a builder that loses pieces does.
+const PART_FLOOR = { museumRavencaged: 20, museumRavenstone: 24, museumRavenfeathers: 110 };
+say(`table top is at ${ravens.tableTop === null ? "NOWHERE — the picker found no table under the birds" : `y ${ravens.tableTop}`}`);
+for (const r of ravens.rows) {
+	if (r.missing) { faults.push(`${r.root} is not in the hall`); continue; }
+	if (r.parts < PART_FLOOR[r.root]) {
+		faults.push(`${r.root} has only ${r.parts} parts where it should have at least ${PART_FLOOR[r.root]} — pieces of it have been left behind`);
+	}
+	say(`  ${r.root.padEnd(20)} ${String(r.parts).padStart(3)} parts (floor ${PART_FLOOR[r.root]})   lowest y ${r.lowest}`);
+}
+if (ravens.tableTop === null) {
+	// A gap said out loud, not a check that quietly does nothing.
+	faults.push("the table under the three ravens could not be found, so whether they stand on it has NOT been checked — that is a gap, not a pass");
+} else {
+	for (const r of ravens.rows) {
+		if (r.missing) continue;
+		const gap = +(r.lowest - ravens.tableTop).toFixed(3);
+		if (gap > 0.03) faults.push(`${r.root} is floating ${Math.round(gap * 100)} cm above the table it stands on`);
+		else if (gap < -0.05) faults.push(`${r.root} is sunk ${Math.round(-gap * 100)} cm into the table`);
+	}
+}
+if (ravens.loose.length) {
+	faults.push(`${ravens.loose.length} part(s) of a raven belong to no bird and are lying where they were made: ${ravens.loose.slice(0, 6).join(", ")}`);
+}
+
 await page.screenshot({ path: out });
 await browser.close();
 

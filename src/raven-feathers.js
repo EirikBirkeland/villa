@@ -99,12 +99,16 @@ export function buildRavenFeathers(scene, mats, { long = 0.52, tag = 0, rows = 7
 	bill.parent = head;
 	bill.position.set(0, k * 0.01, k * 0.13);
 	bill.rotation.x = 0.16;
+	// PARENTED TO THE BILL, like everything else here. Unparented they would have been left at the world origin:
+	// the bird would have been carried to the hall with no bill on it, and the two missing pieces would have been
+	// lying in the grass under the east lawn. `box()` will not tell you — see the note in `src/raven-stone.js`.
 	box(scene, `ravenFeatheredBillUpper${tag}`, {
 		x: k * 0.1,
 		y: k * 0.085,
 		z: k * 0.3,
 		pz: k * 0.15,
 		mat: mats.ravenBill,
+		parent: bill,
 	});
 	box(scene, `ravenFeatheredBillLower${tag}`, {
 		x: k * 0.075,
@@ -113,6 +117,7 @@ export function buildRavenFeathers(scene, mats, { long = 0.52, tag = 0, rows = 7
 		py: -k * 0.05,
 		pz: k * 0.11,
 		mat: mats.ravenBill,
+		parent: bill,
 	});
 	for (const side of [-1, 1]) {
 		sphere(scene, `ravenFeatheredEye${side}${tag}`, {

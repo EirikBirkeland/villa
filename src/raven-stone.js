@@ -59,12 +59,22 @@ export function buildRavenStone(scene, mats, { long = 0.52, tag = 0 } = {}) {
 	const root = new TransformNode(`ravenStone${tag}`, scene);
 	const plinth = new TransformNode(`ravenStonePlinth${tag}`, scene);
 	plinth.parent = root;
-	box(scene, `ravenStoneBase${tag}`, { x: 0.36, y: 0.06, z: 0.66, py: 0.03, pz: 0.04, mat: mats.musePlinth, tile: 0.8 });
-	box(scene, `ravenStoneStem${tag}`, { x: 0.28, y: 0.18, z: 0.44, py: 0.15, pz: 0.04, mat: mats.musePlinth, tile: 0.8 });
+	// THESE TWO MUST BE PARENTED TO THE PLINTH. They were not, and `box()` does not complain: a mesh with no parent
+	// is simply left where it was made, at the world origin, which in the garden is under the lawn and invisible.
+	// On the bench the bird stands at the origin too, so the plinth looked perfectly built and the fault was
+	// invisible — it only showed in the hall, where the bird was carried to the museum and its plinth was left
+	// behind in the grass. The stone raven therefore stood on nothing, 25 cm above the table it was meant to stand
+	// on, and two of its twenty-five parts were somewhere else in the world altogether.
+	box(scene, `ravenStoneBase${tag}`, { x: 0.36, y: 0.06, z: 0.66, py: 0.03, pz: 0.04, mat: mats.musePlinth, tile: 0.8, parent: plinth });
+	box(scene, `ravenStoneStem${tag}`, { x: 0.28, y: 0.18, z: 0.44, py: 0.15, pz: 0.04, mat: mats.musePlinth, tile: 0.8, parent: plinth });
 
 	const body = new TransformNode(`ravenStoneBody${tag}`, scene);
 	body.parent = root;
-	body.position.y = 0.24;
+	// The plinth is scaled by the bird's own size (see the end of this function), so the height the bird stands at
+	// has to be scaled by the same amount or the bird hovers over its plinth. At `long` 0.52 the two agree and the
+	// gap is zero, which is why this was never wrong on the bench; at the 0.447 the hall asked for, the plinth's top
+	// came to 0.206 while the bird was set at 0.24 and floated 3.4 cm above it.
+	body.position.y = 0.24 * (long / 0.52);
 
 	const k = long; // the block below is drawn at fractions of one metre and then scaled
 	// Eight corners, each scaled by the bird's own length. Written the flat way once — `a.map((v) => v * k)` — and

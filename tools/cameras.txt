@@ -132,9 +132,11 @@ moonsky     -8.4,1.7,15.5,3.14,-0.45    -
 # The three ravens on the museum table, one stand for each candidate and one for the table from the doorway.
 # The hall runs under the east lawn with its floor at -6.3, so these are the only stands in the file below the
 # garden. Each is stood where a visitor stops to read the card: 1.9 m back from the table, eye at 1.62 m above
-# the tiles, looking north and a little down. The last line is the table seen from the doorway, so the three can
+# the tiles, looking at the table (yaw 0 looks toward +z, and the table is north of these).
+# The first was written pointing sideways at a blank wall: yaw 1.5 looks along the hall, not at it, and the
+# pictures came back flat. Three candidates, one stand each, and one from further back for the choice.
 # be taken in together and the master's choice made from further back than the close ones allow.
-ravenall  17.6,-4.68,1.9,3.1416,-0.24 -
-ravenbird 18.7,-4.68,-0.4,1.42,-0.24  -
-ravenstone 19.6,-4.68,-0.4,1.5708,-0.24 -
-ravenfeathers 20.5,-4.68,-0.4,1.72,-0.24 -
+ravenall  19.6,-4.68,-1.0,0,0.12    -
+ravenbird 18.63,-4.68,0.5,0,0.12    -
+ravenstone 19.6,-4.68,0.5,0,0.12    -
+ravenfeathers 20.57,-4.68,0.5,0,0.12 -
