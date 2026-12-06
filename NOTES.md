@@ -17149,3 +17149,29 @@ on `index.html` and `src/main.js` is empty.
 
 **Run it after** any change to the hint line in `index.html`, to any key handling in `src/main.js` or `src/weapon.js`,
 or when a key is added or renamed.
+
+## `tools/drift.js`: the sky turns, and no photograph can show it, 2026-12-06
+
+The cloud field slides round the sky and the stars ride the same dome — `DRIFT = 0.0009` of a revolution a second, one
+turn in about nineteen minutes (`src/clouds.js`). Two photographs a second apart differ by a fiftieth of a degree of
+sky, which is under what any pixel count here can see, so a sky that had quietly stopped would pass every picture test
+in this folder. `tools/drift.js` asks the renderer instead: two readings of the cloud dome's own `rotation.y`, twenty
+seconds apart, against the rate read out of `src/clouds.js` rather than written down twice.
+
+**The Villa keeps its rate exactly**: 0.324 degrees a second, 100% of what the file asks, across ~1200 frames — and
+`?still=1` holds it at 0.0000, which is the half that makes the first half mean anything. A reading that never budges
+and a reading nobody takes look identical otherwise.
+
+**This one nearly shipped as a false alarm.** First run faulted a healthy Villa at "2% of the rate": `rotation.y` is
+radians, `DRIFT` is revolutions, and nobody had converted. A probe (`pictures/tmp/worldclock.js`, since removed) showed
+this machine drawing 1201 frames in 20.0 s and handing the render loop 20.016 s of world time, so the Villa was right
+and the tool was 57 times off. Written down because a check that faults everything is worse than none: it teaches
+people to ignore checks.
+
+**Proved both ways.** `clouds.step(0)` in `src/main.js` → "the sky turned 0.000 degrees a second, where the Villa means
+0.324 — that is 0% of the rate, and a visitor would call it a painted sky". Twelve times the turn at its one use site
+in `src/clouds.js` → "the sky turned 3.888 degrees a second, 12.0 times the rate in src/clouds.js", which is what a
+seconds/milliseconds mistake looks like. Both restored; `git diff src/` empty. Note the tool reads `DRIFT` from the
+source, so editing `DRIFT` itself cannot fool it — the second injection had to go in at the use site.
+
+**Run it after** any change to `src/clouds.js`'s `step`, to `DRIFT`, or to the render loop's `delta` in `src/main.js`.
