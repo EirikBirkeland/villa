@@ -16888,3 +16888,11 @@ Villa in a real browser and report what it finds" tool, and I wrote a new mouse-
 because `git status` said `M tools/look.js` where a new file should have said `??`, and `git checkout -- tools/look.js`
 brought it back whole — it had been committed, which is the only reason that was possible. The new guard lives at
 `tools/mouselook.js`. Check that a name is free before writing a tool into it.
+
+**Where this leaves the Villa.** Release **0.187.6**, "The words over the garden can be read now"; all 64 walkable
+files in `releases/v0.187.6/` are byte-identical to this folder. Every guard passes against it — `standup`, `feet`,
+`walk`, `sheets`, `museumcheck`, `living`, `a-day`, `assets`, `bench`, `roam`, `stands`, `faceup`, `stuck`, `stall`,
+`roofrain`, `torch`, `lockedout`, `switches`, `ears`, `legible`, `mouselook`, `releasecheck`, `menucheck` — and the two
+new browser ones are proved by injection, not by trust. Add to the run-after list: **`node tools/legible.js` after any
+change to `index.html`'s words or `src/style.css`**, and **`node tools/mouselook.js` after any change to the pointer
+lock, the drag, or the sight's clamp in `src/main.js`**.
