@@ -17023,7 +17023,7 @@ midday correctly said nothing, exit 1. Restored, `src/main.js` byte-identical to
 
 What this cannot tell, and does not pretend to: a field painted in the wrong place, or one set a shade too dim, would
 pass. `tools/starmap.js` is the tool that knows what the field looks like. **Run after:** `node tools/stars.js` after
-any change to `src/stars.js`, `src/loft.js` or the sky's night factor in `src/daylight.js`.
+any change to `src/stars.js` (the painter), `src/world.js` (`buildSky`, which wears it) or the night factor in `src/daylight.js`.
 
 **One thing measured and left alone.** A leaf, a frond and a bush were watched for twenty seconds to see whether the
 garden moves in a wind: every one of them is still to the last decimal, and nothing in `src/` animates a leaf at all.
