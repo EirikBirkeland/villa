@@ -54,7 +54,65 @@ have no way to notice. So:
 - **ASCII shade maps** — weak, and often unreadable. Do not lean on them.
 
 
-## Session: the master chose — Fable's raven is the Villa's raven
+
+## Session: two instruments lied, and the bird got a tail
+
+The master was AFK and said to carry on. The job was the wing, which I had flagged as having "no definition".
+Chasing it turned up two broken instruments and one real fault in the bird.
+
+- **The first lie: my pixel sampler was measuring the sky.** I wrote a probe that fired rays at the bird from the
+  side and sampled the single pixel each hit projected to. It reported the primaries as `rgb(81, 97, 106)` — blue
+  24% above red — and I changed the wing material on the strength of it. Then cutting the environment intensity
+  from 1.05 to 0.42 changed almost nothing, which should have been the clue. A primary is a thin blade at a
+  grazing angle: it covers a handful of pixels, and the pixel a projected vertex lands on is an **edge** pixel
+  where antialiasing has already mixed the surface with whatever is behind it. The bird was standing against a
+  bright noon sky. The sample was mostly sky. Filtering to **interior pixels only** — a hit counts only if all
+  four neighbours are within a small colour distance — turned `rgb(81, 97, 106)` into `rgb(32, 33, 38)`. Dark,
+  near-neutral, no blue in it. **The bird was never blue there. The instrument was.**
+- **The second lie: `museumcheck` was measuring the wrong bird.** `getTransformNodeByName("raven")` returns the
+  *first* node with that name, and there are two — the garden bird and the caged one. The garden bird flies
+  about, so the "caged bird's lowest y" came back `-0.003` on one run and `5.224` on the next, and neither number
+  had anything to do with the cage. It now finds the bird by distance from the cage and **faults** when nothing is
+  within 3 m of it, rather than quietly measuring the garden bird and passing. Proved to bite: point the cage at
+  an empty spot and it says *"2 node(s) named "raven" exist, the nearest is 49.94 m away, so the cage has NOT
+  been checked"*, exit 1.
+- **The material change was reverted, on evidence.** I A/B'd it with the working instrument: v0.190.0's material
+  puts the wing 20 luminance points below the body, my replacement only 14, and it made the primaries much
+  darker. Worse on the only measurement I trusted. `src/materials.js` is back at v0.190.0 untouched. The
+  documented reasoning for the soot-blue albedo still stands — a flat black albedo on a bird sixty metres away is
+  an unsolvable silhouette.
+- **The real fault: the tail was a needle.** Seen from the side it was a thorn off the back of a pigeon. Cause:
+  the last loft ring closed to `w=0, h=0` — the trick that seals a loft, four points in one place — but it sealed
+  it from a width of 0.026, so the whole rear came to a point. A raven's tail is **cuneiform**: narrow where it
+  leaves the body, broadening back, ending broad and nearly square. It now holds full width to two thirds of the
+  way along and seals over the last couple of centimetres. Note that broadening the *width* alone did nothing
+  visible — from the side a tail's visible dimension is its **thickness** — so the section was thickened too.
+- **Also fixed: `tools/photo.js` dropped the flags at the end of a `cameras.txt` line.** A museum camera carries
+  `down=1`; `photo.js` substituted only the five numbers, so `?view=museraven` came back as **a picture of the
+  rain on the lawn**. A picture of the wrong place, which its own source comment warns is worse than no picture
+  because it gets believed. Flags now carry across, and only ones not already on the address bar, so a run
+  through `photos.sh` does not double them.
+- **`tools/skin.js` is new** — what colour each part actually paints, interior pixels only, with luminance per
+  part so two parts of one animal can be compared. **Proved to bite**: the body albedo set to `paint([200,40,40])`
+  and the tool reported `rgb(235, 61, 62)`; restored to soot and it reported `rgb(31, 34, 47)`. The injected fault
+  is in the history at `42879d5`.
+- **The body proportions were tightened** (shallower top to bottom, narrower across, breast forward of the
+  shoulder, rump no longer the widest part of the bird). Honest report: **the picture barely changed.** It is more
+  defensible on paper and costs nothing, but it is not a visible improvement and should not be claimed as one.
+- **What I got wrong about the wing.** I had written that the folded wing "has no definition". Looking at it from
+  three angles: it does not. A side-ray sweep says the wing is the single largest contributor to the side view —
+  29% of hits — and in the pictures the wing reads as a panel on the flank with the primaries fanning over the
+  tail. My complaint came from a **front** view, where a folded wing is not supposed to be visible.
+
+### Next
+- **The bird is good and should be left alone unless the master says otherwise.** Two rounds of fiddling produced
+  one real fix (the tail) and one invisible one (the body). The risk of churning an approved model now outweighs
+  the gain.
+- **Still open from before:** the trickle's 11.6 dB shortfall under its own target; the 12,620 triangles against
+  the 6,000 budget.
+- **A rule worth keeping:** on thin geometry, a single-pixel sample is a sample of the background. `tools/skin.js`
+  exists because of that, and `pictures/tmp/wingcolour.js` is the bad version, kept as the example of what not to
+  write.## Session: the master chose — Fable's raven is the Villa's raven
 
 - **The builder learned it has no vision, and then it got some.** `read` on a PNG came back `(tool image omitted:
   model does not support images)`, so 252 releases had been checked structurally and never looked at. The master
