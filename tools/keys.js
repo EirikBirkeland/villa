@@ -151,6 +151,7 @@ if (doLive) {
 		return {
 			lit: v.flashlight ? !!v.flashlight.lit : null,
 			muted: v.sound ? !!v.sound.muted : null,
+			gain: v.sound && v.sound.gain !== undefined ? v.sound.gain : null,
 			inside: v.museum && v.museum.inside ? !!v.museum.inside() : null,
 			flying: v.walk ? (typeof v.walk.flying === "function" ? !!v.walk.flying() : !!v.walk.flying) : null,
 			gun: v.gun ? !!v.gun.armed : null,
@@ -172,11 +173,39 @@ if (doLive) {
 		return { before, after };
 	}
 
+	// The house rules are that the picture comes first and the sound waits to be asked for. That is a claim about the
+	// ear, not about a flag, so it is measured here before anything whatever is pressed: the ear must be asleep, and a
+	// play() asked of it must be refused. `tools/ears.js` listens to what the ear does once awake; this half is the door.
+	const asleep = await page.evaluate(() => {
+		const s = window.__villa.sound;
+		return { armed: s.armedBy, ready: s.ready, gain: s.gain, played: s.play("frog", { x: 0, y: 0, z: 0 }, 1) };
+	});
+	if (asleep.armed !== null) problems.push(`the ear was already awake before anything was pressed, armed by "${asleep.armed}"`);
+	if (asleep.ready) problems.push("the ear was running before anything was pressed — the picture is meant to arrive in silence");
+	if (asleep.played) problems.push("something could be played before anything was pressed");
+	if (asleep.gain !== null) problems.push(`the master volume already read ${asleep.gain} before anything was pressed`);
+	if (!asleep.armed && !asleep.ready && !asleep.played && asleep.gain === null) {
+		console.log("  the ear before a hand   asleep, and a play() asked of it is refused");
+	}
+
+	// And `M` has to reach the volume itself. A flag that flips while the master gain sits where it was would leave the
+	// garden noise on, which is the only thing the key promises to stop.
+	const earAt = async (label, want) => {
+		const g = await page.evaluate(() => window.__villa.sound.gain);
+		if (g === null || Math.abs(g - want) > 0.001) {
+			problems.push(`${label}: the master volume reads ${g}, where the ear should be at ${want}`);
+		} else {
+			console.log(`  ${label.padEnd(16)} the master volume reads ${g}`);
+		}
+	};
+
 	console.log("pressing the keys that need no particular place to be:");
 	await pressAndWait("F", "KeyF", "lit");
 	await pressAndWait("F again", "KeyF", "lit");
 	await pressAndWait("M", "KeyM", "muted");
+	await earAt("ear, made quiet", 0);
 	await pressAndWait("M again", "KeyM", "muted");
+	await earAt("ear, given back", 0.9);
 	await pressAndWait("g u n", ["KeyG", "KeyU", "KeyN"], "gun");
 	await pressAndWait("g u n again", ["KeyG", "KeyU", "KeyN"], "gun");
 

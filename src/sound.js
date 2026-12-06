@@ -207,6 +207,11 @@ export function buildSound(camera) {
 		get muted() {
 			return muted;
 		},
+		/** What the master volume actually is, or null while the ear is still asleep. The `muted` flag is a book entry;
+		 * this is the thing a visitor hears, so `tools/keys.js` asks for it when it weighs what `M` does. */
+		get gain() {
+			return master ? master.gain.value : null;
+		},
 		get armedBy() {
 			return armedBy;
 		},
