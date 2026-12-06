@@ -2361,8 +2361,11 @@ export function createMaterials(scene) {
 	// Every hand-cut shine in this file, scaled for the dry ones. See the head of this file for what the two
 	// numbers are for and what they were measured on; `?dryshine=` and `?drylift=` put other values in a browser.
 	const query = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
-	const shine = query.has("dryshine") ? Number(query.get("dryshine")) : DRY_SHINE;
-	const lift = query.has("drylift") ? Number(query.get("drylift")) : DRY_LIFT;
+	// A value that is not a number leaves the shipped one: `Number("noon")` is NaN, and NaN in a colour is a black
+	// material that says nothing about why. The same rule `LIGHT_SLOTS` at the head of this file follows.
+	const asked = (name, value) => (query.has(name) && query.get(name) !== "" && Number.isFinite(Number(query.get(name))) ? Number(query.get(name)) : value);
+	const shine = asked("dryshine", DRY_SHINE);
+	const lift = asked("drylift", DRY_LIFT);
 	for (const mat of Object.values(mats)) {
 		if (!mat || typeof mat.specularIntensity !== "number" || !mat.albedoColor) continue;
 		// Dry only. A metal's mirror is its colour, and a wet or glazed surface — the pool's water, a pool tile, a

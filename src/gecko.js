@@ -278,7 +278,9 @@ export function buildGeckoBody(scene, mats, { long, tag = 0, parent }) {
 	// Guarded the way `src/textures.js` guards it: the tools that stand the Villa up in node have a window,
 	// and one day one of them will not, and this file is read by all of them.
 	const query = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
-	const wartRows = query.has("wart") ? Number(query.get("wart")) : 5;
+	// A row count that is not a number would be built into the geometry, so an unusable `?wart=` leaves the shipped five
+	// rows in place rather than building a gecko out of NaN.
+	const wartRows = query.has("wart") && Number.isFinite(Number(query.get("wart"))) ? Number(query.get("wart")) : 5;
 	const u = (n) => n * L;
 		// A skin of its own for this animal, and double-sided: the skin is one closed shell from the outside, but the
 	// tails and the neck pass through it, and a single-sided shell shows its empty inside wherever a second shell

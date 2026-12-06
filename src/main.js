@@ -182,7 +182,16 @@ function boot() {
 	//                               the frame, =3 the face of every surface, =4 one metre of depth per
 	//                               band, =5 the pass's own picture of where it is standing
 	const switches = new URLSearchParams(window.location.search);
-	const dial = (name, value) => (switches.has(name) ? Number(switches.get(name)) : value);
+	// A dial nobody can read as a number is not a dial. This used to hand back `Number("noon")`, which is NaN, and NaN
+	// does not throw: it travels into a light's intensity and the Villa draws a black frame and says nothing. A misspelt
+	// `?hour=`, a tool that built a URL from a value it never had, an empty `?wet=` — all of them were silent. An
+	// address-bar number that is not a number leaves the Villa's own number in place, which is what every other reader
+	// here already does (`LIGHT_SLOTS` in src/materials.js, `posts` in src/garden.js, the tone knobs above).
+	const dial = (name, value) => {
+		if (!switches.has(name)) return value;
+		const asked = Number(switches.get(name));
+		return switches.get(name) !== "" && Number.isFinite(asked) ? asked : value;
+	};
 
 	engine = new Engine(canvas, true, { stencil: true, preserveDrawingBuffer: false, antialias: true }, true);
 	// THE SCREEN'S OWN DENSITY, not the CSS size. This line used to read `1 / Math.min(1, devicePixelRatio)`, which is 1 on every
@@ -428,7 +437,8 @@ function boot() {
 	// One number sets the pair over the room; the lamp in the floor lamp keeps its ratio to them.
 	if (switches.has("room")) {
 		const ceiling = Number(switches.get("room"));
-		for (const lamp of scene.roomLamps || []) {
+		// A number the address bar did not give is no number: see `dial` above for why this refuses it.
+		for (const lamp of Number.isFinite(ceiling) ? scene.roomLamps || [] : []) {
 			// One number for the whole room: every lamp keeps the strength `src/interior.js` gave it
 			// relative to the pair over the room, so the dial cannot make the alcove shout.
 			lamp.intensity = ceiling * ((lamp.baseIntensity || 20) / 20);
@@ -438,7 +448,7 @@ function boot() {
 	// cycle is built so that what it captures as the flame is what the address bar asked for.
 	if (switches.has("lantern")) {
 		const flame = Number(switches.get("lantern"));
-		for (const lamp of scene.nightLamps || []) {
+		for (const lamp of Number.isFinite(flame) ? scene.nightLamps || [] : []) {
 			if (/salaLantern/.test(lamp.name)) lamp.intensity = flame;
 		}
 	}
