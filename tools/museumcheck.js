@@ -402,14 +402,28 @@ if (torch[0] > lights.budget) {
 const birds = await page.evaluate(() => {
 	const V = window.__villa;
 	const out = { caged: null, alcove: null, loose: [] };
-	// The caged bird. Its root is named `raven` because that is what the rest of the Villa has always called it.
-	const root = V.scene.getTransformNodeByName("raven");
-	if (root) {
+	// The caged bird. `getTransformNodeByName("raven")` returns the FIRST node carrying that name, and there are
+	// two of them: the bird on the garden ridge and the one in the museum's cage. Measuring the first is measuring
+	// the WRONG bird, and because the garden bird flies about, what it reports changes from run to run. That is
+	// exactly how this was caught: the lowest y came back -0.003 on one run and 5.224 on the next, and neither
+	// number had anything to do with the cage. So the bird that is actually IN the cage is found by distance, and
+	// when there is no bird anywhere near the cage this says so instead of quietly measuring the garden one.
+	const CAGE = { x: 20.5, z: 40 }; // FAULT INJECTED: no bird lives here
+	const roots = V.scene.transformNodes.filter((t) => t.name === "raven");
+	let root = null, best = Infinity;
+	for (const t of roots) {
+		const p = t.getAbsolutePosition();
+		const d = Math.hypot(p.x - CAGE.x, p.z - CAGE.z);
+		if (d < best) { best = d; root = t; }
+	}
+	if (!root || best > 3) out.cagedMissing = { roots: roots.length, nearest: root === null ? null : +best.toFixed(2) };
+	else {
 		const parts = root.getChildMeshes(false);
 		let low = Infinity;
 		for (const m of parts) low = Math.min(low, m.getBoundingInfo().boundingBox.minimumWorld.y);
-		out.caged = { parts: parts.length, low: +low.toFixed(3),
-			nodes: ["ravenBody", "ravenHead", "ravenTail", "ravenWing1", "ravenWing-1"].filter((n) => V.scene.getTransformNodeByName(n)).length };
+		const nodes = root.getChildTransformNodes(false);
+		out.caged = { parts: parts.length, low: +low.toFixed(3), dist: +best.toFixed(2),
+			nodes: ["ravenBody", "ravenHead", "ravenTail", "ravenWing1", "ravenWing-1"].filter((n) => nodes.some((t) => t.name === n)).length };
 	}
 	// The stone bird on the alcove shelf, and the shelf it stands on. The shelf is asked of the PICKER, because a
 	// mesh called `alcoveShelf` is folded away by `mergeStatic` and a check that looks for it by name finds
@@ -434,9 +448,12 @@ const birds = await page.evaluate(() => {
 	}
 	return out;
 });
-if (!birds.caged) faults.push("there is no bird in the museum cage — `buildBird` made nothing");
-else {
-	say(`caged bird: ${birds.caged.parts} parts, ${birds.caged.nodes}/5 animation nodes (body, head, tail, two wings), lowest y ${birds.caged.low}`);
+if (birds.cagedMissing) {
+	// A check that cannot find its subject has checked nothing. Say it and fail, rather than measuring the garden
+	// bird and reporting a pass for a cage that may well be empty.
+	faults.push(`there is no bird within 3 m of the museum cage at x 20.5, z -11.2 — ${birds.cagedMissing.roots} node(s) named "raven" exist, the nearest is ${birds.cagedMissing.nearest} m away, so the cage has NOT been checked`);
+} else {
+	say(`caged bird: ${birds.caged.parts} parts, ${birds.caged.nodes}/5 animation nodes (body, head, tail, two wings), lowest y ${birds.caged.low}, ${birds.caged.dist} m from the middle of the cage`);
 	if (birds.caged.parts < 40) faults.push(`the caged bird has only ${birds.caged.parts} parts — pieces of it have been left behind`);
 	// The bird flies and flaps, and it flies by turning nodes. If any is missing the bird is a lump.
 	if (birds.caged.nodes < 5) faults.push(`the caged bird has only ${birds.caged.nodes} of its 5 animation nodes — it cannot turn its head, cock its tail or flap`);
