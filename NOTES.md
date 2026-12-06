@@ -17588,3 +17588,21 @@ were about nothing. The rule now taken into the probes: read the camera back aft
 the sight is not finite (`tools/flicker.js --all` already fails a stand whose camera drifts, and a NaN would show
 there as a vast drift). Before believing a measurement, ask what would have made it different — if nothing could have,
 it is measuring the fixture and not the Villa.
+
+## Where this leaves the Villa, 2026-12-07
+
+Nothing a visitor can see changed today, so there is no release: what was added is a pilaster case in
+`tools/museumcheck.js`, a whole-set flicker sweep in `tools/flicker.js`, a pixels-per-metre hunt aid in
+`tools/stretch.js`, one honest height in `tools/cameras.txt`, and the numbers above. The Villa on the shelf is still
+**v0.187.8**, and its `src` is byte-identical to this folder's.
+
+Run today after all of it, all passing: `museumcheck` (now including the eight bays), `stands` 41 of 41, `flicker --all`
+at hour 17.5 and again at 22, `roam`, `feet`, `sheets`, `a-day`, `living`.
+
+**For the next hand.** `node tools/flicker.js --all` after anything that could make the picture move by itself — the
+render loop, a `still ? 0 : time` hand-off, a post-process, a camera handler — and at night as well as at the hour the
+standing set is shot, which is a different set of suspects. `node tools/museumcheck.js` after anything under the lawn,
+including where the hall's pilasters stand. `node tools/stretch.js` after a texture is resized or a `tile:` or `scale:`
+changes, and remember it is a hunt aid: read a low line against the distance a visitor can get before calling it a
+fault. The one item of session eighty-five's still standing is the volume of the trickle under the fall, and that is the
+owner's ear to fill in, not a change to make.
