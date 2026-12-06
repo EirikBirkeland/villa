@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.187.9 — 2026-12-07 · The teak wears one noise pattern, not two
+
+- **The teak floor was having its roughness noise drawn a second time.** The uprights and the floor boards asked for
+  the same pattern with the same seed and the same numbers, and got two identical 256-pixel textures both named
+  `rough331`. The floor now wears the one the uprights wear: 114 textures in the garden where there were 115, and the
+  same picture.
+- **Nothing here is meant to be seen.** Measured against the previous build the same view differs by 0.18% of its pixels,
+  and the same view loaded twice differs by 0.11% on its own, which is the noise floor of this drawing method. It is
+  released because it had been fixed in the Villa and never shipped: the shelf at v0.187.8 was still carrying the second
+  copy.
+
 ## 0.187.8 — 2026-12-06 · The plate says what time of day it is
 
 - **The quiet line under the name used to read "a Thai pool villa, half past five"**, which was true on the day the
