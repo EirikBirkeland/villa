@@ -9,6 +9,8 @@
 // WHAT IS ON IT
 //   ?obj=gecko        what the Villa builds — `src/gecko.js`'s own body builder, the same function, so what is
 //                     on the bench is what walks the walls. `OBJECTS` below is the list; the console prints it.
+//   ?obj=roach        the cockroach the edict named, `models/cockroach-proplathe.js`, and ?obj=roachvilla the
+//                     Villa's own, so the two can be weighed one after the other at the same size and light.
 //   ?model=models/x.glb
 //                     a model file in this folder, stood next to the bench object (or by itself with `?obj=off`)
 //                     and scaled to the same real size, so the two can be compared at arm's length.
@@ -39,13 +41,14 @@ import { skyAt } from "./daylight.js";
 import { buildGeckoBody } from "./gecko.js";
 import { makeCat } from "./cat.js";
 import { pose as catPose } from "../models/cat-propworkbench.js";
-import { makeFrog, makeTurtle, joinParts } from "./creatures.js";
+import { makeFrog, makeTurtle, joinParts, makeCockroach, scurry } from "./creatures.js";
+import { build as buildRoachModel } from "../models/cockroach-proplathe.js";
 import { box, plane } from "./mesh.js";
 import { patchToneCurve } from "./tone.js";
 
 const {
 	Engine, Scene, ArcRotateCamera, Vector3, Color3, Color4, TransformNode,
-	RenderTargetTexture, HDRFiltering, ShadowGenerator, DynamicTexture, PBRMaterial,
+	RenderTargetTexture, HDRFiltering, ShadowGenerator, DynamicTexture, PBRMaterial, VertexBuffer,
 } = BABYLON;
 
 const canvas = document.getElementById("view");
@@ -97,6 +100,45 @@ const OBJECTS = {
 		c.root.parent = parent;
 		catPose(c.nodes, { time: 1, awake: num("awake", 1), walk: num("walk", 0), gait: num("gait", 0.6) });
 		return c;
+	},
+	roach: (scene, mats, long, parent) => {
+		// The cockroach from the master's list, `models/cockroach-proplathe.js`. It is built in true metres and
+		// takes no size, so it is weighed and then scaled here: `?cm=4.5` has to mean 4.5 cm nose to tail for it
+		// as plainly as it does for the animals the Villa builds itself.
+		//
+		// The weighing is done out of the raw vertices rather than with `boundsOf`, because this model hangs its
+		// legs and antennae off turned nodes three deep and, before the first frame is drawn, the world boxes of
+		// those come back short — measured at 2.6 cm for an animal that is really 5.5, so scaling off that made a
+		// 4.5 cm cockroach come out 11 cm across.
+		const root = buildRoachModel(scene);
+		root.computeWorldMatrix(true);
+		let min = new Vector3(1e9, 1e9, 1e9);
+		let max = new Vector3(-1e9, -1e9, -1e9);
+		for (const m of root.getChildMeshes(false)) {
+			const positions = m.getVerticesData(VertexBuffer.PositionKind);
+			if (!positions) continue;
+			m.computeWorldMatrix(true);
+			const world = m.getWorldMatrix();
+			for (let i = 0; i < positions.length; i += 3) {
+				const v = Vector3.TransformCoordinates(new Vector3(positions[i], positions[i + 1], positions[i + 2]), world);
+				min = Vector3.Minimize(min, v);
+				max = Vector3.Maximize(max, v);
+			}
+		}
+		const depth = Math.max(1e-4, max.z - min.z);
+		root.scaling.scaleInPlace(long / depth);
+		root.parent = parent;
+		return root;
+	},
+	roachvilla: (scene, mats, long, parent) => {
+		// The Villa's own cockroach, so the two can be looked at one after the other on the same plinth in the
+		// same light. It walks on the visitor's ground and turns back at the edge of its own paving, so here it
+		// gets paving that refuses nothing and a region wider than the bench, and one step to be put on its feet.
+		const flat = { heightAt: () => 0, free: () => true };
+		const r = makeCockroach(scene, mats, { x: 0, z: 0, seed: 7, region: { x0: -5, x1: 5, z0: -5, z1: 5 }, ground: flat, long, tag: 9 });
+		scurry(r, 0, 0.016);
+		r.root.parent = parent;
+		return r;
 	},
 };
 
