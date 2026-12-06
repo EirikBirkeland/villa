@@ -17113,3 +17113,39 @@ that turned out to be a second lock worth knowing: `catAbout` ignores any eye be
 there is not in the garden at all". So the specimen rule was proved by making the exhibit bob instead, which brought
 "the museum's cat moved 28.0 cm, and it is a specimen", exit 1. Both injections restored; `src/museum.js` and
 `src/main.js` are byte-identical to what is committed.
+
+## `tools/keys.js`: the line of keys over the garden has to be true, 2026-12-06
+
+There is no help page and no card. The `#hint` line at the bottom left is the whole manual, so it can lie in two
+directions: a key printed that does nothing, or a key the Villa answers to that nobody will ever hear about. Nothing
+here had ever matched the two. Now `tools/keys.js` does, in two halves.
+
+**Half one is paperwork**, no browser: read the bold tokens out of `#hint`, read the key names out of `src/*.js`, and
+match both ways. 18 tokens on screen, 20 names in the sources, and one of those (`ShiftRight`) is allowed off screen
+because the hint names one shift and the Villa takes either. Three of my own bugs came out of writing this:
+
+- `esc` is answered by the browser, not the Villa, so it is matched on the pointer-lock calls with a reason attached;
+- "W A S D or the arrows" names the arrows in *ordinary prose*, not in bold, so phrases have to be read out of the
+  sentence — but only phrases: a single letter appears somewhere in any sentence, and my first attempt therefore
+  "found" every key in the prose and reported a broken hint as healthy;
+- `g u n` is one typed word and must not be split into three keys, while `W A S D` is four keys and must.
+
+**Half two presses them**, in a browser, the ones that need no particular place to be: `F` and `M` and the typed word
+`g u n` each flip something readable (`flashlight.lit`, `sound.muted`, `gun.armed`), `R` brought the visitor back
+21.8 m to the start, `B` went under the lawn to y -4.7 and back to 1.74. The keys that only work somewhere — feed the
+koi, plant a pot, water it, pick up a fallen banana — are deliberately *not* pressed: at a stand chosen for the tool
+they would do nothing whether the binding lived or died, and a check that cannot tell those apart is not a check.
+
+**Space was the interesting one.** It toggles flight, and gravity simply lets go, so my first version pressed it, saw
+the height sit exactly at 1.74 m, and nearly reported "off the ground" on the strength of a flag. The Villa's own
+comment says why that is right: on the wing you are steered by the sight line, so you rise by looking up and pressing
+forward, no new keys. The check now does that — look up with the Villa's own mouse drag, hold forward — and the
+visitor rises 4.6 m to y 6.3 and falls back when space is pressed again. That is the promise the hint makes.
+
+**Proved both ways.** Renaming the torch's `F` to `L` in the hint line alone brought "the hint names "L", which this
+tool has no rule for" and "KeyF is answered to in src and never named on the hint line — a door nobody will knock on".
+Pointing the handler at `KeyZ` in `src/main.js` brought "pressing F changed nothing at all". Both restored; `git diff`
+on `index.html` and `src/main.js` is empty.
+
+**Run it after** any change to the hint line in `index.html`, to any key handling in `src/main.js` or `src/weapon.js`,
+or when a key is added or renamed.
