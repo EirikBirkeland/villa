@@ -156,6 +156,7 @@ if (doLive) {
 			flying: v.walk ? (typeof v.walk.flying === "function" ? !!v.walk.flying() : !!v.walk.flying) : null,
 			gun: v.gun ? !!v.gun.armed : null,
 			cam: [v.camera.position.x, v.camera.position.y, v.camera.position.z].map((n) => +n.toFixed(2)),
+			note: (document.querySelector("#plate .note") || {}).textContent || "",
 		};
 	});
 	const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -218,6 +219,10 @@ if (doLive) {
 	const flight = await look();
 	if (flight.flying) console.log(`  ${"space".padEnd(16)} let go of the ground at y ${flight.cam[1]}`);
 	else problems.push("pressing space did not take the visitor off the ground");
+	// And the plate has to say so. The hint says "off the ground, and back"; the only answer a visitor gets while it
+	// happens is the quiet line under the name, which is meant to change from the time of day to a word about flying.
+	if (!/wing/i.test(flight.note)) problems.push(`the visitor is on the wing but the plate reads "${flight.note}"`);
+	else console.log(`  ${"and the plate says".padEnd(16)} "${flight.note}"`);
 	await page.mouse.move(450, 300);
 	await page.mouse.down();
 	await page.mouse.move(450, 170, { steps: 6 }); // dragging the sight up
@@ -236,6 +241,9 @@ if (doLive) {
 	if (down2.flying) notes.push("space was pressed again to land and the visitor is still on the wing at the check — worth a look");
 	else if (high.cam[1] - down2.cam[1] < 0.5) problems.push(`space was pressed to come back down and the visitor is still ${down2.cam[1]} m up, where they were ${high.cam[1]} m`);
 	else console.log(`  ${"and back".padEnd(16)} came down to y ${down2.cam[1]}`);
+	if (/wing/i.test(down2.note)) problems.push(`the visitor came back down and the plate still reads "${down2.note}"`);
+	else if (!/Thai pool villa/.test(down2.note)) problems.push(`back on the ground the plate reads "${down2.note}", which does not read as the garden's own line`);
+	else console.log(`  ${"and the plate says".padEnd(16)} "${down2.note}"`);
 
 	// R is only worth weighing after the visitor has gone somewhere.
 	await page.keyboard.down("KeyW");

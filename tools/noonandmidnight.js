@@ -52,10 +52,10 @@ const HOME = (() => {
 })();
 
 const SHOTS = [
-	{ hour: 0.25, label: "midnight" },
-	{ hour: 6, label: "dawn" },
-	{ hour: 12.5, label: "noon" },
-	{ hour: 19, label: "dusk" },
+	{ hour: 0.25, label: "midnight", says: "at night" },
+	{ hour: 6, label: "dawn", says: "at dawn" },
+	{ hour: 12.5, label: "noon", says: "around midday" },
+	{ hour: 19, label: "dusk", says: "at dusk" },
 ];
 
 const faults = [];
@@ -100,7 +100,7 @@ const shoot = async (query, where) => {
 	const numbers = await page.evaluate(() => {
 		const v = window.__villa;
 		const s = v.day.state.sun;
-		return { night: v.day.night, elevation: (Math.asin(Math.max(-1, Math.min(1, s.y))) * 180) / Math.PI, sun: v.sunLight.intensity, hemi: v.hemi.intensity };
+		return { note: (document.querySelector("#plate .note") || {}).textContent || "", night: v.day.night, elevation: (Math.asin(Math.max(-1, Math.min(1, s.y))) * 180) / Math.PI, sun: v.sunLight.intensity, hemi: v.hemi.intensity };
 	});
 	await page.screenshot({ path: where, timeout: 240000 });
 	await page.close();
@@ -114,6 +114,9 @@ for (const s of SHOTS) {
 	const shot = await shoot(`hour=${s.hour}&still=1&view=${HOME}`, `pictures/tmp/daylight-${s.label}.png`);
 	const m = measure(shot.file);
 	seen[s.label] = { ...m, ...shot.numbers };
+	// The plate says the time of day in a word, from the same clock the lamps read. It used to be written into the
+	// markup as "half past five", which the Villa stops being a minute after it loads.
+	if (!seen[s.label].note.endsWith(s.says)) fail(`at ${s.label} the plate reads "${seen[s.label].note}", which does not end in "${s.says}"`);
 	say(
 		`  ${s.label.padEnd(9)} luminance ${m.luma.toFixed(0).padStart(3)}, ${m.black.toFixed(1)}% black, ${m.white.toFixed(1)}% white, ${String(m.colours).padStart(4)} colours, night factor ${shot.numbers.night.toFixed(2)}, sun ${shot.numbers.sun.toFixed(1)} at ${shot.numbers.elevation.toFixed(0)} degrees`
 	);

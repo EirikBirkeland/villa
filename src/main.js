@@ -870,7 +870,9 @@ function boot() {
 		// same as out in the garden, so the search has to answer for the tiles as well as for the lawn.
 		nearestFree: (x, z) => (museum && museum.inside() ? museum.ground.nearestFree(x, z) : ground.nearestFree(x, z)),
 	};
-	const walk = setupWalking(footing, { wantLock: dial("lock", 1) > 0 });
+	// The hour is handed to the walking code as a question rather than a number, because the plate's one line says what
+	// time of day it is and the day cycle is not built yet at this point in the boot. Asked later, it is answered later.
+	const walk = setupWalking(footing, { wantLock: dial("lock", 1) > 0, hourOf: () => day.hour });
 	// The ear. Until now this Villa has been stone dead silent, and a garden at ten at night is not silent.
 	// Every sound is synthesised at the moment it is asked for (`src/sound.js`) — nothing is fetched — and the
 	// browser will not let a page make a noise until a person has touched it, so the first click or key is what
@@ -1436,6 +1438,9 @@ function boot() {
 		// The day goes on whether the small things are frozen or not — unless `?still=1`, which stops it too,
 		// because a picture that is drawn twice has to mean the same thing both times.
 		if (!still) day.advance(delta);
+		// The plate's word for the time of day rides the same clock, so it is written here and not only when somebody
+		// taps space. When the hour has not crossed into a new word this replaces nothing: see `setNote`.
+		walk.sayTheTime();
 		if (koi) koi.animate(still ? 0 : time, still ? 0 : delta);
 		if (shark) shark.animate(still ? 0 : time, still ? 0 : delta);
 		// The gun is the visitor's own action and not one of the animals, so its clock is never stopped: a tool
@@ -1555,7 +1560,7 @@ function boot() {
 }
 
 /** How the visitor moves: the keys walk, the mouse looks, the ground holds them up — until they fly. */
-function setupWalking(ground, { wantLock = true } = {}) {
+function setupWalking(ground, { wantLock = true, hourOf = () => 17.5 } = {}) {
 	const EYE = 1.6; // soles to eye, metres
 	const WALK = 5.5;
 	const RUN = 9.5;
@@ -1577,10 +1582,21 @@ function setupWalking(ground, { wantLock = true } = {}) {
 
 	// One word on the plate, so a tap of space is answered by something the eye is already on.
 	const note = document.querySelector("#plate .note");
-	const WALKED_NOTE = note ? note.textContent : "";
+	const WALKED_NOTE = "a Thai pool villa";
 	const FLOWN_NOTE = "on the wing over the garden";
+	// The plate used to end with "half past five", which was true on the day the Villa was written to start at half past
+	// five and stopped being true a minute later: a whole day here takes six minutes of real time by design (see the day
+	// cycle above), so the sky a visitor looks up at is not the sky the markup was written under. The hour is now said in
+	// a word, from the same clock every lamp in the garden reads, and it changes when the day changes rather than every
+	// second — a clock racing across the plate would be a stopwatch and not a time of day.
+	const timeWords = (hour) =>
+		hour >= 19.5 || hour < 4.5 ? "at night" : hour < 6.5 ? "at dawn" : hour < 11 ? "in the morning" : hour < 13 ? "around midday" : hour < 17 ? "in the afternoon" : "at dusk";
 	const setNote = () => {
-		if (note) note.textContent = flying ? FLOWN_NOTE : WALKED_NOTE;
+		if (!note) return;
+		const text = flying ? FLOWN_NOTE : `${WALKED_NOTE}, ${timeWords(hourOf())}`;
+		// Written only when it differs: this is called every frame now, and replacing a text node the same size as the
+		// last one costs layout for nothing.
+		if (note.textContent !== text) note.textContent = text;
 	};
 
 	const turn = 0.0026;
@@ -1750,6 +1766,9 @@ function setupWalking(ground, { wantLock = true } = {}) {
 
 	return {
 		settle,
+		// What the plate's quiet line should say right now — the time of day, or the flying note. The render loop
+		// asks for it every frame, and `setNote` writes nothing unless the words actually changed.
+		sayTheTime: setNote,
 		fly: changeFlight,
 		flying: () => flying,
 		step(delta) {
