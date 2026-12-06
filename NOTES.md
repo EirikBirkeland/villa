@@ -17606,3 +17606,18 @@ including where the hall's pilasters stand. `node tools/stretch.js` after a text
 changes, and remember it is a hunt aid: read a low line against the distance a visitor can get before calling it a
 fault. The one item of session eighty-five's still standing is the volume of the trickle under the fall, and that is the
 owner's ear to fill in, not a change to make.
+
+## v0.187.9: a fix that was made and never shipped, 2026-12-07
+
+Closing the day by asking the question the shelf deserves — is the newest release actually this Villa? — it was not.
+All 64 walkable files matched except `src/materials.js`, and the difference was the teak dedupe of commit `340be4a`:
+the uprights' and the floor boards' identical roughness noise folded into one texture. **No release on the shelf had
+it.** The owner's newest walkable Villa was still drawing `rough331` twice. Released as **v0.187.9**, with a changelog
+entry that says plainly that it is not meant to be seen (0.18% of the frame against a 0.11% noise floor) and why it is
+released anyway. All 64 walkable files in `releases/v0.187.9/` are now byte-identical to this folder, the shelf reports
+**250 releases complete**, `tools/menucheck.js` marks v0.187.9 Newest and walks into it at 200, and its preview weighs
+846 colour bins at luminance 97.3.
+
+Worth keeping: after a release, comparing the release folder file by file against the working tree is two lines of
+`cmp`, and it is the only check so far that caught a fix left behind on the shelf. If a future hand adds one thing to
+the end-of-session battery, make it that.
