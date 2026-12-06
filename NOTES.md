@@ -17070,3 +17070,21 @@ and opened from `http` the banner must be hidden with the Villa standing there i
 wolf is as bad as none. Proved by neutering the listener, which brought "the page drew nothing and said nothing — the
 banner in index.html is not filling", exit 1, with the `http` half still passing. Restored. **Run after:** any change
 to `index.html`'s head, its inline listener, or the `#oops` banner.
+
+## Where this leaves the Villa, 2026-12-06 (later in the day)
+
+Release **0.187.7**, "The quiet line under the name can be read too". Four guards were added today and one was found
+wanting: `tools/gaits.js` (the animals' limbs), `tools/flow.js` (the water), `tools/stars.js` (the night sky),
+`tools/doubleclick.js` (the folder opened without a server), and `tools/legible.js`, which had never been weighing the
+plate's second line at all. Each of the five was proved by putting the fault back, and in three cases that is what found
+the fault: the note line at 3.4:1, and twice the tool's own measurement reading nothing while appearing to pass.
+
+Run after what: `gaits` after any creature or `animate` change; `flow` after `pool.js`, `pond.js`, `stream.js` or
+`materials.js`; `stars` after `stars.js`, `world.js`'s `buildSky` or `daylight.js`; `doubleclick` after `index.html`'s
+head or banner; `legible` after any word over the walk, including `#plate .note`.
+
+The old list of unverified things still wants eyes rather than numbers — the frog's shape, the cat's shape, the ripe
+bananas, the dawn monk's shadow, the wet garden — and one thing measured today and deliberately left alone is worth
+repeating: nothing in this Villa animates a leaf, so the garden stands perfectly still while the water, the clouds and
+every creature move. That is how it is built, not a fault, and it is the obvious thing to ask about next if the owner
+wants wind.

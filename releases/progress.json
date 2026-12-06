@@ -1,12 +1,12 @@
 {
-  "updated": "2026-12-06T03:10:38.840Z",
+  "updated": "2026-12-06T03:13:38.692Z",
   "release": {
     "version": "0.187.7",
     "released": "2026-12-06T03:08:19.120Z"
   },
   "tokens": {
-    "total": 762070,
-    "generated": 1388,
+    "total": 2337275,
+    "generated": 6485,
     "countedFrom": null
   },
   "sessions": 1,
