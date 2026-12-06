@@ -17420,3 +17420,16 @@ crushed. `jargon.md` carries the new range and both numbers to read a comparison
 
 **Run it after** any change that adds a material, a texture, a Museum build path, or anything in the render loop:
 `node tools/growth.js`. It takes three minutes, so it is a check for the end of a session rather than after every edit.
+
+## What the words over the walk now cost the picture, measured, 2026-12-06
+
+The panels that made the words readable also cover part of the garden, and that cost had never been weighed. Measured at
+four window sizes, as a share of the frame: **a 1280x720 laptop costs 1.4% to the plate and 8.9% to the keys line;
+1920x1080 costs 0.6% and 3.7%; an 800x500 window 3.1% and 15.8%; a 480x800 phone 3.3% and 21.7%** — a quarter of a phone's
+screen at the plate and keys together. The words themselves account for most of it (15.5 points of the 21.7 on a phone),
+so the dark panel behind them is not what is taking the space; the line of keys is.
+
+Left alone on purpose. `EDICT.md` asks for a browser on a screen, not a phone; `H` already hides the line where there is a
+keyboard; and tightening the panel per word would move the letters off a dark ground and onto the moving garden, which is
+the thing that was just fixed. The number is written down so that if the owner ever asks for a phone layout, the first
+thing to cut is already named: the keys line at narrow widths, not the plate and not the panel.
