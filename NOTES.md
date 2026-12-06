@@ -16863,3 +16863,28 @@ Released as **0.187.6**, "The words over the garden can be read now". Preview 12
 
 `git status` note for the next hand: `pictures/` is gitignored on purpose, so the probes this session ran
 (`wordfix`, `wordcost`, `roachdiff`, `hintlamp`, `whyhint`, `roachclose`, `benchblank`, `maskart`) are on disk only.
+
+## The sight, the mouse, and one name I took that was not mine, 2026-12-06
+
+**`tools/mouselook.js`** (new). Turning the sight is the second thing a visitor learns, and the Villa takes the mouse
+two ways — a click asks for a pointer lock and `movementX` turns the sight; where a lock is refused, dragging with the
+button down does the same job off raw coordinates. Both are written carefully in `src/main.js` and neither had ever
+been driven. Now: a 240 px drag turns the sight 0.520 rad and an equal drag back returns it to 0.000 of where it
+started; the pitch stops at its own ±1.25 and does not go over the top; with the lock taken, a move turns the sight
+too; and when the lock is given up the drag answers again. Which way is *right* is not read off a sign in the source —
+easy to read backwards — but asked of the camera, which knows its own right hand: after a right drag the new sight
+points 0.50 along the direction the old one called right. Proved by injection: `-= dx * turn` brings "the mouse is
+fighting the hand", and taking the clamp out brings "the pitch went to -5.13 rad, past its clamp", both exit 1. Escape
+is left as a note rather than a check: the browser answers Escape, not the page, and a synthetic key does not always
+reach the browser's half of it.
+
+**Sky banding, measured and closed.** A smooth gradient over a big area is where 8-bit output shows as contour bands.
+The top band of a noon frame runs L7 to L237 and carries 227 of the 231 brightness values in it, with the longest run
+of one value straight down a column 7 px; the open-sky stand is 166 of 169 over 8 px. That is a dithered gradient, not
+banding. No check written, because there is nothing to catch.
+
+**A name that was already taken.** `tools/look.js` has existed since the initial commit: it is the general "open the
+Villa in a real browser and report what it finds" tool, and I wrote a new mouse-look guard straight over it. Caught
+because `git status` said `M tools/look.js` where a new file should have said `??`, and `git checkout -- tools/look.js`
+brought it back whole — it had been committed, which is the only reason that was possible. The new guard lives at
+`tools/mouselook.js`. Check that a name is free before writing a tool into it.
