@@ -85,7 +85,8 @@ the shapes below have been measured but never looked at. Open these first, in th
 anything: `pictures/4295-frogclose.png` (the pond frog) · `4301-cat-asleep.png` and `4302-cat-awake.png` (the sala cat) ·
 `4309-pots-grown.png` (a marigold in a pot) · `4311-bananas-ripe.png` (a ripe bunch) · `4314-dawn-monk-shadow.png` (the monk at
 dawn, with his shadow) · `4315-muse-turtle.png` and `4316-muse-cat.png` (the two museum cases) · `4312-wet-garden.png` (the wet
-look). The cat's leg animation in particular was never watched, only its positions logged.
+look). The cat's legs are no longer on this list: `tools/gaits.js` watches them, and they swing (see "The cat's legs were
+watched at last", 2026-12-06). What is left here is shape and colour, which only eyes can judge.
 
 **Known gaps, in the order they are worth closing.** A picked banana does nothing and its bunch never comes back (right for a
 banana plant, but the garden then has no fruit for the rest of a visit). The planting pots give no crop: plant, water, watch, and
@@ -16896,3 +16897,60 @@ files in `releases/v0.187.6/` are byte-identical to this folder. Every guard pas
 new browser ones are proved by injection, not by trust. Add to the run-after list: **`node tools/legible.js` after any
 change to `index.html`'s words or `src/style.css`**, and **`node tools/mouselook.js` after any change to the pointer
 lock, the drag, or the sight's clamp in `src/main.js`**.
+
+## The cat's legs were watched at last, and `tools/gaits.js` keeps them swinging, 2026-12-06
+
+For many sessions the standing list of unverified things has carried "the cat's leg animation was only ever logged,
+never watched". It is closed, and it is closed by watching, not by reading a number out of the code.
+
+**What the Villa does.** One line in the render loop, `creatures.animate(...)`, poses every creature each frame. Each
+one has a pose function that takes a clock and a walk factor. Nothing anywhere asked whether the limbs then move.
+
+**What `tools/gaits.js` measures, and what it found.** It watches about twenty seconds of a real browser at one hour,
+and asks the scene for every mesh whose name says leg, wing, fin, lid, antenna or tail:
+
+| | measured rise | floor |
+|---|---|---|
+| a butterfly's wing | 23.3 cm | 10 |
+| a firefly | 160 cm | 10 |
+| a frog's leg | 29 cm | 2 |
+| a koi's tail fin | 14.8 cm | 1 |
+| a shark's pectoral fin | 90 cm | 5 |
+| the duck's bob | 3.5 cm | 0.5 |
+| a gecko on the wall | 35 cm | 1 |
+| a basking turtle | 0.66 cm | 0.2 |
+| the cat's front paws | 9.2 cm | 4 |
+| the cat's hind paws | 6.9 cm | 3 |
+| a cockroach's legs and antennae | 5.5 cm | 1.5 |
+
+Butterflies are about by day, fireflies and geckos by night, so the tool runs a morning hour and a night hour and does
+not fault a group that was never in the world to be seen. A single-hour run says so in the notes instead.
+
+**The wrong axis, twice.** The first version weighed how far a part rose. On the cat it reported a swing of 2.0 cm and
+called it a fault, and the same on a cockroach — and both were my mistake, twice over. A leg hangs from a hip and
+swings *fore and aft*; rotating it about a joint moves its middle sideways in the world, hardly at all up. And the 11 cm
+I first thought was the gait was the whole cat standing up. So the two things that walk on the ground are now weighed
+against their own bodies: the limb's offset from the body it belongs to, turned back into the body's fore-and-aft
+line, which is the direction a leg actually swings. That is where the honest 9.2 cm lives. Nothing was changed in the
+Villa, because nothing was wrong with it.
+
+**The cat has to be driven.** It sleeps on the sala by day, wakes for a visitor within three and a half metres, comes
+to a pace and a half, sits — and stops swinging. A check that waits for the cat gets a sitting cat. The morning pass
+stands the visitor at `11.5, 9.5`, backs off with `S` and then goes back with `W`, which got the cat 10.8 m of travel
+and its paws swinging the whole way. If the cat will not come, that is itself the fault and the tool says so.
+
+**Proved to bite, twice.** Switching off `creatures.animate` gave "frogs: 110 parts and the most any of them rose was
+0.00 cm in 12 seconds — that is not moving", the same for the turtles, the butterflies and all three cockroaches, and
+"the cat never got up off its cushion ... nothing to weigh": exit 1. The koi, shark, duck, geckos and fireflies are
+ticked by their own modules and carried on moving under that injection, so `koi.animate` was switched off on its own
+and brought "koi: 52 parts and the most any of them rose was 0.00 cm", exit 1 too. Both injections were restored and
+`git diff` says `src/main.js` is byte-identical to what is committed.
+
+**Two blind passes caught on the way.** Hidden meshes keep whatever world matrix they had when they were switched off,
+so the morning's sleeping cockroaches first reported 20 m of leg swing — a check reading a switched-off mesh is a
+check that is lying. And the night pass judged the cat, which it never drives, and reported "the cat has no paws to
+watch" when the truth was that the cat was asleep. Both are fixed: nothing hidden is weighed, and the cat is only
+weighed in the pass that drives it.
+
+**Run after:** `node tools/gaits.js` after any change to `src/creatures.js`, `src/cat.js`, `src/koi.js`, `src/shark.js`,
+`src/duck.js`, `src/fireflies.js`, `src/geckos.js`, or to the `animate` calls in `src/main.js`.
