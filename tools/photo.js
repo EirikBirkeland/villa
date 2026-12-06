@@ -93,7 +93,18 @@ if (named) {
 			// a sky was asked for. It is kept in this shape on purpose, with the punctuation copied from what was
 			// matched, so the same trap cannot be rebuilt by a tired hand.
 			shot = url.replace(named[0], `${named[0][0]}view=${line[1]}`);
-			console.log(`photo: view "${asked}" is ${line[1]} in tools/cameras.txt`);
+			// ...AND THE FLAGS AT THE END OF THE LINE HAVE TO COME TOO. A camera in `tools/cameras.txt` may carry
+			// `down=1`, which means it stands in the Museum under the lawn and only the browser can put it there.
+			// This dropped them: `?view=museraven` was replaced by its five numbers and nothing else, so a camera
+			// that stands in the hall came out as a picture of the RAIN ON THE LAWN — a picture of the wrong place,
+			// which is worse than no picture because it gets believed. Anything on the line shaped like `key=value`
+			// is now carried across.
+			const flags = line.slice(2).filter((f) => /^[A-Za-z]+=/.test(f));
+			if (flags.length) {
+				const joined = flags.join("&");
+				shot = /\?/.test(shot) ? `${shot}&${joined}` : `${shot}?${joined}`;
+			}
+			console.log(`photo: view "${asked}" is ${line[1]} in tools/cameras.txt${flags.length ? `, with ${flags.join(" ")}` : ""}`);
 		} else {
 			// REFUSED, and no picture is taken. The Villa will not understand a name it does not know, so the shot
 			// would be of the opening stand filed under this name — which is the lie this file spent a session
