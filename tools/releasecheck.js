@@ -164,16 +164,30 @@ if (!itemList) {
 	const same = [];
 	const changed = [];
 	const leftOut = [];
+	const commented = [];
+	// A difference that is only a comment is not a difference in what the visitor walks in, and a check that shouts
+	// about one is a check that gets ignored the day a real one shows up. So a file that differs is compared again
+	// with its own comment lines taken out: if nothing but comments moved, it is a note; anything else is a fault.
+	const code = (text) =>
+		text
+			.split("\n")
+			.filter((l) => !/^\s*(\/\/|\/\*|\*)/.test(l))
+			.join("\n")
+			.replace(/\s+/g, " ")
+			.trim();
 	for (const f of here) {
 		const inRelease = join(shelf, `v${newest.version}`, f);
 		if (!existsSync(inRelease)) leftOut.push(f);
-		else if (!readFileSync(join(".", f)).equals(readFileSync(inRelease))) changed.push(f);
-		else same.push(f);
+		else if (!readFileSync(join(".", f)).equals(readFileSync(inRelease))) {
+			if (/\.(js|html|css)$/.test(f) && code(readFileSync(join(".", f), "utf8")) === code(readFileSync(inRelease, "utf8"))) commented.push(f);
+			else changed.push(f);
+		} else same.push(f);
 	}
 	if (changed.length) problems.push(`the newest release on the shelf, v${newest.version}, is not this Villa: ${changed.length} file(s) differ — ${changed.slice(0, 8).join(", ")}${changed.length > 8 ? "..." : ""}`);
 	if (leftOut.length) problems.push(`v${newest.version} is missing ${leftOut.length} file(s) this folder has: ${leftOut.slice(0, 8).join(", ")}`);
+	if (commented.length) notes.push(`v${newest.version} differs from this folder in comments only: ${commented.join(", ")}`);
 	if (absent.length) notes.push(`release.sh names [${absent.join(", ")}] which this folder does not have — harmless until it does`);
-	console.log(`newest release v${newest.version} against this folder: ${same.length} files byte-identical, ${changed.length} different, ${leftOut.length} not copied`);
+	console.log(`newest release v${newest.version} against this folder: ${same.length} files byte-identical, ${changed.length} different, ${leftOut.length} not copied, ${commented.length} moved in comments only`);
 }
 
 console.log(`${copiesChecked} released copies asked for their own files, and ${pictureCount} previews weighed as pictures`);
