@@ -408,7 +408,7 @@ const birds = await page.evaluate(() => {
 	// exactly how this was caught: the lowest y came back -0.003 on one run and 5.224 on the next, and neither
 	// number had anything to do with the cage. So the bird that is actually IN the cage is found by distance, and
 	// when there is no bird anywhere near the cage this says so instead of quietly measuring the garden one.
-	const CAGE = { x: 20.5, z: 40 }; // FAULT INJECTED: no bird lives here
+	const CAGE = { x: 20.5, z: -11.2 };
 	const roots = V.scene.transformNodes.filter((t) => t.name === "raven");
 	let root = null, best = Infinity;
 	for (const t of roots) {
