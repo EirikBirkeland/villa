@@ -93,7 +93,7 @@ try {
 
 function boot() {
 	// Small switches, for looking at the Villa while it is being built. A visitor never sees them.
-	//   ?noshadow=1  ?noenv=1  ?nofog=1  ?float=1   turn a thing off
+	//   ?noshadow=1  ?nofog=1  ?float=1   turn a thing off (the reflected sky is not a `no` switch: `?env=0`)
 	//   ?lock=0                    drag to look instead of the sight taking the mouse (a lock is the default)
 	//   ?fly=1                   start off the ground (the same key the visitor taps: space)
 	//   ?view=x,y,z,yaw,pitch   stand the visitor somewhere particular
@@ -126,8 +126,16 @@ function boot() {
 	//                               the angle taking it off where the surface mirrors
 	//   ?wsky=0                     how loud the sky is in the water's mirror (see src/water.js)
 	//   ?wrib=1.1                   how hard the water's chop bites (its ripple bump level)
+	//   ?strib=                       the same dial for the watercourse, whose chop is coarser (src/materials.js,
+	//                               "THE RIBS")
+	//   ?foldcell=12                  how many metres across each fold of the still garden is (src/merge.js): a
+	//                               folded mesh is culled whole, so a bigger cell is fewer draws and a blunter cull
 	//   ?net=0.45                   how loud the net of light on the pool's four walls is; 0 takes it off
 	//   ?hour=21                    where the day starts, on a 24 clock (see src/daylight.js)
+	//   ?sunAzimuth=160 ?sunElevation=24  the sun's bearing and height in degrees, over what the hour table says;
+	//                               160 and 24 are what the Villa is built with before the hour is asked (src/world.js)
+	//   ?turb=2 ?rayl=4             the sky's own two numbers, which src/world.js puts on: how milky the air is,
+	//                               and how much of the blue is scattering rather than the dome's lamp
 	//   ?dryshine=0.22              the mirror a dry surface keeps, and ?drylift=1.8 the paint paid back for it
 	//   ?moonwash=0.4               how far the garden's colours go towards the moonlight when the night is up
 	//                               (see the head of src/materials.js; both fade out as the night comes up)
@@ -145,9 +153,17 @@ function boot() {
 	//                               is what `?still=1` does — which is how a picture can be drawn twice and
 	//                               mean the same thing
 	//   ?duck=0                     take the toy duck out of the pool (see src/duck.js)
+	//   ?duckx=-1.9 ?duckz=4.6        where that duck floats, for aiming a camera at it
 	//   ?shark=0                    take the shark out of the pool, and its blood with it (see src/shark.js)
+	//   ?gecko=0                    take the night geckos out of the build. They are called only where there is an
+	//                               ear, so `?sound=0` takes them too; this dial is for weighing a wall with no
+	//                               gecko on it
 	//   ?gun=0                      leave the gun out of the build (see src/weapon.js)
 	//   ?rocket=0                   leave the launcher out, and keep the house standing (see src/rocket.js)
+	//   ?flash=0                    leave the flashlight out of the build, key and beam both (see src/flashlight.js)
+	//   ?bloomThreshold=1.6 ?bloomWeight=0.14   where a light starts to bloom past its own brightness, and how far
+	//                               it blooms: the halo on a lamp. 0 on the weight takes the halo off, which is how
+	//                               the wash over the sunlit coping was weighed (they are set in src/main.js)
 	//   ?stream=0                   take the watercourse out of the garden (see src/stream.js)
 	//   ?shadowpx=4096              the sun's shadow map, in pixels across
 	//   ?dpr=1                      render at this pixel density instead of the screen's own (0.25 to 4)
@@ -199,7 +215,8 @@ function boot() {
 	sky.rayleigh = dial("rayl", sky.rayleigh);
 	// The clouds, hung inside the sky. `?clouds=0` takes the dome out altogether — that is the control this
 	// feature was weighed against — and a fraction of one thins the field out (`src/clouds.js`). The stars are
-	// painted on the same dome (`src/stars.js`): `?stars=0` leaves them off, `?stargain=` and `?stardust=` move
+	// painted on the same dome (`src/stars.js`): `?stars=0` leaves them off, `?stargain=`, `?starseed=` (which
+	// scattering of them) and `?stardust=` move
 	// the field and the band of dust in it, and `?nightfloor=` moves how far a moonlit cloud stands above the
 	// sky it hides. `?cloudglow=` is the afterglow — nought leaves the clouds lit by one flat lamp, which is
 	// how it was — and `?cloudlobe=` narrows or widens the quarter of sky it falls in (`src/clouds.js`).

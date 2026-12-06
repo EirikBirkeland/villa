@@ -673,7 +673,7 @@ const DRIFT = 0.0009;
 // between the two — and the noon crown came back **one byte different**, the largest channel change anywhere in
 // the frame. The reason is in the shader, in the line that works out `crossed2`: the walk SUBSTITUTES the cloud's light
 // (`slant`) for the baked one when `skyShare` is nought, and divides by that baked light to get there. Anything
-// painted into the baked light cancels itself out on the way to the pixel. `?shade=0` — the same pair with the
+// painted into the baked light cancels itself out on the way to the pixel. `?cloudshade=0` — the same pair with the
 // substitution switched off — moved fifteen bytes, which is the map's own voice, thin.
 //
 // SO THE LUMPS LIVE IN THE SHADER NOW, applied to the finished light, after the substitution and after the

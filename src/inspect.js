@@ -26,6 +26,11 @@
 //   ?wire=1           every surface in wireframe, to see what is actually built.
 //   ?grid=0           hide the centimetre grid on the plinth.
 //   ?key=1.4          multiply the sun and the lamps — for reading a shadow, not for looks.
+//   ?awake=0 ?walk=0.4 ?gait=0.6
+//                     the cat only, which is posed here rather than animated: how awake the pose is, how far
+//                     into a stride the legs are caught, and where in the sway of the walk it was taken.
+//   ?flags=wall,spin  the one-bit switches in a list, for a link shorter than three parameters.
+//   ?models=          another name for `?model=`, since it is remembered as a word as often as a path.
 //
 // THE KEYS: drag to turn it, the wheel to come nearer, `w` wireframe, `g` the grid, `n` night and day,
 // `space` the turntable, `r` back to the front. `n` is the one that matters for a gecko: by day it is a

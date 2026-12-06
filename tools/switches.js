@@ -21,6 +21,8 @@
 //   node tools/switches.js --build    -> only the standing-up sweep (no browser, about a minute)
 //   node tools/switches.js --marks    -> only the marks (needs the server on :8090)
 //   node tools/switches.js --only rain,hour
+//   node tools/switches.js --papers   -> only the paperwork: names read against names written down, which needs
+//                                        no browser and takes a second
 
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
@@ -28,8 +30,9 @@ import fs from "node:fs";
 
 const require = createRequire(import.meta.url);
 const args = process.argv.slice(2);
-const onlyBuild = args.includes("--build");
-const onlyMarks = args.includes("--marks");
+const onlyBuild = args.includes("--build") || args.includes("--papers");
+const onlyMarks = args.includes("--marks") || args.includes("--papers");
+const onlyPapers = args.includes("--papers");
 const onlyIndex = args.indexOf("--only");
 // `args` is process.argv with the first two dropped, so the value sits next to the flag inside `args`.
 const ONLY = onlyIndex >= 0 && args[onlyIndex + 1] ? args[onlyIndex + 1].split(",") : null;
@@ -68,6 +71,71 @@ function documentedSwitches() {
 
 // `?shadowq=` is documented as taking three readings, so it is walked three times rather than once.
 const MULTI = { shadowq: ["high", "pcss", "poisson"] };
+
+// ---------------------------------------------------------------- phase nought: the paperwork
+//
+// Two directions, both cheap and neither needing a browser, and the reason phase one can claim anything.
+//
+// A name the code takes from the address bar that is written down nowhere: a later session stands up `?duckx=4`
+// because a tool asked for it, finds nothing in the list, and concludes the switch was removed. It wasn't; it was
+// never written. Seventeen such names were found the day this was first run — `sunAzimuth`, `sunElevation`, `turb`,
+// `rayl`, `starseed`, `strib`, `duckx`, `duckz`, `foldcell`, `gecko`, `bloomThreshold`, `bloomWeight`, `flash`, and
+// the bench's `awake`, `walk`, `gait`, `flags` and `models` — and all seventeen are written down now.
+//
+// A name written in the block that nothing reads: worse, because the block is what every tool here trusts. A
+// documented `?still=` that stops pinning the clock means every tool that photographs with `?still=1` is filming a
+// moving Villa and calling it a still. Two were found: `?noenv=1`, which has done nothing since the reflected sky
+// became `?env=0`, and a `?shade=` still advertised in `src/clouds.js` after the dial had become `?cloudshade=`.
+//
+// What "read" means here, exactly: a name passed to one of the address-bar helpers (`dial`, `param`, `num`, `flag`,
+// `bool`, `choice`), taken with `.get("x")` or `.has("x")` from any object (key codes rubbed off), passed bare to the
+// bench's own `has`/`num`/`flag`, or named in a list of knobs read in a loop (which is how `?knee=`, `?white=` and
+// `?desat=` are read). What "written" means: named in a comment, `?wet=1`, `aonear=4` or a bare `?aot` — code does
+// not document, or `const sound = ...` would be a line about `?sound=`.
+function paperwork() {
+	const files = [...fs.readdirSync("src").filter((f) => f.endsWith(".js")).map((f) => "src/" + f), "index.html", "inspect.html"];
+	const text = files.map((f) => ({ f, t: fs.readFileSync(f, "utf8") }));
+	const read = new Map();
+	const note = (name, where) => {
+		if (!read.has(name)) read.set(name, where);
+	};
+	for (const { f, t } of text) {
+		for (const m of t.matchAll(/(?:dial|param|num|flag|bool|choice)\(\s*"([a-zA-Z][a-zA-Z0-9]*)"/g)) note(m[1], f);
+		// Any `.get("x")` or `.has("x")`: main.js calls its URLSearchParams `switches`, the bench calls its own
+		// `query`, and materials.js and garden.js build one and take from it on the same line, so there is no
+		// receiver word to match. What is rubbed off instead is the key codes that held-key Sets are polled with.
+		for (const m of t.matchAll(/\.\s*(?:get|has)\(\s*"([a-zA-Z][a-zA-Z0-9]*)"/g)) {
+			if (/^(Key|Arrow|Space|Shift|Digit)/.test(m[1])) continue;
+			note(m[1], f);
+		}
+		// The bench has its own short helpers, called bare: has("wall"), num("cm").
+		if (f === "src/inspect.js") for (const m of t.matchAll(/(?:^|[^.\w])(?:has|num|flag)\(\s*"([a-zA-Z][a-zA-Z0-9]*)"/g)) note(m[1], f);
+		// A list of knob names read in a loop — `for (const knob of ["knee", "white", "desat"])` — and only when the
+		// loop body reaches for the address bar, because plenty of loops walk a list of mesh names.
+		for (const m of t.matchAll(/(?:of|in)\s*\[([^\]]*)\]/g)) {
+			if (!/\b(switches|query|params)\s*\.\s*(?:get|has)\(/.test(t.slice(m.index, m.index + 220))) continue;
+			for (const one of m[1].matchAll(/"([a-zA-Z][a-zA-Z0-9]*)"/g)) note(one[1], f);
+		}
+	}
+	// Written down means written in a comment — a `//` line or anything inside a block comment. Code does not
+	// document: `sound` appearing in `const sound = ...` tells nobody that `?sound=` exists.
+	const comments = text.map(({ f, t }) => {
+		const lines = t
+			.split("\n")
+			.filter((l) => /^\s*(\/\/|\*)/.test(l))
+			.join("\n");
+		const blocks = [...t.matchAll(/\/\*[\s\S]*?\*\//g)].map((m) => m[0]).join("\n");
+		return { f, t: lines + "\n" + blocks };
+	});
+	const written = (name) => comments.some(({ t }) => new RegExp("\\?" + name + "\\b|\\b" + name + "\\s*=").test(t));
+	const unwritten = [...read].filter(([name]) => !written(name));
+	for (const [name, where] of unwritten) faults.push(`${name} is taken from the address bar in ${where} and written down nowhere — write the line, or take the dial out`);
+
+	for (const name of documentedSwitches().keys()) {
+		if (!read.has(name)) faults.push(`?${name}= is written in the block in src/main.js and nothing reads it — the block is what the tools here trust`);
+	}
+	console.log(`paperwork: ${read.size} names taken from the address bar, ${documentedSwitches().size} of them in the block; ${unwritten.length} written down nowhere.`);
+}
 
 // ---------------------------------------------------------------- phase one: does it stand up
 //
@@ -151,6 +219,7 @@ const MARKS = [
 ];
 
 const faults = [];
+paperwork();
 const switches = documentedSwitches();
 
 // ---------------------------------------------------------------- run phase one
@@ -218,4 +287,10 @@ if (faults.length) {
 	for (const f of faults) console.error(`  ${f}`);
 	process.exit(1);
 }
-console.log(onlyBuild ? "every documented switch stands the Villa up." : "every documented switch stands the Villa up, and every one asked moves the mark it names.");
+console.log(
+	onlyPapers
+		? "the address bar is written down in full, and everything that writing promises is read."
+		: onlyBuild
+			? "every documented switch stands the Villa up."
+			: "every documented switch stands the Villa up, and every one asked moves the mark it names."
+);
