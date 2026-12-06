@@ -215,92 +215,106 @@ for (const line of writing.rows) say(`  ${line}`);
 if (writing.bad.length) faults.push(...writing.bad);
 say(`writing: ${writing.bad.length ? "runs off the bronze" : "every plate keeps its letters inside the margin"}`);
 
-// The pilasters, weighed against the walls they stand in — the wall faces are read from the wall meshes, not from the
-// numbers in `src/museum.js`, so this cannot drift from the geometry it is checking. The old fault was a sign test: both
-// walls of this hall sit at a positive x (the room is under the east lawn), so `at > 0` sent both ranks the same way and
-// buried the west rank with its face exactly in the wall's own plane.
+// The pilasters, weighed against the walls they stand in. The edict's fourth complaint was that the west rank of pillars
+// stood even with the wall, and `src/museum.js` says how that happened: the old test was `at > 0`, and both walls of this
+// hall sit at a positive x (the room is under the east lawn, twelve metres east of the pool), so both ranks were sent the
+// same way and the west one was buried with its face exactly in the wall's own plane. Two faces in one plane is a quarrel
+// a moving camera can settle differently every frame.
 //
-// They cannot be weighed one by one, because the hall folds its static geometry into merged meshes (`src/merge.js`) and
-// the names go with the fold. So this weighs the band of room-side space just inside each wall, at a height above the
-// dado and below the ceiling where only a pilaster reaches: how much of the hall's own geometry stands out there, how far
-// out it goes, and whether the two long walls agree. A rank buried in its wall leaves that band empty on one side, which
-// is what the edict said, and it also leaves two faces in one plane, which is the flicker part of the complaint.
-const pilasters = await page.evaluate(() => {
+// They cannot be weighed one by one by name, because the hall folds its static geometry into merged meshes
+// (`src/merge.js`) and the names go with the fold. So this asks the geometry directly, at the four bays the pilasters are
+// laid at — which are read out of `src/museum.js` so this cannot drift from it — and at the distance a pilaster face
+// stands: 30 to 40 cm off each long wall, between the dado and the ceiling. A rank buried in its wall leaves that strip
+// empty at every bay, which is what the edict said.
+const wallFace = await page.evaluate(() => {
 	const scene = window.__villa.scene;
-	const wallFace = (name) => {
+	const face = (name) => {
 		const m = scene.meshes.find((x) => x.name === name);
 		if (!m) return null;
 		const b = m.getBoundingInfo().boundingBox;
 		return name.endsWith("West") ? b.maximumWorld.x : b.minimumWorld.x;
 	};
-	const west = wallFace("museumWallWest");
-	const east = wallFace("museumWallEast");
-	const floorY = scene.meshes.find((m) => m.name === "museumFloor")?.getBoundingInfo().boundingBox.centerWorld.y ?? -4.6;
-	const rows = [];
-	const bad = [];
-	if (west === null || east === null) return { rows, bad: ["the Museum's west or east wall was not in the scene, so the pilasters could not be weighed"] };
-
-	// Every vertex of the hall's own geometry in a thin strip just inside each wall, at a height above the dado and
-	// below the ceiling: only a pilaster lives there, and a rank buried in its wall leaves the strip empty.
-	const REACH_LO = 0.28; // the strip a pilaster face stands in: nothing else in here is 30-40 cm off a long wall
-	const REACH_HI = 0.40;
-	const LOW = 1.3; // above the dado, which runs along the same wall
-	const HIGH = 3.4; // below the ceiling and its pipes
-	const tally = (side) => {
-		const face = side === "W" ? west : east;
-		const lo = side === "W" ? face + REACH_LO : face - REACH_HI;
-		const hi = side === "W" ? face + REACH_HI : face - REACH_LO;
-		const zs = [];
-		let far = 0;
-		for (const m of scene.meshes) {
-			const verts = m.getVerticesData && m.getVerticesData("position");
-			if (!verts || !verts.length) continue;
-			const bb = m.getBoundingInfo().boundingBox;
-			if (bb.maximumWorld.x < lo || bb.minimumWorld.x > hi) continue;
-			// A box only carries vertices at its top and its bottom, so the height test belongs to the mesh as a whole:
-			// a pilaster is a box, and its corners sit at the floor and at the ceiling, not in the middle of its face.
-			if (bb.maximumWorld.y < floorY + LOW || bb.minimumWorld.y > floorY + HIGH) continue;
-			const tall = bb.minimumWorld.y <= floorY + LOW && bb.maximumWorld.y >= floorY + HIGH;
-			const mm = m.getWorldMatrix().m;
-			for (let i = 0; i < verts.length; i += 3) {
-				const x = verts[i];
-				const y = verts[i + 1];
-				const zz = verts[i + 2];
-				const wx = mm[0] * x + mm[4] * y + mm[8] * zz + mm[12];
-				const wy = mm[1] * x + mm[5] * y + mm[9] * zz + mm[13];
-				const wz = mm[2] * x + mm[6] * y + mm[10] * zz + mm[14];
-				if (wx < lo || wx > hi) continue;
-				if (!tall && (wy < floorY + LOW || wy > floorY + HIGH)) continue;
-				zs.push(wz);
-				const out = side === "W" ? wx - face : face - wx;
-				if (out > far) far = out;
-			}
-		}
-		// Group them along the wall: each bay of pilasters is a cluster, and a wall with none is one long empty run.
-		zs.sort((a, b) => a - b);
-		const clusters = [];
-		for (const z of zs) {
-			const last = clusters[clusters.length - 1];
-			if (last && z - last.hi < 0.4) {
-				last.hi = z;
-				last.n++;
-			} else clusters.push({ lo: z, hi: z, n: 1 });
-		}
-		return { count: zs.length, far, clusters };
+	const floor = scene.meshes.find((m) => m.name === "museumFloor");
+	return {
+		west: face("museumWallWest"),
+		east: face("museumWallEast"),
+		floorY: floor ? floor.getBoundingInfo().boundingBox.centerWorld.y : null,
 	};
-	const w = tally("W");
-	const e = tally("E");
-	rows.push(`west wall: ${String(w.count).padStart(5)} vertices in ${w.clusters.length} bays along it, standing out ${Math.round(w.far * 100)} cm`);
-	rows.push(`east wall: ${String(e.count).padStart(5)} vertices in ${e.clusters.length} bays along it, standing out ${Math.round(e.far * 100)} cm`);
-	for (const [label, side] of [["west", w], ["east", e]]) {
-		if (side.clusters.length < 4) bad.push(`the ${label} wall of the hall shows ${side.clusters.length} pilaster bays, and four were asked for — a rank buried in its own wall leaves nothing standing out of it, and two faces in one plane is what makes a wall flicker`);
-		if (side.far < 0.28) bad.push(`the ${label} rank reaches only ${Math.round(side.far * 100)} cm out of the wall, where a pilaster is 34`);
-	}
-	return { rows, bad };
 });
-for (const line of pilasters.rows) say(`  ${line}`);
-if (pilasters.bad.length) faults.push(...pilasters.bad);
-say(`pilasters: ${pilasters.bad.length ? "do not answer" : "all eight stand out of the wall, backs flush with its face"}`);
+const rows = [];
+const bad = [];
+if (wallFace.west === null || wallFace.east === null || wallFace.floorY === null) {
+	bad.push("the Museum's own walls or floor were not in the scene, so the pilasters could not be weighed");
+}
+// The four z's the pilasters are laid at, read out of `src/museum.js` rather than restated here: a check that names the
+// bays can say which one is missing, and a list copied into this file would go stale the day the hall's rhythm moves.
+const baySource = fs.readFileSync("src/museum.js", "utf8");
+const wherePilasters = baySource.indexOf("museumPilaster");
+const foundBay = wherePilasters < 0 ? null : baySource.slice(Math.max(0, wherePilasters - 500), wherePilasters).match(/for \(const z of \[([^\]]+)\]/);
+if (!foundBay && !bad.length) bad.push("the pilaster bays could not be read out of src/museum.js — fix this check before believing it");
+const BAYS = foundBay ? foundBay[1].split(",").map((n) => Number(n.trim())) : [];
+if (!bad.length) {
+	const tally = await page.evaluate(
+		({ west, east, floorY, bays }) => {
+			const scene = window.__villa.scene;
+			const NEAR = 0.28; // the strip a pilaster face stands in: 30 to 40 cm off the wall
+			const FAR = 0.4;
+			const LOW = 1.3; // above the dado, which runs along the same wall
+			const HIGH = 3.4; // below the ceiling and its pipes
+			const out = [];
+			for (const side of ["W", "E"]) {
+				const face = side === "W" ? west : east;
+				const lo = side === "W" ? face + NEAR : face - FAR;
+				const hi = side === "W" ? face + FAR : face - NEAR;
+				const per = [];
+				for (const bay of bays) {
+					let n = 0;
+					let deepest = 0;
+					for (const m of scene.meshes) {
+						const verts = m.getVerticesData && m.getVerticesData("position");
+						if (!verts || !verts.length) continue;
+						const bb = m.getBoundingInfo().boundingBox;
+						if (bb.maximumWorld.x < lo || bb.minimumWorld.x > hi) continue;
+						// A box only carries vertices at its top and its bottom, so the height test belongs to the
+						// mesh as a whole: a pilaster is a box, and its corners sit at the floor and at the
+						// ceiling, not in the middle of its own face.
+						const tall = bb.minimumWorld.y <= floorY + LOW && bb.maximumWorld.y >= floorY + HIGH;
+						const mm = m.getWorldMatrix().m;
+						for (let i = 0; i < verts.length; i += 3) {
+							const x = verts[i];
+							const y = verts[i + 1];
+							const zz = verts[i + 2];
+							const wx = mm[0] * x + mm[4] * y + mm[8] * zz + mm[12];
+							const wy = mm[1] * x + mm[5] * y + mm[9] * zz + mm[13];
+							const wz = mm[2] * x + mm[6] * y + mm[10] * zz + mm[14];
+							if (wx < lo || wx > hi) continue;
+							if (Math.abs(wz - bay) > 0.34) continue;
+							if (!tall && (wy < floorY + LOW || wy > floorY + HIGH)) continue;
+							n++;
+							const o = side === "W" ? wx - face : face - wx;
+							if (o > deepest) deepest = o;
+						}
+					}
+					per.push({ bay, n, deepest });
+				}
+				out.push({ side, per });
+			}
+			return out;
+		},
+		{ west: wallFace.west, east: wallFace.east, floorY: wallFace.floorY, bays: BAYS }
+	);
+	for (const { side, per } of tally) {
+		const label = side === "W" ? "west" : "east";
+		rows.push(`${label} wall: ${per.map((p) => `z ${p.bay} ${String(p.n).padStart(3)} verts @${Math.round(p.deepest * 100)} cm`).join("   ")}`);
+		for (const p of per) {
+			if (p.n < 4) bad.push(`the ${label} pilaster at z ${p.bay} does not stand out of the wall (${p.n} vertices 30-40 cm off it) — flush with the wall is two faces in one plane, which is what makes a wall flicker`);
+			else if (p.deepest < 0.28) bad.push(`the ${label} pilaster at z ${p.bay} reaches only ${Math.round(p.deepest * 100)} cm out of the wall, where the hall's pilasters are 34`);
+		}
+	}
+}
+for (const line of rows) say(`  ${line}`);
+if (bad.length) faults.push(...bad);
+say(`pilasters: ${bad.length ? "do not answer" : "every bay stands out of its wall, 34 cm into the hall"}`);
 
 // 6. The light budget of every mesh in here. Babylon is asked the same question the renderer asks — is this
 // lamp speaking to this mesh — with its own rule read out here, because the shipped build does not hand the
