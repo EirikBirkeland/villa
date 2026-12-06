@@ -2,7 +2,35 @@
 
 
 
-## 0.190.0 — the master chose the raven, and it is Fable's
+
+## 0.191.0 — the raven's tail, and two instruments that lied
+
+**The tail was a needle.** Seen from the side, the bird's rear came to a thorn off the back of a pigeon. The
+cause was a loft-closing trick taken too far: the last ring collapsed to a single point to seal the shape, but it
+sealed it from a width of 2.6 cm, so everything tapered to nothing. A raven's tail is **cuneiform** — narrow where
+it leaves the body, broadening as it goes back, ending broad and nearly square — and it is now. It holds its full
+width two thirds of the way along and seals over only the last couple of centimetres. Thickening the section
+mattered as much as widening it: from the side, what you see of a tail is its thickness, not its width.
+
+**The body was tightened** — shallower top to bottom, narrower across, the breast carried forward of the shoulder,
+and the rump no longer the widest part of the bird, which was backwards. To be straight about it: **this one is
+not a visible improvement.** It is more defensible on paper and the picture barely moved.
+
+**Two measuring instruments turned out to be lying, and one real fault was found behind them.**
+
+- A probe that sampled a single pixel per ray reported the wing feathers as distinctly blue, and a material was
+  changed on that evidence. A feather is a thin blade at a grazing angle; the pixel a vertex projects to is an
+  edge pixel, where antialiasing has already mixed in the bright sky behind it. **It was measuring the sky.** With
+  interior pixels only, the same feathers measure dark and near-neutral — they were never blue.
+- `museumcheck` looked up the bird by the name `raven`, and two birds carry that name. It was therefore measuring
+  the garden bird while reporting on the museum cage, and because that bird flies about, its reading changed from
+  run to run with nothing to do with the cage. It now finds the caged bird by distance and **fails** when nothing
+  is near the cage instead of passing on the wrong bird.
+- `tools/photo.js` dropped the flags at the end of a camera line, so a museum camera came out as a picture of the
+  **rain on the lawn** — a picture of the wrong place, which is worse than no picture because it gets believed.
+
+**`tools/skin.js` is new**: what colour each part of a model actually paints, interior pixels only. Proved to bite
+— with the body albedo set to scarlet it reported `rgb(235, 61, 62)`, and with it restored, `rgb(31, 34, 47)`.## 0.190.0 — the master chose the raven, and it is Fable's
 
 The raven is the face of the Villa, so it got built properly rather than approximately.
 
