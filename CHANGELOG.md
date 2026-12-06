@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.187.6 — 2026-12-06 · The words over the garden can be read now
+
+- **The name of the place and the line of keys were pale ink over a bright garden.** Measured at noon: the name reached
+  2.1:1 against what it stood on and the keys 1.4:1, where 4.5:1 is what letters this size ask for. The keys were the
+  worse of the two because a rule for short windows also faded them to 0.55 — 45% see-through — on any window 560 px
+  tall or shorter, which is most laptops. Being quiet is now the colour's job, not being washed out.
+- Both stand on a soft dark ground of their own. At noon the name reads 6.1 to 7.6:1 and the keys 5.7 to 6.8:1; at
+  eleven at night 11.3:1 and 8.1:1. A graded veil along the bottom of the frame was tried first and measured worse for
+  the picture: it got the keys no further and took 16 points off the frame's own average at every hour, because it is
+  never not there.
+- **`tools/legible.js`** photographs each stand twice, with the words and without, calls the letters by the colour the
+  stylesheet claims for them, and weighs them against the whole box behind them. Proved by taking the ground back out:
+  the keys fall to 1.8–2.6:1 and it says so, exit 1. It also asks that the keys fit their box and the window, and it
+  refuses to rate a stand where a lantern flame is moving behind the words.
+- Also standing guard now: `tools/releasecheck.js` (all 246 releases listed, present, described and whole — two old
+  versions had no notes and their menu pages said nothing about themselves, now filled in), `tools/menucheck.js` (the
+  owner's menu opened in a browser), `tools/assets.js` (every sound, model and library the code names is there), and
+  `tools/bench.js` (`inspect.html`, shipped and released and never once opened). The edict's cockroach and the Villa's
+  own can be compared on the bench at `?obj=roach` and `?obj=roachvilla`; measured at two hours, the walk keeps the
+  Villa's, and `NOTES.md` says why.
+
 ## 0.187.5 — 2026-12-05 · You can no longer walk up the face of the terrace
 
 - **The terrace has a stair, and the house says it is the only way up.** It was not. A visitor at x -7 or x 7.5 —

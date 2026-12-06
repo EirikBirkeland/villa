@@ -16827,3 +16827,39 @@ The rule in NOTES is right and I had not committed first; the bench work was red
 Add to the run-after list: **`node tools/releasecheck.js` and `node tools/menucheck.js` after any release**, and
 **`node tools/assets.js` after adding a sound, a model, a vendor library or a released file**; **`node
 tools/bench.js` after any change to `src/inspect.js` or `inspect.html`**.
+
+## The words over the garden could not be read, 2026-12-06 — v0.187.6
+
+`#plate` and `#hint` are pale ink laid straight over a picture that changes with where you stand and what hour it is.
+Measured at noon over the pool: the name of the place **2.1:1** against what it stood on, the line of keys **1.4:1**.
+Letters this size ask 4.5:1. The keys were worse than the name for a reason nobody would guess from looking at the
+stylesheet: a `@media (max-height: 560px)` rule that shrank them also set `opacity: 0.55`, so on any window 560 px
+tall or shorter — most laptops — the keys were 45% see-through before the garden even got a chance at them.
+
+Both now stand on a soft dark ground of their own (`rgba(16,10,5,0.54)` behind the name, `0.64` behind the keys,
+5 px by 11 px, 3 px corner). The keys keep full strength and are the quieter of the two by colour, `#ddd4c2`, rather
+than by being washed out. Measured after: name **6.1 to 7.6:1** at noon and **11.3:1** at eleven at night, keys **5.7
+to 6.8:1** at noon and **8.1:1** at night.
+
+Chosen against a graded veil along the bottom of the frame, which was measured, not preferred by taste: the veil got
+the keys no further (6.5:1 to 7.0:1 against the panel's 4.9–5.7:1) and cost the picture 16 points of average
+luminance at noon and 3 at night, every hour, because it is never not there. A panel costs the picture the size of the
+words and nothing else. The panels' own cost is confined and small at a normal window: at 640×360 the keys box is a
+fifth of the frame, but that is the same fifth the keys already took up.
+
+**`tools/legible.js`** is the guard, and it had to be taught three things before it could be believed. It photographs
+each stand twice, with the words and without — which needs `?still=1`, or the difference between the two shots is the
+water and not the letters. It calls a letter a letter by the colour the stylesheet claims, because counting "pixels
+that changed" counts the soft shadow the words wear, which turned a shadow into a 13,000-pixel letter and rated the
+keys at 1.2:1. And it weighs them against the whole box behind them, not against the pixels that changed: at night a
+dark panel over a dark garden changes almost nothing, so the "ground" came back as the letters' own dim edges and a
+stand at midnight over near-black ground read 4.3:1, which is nonsense. It also checks that each line fits its box and
+the window, and it now says when what is behind the words is moving — a lantern flame inside the strip, too local to
+show as the frame moving — rather than calling that a legibility fault. Proved by taking the ground back out: the keys
+fall to 1.8–2.6:1 and it exits 1.
+
+Released as **0.187.6**, "The words over the garden can be read now". Preview 1280×720, 845 colour bins at luminance
+97.5, and the shelf check and the menu check both pass against it: 247 releases listed, present, described, whole.
+
+`git status` note for the next hand: `pictures/` is gitignored on purpose, so the probes this session ran
+(`wordfix`, `wordcost`, `roachdiff`, `hintlamp`, `whyhint`, `roachclose`, `benchblank`, `maskart`) are on disk only.
