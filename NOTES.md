@@ -17296,3 +17296,21 @@ standing, every mark moving), `nonsense`, `roam`, `stands`, `faceup`, `stuck`, `
 gait as a person sees it, the ripe bananas, the dawn monk's shadow, the wet garden. And the garden still does not
 move in any wind, which is how it is built — the first thing to ask the owner about if the Villa is to feel alive
 rather than merely alive.
+
+## `tools/keys.js` weighs the ear as well as the keys, 2026-12-06
+
+The house rules say the picture arrives at once and the sound may wait for a click, and `src/sound.js` says "nothing is
+heard before it" — but nothing measured either half. `M` was only ever weighed as a flag, and a flag that flips while the
+master gain sits where it was leaves the garden noise on, which is the one thing the key promises to stop.
+
+Two things are now measured in a browser before and after the presses. **Before any hand touches anything**: the ear must
+report `armedBy` null, `ready` false, `gain` null, and a `play()` asked of it must be refused — "the ear before a hand:
+asleep, and a play() asked of it is refused". **And `M` must reach the volume**: `sound.gain` was added to `src/sound.js`
+for this, because `muted` is a book entry and the gain is what a visitor hears, and the tool reads 0 when quiet and
+0.9 when given back.
+
+Proved both ways, with the fix committed first as usual: with the gain line in `toggle()` commented out, "ear, made
+quiet: the master volume reads 0.8999999761581421, where the ear should be at 0", exit 1; with `arm("start")` called at
+startup instead of waiting for a gesture, "the ear was already awake before anything was pressed, armed by "start"",
+exit 1. Both restored. Side effect of the run worth knowing: the first `F` press shows as `changed lit, gain`, which is
+the gesture waking the ear, so the tool's own output demonstrates the rule it is guarding.
