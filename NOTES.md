@@ -2,6 +2,45 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## Read this before you believe anything below: the builder cannot see
+
+The agent building this Villa **has no vision.** `PI_MODEL=Qwen4-35B-A3B`, and the harness strips images before
+they reach it: opening any PNG comes back as `(tool image omitted: model does not support images)`. Pasting a
+picture into the chat is a different route and has not been shown to work either.
+
+So every one of the 252 releases has been checked **structurally and never visually.**
+
+What the checks in `tools/` really prove:
+
+- things are **present** (a mesh exists, a part count, a parent chain reaches its root)
+- things are **seated** (the lowest point against the floor it stands on, in metres)
+- things are **lit** (a lamp changes pixels when weighed from in front of it, alone)
+- things are **legible** (measured contrast against a 4.5:1 floor, letters inside a margin)
+- things are **not leaking** (texture names, geometry counts, a check that is proved to bite)
+
+What they cannot prove, and never will:
+
+- whether the Villa **looks good**
+- whether a raven reads as a raven rather than as a lump
+- whether a room feels right, or a garden feels like somewhere
+
+**`AGENTS.md` names this exact failure.** The old villa "kept every rule it set itself and came out white and
+flat", because nobody looked at it. A Villa can pass every guard here and still be ugly, and the builder would
+have no way to notice. So:
+
+- Treat "all guards pass" as **"nothing is broken"**, never as **"it looks right"**.
+- Any line in this file or in `CHANGELOG.md` that says how something *looks* is the builder's guess, not an
+  observation. Do not repeat it as though it were measured.
+- The master's eyes are the only instrument for appearance. Ask him to look before claiming a thing is finished.
+
+### What was used instead of eyes, and how much to trust it
+
+- **Scene queries** — bounding boxes, part counts, parent chains, rays dropped from the camera. These are real
+  measurements and they caught the faults: the stone raven floating 15 cm, a plate running off its bronze, five
+  lamps that lit nothing.
+- **Pixel statistics** (`tools/pixels.js`) — colour counts, white and black percentage, contrast. Enough to catch
+  a flat white screen or illegible text. Not enough to catch anything merely ugly.
+- **ASCII shade maps** — weak, and often unreadable. Do not lean on them.
 
 ## Session: the three ravens actually stand on the table
 
