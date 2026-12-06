@@ -16954,3 +16954,51 @@ weighed in the pass that drives it.
 
 **Run after:** `node tools/gaits.js` after any change to `src/creatures.js`, `src/cat.js`, `src/koi.js`, `src/shark.js`,
 `src/duck.js`, `src/fireflies.js`, `src/geckos.js`, or to the `animate` calls in `src/main.js`.
+
+## `tools/flow.js`: the water was asked whether it moves, 2026-12-06
+
+A pool that never ripples is flat in a way no still picture shows, and nothing in this folder had ever asked. The
+Villa's water moves in three ways, and `tools/flow.js` watches all three over twenty seconds of a real browser at
+noon, from the same stand the standing camera `pool` uses.
+
+**The skins slide.** The pool's surface, the light net on its floor and on its wall, the pond's skin, the stream's
+course and the fall's curtain are textures whose offset is pushed along by the clock. Measured in twenty seconds, and
+floored at about a third of each:
+
+| | slid along / down | floor |
+|---|---|---|
+| the pool's own skin | 0.280 / 0.180 widths | 0.1 |
+| the pool's bumps | 0.340 / 0.220 | 0.1 |
+| the light net on the floor | 0.420 / 0.240 | 0.1 |
+| the light net on the wall | 0.260 / 0.380 | 0.1 |
+| the pond's skin | 0.100 / 0.070 | 0.03 |
+| the stream's course | 0.008 / 1.700 | 0.4 |
+| the fall's curtain | 0.000 / 17.998 | 3 |
+
+The stream's 1.70 is worth noticing: `src/stream.js` slides the pattern one metre of `v` per metre of water, which is
+what makes it read as water going downstream rather than a picture of water.
+
+**The rings travel.** `pool.splash` and `pond.splash` were called and the rings watched: on the Villa today a ring
+grows and fades frame on frame about twenty times over the window, spreading 1.5 m. Each family is weighed on its own,
+so the pond cannot excuse the pool.
+
+**The picture changes.** Two frames of the pool two seconds apart differ by 3.1% of their pixels. This is the coarsest
+of the three checks — creatures and the day move in those two seconds too — and it is a floor, not a measure of the
+water alone.
+
+**Proved to bite by freezing the pool alone**, `pool.animate(0, 0)`, which left the pond and the stream running: exit 1,
+with "the pool's own skin slid 0.000 of its width along and 0.000 down in 12 seconds — that is still water", the same
+for the bumps and both light nets, "the pool's rings came out but never travelled: 0 frame-to-frame growths", and the
+picture difference falling to 1.29%. The pond's rings printed their healthy line in the same run, which is the family
+rule doing its job. Restored, and `git diff` says `src/main.js` is byte-identical to what is committed.
+
+**Three faults of my own tool, caught while writing it.** It first read `material.uOffset`, which nothing here uses —
+the sliding is on `albedoTexture`, `bumpTexture` and `emissiveTexture`, and the first probe therefore reported that
+every water in the Villa was a sheet of glass, which was false. Two rows for the same material printed the same
+numbers until the lookup matched on the texture slot as well as the material. And "the widest ring spread 1.5 m" did
+not prove a ring was being ticked at all, because a caller can put a fresh ring out at any size; the rule is now
+frame-to-frame growth and fading, which is why the frozen pool was caught.
+
+Nothing in the Villa was wrong. This closes a class, not a fault. **Run after:** `node tools/flow.js` after any change
+to `src/pool.js`, `src/pond.js`, `src/stream.js`, `src/materials.js`, or to the `animate` lines they are given in
+`src/main.js`.
