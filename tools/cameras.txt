@@ -136,7 +136,4 @@ moonsky     -8.4,1.7,15.5,3.14,-0.45    -
 # The first was written pointing sideways at a blank wall: yaw 1.5 looks along the hall, not at it, and the
 # pictures came back flat. Three candidates, one stand each, and one from further back for the choice.
 # be taken in together and the master's choice made from further back than the close ones allow.
-ravenall    19.6,-4.68,-1.0,0,0.154	-	 down=1
-ravenbird   18.63,-4.68,0.5,0,0.311	-	 down=1
-ravenstone  19.6,-4.68,0.5,0,0.211	-	 down=1
-ravenfeathers 20.57,-4.68,0.5,0,0.311	-	 down=1
+ravenstone  0.34,2.2,-9.32,3.1416,0.19	-	// the stone raven on the alcove shelf inside the house

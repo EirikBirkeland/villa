@@ -49,7 +49,6 @@ import { pose as catPose } from "../models/cat-propworkbench.js";
 import { makeFrog, makeTurtle, joinParts, makeCockroach, scurry } from "./creatures.js";
 import { buildBird } from "./raven.js";
 import { buildRavenStone } from "./raven-stone.js";
-import { buildRavenFeathers } from "./raven-feathers.js";
 import { buildRavenFable } from "./raven-fable.js";
 import { build as buildRoachModel } from "../models/cockroach-proplathe.js";
 import { box, plane } from "./mesh.js";
@@ -152,11 +151,6 @@ const OBJECTS = {
 		const stone = buildRavenStone(scene, mats, { long, tag: 0 });
 		stone.root.parent = parent;
 		return stone;
-	},
-	ravenfeathers: (scene, mats, long, parent) => {
-		const bird = buildRavenFeathers(scene, mats, { long, tag: 0, rows: num("rows", 7) });
-		bird.root.parent = parent;
-		return bird;
 	},
 	ravenfable: (scene, mats, long, parent) => {
 		// The bird Claude Fable 5.2 was asked for: realistic, slightly menacing, because the master said the raven

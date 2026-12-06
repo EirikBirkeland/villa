@@ -196,19 +196,26 @@ const both = await p.evaluate(
 		const at = (pos) => BABYLON.Vector3.Project(pos, BABYLON.Matrix.Identity(), v.scene.getTransformMatrix(), v.camera.viewport.toGlobal(W, H));
 		const s = at(q);
 		const inFrame = (p2) => p2.x > 0 && p2.x < W && p2.y > 0 && p2.y < H;
-		// The bird is a group of meshes under one root; its head is a good enough stand-in for the whole of it.
-		const head = v.scene.meshes.filter((m2) => m2.name.indexOf("ravenHead") === 0);
+		// WHERE THE BIRD IS, asked of the bird rather than guessed from mesh names. This used to look for a mesh
+		// whose name began with "ravenHead", which worked exactly as long as the bird was the old lump-and-plates
+		// one. The bird is now the one Claude Fable 5.2 modelled, whose meshes are named `ravenFable*`, and that
+		// filter would have found nothing — so `birdIn` would have been false and `birdAt` null on every run, and a
+		// check that quietly finds nothing is worse than no check: it reports a miss that never happened.
+		// `where()` is the bird's own answer, and it returns null when the bird is not abroad.
+		const where = v.raven && v.raven.where ? v.raven.where() : null;
+		const b = where ? at(new BABYLON.Vector3(where.x, where.y, where.z)) : null;
 		return {
 			coinIn: inFrame(s),
 			coinAt: [Math.round(s.x), Math.round(s.y)],
-			birdIn: head.length ? inFrame(at(head[0].getAbsolutePosition())) : false,
-			birdAt: head.length ? (() => { const h = at(head[0].getAbsolutePosition()); return [Math.round(h.x), Math.round(h.y)]; })() : null,
+			birdFound: !!where,
+			birdIn: b ? inFrame(b) : false,
+			birdAt: b ? [Math.round(b.x), Math.round(b.y)] : null,
 		};
 	},
 	{ W, H },
 );
 await p.screenshot({ path: `${base}-both.png` });
 console.log(
-	`${base}-both.png: the bird ${both.birdIn ? `in frame at ${both.birdAt.join(",")}` : "out of frame"}; the coin ${both.coinIn ? `in frame at ${both.coinAt.join(",")}` : "out of frame"}${both.coinIn ? `, painted (${Object.values(colourAt(`${base}-both.png`, both.coinAt[0], both.coinAt[1])).join(",")})` : ""}`,
+	`${base}-both.png: the bird ${!both.birdFound ? "COULD NOT BE FOUND — this is a gap, not a miss" : both.birdIn ? `in frame at ${both.birdAt.join(",")}` : "out of frame"}; the coin ${both.coinIn ? `in frame at ${both.coinAt.join(",")}` : "out of frame"}${both.coinIn ? `, painted (${Object.values(colourAt(`${base}-both.png`, both.coinAt[0], both.coinAt[1])).join(",")})` : ""}`,
 );
 await b.close();

@@ -32,6 +32,24 @@ export function buildRavenFable(scene, mats, { long = 0.52, tag = 0 } = {}) {
 	body.parent = root;
 	body.scaling.setAll(long / 0.52);
 
+	// WHERE THE BIRD MOVES. `src/raven.js` animates four nodes and nothing else — a head that turns and lifts when
+	// it calls, a tail that cocks, and two wings that flap — so the wings and the tail are hung on nodes of their
+	// own at the joint they turn about, and the geometry under them is written relative to that joint. A wing
+	// parented straight to the body would rotate about the middle of the bird and swing out across the room.
+	// These are the three pivots, in the same units as everything below.
+	const SHOULDER = { x: 0.045, y: 0.2, z: 0.03 };
+	const TAILROOT = { y: 0.14, z: -0.1 };
+	const tail = new TransformNode(`ravenFableTail${tag}`, scene);
+	tail.parent = body;
+	tail.position.set(0, TAILROOT.y, TAILROOT.z);
+	const wings = [];
+	for (const side of [1, -1]) {
+		const node = new TransformNode(`ravenFableWing${side}${tag}`, scene);
+		node.parent = body;
+		node.position.set(side * SHOULDER.x, SHOULDER.y, SHOULDER.z);
+		wings.push({ node, side });
+	}
+
 	const parts = [];
 	const F = mats.ravenFeather;
 
@@ -97,7 +115,8 @@ export function buildRavenFable(scene, mats, { long = 0.52, tag = 0 } = {}) {
 
 	// ---- the rest: lofted wings, primaries, tail, legs ---------------------------------------------------
 	// A closed skin run through rings of four points (top, outer, bottom, inner), the rings running front to back.
-	const loft = (name, rings, flip) => {
+	// `onto` says which node carries it, so a wing hangs off its shoulder and the tail off its root.
+	const loft = (name, rings, flip, onto = body) => {
 		const positions = rings.flat(2), indices = [], uvs = [];
 		rings.forEach((r, i) => r.forEach((_, j) => {
 			uvs.push(j / 4, i / (rings.length - 1));
@@ -105,23 +124,25 @@ export function buildRavenFable(scene, mats, { long = 0.52, tag = 0 } = {}) {
 			const a = i * 4 + j, b = i * 4 + (j + 1) % 4, c = a + 4, d = b + 4;
 			indices.push(...(flip ? [a, b, c, b, d, c] : [a, c, b, b, c, d]));
 		}));
-		parts.push(poly(scene, `ravenFable${name}${tag}`, { positions, indices, uvs, mat: mats.ravenSheen, parent: body }));
+		parts.push(poly(scene, `ravenFable${name}${tag}`, { positions, indices, uvs, mat: mats.ravenSheen, parent: onto }));
 	};
 
 	// The tail: long, narrow, a shallow diamond section, widest two-thirds of the way back, closing to a point,
-	// sloping slightly down. A raven does not fan.
+	// sloping slightly down. A raven does not fan. Written relative to TAILROOT so the node can cock it.
 	loft("Tail", [[-0.1, 0.148, 0.02, 0.008], [-0.22, 0.131, 0.032, 0.005], [-0.29, 0.121, 0.026, 0.003], [-0.335, 0.115, 0, 0]]
-		.map(([z, y, w, h]) => [[0, y + h, z], [w, y, z], [0, y - h, z], [-w, y, z]]), false);
+		.map(([z, y, w, h]) => [[0, y + h - TAILROOT.y, z - TAILROOT.z], [w, y - TAILROOT.y, z - TAILROOT.z], [0, y - h - TAILROOT.y, z - TAILROOT.z], [-w, y - TAILROOT.y, z - TAILROOT.z]]), false, tail);
 
 	for (const s of [1, -1]) {
 		const side = s > 0 ? "R" : "L";
 		const fx = s * 0.034;
 
 		// The folded wing: wrist at the shoulder, fullest on the flank, top edge leaning in onto the back, tapering
-		// over the tail. Not a plate stuck out sideways.
+		// over the tail. Not a plate stuck out sideways. Every point is written relative to SHOULDER, because the
+		// wing node sits there and the wing has to turn about it.
+		const rel = (x, y, z) => [s * (x - SHOULDER.x), y - SHOULDER.y, z - SHOULDER.z];
 		loft(`Wing${side}`, [[0.09, 0.049, 0.197, 0.049, 0.197, 0.049, 0.197], [0.05, 0.032, 0.23, 0.067, 0.196, 0.058, 0.15],
 			[-0.03, 0.024, 0.224, 0.069, 0.18, 0.056, 0.136], [-0.11, 0.012, 0.198, 0.051, 0.168, 0.042, 0.14], [-0.17, 0.018, 0.168, 0.018, 0.168, 0.018, 0.168]]
-			.map(([z, xt, yt, xo, yo, xb, yb]) => [[xt, yt], [xo, yo], [xb, yb], [xt + xb - xo, yt + yb - yo]].map(([x, y]) => [s * x, y, z])), s < 0);
+			.map(([z, xt, yt, xo, yo, xb, yb]) => [rel(xt, yt, z), rel(xo, yo, z), rel(xb, yb, z), rel(xt + xb - xo, yt + yb - yo, z)]), s < 0, wings.find((w) => w.side === s).node);
 
 		// The primaries: stacked overlapping blades, each longer, lower and further in, tips crossing the midline
 		// over the tail. This is what a folded wing actually shows.
@@ -130,8 +151,8 @@ export function buildRavenFable(scene, mats, { long = 0.52, tag = 0 } = {}) {
 			const b = [0.022 - 0.009 * k, 0.168 - 0.006 * k + s * 0.003, -0.185 - 0.018 * k];
 			loft(`Primary${k}${side}`, [[0, 0.7], [0.5, 1], [0.85, 0.7], [1, 0]].map(([t, w]) => {
 				const [x, y, z] = a.map((v, i) => v + (b[i] - v) * t);
-				return [[x - 0.004 * w, y + 0.012 * w], [x + 0.003 * w, y], [x + 0.004 * w, y - 0.012 * w], [x - 0.003 * w, y]].map(([u, v]) => [s * u, v, z]);
-			}), s < 0);
+				return [rel(x - 0.004 * w, y + 0.012 * w, z), rel(x + 0.003 * w, y, z), rel(x + 0.004 * w, y - 0.012 * w, z), rel(x - 0.003 * w, y, z)];
+			}), s < 0, wings.find((w) => w.side === s).node);
 		}
 
 		// A feathered thigh, so the joint where the leg leaves the belly is hidden.
@@ -155,5 +176,5 @@ export function buildRavenFable(scene, mats, { long = 0.52, tag = 0 } = {}) {
 		});
 	}
 
-	return { root, parts, head };
+	return { root, body, head, tail, wings, parts };
 }

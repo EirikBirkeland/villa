@@ -17,8 +17,9 @@
 //
 // `?raven=0` sends the bird away for a quiet visit.
 
-import { sphere, cylinder, box } from "./mesh.js";
+import { cylinder } from "./mesh.js";
 import { randomGenerator } from "./noise.js";
+import { buildRavenFable } from "./raven-fable.js";
 
 const { TransformNode } = BABYLON;
 
@@ -61,12 +62,17 @@ const LONG = 0.52; // a carrion crow is about half a metre, and this is not a bi
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /**
- * The bird: soot black with a heavy bill, standing on two legs and folding two wings against its flanks.
+ * The bird the Villa walks around with: soot black, heavy bill, folded wings, and a throat it can puff.
+ *
+ * THIS GEOMETRY IS CLAUDE FABLE 5.2'S, NOT MINE. The master looked at four candidates stood side by side on the
+ * bench and chose the one Fable made — the one with the throat pouch, the heavy brow and a bill lofted through
+ * tapering cross-sections rather than a wedge or a box. What used to live here was four lumps and two folded
+ * plates; it read as a toy at close range and the master said so. It is in the history of this file if it is ever
+ * wanted back, and `src/raven-fable.js` explains what the new bird is made of.
  *
  * Four nodes and no more — body, head, tail and the root — because everything a perched raven does is done with
- * a head (it turns, it lifts when it calls) and a tail (it cocks). The wings are folded plates swept back, and
- * the one paler thing on the bird is the shoulder flash, which is where a raven's feathers go blue-black in the
- * light and the only place it will ever look anything but flat black.
+ * a head (it turns, it lifts when it calls) and a tail (it cocks). `buildRavenFable` hands back exactly those
+ * four plus the two wings, so `buildRaven` below animates the new bird without knowing it is a new bird.
  *
  * EXPORTED for the Museum (`src/museum.js`), which cages a raven on a perch in a bar of bronze and will not
  * have a second bird modelled from scratch to stand in it: the same hands, the same bird. The garden's raven
@@ -74,101 +80,16 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
  * ridge — so whoever takes this bird must switch it on themselves.
  */
 export function buildBird(scene, mats) {
-	const root = new TransformNode("raven", scene);
-
-	const body = new TransformNode("ravenBody", scene);
-	body.parent = root;
-	body.position.y = LONG * 0.3;
-
-	sphere(scene, "ravenBodyLump", {
-		diameterX: LONG * 0.4, diameterY: LONG * 0.36, diameterZ: LONG, segments: 10,
-		mat: mats.ravenFeather, parent: body, tile: 0.14,
-	});
-	// The shoulders: two lumps where the wings fold in, in the sheen material, so the bird has one part that
-	// is not matte and the eye can find the shape of it in a flat light. The wings themselves are folded plates
-	// laid along the flanks, and they are kept to be flown: on the way to a perch and on the way off it they are
-	// what the eye follows.
-	const wings = [];
-	for (const side of [1, -1]) {
-		sphere(scene, `ravenShoulder${side}`, {
-			diameterX: LONG * 0.13, diameterY: LONG * 0.22, diameterZ: LONG * 0.4, segments: 6,
-			px: side * LONG * 0.19, py: LONG * 0.04, pz: LONG * 0.1,
-			mat: mats.ravenSheen, parent: body, tile: 0.1,
-		});
-		const wing = new TransformNode(`ravenWing${side}`, scene);
-		wing.parent = body;
-		wing.position.set(side * LONG * 0.21, -LONG * 0.01, -LONG * 0.02);
-		wing.rotation.set(0, 0, side * 0.16);
-		wings.push({ node: wing, side });
-		box(scene, `ravenWing${side}Covert`, {
-			x: LONG * 0.055, y: LONG * 0.2, z: LONG * 0.62,
-			pz: -LONG * 0.06, ry: side * 0.1, mat: mats.ravenFeather, parent: wing, tile: 0.12,
-		});
-		box(scene, `ravenWing${side}Hand`, {
-			x: LONG * 0.045, y: LONG * 0.15, z: LONG * 0.34,
-			pz: -LONG * 0.44, ry: side * 0.22, mat: mats.ravenFeather, parent: wing, tile: 0.12,
-		});
-	}
-
-	const head = new TransformNode("ravenHead", scene);
-	head.parent = body;
-	head.position.set(0, LONG * 0.22, LONG * 0.44);
-	sphere(scene, "ravenHeadBall", { diameter: LONG * 0.3, segments: 9, mat: mats.ravenFeather, parent: head, tile: 0.09 });
-	// A raven's crown is flat and its forehead runs into the bill, so a second lump behind the ball keeps the
-	// head from reading as a bead on a string.
-	sphere(scene, "ravenNape", {
-		diameterX: LONG * 0.26, diameterY: LONG * 0.22, diameterZ: LONG * 0.22, segments: 6,
-		pz: -LONG * 0.11, py: -LONG * 0.01, mat: mats.ravenFeather, parent: head, tile: 0.09,
-	});
-	// The bill is heavy and the top of it is nearly straight, which is what separates a crow's head from a
-	// songbird's. Two tapered lengths, the lower one shorter, and a nostril bead where the two meet.
-	const bill = new TransformNode("ravenBill", scene);
-	bill.parent = head;
-	bill.position.set(0, LONG * 0.01, LONG * 0.14);
-	bill.rotation.x = 0.14;
-	cylinder(scene, "ravenBillUpper", {
-		diameter: LONG * 0.13, diameterTop: LONG * 0.035, height: LONG * 0.28, tessellation: 4,
-		rx: Math.PI / 2, pz: LONG * 0.14, mat: mats.ravenBill, parent: bill,
-	});
-	cylinder(scene, "ravenBillLower", {
-		diameter: LONG * 0.1, diameterTop: 0.004, height: LONG * 0.18, tessellation: 4,
-		rx: Math.PI / 2, py: -LONG * 0.05, pz: LONG * 0.09, mat: mats.ravenBill, parent: bill,
-	});
-	for (const side of [1, -1]) {
-		sphere(scene, `ravenEye${side}`, {
-			diameter: LONG * 0.06, segments: 6, px: side * LONG * 0.115, py: LONG * 0.045, pz: LONG * 0.105,
-			mat: mats.ravenEye, parent: head,
-		});
-	}
-
-	const tail = new TransformNode("ravenTail", scene);
-	tail.parent = body;
-	tail.position.set(0, LONG * 0.02, -LONG * 0.52);
-	box(scene, "ravenTailFan", {
-		x: LONG * 0.26, y: LONG * 0.035, z: LONG * 0.42, pz: -LONG * 0.2,
-		mat: mats.ravenFeather, parent: tail, tile: 0.12,
-	});
-
-	// Feet: two shanks and three forward toes each, the claws the only light thing on the bird. A raven
-	// gripping a ridge tile has visible feet, and a bird with no feet is a floating lump.
-	for (const side of [1, -1]) {
-		cylinder(scene, `ravenShank${side}`, {
-			diameter: LONG * 0.055, height: LONG * 0.3, tessellation: 5,
-			px: side * LONG * 0.09, py: -LONG * 0.15, pz: LONG * 0.02,
-			mat: mats.ravenBill, parent: body,
-		});
-		for (let i = 0; i < 3; i++) {
-			cylinder(scene, `ravenToe${side}${i}`, {
-				diameter: LONG * 0.03, height: LONG * 0.13, tessellation: 4,
-				px: side * LONG * 0.09, py: -LONG * 0.3, pz: LONG * 0.08 - i * LONG * 0.04,
-				rx: Math.PI / 2 - 0.25, ry: (i - 1) * 0.55,
-				mat: mats.ravenBill, parent: body,
-			});
-		}
-	}
-
-	root.setEnabled(false);
-	return { root, body, head, tail, wings };
+	// Named the way the rest of the Villa has always named this bird, so every tool that looks for `raven`,
+	// `ravenHead` or `ravenWing1` goes on working across the swap.
+	const bird = buildRavenFable(scene, mats, { long: LONG, tag: 0 });
+	bird.root.name = "raven";
+	bird.body.name = "ravenBody";
+	bird.head.name = "ravenHead";
+	bird.tail.name = "ravenTail";
+	for (const w of bird.wings) w.node.name = `ravenWing${w.side}`;
+	bird.root.setEnabled(false);
+	return bird;
 }
 
 /**

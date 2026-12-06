@@ -384,81 +384,71 @@ if (torch[0] > lights.budget) {
 	faults.push(`the torch makes ${torch[0]} lamps on the museum floor, which takes ${lights.budget}: the hall goes darker when a visitor lights it`);
 }
 
-// THE THREE RAVENS ON THE TABLE. This case exists for one fault and one fault only, and the fault is this: a mesh
-// made with `box(scene, name, {...})` and no `parent` is not an error, it is simply left where it was made — at
-// the world origin. On the bench the bird stands at the origin too, so a builder with orphaned parts looks
-// perfectly built there, and the parts only show as missing once the bird is carried somewhere else. The stone
-// raven lost its plinth that way and stood 25 cm above the table it was meant to stand on, with two of its
-// twenty-five parts lying in the grass under the east lawn. Nothing in the source says so and no picture of the
-// bench says so, so this weighs the birds where they are hung.
+// THE BIRDS, AND THE FAULT THIS CASE WAS WRITTEN FOR.
 //
-// It does NOT ask whether the ravens are good. Which one the master keeps is his call; this only says that each
-// one is complete and standing on the table rather than hovering over it or coming apart.
-const ravens = await page.evaluate(() => {
+// A mesh made with `box(scene, name, {...})` and no `parent` is not an error — it is simply left where it was
+// made, at the world origin. On the bench a bird stands at the origin too, so a builder with orphaned parts looks
+// perfectly built there, and the parts only show as missing once the bird is carried somewhere else. The stone
+// raven lost its plinth that way: it stood 15 cm above the table it was meant to stand on, with two of its
+// twenty-five parts lying in the grass under the east lawn. Nothing in the source says so, and no picture of the
+// bench says so. So this weighs the birds where they are actually hung.
+//
+// There are two of them now. The master looked at three candidates on a table and chose, so the table is gone:
+// the bird that won — the one Claude Fable 5.2 modelled — is what `buildBird` makes, and it is caged by the
+// museum door; the stone candidate was kept as an art piece on the alcove shelf inside the house.
+//
+// It does NOT ask whether a bird is good-looking. That is the master's call and the builder cannot see. This only
+// says that each bird is complete, in one piece, and standing where it is meant to stand.
+const birds = await page.evaluate(() => {
 	const V = window.__villa;
-	const rows = [];
-	// The table's own top, asked of the PICKER and not of a mesh name. The first version of this looked for a mesh
-	// called `museumRavenTableSlab` and reported "NOWHERE" when it was not there — which it never is, because
-	// `mergeStatic` folds the static solids into `museumFolded` — and then SKIPPED the floating check, which is the
-	// worst kind of pass: a check that measures nothing and says nothing is wrong. So this drops a ray from above a
-	// point on the table that no bird is standing on, and takes the first surface it meets. If that finds nothing the
-	// caller faults rather than looks away.
-	const ray = new BABYLON.Ray(new BABYLON.Vector3(19.1, -4.6, 1.9), new BABYLON.Vector3(0, -1, 0), 4);
-	const hit = V.scene.pickWithRay(ray, (m) => m.isPickable && m.isEnabled() && !/^museumRaven(caged|stone|feathers)/.test(m.name));
-	const tableTop = hit && hit.hit ? +hit.pickedPoint.y.toFixed(3) : null;
-	const candidates = [
-		{ root: "museumRavencaged" },
-		{ root: "museumRavenstone" },
-		{ root: "museumRavenfeathers" },
-	];
-	for (const c of candidates) {
-		const node = V.scene.getTransformNodeByName(c.root);
-		if (!node) { rows.push({ root: c.root, missing: true }); continue; }
-		const parts = node.getChildMeshes(false);
-		let lowest = Infinity;
-		for (const m of parts) lowest = Math.min(lowest, m.getBoundingInfo().boundingBox.minimumWorld.y);
-		rows.push({ root: c.root, parts: parts.length, lowest: +lowest.toFixed(3), missing: false });
+	const out = { caged: null, alcove: null, loose: [] };
+	// The caged bird. Its root is named `raven` because that is what the rest of the Villa has always called it.
+	const root = V.scene.getTransformNodeByName("raven");
+	if (root) {
+		const parts = root.getChildMeshes(false);
+		let low = Infinity;
+		for (const m of parts) low = Math.min(low, m.getBoundingInfo().boundingBox.minimumWorld.y);
+		out.caged = { parts: parts.length, low: +low.toFixed(3),
+			nodes: ["ravenBody", "ravenHead", "ravenTail", "ravenWing1", "ravenWing-1"].filter((n) => V.scene.getTransformNodeByName(n)).length };
 	}
-	// Anything built by those two builders that belongs to no candidate at all. The GARDEN raven is left out on
-	// purpose: it is made by the same `buildBird` and its parts are named the same, and counting it here would put
-	// twenty-two false faults on every run.
-	const loose = [];
+	// The stone bird on the alcove shelf, and the shelf it stands on. The shelf is asked of the PICKER, because a
+	// mesh called `alcoveShelf` is folded away by `mergeStatic` and a check that looks for it by name finds
+	// nothing and then quietly measures nothing — which is the worst kind of pass.
+	const shelf = V.scene.meshes.filter((m) => /^alcoveRaven/.test(m.name));
+	if (shelf.length) {
+		let low = Infinity;
+		for (const m of shelf) low = Math.min(low, m.getBoundingInfo().boundingBox.minimumWorld.y);
+		const c = shelf[0].getBoundingInfo().boundingBox.centerWorld;
+		const ray = new BABYLON.Ray(new BABYLON.Vector3(c.x, low + 0.4, c.z), new BABYLON.Vector3(0, -1, 0), 2);
+		const hit = V.scene.pickWithRay(ray, (m) => m.isPickable && m.isEnabled() && !/^alcoveRaven/.test(m.name));
+		out.alcove = { parts: shelf.length, low: +low.toFixed(3),
+			under: hit && hit.hit ? +hit.pickedPoint.y.toFixed(3) : null,
+			underName: hit && hit.hit ? hit.pickedMesh.name : null };
+	}
+	// Anything built by either bird builder that belongs to no bird.
 	for (const m of V.scene.meshes) {
-		if (!/^ravenStone|^ravenFeathered/.test(m.name)) continue;
-		let p = m.parent;
-		let owned = false;
-		while (p) { if (/^museumRaven(stone|feathers)$/.test(p.name)) { owned = true; break; } p = p.parent; }
-		if (!owned) loose.push(m.name);
+		if (!/^ravenFable|^ravenStone/.test(m.name)) continue;
+		let p = m.parent, owned = false;
+		while (p) { if (p.name === "raven" || /^ravenFable/.test(p.name) || /^ravenStone/.test(p.name)) { owned = true; break; } p = p.parent; }
+		if (!owned) out.loose.push(m.name);
 	}
-	return { tableTop: tableTop === null ? null : +tableTop.toFixed(3), rows, loose };
+	return out;
 });
-// How many parts each bird must have. This is the other half of the plinth fault: two of the stone raven's
-// twenty-five parts were left behind, and a count is how that shows up even when the remaining parts are all in
-// the right place. The floors are set a few below what each bird has, so a rebuild that adds feathers does not
-// fault and a builder that loses pieces does.
-const PART_FLOOR = { museumRavencaged: 20, museumRavenstone: 24, museumRavenfeathers: 110 };
-say(`table top is at ${ravens.tableTop === null ? "NOWHERE — the picker found no table under the birds" : `y ${ravens.tableTop}`}`);
-for (const r of ravens.rows) {
-	if (r.missing) { faults.push(`${r.root} is not in the hall`); continue; }
-	if (r.parts < PART_FLOOR[r.root]) {
-		faults.push(`${r.root} has only ${r.parts} parts where it should have at least ${PART_FLOOR[r.root]} — pieces of it have been left behind`);
-	}
-	say(`  ${r.root.padEnd(20)} ${String(r.parts).padStart(3)} parts (floor ${PART_FLOOR[r.root]})   lowest y ${r.lowest}`);
+if (!birds.caged) faults.push("there is no bird in the museum cage — `buildBird` made nothing");
+else {
+	say(`caged bird: ${birds.caged.parts} parts, ${birds.caged.nodes}/5 animation nodes (body, head, tail, two wings), lowest y ${birds.caged.low}`);
+	if (birds.caged.parts < 40) faults.push(`the caged bird has only ${birds.caged.parts} parts — pieces of it have been left behind`);
+	// The bird flies and flaps, and it flies by turning nodes. If any is missing the bird is a lump.
+	if (birds.caged.nodes < 5) faults.push(`the caged bird has only ${birds.caged.nodes} of its 5 animation nodes — it cannot turn its head, cock its tail or flap`);
 }
-if (ravens.tableTop === null) {
-	// A gap said out loud, not a check that quietly does nothing.
-	faults.push("the table under the three ravens could not be found, so whether they stand on it has NOT been checked — that is a gap, not a pass");
-} else {
-	for (const r of ravens.rows) {
-		if (r.missing) continue;
-		const gap = +(r.lowest - ravens.tableTop).toFixed(3);
-		if (gap > 0.03) faults.push(`${r.root} is floating ${Math.round(gap * 100)} cm above the table it stands on`);
-		else if (gap < -0.05) faults.push(`${r.root} is sunk ${Math.round(-gap * 100)} cm into the table`);
-	}
+if (!birds.alcove) say("alcove: no stone raven on the shelf — the master asked for it to be kept, so this is worth saying");
+else {
+	say(`alcove raven: ${birds.alcove.parts} parts, lowest y ${birds.alcove.low}, and underneath it ${birds.alcove.underName} at y ${birds.alcove.under}`);
+	if (birds.alcove.parts < 20) faults.push(`the alcove raven has only ${birds.alcove.parts} parts — its plinth may have been left behind`);
+	if (birds.alcove.under === null) faults.push("nothing was found under the alcove raven, so whether it stands on the shelf has NOT been checked — that is a gap, not a pass");
+	else if (birds.alcove.low - birds.alcove.under > 0.02) faults.push(`the alcove raven is floating ${Math.round((birds.alcove.low - birds.alcove.under) * 100)} cm above the shelf it stands on`);
 }
-if (ravens.loose.length) {
-	faults.push(`${ravens.loose.length} part(s) of a raven belong to no bird and are lying where they were made: ${ravens.loose.slice(0, 6).join(", ")}`);
-}
+if (birds.loose.length) faults.push(`${birds.loose.length} bird part(s) belong to no bird and are lying where they were made: ${birds.loose.slice(0, 6).join(", ")}`);
 
 await page.screenshot({ path: out });
 await browser.close();

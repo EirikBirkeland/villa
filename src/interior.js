@@ -34,6 +34,7 @@
 
 import { box, cylinder, sphere, zWallWithOpenings } from "./mesh.js";
 import { makePottedPlant } from "./garden.js";
+import { buildRavenStone } from "./raven-stone.js";
 
 
 /**
@@ -158,6 +159,25 @@ export function fitRoom(scene, mats, room) {
 		sphere(scene, "alcoveBowl", { diameter: 0.32, diameterY: 0.16, segments: 10, px: ax - 0.42, py: F + 1.08, pz: az + 0.02, mat: mats.brass }),
 		cylinder(scene, "alcoveJar", { diameter: 0.26, diameterTop: 0.16, height: 0.44, tessellation: 12, px: ax + 0.44, py: F + 0.37, pz: az + 0.04, mat: mats.pot }),
 	);
+
+	// A raven cut from one block of black stone, standing on the shelf of the alcove. The master asked for this
+	// one to be kept, but as an art piece and not as a bird: it was one of three candidates stood side by side on
+	// a table in the Museum, and it lost. It lost deservedly — flat planes all over, matchstick legs, a rake for
+	// a tail and no wings at all, so it reads as a bird-shaped arrangement of slabs rather than as a bird. But it
+	// is a good *object*, and a lit teak recess with a brass bowl in it is exactly where a strange dark object
+	// belongs: the alcove lamp is fixed above the shelf, so the bird is lit from above the way a sculpture is.
+	//
+	// It is turned a quarter way round rather than squared to the room. A bird facing straight out of the alcove
+	// shows the visitor its bill end-on, and the bill is the one part of this bird that is worth looking at.
+	//
+	// `long` is 0.38 rather than the 0.52 the bench uses: the shelf is 0.5 m deep and the bird is 0.66 m long at
+	// full size, so at 0.38 it is 0.48 m and stands wholly on the shelf instead of hanging over its edge.
+	{
+		const bird = buildRavenStone(scene, mats, { long: 0.38, tag: 0 });
+		bird.root.position.set(ax + 0.34, F + 1.005, az + 0.02);
+		bird.root.rotation.y = -0.7;
+		for (const m of bird.root.getChildMeshes(false)) m.name = `alcoveRaven${m.name.replace(/^ravenStone/, "")}`;
+	}
 
 	// The east corner used to hold a big potted plant, and it was the last dead corner of the glass. It
 	// moves to the west end now because the east end has something better in it: the doorway through the
