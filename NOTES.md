@@ -17029,3 +17029,33 @@ any change to `src/stars.js` (the painter), `src/world.js` (`buildSky`, which we
 garden moves in a wind: every one of them is still to the last decimal, and nothing in `src/` animates a leaf at all.
 That is how the garden is built — the clouds drift, the water moves, the creatures move, the planting stands — and it
 is a feature to add, not a fault to fix, so no check was written that would demand it.
+
+## The quiet line under the name could not be read — `tools/legible.js` had a blind spot, 2026-12-06 → v0.187.7
+
+`#plate` is two lines of words: the name of the place, and under it a small italic note, "a Thai pool villa, half past
+five". Last session's legibility work weighed `#plate` as one box. That box was measured with the *name's* ink as the
+test for a letter, and the note wears that ink at `opacity: 0.8` — its pixels land about 120 steps of colour away from
+the name's, so every one of them counted as ground. The note was weighed by nothing.
+
+Weighing it properly (the note's own box, its own ink, and the plate's panel as its ground) gave **3.4 to 4.1 to 1 at
+noon**, against the 4.5 the rest of the words are held to. The name came in at 5.5–7.7 in the same run, which is what
+made the gap obvious: two lines of the same ink, one of them faded on purpose, side by side.
+
+**The fix is the same shape as the hint line's last session.** Being quiet is the colour's job, not being see-through:
+the note now wears `#ded5c3` at full strength — still smaller, still italic, still the second voice — and the panel
+behind the plate went from `rgba(16,10,5,0.54)` to `0.7`. Measured after: **note 4.8 to 5.7 to 1**, name up from
+5.5–7.7 to **7.6 to 9.1**, hint unchanged at 5.7 to 6.8. A cropped, blown-up shade map of the plate at the worst stand
+shows both lines drawn and the panel holding its dark, with nothing blown.
+
+Proved to bite by putting `opacity: 0.8` back: "the plate's note line only reaches 4.3:1 against the panel it sits
+on", exit 1. Restored.
+
+Two things to remember from writing it. The first pass at the blend used the *name's* colour, found no note letters at
+all, and reported "too few letter pixels to weigh (0)" — which is the sound a check makes when it is measuring
+nothing, and the run still said "every word ... is at least 4.5:1" until that was fixed. Every new measurement has to
+be shown counting something before it is believed. Second: `git status` is how I found two files in this folder named
+`300` and `500` — misdirected PNG output from a session a month ago, worn by nothing, now deleted.
+
+**Released as 0.187.7**, "The quiet line under the name can be read too". Preview weighed at 846 colour bins and
+luminance 97.3; `tools/releasecheck.js` (248 releases, shelf complete) and `tools/menucheck.js` (menu marks
+`v0.187.7` Newest and can walk into it) both pass; `releases/v0.187.7/src` is identical to `src`.
