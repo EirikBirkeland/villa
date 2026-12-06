@@ -17629,3 +17629,64 @@ shelf. Clean it says `newest release v0.187.9 against this folder: 64 files byte
 Proved by making today's fault again — one added line in `src/materials.js`, which is precisely a fix that did not ship:
 `the newest release on the shelf, v0.187.9, is not this Villa: 1 file(s) differ — src/materials.js`, exit 1, restored.
 It also notes, without faulting, that `release.sh` names an `assets` folder this Villa does not have.
+
+## Five lamps that were burning and lighting nothing — `tools/lampwear.js`, and twelve light slots, 2026-12-07
+
+The edict's standing subject is fidelity on a card that can afford it, and the biggest fidelity fault I found is one no
+number in the code would have told me about: **two of the terrace bollards and three of the festoon lamps were switched
+on and contributed exactly nothing.** Not "a little": toggling either of them changed **zero pixels** at a stand two
+metres in front of it. They are in the file, they are enabled, they are written at strength 12 and 22, and they lit
+nothing. That is a night terrace whose festoon string is a row of bright bulbs casting no light, and it had been that
+way for a long time, quietly.
+
+**Why.** A surface may only be told about a fixed number of lights at once — `LIGHT_SLOTS` in `src/materials.js` — and
+the library fills those places with the nearest lamps and drops the rest without a word. By night the Villa has
+twenty-six lamps burning, so the terrace's corner was eleven lamps deep for eight chairs: the pool fittings, the back-
+door lanterns, the moon, the sky's fill and the bounce took the places, and the little lamps lost. Not dimmed — dropped.
+Raising the budget lets a mesh keep all of them, and this is the question the file itself had left open on purpose: it
+went from six to eight on a measurement, and said the wider budget was "a thing to buy when the lamps ask for it". **The
+lamps asked, in pixels.**
+
+`node tools/lampwear.js [hour] [more address bar] [how many]` now asks the question a visitor asks. For every lamp that
+is switched on, it puts the camera two metres from the lamp on the open side, looking straight at it, and photographs it
+**alone** — every other point and spot lamp in the Villa put out — switched on and then off; then it photographs the same
+view again with the whole company of lamps as the Villa ships them. Alone says whether the lamp can light anything at
+all; in company says what it is worth among its neighbours. Current answer: **31 lamps weighed, all 31 light something
+alone, and none of them is invisible in company.** The run takes about four minutes for the garden and the room under it.
+
+**Two blind passes on the way, and both were my own measurement, not the Villa.** First I tried to answer it without
+pictures, by reading `mesh.lightSources` and asking which lamps every surface was "wearing". In this Babylon that list is
+a list of *candidates*: a test lamp buried sixty metres under the garden with a `0.4 m` reach was reported as worn by a
+flowerpot a hundred and thirty-five metres away, and every mesh named twelve to twenty lights against a material budget
+of eight. Sub-meshes hold no light list at all here. So there is no short way round: **the only instrument is the
+picture.** Second, I weighed each lamp from the standing place nearest to it and got three dead lamps, all three false:
+the nearest standing place to a pool fitting photographs the sky, and a bollard's patch of paving can be lit already by
+its neighbours. A guard that faults working lamps is worse than one that misses them, so the stand moved to in front of
+the lamp and the others got put out. One more idea died on its own merits: I added a geometry rule ("is any surface even
+within this lamp's reach?") and it can never fire, because **the sky is a box and the whole Villa is inside it**. The
+pixel test caught the lamp in empty air anyway — proved by putting one twenty-five metres up over the roof, which came
+back as `testDeadLamp ... alone, facing it from 2.2 m, switching it on moved 0 pixels`, exit 1.
+
+**What twelve costs and what it buys,** measured at nine stands, same page, same hour, eight against twelve. At hour 22:
+the deck mean **34.8 to 46.5** with 24.5% of its frame changed, the front corner 32.1 to 41.4 (21.2%), the arrival stand
+36.4 to 40.5 (9.6%), colonnade +4.0, sala +2.4, west walk +2.1, pool +0.3, the room 0.00% (its own contest never involved
+these lamps) — and **not one blown pixel in any of them, before or after**. At hour 13 every one of the nine came back
+**byte for byte the same**, because by day nothing competes. Eleven is the floor: at ten the two bollards still moved two
+pixels and six; at eleven all five were back. Twelve is kept for the room of one more lamp. `?slots=8` puts the old
+budget back for the weighing. The cost side cannot be settled in this box — software-rendered frame times moved between
+3.2 ms and 13.5 ms run to run with no relation to the budget, the same wall `tools/previewcheck.js` hit with MSAA — but
+the argument is a clean one: raising a budget can only add lights to a surface's set, never take one away, so there is no
+crowding-out to look for, and the day picture is untouched.
+
+Released as **0.188.0** — "Two bollards and three festoon lamps now light the garden at night instead of only glowing" —
+and checked on the shelf itself, not just here: the deck at ten at night measures mean **34.8 in `releases/v0.187.9/`
+against 46.5 in `releases/v0.188.0/`**, nothing blown in either. The dusk standing set moved hardly at all, which is what
+the daylight result predicts: `pictures/4900-` to `4940-` against the 4800 set averages **0.18%** of the frame changed,
+worst 3.46% on the museum's shark case, nothing blown or crushed. **The newest whole set is now `pictures/4900-` to
+`4940-`.** Ran after the change and all passing: `lampwear`, `a-day`, `noonandmidnight`, `legible`, `stands` 41 of 41,
+`releasecheck` (which now also says `newest release v0.188.0 against this folder: 64 files byte-identical`),
+`menucheck`, and the shelf at **251 releases complete**.
+
+For the next hand: **run `node tools/lampwear.js` after any lamp is added, moved, re-strengthed, or gated with
+`includedOnlyMeshes`**, and after any change to `LIGHT_SLOTS`. It is the only guard that knows a lamp can be present and
+powerless. If a lamp is ever added whose neighbourhood already holds twelve lamps, this is where you would find out.

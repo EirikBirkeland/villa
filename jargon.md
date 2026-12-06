@@ -264,7 +264,7 @@ sense, so they are set down here:
   `tools/views.sh` (the CPU drawing).
 - **the standing set**: the pictures of the Villa taken from every standing camera at one build and one
   number, so any two of them can be compared and the difference is the Villa and not the build. The newest
-  whole set is `pictures/4800-` to `4840-`, taken 2026-12-06. Two numbers to read any comparison against:
+  whole set is `pictures/4900-` to `4940-`, taken 2026-12-07. Two numbers to read any comparison against:
   the same view loaded twice in a row differs by about 0.1% of pixels, and a whole set goes stale when a
   change to the words over the picture is released — `4700-` to `4740-` was superseded when the keys' dark
   panel went in with 0.187.6, which showed up as 10% of a frame and nothing to do with the garden.
@@ -744,12 +744,14 @@ sense, so they are set down here:
 Lamps and the sharing of a surface:
 
 - **light slot** (and, in one comment, **light chair**): how many lamps the library will shade one surface with at
-  once — eight, set by `LIGHT_SLOTS` in `src/materials.js` and moved from the address bar with `?slots=`. It fills
-  the slots with the eight lamps NEAREST the centre of the surface's bounding box, and a lamp's reach plays no part
-  in that choice, so a lamp standing beside a surface can cost it a lamp that would have lit the rest of the
-  surface. A lamp that is not wanted is struck out of the running altogether with `includedOnlyMeshes` (the gate
-  inside the library is `Light.canAffectMesh`), which is how the sala's lantern keeps to the sala and how the
-  garden's lamp posts keep off the house: `src/main.js`.
+  once — twelve today, set by `LIGHT_SLOTS` in `src/materials.js` and moved from the address bar with `?slots=`. It
+  fills the slots with the twelve lamps NEAREST the centre of the surface's bounding box, and a lamp's reach plays no
+  part in that choice, so a lamp standing beside a surface can cost it a lamp that would have lit the rest of the
+  surface. It is not a question of dimming: a lamp that does not fit is shaded not at all, which is how five of the
+  Villa's lamps came to be burning at night and changing exactly no pixels. `tools/lampwear.js` photographs every lamp
+  alone and again in company and refuses one that lights nothing. A lamp that is not wanted is struck out of the running
+  altogether with `includedOnlyMeshes` (the gate inside the library is `Light.canAffectMesh`), which is how the sala's
+  lantern keeps to the sala and how the garden's lamp posts keep off the house: `src/main.js`.
 - **the sconce law**: the way a lamp fades when it is told to thin out to nothing at its own reach
   (`falloffType = 3`, and heard only while the light is being built), against the plain square of the distance the
   library ships with. Chosen for the two cases at the back door, the festoon spans and the garden posts because a
