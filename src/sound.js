@@ -86,11 +86,24 @@ export const recordingSpec = (name) => RECORDINGS[name] || { slice: [0.8, 1.6] }
  * The gain that brings a recording to a known loudness, so a borrowed file and a synthesised voice can be
  * balanced by `LEVEL` alone instead of by guessing at how loud somebody else's microphone was.
  *
- * TWO numbers are needed and not one. A peak alone is at the mercy of a single crack — a mic bumped, one shout
- * closer than the rest — and a whole minute of frogs normalised to a peak of 0.9 is a wall of sound. So the
- * steady loudness (the root mean square) is what the gain is set by, and the peak is only a ceiling: the file is
+ * TWO numbers are asked for. A peak alone is at the mercy of a single crack — a mic bumped, one shout closer
+ * than the rest — and a whole minute of frogs normalised to a peak of 0.9 is a wall of sound. So the steady
+ * loudness (the root mean square) is wanted as the target, and the peak is wanted only as a ceiling: the file is
  * brought up until its average sits at a twelfth of full scale, and never so far that its loudest moment goes
- * past nine tenths. Every seventh sample is enough for both: a fraction of a decibel either way.
+ * past nine tenths. Whichever of the two is the smaller number wins.
+ *
+ * AND THE CEILING WINS EVERY TIME. Measured with `tools/loudness.js`, the steady target is reached by none of
+ * the four recordings — the frog falls 7.3 decibels short, the trickle 11.6 — because every one of them has a
+ * crest factor between 17.6 and 29.1 decibels, and lifting a file with a loud splash in it to a steady level
+ * would drive that splash straight past full scale. So in practice this function is pure peak normalisation, and
+ * the balance a listener hears is decided by crest factor as much as by `LEVEL`.
+ *
+ * That was left alone deliberately, and here is why. The trickle sits 4.2 decibels further under the frogs than
+ * `LEVEL` intended, which is inside the error of a mix that was, in its own words, worked out by ear — and the
+ * master has heard this recording. Adjusting it to satisfy a number would be tuning against an instrument rather
+ * than an ear. The number is reported by `tools/loudness.js` and judged by nobody.
+ *
+ * Every seventh sample is enough for both: a fraction of a decibel either way.
  */
 export function recordingGain(buffer) {
 	let peak = 0;
@@ -106,7 +119,7 @@ export function recordingGain(buffer) {
 		}
 	}
 	const rms = Math.sqrt(sum / Math.max(1, n));
-	return Math.min(0.9 / Math.max(peak, 0.0001), 0.12 / Math.max(rms, 0.0001)) * 2; // FAULT INJECTED: the gain applied twice, as it once was
+	return Math.min(0.9 / Math.max(peak, 0.0001), 0.12 / Math.max(rms, 0.0001));
 }
 
 /**
@@ -124,9 +137,11 @@ export const LEVEL = {
 	// is a click and not a boom. Half that is the loudest thing in the garden by a distance and still fits.
 	boom: 0.5,
 	// Held sounds: a bed that is going all the time rather than a call, heard at the ear's own distance.
-	// `loopVoice` hands the file to `recordingGain`, which brings a recording's steady loudness to a known level,
-	// so the number below balances against the calls the bed sits under instead of guessing at somebody else's
-	// microphone. There is no cricket bed: the one that was tried turned out to be a wind in a file, and the
+	// `loopVoice` hands the file to `recordingGain`, which is meant to bring a recording's steady loudness to a
+	// known level so the number below balances against the calls the bed sits under instead of guessing at somebody
+	// else's microphone — but the peak ceiling beats the steady target on all four recordings, so the bed lands
+	// quieter than this number alone would suggest. Measured by `tools/loudness.js`; left alone because the master
+	// has heard the result. There is no cricket bed: the one that was tried turned out to be a wind in a file, and the
 	// master asked what the waterfall was. See `src/main.js`.
 	// The channel's trickle. Sixty-two metres of water were silent for a session; this folder then tried to
 	// voice them out of filtered noise and the master's word for the result was unprintable and fair — a
