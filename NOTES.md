@@ -55,7 +55,57 @@ have no way to notice. So:
 
 
 
-## Session: two instruments lied, and the bird got a tail
+
+## Session: the trickle question, settled by measuring it and then deciding not to fix it
+
+Open for several sessions: a scratch probe said `stream-trickle.mp3` finished **11.6 dB under its own setting**.
+Was that a fault? It is not, and the number did not mean what it looked like.
+
+- **First, two arithmetic errors of my own.** I read `10^(-36/20)` as 0.157 when it is 0.0157, and concluded the
+  reported gain contradicted `min(0.9/peak, 0.12/rms)` when it agreed perfectly. Writing out both terms side by
+  side settled it in one line: the peak ceiling binds, as the tool always said.
+- **Then a check of whether I was even measuring the right audio.** `RECORDINGS.trickle` carries
+  `slice: [1.0, 3.0]`, and `slice` is a range of *lengths*, not a start and an end — so that looked like the Villa
+  playing a two-second piece while my probe measured twelve and a half. It is not: `slice` is for the **call**
+  (`clip`), and `loopVoice` — the bed — plays the whole buffer and loops it, with a quiet seam found for it. And
+  `recordingGain` is computed on the full buffer at load. **The probe was measuring the right thing.** Worth having
+  checked, because the wrong answer to that would have invalidated every number above it.
+- **What the numbers actually say.** Every recording is peak-bound; the steady target of a twelfth of full scale is
+  reached by **none** of the four. The frog falls 7.3 dB short, the gecko 3.3, the raven 0.1, the trickle 11.6.
+  Reason: crest factors of 17.6 to 29.1 dB. A file with a loud splash in it cannot be lifted to a steady level
+  without that splash going past full scale. So `recordingGain` is, in practice, pure peak normalisation — and the
+  comment above it claimed otherwise. **That false comment is what kept this question open.**
+- **What a listener would actually hear** — each sound against the master, loudest first: raven −23.0 dB, frog
+  −31.8, gecko −32.2, trickle −48.4. The trickle sits 16.6 dB under the frogs; `LEVEL` intended 12.4. **The drift
+  is 4.2 dB**, and it is entirely accounted for by the trickle's crest factor being 4.3 dB larger than the frog's.
+  Nothing has drifted. The sounds were always going to land there.
+- **So the decision was not to fix it.** `LEVEL` was, in the code's own words, "worked out by ear against the
+  mix", and the master has heard this recording. Moving a number to satisfy an arithmetic target would be tuning
+  against an instrument rather than an ear, on a sound that is not demonstrably wrong. The correction went into
+  the comments and the tool instead of into the mix.
+- **`tools/loudness.js` is new**, and it fails on one thing only: **a sound that clips.** That has real history
+  behind it — a comment in `src/sound.js` records a bed left standing at 1.1 against a master of 0.9, "a clipped
+  wash over the garden", because a recording's gain was applied twice. The balance table is reported and marked
+  *not judged*.
+  - My first version **did** fault on the drift, and it faulted on the mix the master has already accepted. A
+    check that cries wolf gets ignored the first time it is wrong, so the criterion was cut back to the thing that
+    is unambiguously broken.
+  - **Proved to bite** by injecting the exact historical bug — `recordingGain` returning twice the gain — and
+    watching it report `raven peaks at 1.080 once LEVEL is applied, past the 0.9 ceiling`, exit 1. The fault is in
+    the history at `ca031a8`.
+  - It also caught a bad message of my own: "peaks at 5.1 dB after its gain, past the 0.9 ceiling" is a decibel
+    measured against a linear limit. Now written in the same numbers as the ceiling.
+- **`RECORDINGS` is now exported** so the tool reads the list from the file that owns it instead of keeping its
+  own copy, which would have measured a set of files that had stopped being the real one.
+
+### Next
+- **The audio work is done and the question is closed.** `tools/ears.js` covers what the sounds *do* — every call
+  from the living thing that makes it, the trickle swelling at the stream head and dying dry by the sala — and
+  `tools/loudness.js` covers what they are *worth*. Both pass.
+- **Still open:** the bird's 12,620 triangles against the 6,000 budget; the scene-wide sweep for orphaned
+  primitives that the museum fault was found by accident.
+- **A rule this session adds:** before measuring anything, check you are measuring the thing that is played. The
+  trickle's `slice` looked for one moment like the wrong audio and would have invalidated every number in it.## Session: two instruments lied, and the bird got a tail
 
 The master was AFK and said to carry on. The job was the wing, which I had flagged as having "no definition".
 Chasing it turned up two broken instruments and one real fault in the bird.
