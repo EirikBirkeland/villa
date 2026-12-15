@@ -122,20 +122,6 @@ export function buildVilla(scene, mats, shadows) {
 		s.checkCollisions = true;
 	});
 	add(...steps);
-	// The deck has one way up: those steps. Without these the sides of the plinth are walked up from
-	// the lawn, half a metre in one stride, from anywhere along the long faces — and now along the
-	// back of the house too, since the plinth runs on behind it.
-	blocker(scene, "terraceEndWest", { x: 0.4, y: 1, z: 12.8, px: -8.1, pz: -5.5 });
-	blocker(scene, "terraceEndEast", { x: 0.4, y: 1, z: 12.8, px: 8.1, pz: -5.5 });
-	// The ends are sealed and the back is sealed, but the south face was left to the pots, and the pots only stand at
-	// x -5.1 and 5.1. Measured with a real visitor walking at it: at x -4.5 and at x 4.9 the walk stops short, at x 0
-	// it goes up the stair as it should, and at x -7 — where no pot stands — it walked up the 0.4 m face of the plinth
-	// and on across the terrace and out behind the glass, which is the one thing the paragraph above says the steps
-	// prevent. The stair is 4 m wide at x -2 to 2; these two seal the rest of the face so the stair is the only way
-	// up, as the sala's own faces are sealed.
-	blocker(scene, "terraceFaceWest", { x: 5.9, y: 1, z: 0.4, px: -4.95, pz: 0.7 });
-	blocker(scene, "terraceFaceEast", { x: 5.9, y: 1, z: 0.4, px: 4.95, pz: 0.7 });
-	blocker(scene, "terraceBack", { x: 16.6, y: 1, z: 0.4, px: 0, pz: -12.3 });
 
 	// ---- the walls --------------------------------------------------------
 	const wallBase = 0.5;
@@ -768,20 +754,13 @@ export function buildVilla(scene, mats, shadows) {
 
 	add(salaBase, salaFloor, ...salaPosts, salaRoof, salaRoof.underside, salaSoffit, ...salaFascia, ...salaPlate, salaRidge, ...salaBeams, ...salaLantern);
 
-	// A short flight of steps up to the sala, set in the middle of its west face, and the one way up:
-	// three rises of 17 cm each, with the base sealed on every other face — and on the west face
-	// above and below the steps — so the sala is climbed at the steps and nowhere else.
+	// Three shallow rises on the west side. The edges between the posts are open.
 	const salaSteps = [
 		box(scene, "salaStep1", { x: 0.45, y: 0.4, z: 2, px: salaX - 2.175, py: 0.28, pz: salaZ, mat: mats.coping }),
 		box(scene, "salaStep2", { x: 0.45, y: 0.4, z: 2, px: salaX - 2.625, py: 0.11, pz: salaZ, mat: mats.coping }),
 	];
 	salaSteps.forEach((s) => (s.checkCollisions = true));
 	add(...salaSteps);
-	blocker(scene, "salaFaceNorth", { x: 4.4, y: 1, z: 0.4, px: salaX, pz: salaZ - 2.4 });
-	blocker(scene, "salaFaceEast", { x: 0.4, y: 1, z: 4.4, px: salaX + 2.4, pz: salaZ });
-	blocker(scene, "salaFaceSouth", { x: 4.4, y: 1, z: 0.4, px: salaX, pz: salaZ + 2.4 });
-	blocker(scene, "salaFaceWestNorth", { x: 0.4, y: 1, z: 1, px: salaX - 2.4, pz: salaZ - 1.5 });
-	blocker(scene, "salaFaceWestSouth", { x: 0.4, y: 1, z: 1, px: salaX - 2.4, pz: salaZ + 1.5 });
 	// The interior floor, so a visitor who looks through the glass sees a floor that holds.
 	interiorFloor.checkCollisions = true;
 

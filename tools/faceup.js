@@ -1,139 +1,86 @@
-// faceup — every raised platform has one way up, and this walks at every other part of them
-//
-//   node tools/faceup.js                 the Villa in this folder
-//   node tools/faceup.js <base-url>      any other copy of it
-//
-// The terrace and the sala are both a floor stood up on a plinth: the terrace top is 0.54 m and the sala's 0.66 m,
-// and a visitor who walks into the side of either is eased up onto it in a stride, because the walk only asks the
-// floor how high it is. src/villa.js knows this and says the terrace stair is the deck's one way up, and that the
-// sala is climbed at its steps and nowhere else. What keeps that true is a set of keep-off rectangles, and a set of
-// keep-off rectangles can be broken by moving one pot.
-//
-// It already was, and quietly: measured with a visitor, the terrace's front failed at both ends — at x -7 and at
-// x 7.5 the walk went up the face, across the deck and out behind the glass — because the middle of the front was
-// guarded by two planting pots that happened to stand there and nothing else was.
-//
-// So this does not read the floor's heights, which was tried and was wrong twice over: a first pass reported 21
-// climbable places, most of them already refused by those pots, and missed the open one at x -7. It puts a visitor
-// there. For each platform it reads the platform's own footprint and its stair's out of the scene, stands a body
-// every metre along each face that has room to walk, holds W for three seconds, and reads where they finished.
-// Anyone who ends at the platform's eye height came up that face, and only the stair's own width is allowed to.
-//
-// A stand that moved less than 0.3 m is reported as proving nothing rather than passed: twice now, a check of this
-// kind reported "stayed below" for a visitor who never reached the face — three stands were inside the pool, and
-// once the bearing was pointed the wrong way and the visitor walked 16 m away from the sala.
-
-import { chromium } from "playwright-core";
+// Walk both ways across each open edge of the veranda and sala.
+// node tools/faceup.js [base-url]
+import { launchBrowser } from "./browser.js";
 import { requireHeadroom } from "./headroom.js";
 
 requireHeadroom();
 
 const base = process.argv[2] || "http://localhost:8090/villa";
-const WALK_MS = 3000; // how long W is held
 const EYE = 1.6; // the visitor's eye above their feet: the spawn stands at 0.14 with its camera at 1.74
-const ACROSS = 1.0; // metres between stands along a face
-const OUTWARD = 3.2; // how far from the face to look for somewhere to stand
 
-const PLATFORMS = [
-	{ name: "the terrace", deck: "^terraceFloor$", stair: "^step1$", faces: ["south", "west", "east"] },
-	{ name: "the sala", deck: "^salaFloor$", stair: "^salaStep1$", faces: ["south", "north", "east", "west"] },
-];
-
-const browser = await chromium.launch({ executablePath: "/usr/bin/chromium", args: ["--no-sandbox", "--disable-dev-shm-usage", "--use-angle=vulkan", "--enable-features=Vulkan", "--disable-gpu-sandbox"] });
-const page = await browser.newPage({ viewport: { width: 320, height: 200 } });
-const errors = [];
-page.on("pageerror", (e) => errors.push(String(e.message).slice(0, 160)));
-await page.goto(`${base}/index.html?still=1`, { waitUntil: "load", timeout: 180000 });
-await page.waitForFunction(() => window.__villa && window.__villa.walk, null, { timeout: 180000 });
-await new Promise((resolve) => setTimeout(resolve, 6000));
-
+const { browser } = await launchBrowser();
 const problems = [];
-for (const want of PLATFORMS) {
-	const plan = await page.evaluate(
-		([want, EYE, ACROSS, OUTWARD]) => {
-			const villa = window.__villa;
-			const ground = villa.ground;
-			const boxOf = (re) => {
-				for (const m of villa.scene.meshes) {
-					if (!m.name.match(new RegExp(re)) || !m.isEnabled()) continue;
-					m.computeWorldMatrix(true);
-					const bb = m.getBoundingInfo().boundingBox;
-					return { x0: bb.minimumWorld.x, x1: bb.maximumWorld.x, z0: bb.minimumWorld.z, z1: bb.maximumWorld.z, top: bb.maximumWorld.y };
-				}
-				return null;
-			};
-			const deck = boxOf(want.deck);
-			const stair = boxOf(want.stair);
-			if (!deck) return { error: `${want.name}: no mesh called ${want.deck} in the scene` };
-			// Which way each face runs, and which way a visitor standing outside it has to look. The bearing matters:
-			// a stand on the south face pointed at +z walks away from the villa and passes by being nowhere near it.
-			const FACES = {
-				south: { outward: [0, 1], yaw: Math.PI, along: (t, deck) => [deck.x0 + t, deck.z1], span: (deck) => deck.x1 - deck.x0, across: (u) => u[0], inStair: (u, s) => u[0] > s.x0 && u[0] < s.x1 },
-				north: { outward: [0, -1], yaw: 0, along: (t, deck) => [deck.x0 + t, deck.z0], span: (deck) => deck.x1 - deck.x0, across: (u) => u[0], inStair: (u, s) => u[0] > s.x0 && u[0] < s.x1 },
-				east: { outward: [1, 0], yaw: -Math.PI / 2, along: (t, deck) => [deck.x1, deck.z0 + t], span: (deck) => deck.z1 - deck.z0, across: (u) => u[1], inStair: (u, s) => u[1] > s.z0 && u[1] < s.z1 },
-				west: { outward: [-1, 0], yaw: Math.PI / 2, along: (t, deck) => [deck.x0, deck.z0 + t], span: (deck) => deck.z1 - deck.z0, across: (u) => u[1], inStair: (u, s) => u[1] > s.z0 && u[1] < s.z1 },
-			};
-			const stands = [];
-			for (const fname of want.faces) {
-				const f = FACES[fname];
-				for (let t = 0.6; t <= f.span(deck) - 0.4; t += ACROSS) {
-					const base = f.along(t, deck);
-					let found = null;
-					for (let d = 0.8; d <= OUTWARD && !found; d += 0.2) {
-						const sx = base[0] + f.outward[0] * d;
-						const sz = base[1] + f.outward[1] * d;
-						// Room to walk: this place, and the two nearer the face, all held by the floor.
-						if (ground.free(sx, sz) && ground.free(sx - f.outward[0] * 0.4, sz - f.outward[1] * 0.4) && ground.free(sx - f.outward[0] * 0.8, sz - f.outward[1] * 0.8)) {
-							found = { x: +sx.toFixed(2), z: +sz.toFixed(2) };
-						}
-					}
-					stands.push({ face: fname, at: +f.across(base).toFixed(1), yaw: f.yaw, stand: found, allowed: stair ? f.inStair(base, stair) : false });
-				}
+try {
+	const page = await browser.newPage({ viewport: { width: 320, height: 200 } });
+	const errors = [];
+	page.on("pageerror", (e) => errors.push(String(e.message).slice(0, 160)));
+	await page.goto(`${base}/index.html?still=1`, { waitUntil: "load", timeout: 180000 });
+	await page.waitForFunction(() => window.__villa && window.__villa.walk, null, { timeout: 180000 });
+	// Run the real keyboard handler and walk at a fixed frame rate. Sampling the
+	// whole step catches a drop that snaps to the floor before the next frame.
+	const checks = await page.evaluate((eye) => {
+		const { camera, ground, walk } = window.__villa;
+		const problems = [];
+		const frames = 20;
+		function move(code) {
+			const heights = [];
+			window.dispatchEvent(new KeyboardEvent("keydown", { code }));
+			for (let $_ = 0; $_ < frames; $_++) {
+				walk.step(1 / 60);
+				heights.push(camera.position.y - eye);
 			}
-			return { deck, stair, stands, eye: EYE };
-		},
-		[want, EYE, ACROSS, OUTWARD]
-	);
-
-	if (plan.error) {
-		problems.push(plan.error);
-		continue;
-	}
-	console.log(`${base}`);
-	console.log(`${want.name}: top ${plan.deck.top.toFixed(2)} m, x ${plan.deck.x0.toFixed(1)}..${plan.deck.x1.toFixed(1)} z ${plan.deck.z0.toFixed(1)}..${plan.deck.z1.toFixed(1)}${plan.stair ? `, stair at x ${plan.stair.x0.toFixed(1)}..${plan.stair.x1.toFixed(1)} z ${plan.stair.z0.toFixed(1)}..${plan.stair.z1.toFixed(1)}` : ", NO STAIR FOUND"}`);
-	if (!plan.stair) problems.push(`${want.name}: no mesh called ${want.stair} — nothing can be allowed up, and nothing can be proved`);
-	const onDeck = plan.deck.top + plan.eye - 0.1;
-	let cameUp = 0;
-	for (const s of plan.stands) {
-		if (!s.stand) {
-			console.log(`  ${s.face} face at ${s.at}: nothing to stand on within ${OUTWARD} m — the seal reaches that far`);
-			continue;
+			window.dispatchEvent(new KeyboardEvent("keyup", { code }));
+			for (let $_ = 0; $_ < 30; $_++) walk.step(1 / 60);
+			return heights;
 		}
-		await page.evaluate(([s, EYE]) => {
-			const villa = window.__villa;
-			villa.camera.position.set(s.stand.x, villa.ground.heightAt(s.stand.x, s.stand.z) + EYE, s.stand.z);
-			villa.camera.rotation.set(0, s.yaw, 0);
-		}, [s, EYE]);
-		await page.keyboard.down("w");
-		await new Promise((resolve) => setTimeout(resolve, WALK_MS));
-		await page.keyboard.up("w");
-		const after = await page.evaluate(() => ({ x: +window.__villa.camera.position.x.toFixed(2), y: +window.__villa.camera.position.y.toFixed(2), z: +window.__villa.camera.position.z.toFixed(2) }));
-		const up = after.y > onDeck;
-		const walked = Math.hypot(after.x - s.stand.x, after.z - s.stand.z);
-		if (up) cameUp++;
-		const label = up ? (s.allowed ? "up at the stair" : "CAME UP THE FACE") : "stayed below";
-		console.log(`  ${s.face} face at ${String(s.at).padStart(5)} from (${s.stand.x}, ${s.stand.z}): ended (${after.x}, ${after.y}, ${after.z}), ${walked.toFixed(1)} m walked — ${label}`);
-		if (walked < 0.3) problems.push(`${want.name} ${s.face} face at ${s.at}: the visitor moved ${walked.toFixed(2)} m, so this stand proved nothing`);
-		else if (up && !s.allowed) problems.push(`${want.name}: a visitor came up the ${s.face} face at ${s.at} — ended at (${after.x}, ${after.y}, ${after.z})`);
-	}
-	if (!cameUp && !plan.stair) problems.push(`${want.name}: nobody got up at all, and there was no stair to check`);
-	if (!cameUp && plan.stair) problems.push(`${want.name}: nobody came up even at the stair, so the platform cannot be mounted and this test is blind`);
+		function cross(name, x, z, yaw, top = 0.54) {
+			camera.position.set(x, 0, z);
+			camera.rotation.set(0, yaw, 0);
+			walk.settle();
+			const start = camera.position.y - eye;
+			const up = move("KeyW");
+			const deck = camera.position.y - eye;
+			const down = move("KeyS");
+			const end = camera.position.y - eye;
+			const between = (height) => height > start + 0.04 && height < deck - 0.04;
+			if (start > 0.25 || Math.abs(deck - top) > 0.01 || Math.abs(end - start) > 0.01 ||
+				Math.hypot(camera.position.x - x, camera.position.z - z) > 0.01 ||
+				!up.some(between) || !down.some(between)) problems.push(name + " failed to cross smoothly");
+			return name + " " + [start, deck, end].map(height => height.toFixed(2)).join(" → ");
+		}
+		const trips = [];
+		for (const side of [-1, 1]) {
+			trips.push(cross("side ledge " + side, side * 9.6, -8, -side * Math.PI / 2, 0.5));
+			for (const z of [0, -1, -3]) trips.push(cross("side " + side + " at z=" + z, side * 9, z, -side * Math.PI / 2));
+			for (const x of [4, 6, 7.8]) trips.push(cross("front at x=" + side * x, side * x, 1.5, Math.PI));
+		}
+		trips.push(cross("front steps", 0, 1.5, Math.PI));
+		// The north lamp at x=11.1 stands on the edge. Walk on either side of it.
+		for (const x of [9.9, 10.4, 11.8]) {
+			trips.push(cross("sala north x=" + x, x, 2.1, 0, 0.66));
+			trips.push(cross("sala south x=" + x, x, 8.7, Math.PI, 0.66));
+		}
+		for (const z of [4.2, 5.4, 6.6]) {
+			trips.push(cross("sala east z=" + z, 13.8, z, -Math.PI / 2, 0.66));
+			trips.push(cross("sala west z=" + z, 7.35, z, Math.PI / 2, 0.66));
+		}
+		for (const [name, x, z] of [
+			["lamp", 11.1, 3.4], ["sala post", 8.8, 3.6], ["sala table", 10.6, 5.4], ["pot", 3.1, 1], ["wall", -5.4, -4], ["post", -6.85, -2.05],
+			["chair", 4.35, -2.85], ["rail", -9, 15.7], ["pool", 0, 4], ["west window", -6.85, -6],
+		]) {
+			if (ground.free(x, z)) problems.push(name + " no longer blocks walking");
+		}
+		return { trips, problems };
+	}, EYE);
+	console.log(checks.trips.join("\n"));
+	problems.push(...checks.problems);
+	if (errors.length) problems.push(`the page threw: ${errors.join(" | ")}`);
+} finally {
+	await browser.close();
 }
-if (errors.length) problems.push(`the page threw: ${errors.join(" | ")}`);
-await browser.close();
 if (problems.length) {
 	console.log("\n" + problems.join("\n"));
 	process.exit(1);
 }
-console.log("both platforms are mounted at their stair and nowhere else.");
+console.log("Walked up and off all open edges of the veranda and sala.");
 process.exit(0);

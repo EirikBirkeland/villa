@@ -1569,7 +1569,8 @@ function setupWalking(ground, { wantLock = true, hourOf = () => 17.5 } = {}) {
 	// tops as well, and a shift-push on top of that for anyone who wants to reach the jungle belt.
 	const FLY = 8;
 	const FLY_RUN = 18;
-	const FALL = 11; // metres a second coming back down: no bouncing, and no nose-dive kept up
+	const FALL = 11; // terminal descent speed, also used when leaving flight
+	const GRAVITY = 9.81;
 	const SKIN = 0.3; // how close to the ground a flyer may get, so a dive ends at the grass
 	const CEILING = 220; // above this the Villa is a stamp and the sky is a smear
 
@@ -1702,6 +1703,7 @@ function setupWalking(ground, { wantLock = true, hourOf = () => 17.5 } = {}) {
 	const forward = new Vector3(0, 0, 1);
 	const right = new Vector3(1, 0, 0);
 	let feet = 0;
+	let fallSpeed = 0;
 	// The nearest point a person may stand at, for a visitor who has come down inside a keep-off rectangle and cannot
 	// walk out of it by asking for one step at a time. See `nearestFree` in src/ground.js for how it came to be needed.
 	let wayOut = null;
@@ -1721,6 +1723,7 @@ function setupWalking(ground, { wantLock = true, hourOf = () => 17.5 } = {}) {
 
 	/** Put the visitor down on the ground under them, at once. */
 	const settle = () => {
+		fallSpeed = 0;
 		feet = ground.heightAt(camera.position.x, camera.position.z) + EYE;
 		camera.position.y = feet;
 	};
@@ -1733,6 +1736,7 @@ function setupWalking(ground, { wantLock = true, hourOf = () => 17.5 } = {}) {
 		// Let go of the ground's height wherever in the air the visitor is: on the way back down,
 		// `feet` starts there and gravity walks it to the floor.
 		feet = camera.position.y;
+		fallSpeed = flying ? 0 : FALL;
 		setNote();
 		return flying;
 	};
@@ -1884,13 +1888,17 @@ function setupWalking(ground, { wantLock = true, hourOf = () => 17.5 } = {}) {
 			// the ground either holds you up or it does not: ease the height so a step up is not a jump
 			if (gravity) {
 				const target = ground.heightAt(camera.position.x, camera.position.z) + EYE;
-				if (feet > target + 0.002) {
-					// Coming down is a fall at a set pace, not a rubber band: stepped off a roof, an
-					// eased drop starts at a hundred metres a second and goes straight through the
-					// floor on the way, which is how the old float switch left a person at y = -45 m.
-					feet = Math.max(target, feet - FALL * delta);
+				if (feet > target) {
+					// Walk straight off a ledge at the current horizontal speed. Start the
+					// drop from rest and integrate gravity up to the descent speed limit.
+					const accelerating = Math.min(delta, (FALL - fallSpeed) / GRAVITY);
+					const drop = fallSpeed * accelerating + 0.5 * GRAVITY * accelerating ** 2
+						+ FALL * (delta - accelerating);
+					feet = Math.max(target, feet - drop);
+					fallSpeed = feet === target ? 0 : Math.min(FALL, fallSpeed + GRAVITY * delta);
 				} else {
-					feet += (target - feet) * Math.min(1, delta * 14);
+					fallSpeed = 0;
+					feet += (target - feet) * (1 - Math.exp(-14 * delta));
 				}
 				camera.position.y = feet;
 			}
