@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.195.0 — 2026-12-16
+
+The three teak sunbeds now have braced, slatted backs at different angles.
+The cushions meet at the hinge. Each has a strapped headrest, and two beds have folded towels.
+Open compare.html?scene=beds and press V to see the old bed from the same spot.
+
 ## 0.194.0 — 2026-12-16
 
 A flying fox occasionally dips over the pool at dusk. Watch it repeat in compare.html?scene=dusk.

@@ -2,6 +2,13 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-16 — v0.195.0
+
+From the side, the seat and back now meet cleanly. From behind, the stays rest on the rear crossbar.
+Checked all three positions on the 5090, including the walking space at both ends. The frame and pads
+share one pivot before the parts are combined by material. Adjust the angles in src/props.js.
+The roof highlights are still worth a look.
+
 ## 2026-12-16 — v0.194.0
 
 The flying fox glides in from the trees, then beats its wings to climb above the pool.
