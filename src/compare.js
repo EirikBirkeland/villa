@@ -17,6 +17,8 @@ const views = {
 	air: ["Above the trees", "hour=18.3&fly=1&view=-32,13,37,2.43,0.29"],
 	dusk: ["Flying fox", "hour=18.35&bat=1&view=6,1.74,9.5,-2.1,-0.33"],
 	beds: ["Sunbeds", "hour=16&rain=0&fly=1&view=2.05,1.41,10.48,2.06,0.29&fov=0.69"],
+	kumquat: ["Kumquat tree", "hour=17.42&rain=0&fly=1&view=3.1,1.74,2.06,3.14159,0.237&fov=0.832"],
+	chilli: ["Chilli plant", "hour=16.1&rain=0&fly=1&view=-2.64,1.475,2.19,-2.773,0.241&fov=0.746"],
 	marigolds: ["Marigolds", "hour=16.3&rain=0&fly=1&view=8.352,1.222,8.94,2.054,0.38&fov=0.79"],
 	cheese: ["Cheese board", "hour=12&rain=0&fly=1&view=6.36,1.24,9.97,2.6225,0.512&fov=0.63"],
 	bench: ["Garden bench", "hour=16.6&rain=0&fly=1&view=-1.55,1.49,13.85,-0.645,0.204&fov=0.56"],
@@ -42,7 +44,11 @@ const address = new URL(location.href);
 const released = /\/releases\/v[\d.]+\//.test(address.pathname);
 const shelf = new URL(released ? "../" : "releases/", address);
 const baseline = new URL("v0.192.0/", shelf);
-const oldFlowers = new URL("v0.197.0/", shelf);
+const previousViews = {
+	marigolds: new URL("v0.197.0/", shelf),
+	kumquat: new URL("v0.198.0/", shelf),
+	chilli: new URL("v0.198.0/", shelf),
+};
 
 for (const [key, [label]] of Object.entries(views)) selector.add(new Option(label, key));
 const initial = address.searchParams.get("scene");
@@ -81,7 +87,7 @@ function show(showOld, reset = false) {
 	old = showOld;
 	const bench = params.has("obj");
 	const airView = Object.hasOwn(atmosphere, selector.value);
-	const previous = selector.value === "marigolds" ? oldFlowers : baseline;
+	const previous = previousViews[selector.value] ?? baseline;
 	const target = new URL(bench ? "inspect.html" : "index.html", old && !airView ? previous : address);
 	target.search = params.toString();
 	if (old && airView) target.searchParams.set("air", "0");
