@@ -17,7 +17,7 @@ tag="v$version"
 
 # What the browser loads. Add to this when the Villa starts loading a new top-level file or folder.
 # A release must walk with no node_modules beside it and no network to fetch from.
-walkable_items="index.html inspect.html src vendor assets sounds models"
+walkable_items="index.html inspect.html compare.html src vendor assets sounds models"
 
 if [ -z "$version" ] || [ -z "$summary" ]; then
   echo 'usage: ./release.sh <version> "<one line summary>"'
@@ -47,6 +47,9 @@ for item in $walkable_items; do
     node --check "$file"
   done
 done
+
+# The development comparison page follows completed updates. Released copies stay pinned.
+printf '%s\n' "$tag" > src/preview.txt
 
 destination="releases/$tag"
 mkdir -p "$destination"

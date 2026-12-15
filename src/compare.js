@@ -1,0 +1,162 @@
+// The two versions share an origin. Read the camera before unloading the frame so the
+// old release needs no changes and only one WebGL scene is running at a time.
+const views = {
+	walk: ["Free walk", "hour=17.5"],
+	pond: ["Pond at night", "hour=21.5&view=-24,1.62,20,2.36,0.19"],
+	garden: ["Garden", "hour=16&view=-25,1.62,20,2.54,0.12"],
+	air: ["Above the trees", "hour=18.3&fly=1&view=-32,13,37,2.43,0.29"],
+	terrace: ["Terrace", "hour=17.5&view=2.4,1.74,10.5,3.2,0.06"],
+	rain: ["Rain", "hour=16&rain=1&view=-14.4,1.62,20.9,-2.11,0.02"],
+	raven: ["Raven", "obj=ravenastra&cm=52&hour=15&az=0.48&el=0.19&dist=0.69&spin=0"],
+	ridge: ["Roof perch", "hour=15&fly=1&view=1.13,7.18,-7.49,-2.007,0.196"],
+	cat: ["Cat", "obj=cat&cm=34&hour=15&az=1.1&el=0.22&dist=0.71&spin=0"],
+	roach: ["Cockroach", "obj=roach&cm=14&hour=17.5&az=0.77&el=0.72&dist=0.39&spin=0"],
+};
+// Hold the last drawn frame while the next version loads. Copy immediately after
+// the WebGL pass, before the browser clears its drawing buffer.
+const still = document.querySelector("canvas");
+const live = document.querySelector("#live");
+const nav = document.querySelector("nav");
+const frame = document.querySelector("iframe");
+const selector = document.querySelector("select");
+const before = document.querySelector("#before");
+const after = document.querySelector("#after");
+const address = new URL(location.href);
+const released = /\/releases\/v[\d.]+\//.test(address.pathname);
+const baseline = new URL(released ? "../v0.192.0/" : "releases/v0.192.0/", address);
+
+for (const [key, [label]] of Object.entries(views)) selector.add(new Option(label, key));
+const initial = address.searchParams.get("scene");
+selector.value = Object.hasOwn(views, initial) ? initial : "pond";
+let old = address.searchParams.get("version") === "before";
+let params;
+let pending = false;
+let muted = false;
+
+function rememberCamera() {
+	const { __villa: villa, __bench: bench } = frame.contentWindow;
+	if (!villa) return;
+	const { camera, walk, museum, day } = villa;
+	if (villa.sound) muted = villa.sound.muted;
+	if (bench) {
+		params.set("az", camera.alpha);
+		params.set("el", Math.PI / 2 - camera.beta);
+		params.set("dist", camera.radius);
+		return;
+	}
+	params.set("view", [...camera.position.asArray(), camera.rotation.y, camera.rotation.x].join(","));
+	params.set("hour", day.hour);
+	if (walk.flying()) params.set("fly", "1");
+	else params.delete("fly");
+	if (museum && museum.inside()) params.set("down", "1");
+	else params.delete("down");
+}
+
+function show(showOld, reset = false) {
+	if (pending) return;
+	pending = true;
+	nav.setAttribute("aria-busy", "true");
+	selector.disabled = true;
+	if (reset) params = new URLSearchParams(views[selector.value][1]);
+	else rememberCamera();
+	old = showOld;
+	const bench = params.has("obj");
+	const target = new URL(bench ? "inspect.html" : "index.html", old ? baseline : address);
+	target.search = params.toString();
+	if (!bench) {
+		if (selector.value !== "walk") target.searchParams.set("daylen", "0");
+		if (!old) target.searchParams.set("raven", "astra");
+	}
+	if (old && selector.value === "raven") target.searchParams.set("obj", "ravenfable");
+	if (old && selector.value === "roach") target.searchParams.set("obj", "roachvilla");
+	before.setAttribute("aria-pressed", old);
+	after.setAttribute("aria-pressed", !old);
+	address.searchParams.set("scene", selector.value);
+	address.searchParams.set("version", old ? "before" : "after");
+	history.replaceState(null, "", address);
+	const current = frame.contentWindow;
+	const load = () => current.location.replace(target.href);
+	if (!current.__villa) return load();
+	const view = current.document.getElementById("view");
+	current.__villa.scene.onAfterRenderObservable.addOnce(() => {
+		still.width = view.width;
+		still.height = view.height;
+		still.getContext("2d").drawImage(view, 0, 0);
+		still.hidden = false;
+		load();
+	});
+}
+
+function switchView(event) {
+	if (event.code !== "KeyV" || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+	event.preventDefault();
+	show(!old);
+}
+
+frame.addEventListener("load", () => {
+	const inside = frame.contentWindow;
+	if (inside.location.href === "about:blank") return;
+	// The walk settles the camera onto the paving on load, even in flight.
+	if (params.has("fly") && inside.__villa) {
+		const [, height] = params.get("view").split(",").map(Number);
+		inside.__villa.camera.position.y = height;
+		inside.__villa.walk.fly(true);
+	}
+	if (selector.value === "ridge" && inside.__villa) {
+		const { raven } = inside.__villa;
+		raven.arrive(1);
+		raven.animate({ delta: 3, night: false, wrapped: false, elapsed: 3 });
+	}
+	if (muted && inside.__villa && inside.__villa.sound) inside.__villa.sound.toggle();
+	inside.addEventListener("keydown", switchView);
+	inside.focus();
+	function ready() {
+		still.hidden = true;
+		still.width = 0;
+		selector.disabled = false;
+		pending = false;
+		nav.setAttribute("aria-busy", "false");
+	}
+	if (!inside.__villa) return ready();
+	if (selector.value !== "walk") {
+		const hint = inside.document.getElementById("hint");
+		if (hint) hint.style.display = "none";
+	}
+	inside.__villa.scene.onAfterRenderObservable.addOnce(ready);
+});
+window.addEventListener("keydown", switchView);
+selector.onchange = () => show(old, true);
+before.onclick = () => show(true);
+after.onclick = () => show(false);
+show(old, true);
+
+// Only the working copy follows changes. A release stays pinned forever.
+// Check one small file that the builder updates after a complete, tested change.
+if (!released) {
+	live.hidden = false;
+	let watching = address.searchParams.get("live") !== "0";
+	let revision;
+	live.setAttribute("aria-pressed", watching);
+	live.onclick = () => {
+		watching = !watching;
+		live.setAttribute("aria-pressed", watching);
+		address.searchParams.set("live", watching ? "1" : "0");
+		history.replaceState(null, "", address);
+		frame.contentWindow.focus();
+	};
+	async function check() {
+		try {
+			if (!watching || old || pending || document.hidden) return;
+			const response = await fetch("src/preview.txt", { cache: "no-store" });
+			if (!response.ok || !watching || old || pending) return;
+			const next = (await response.text()).trim();
+			if (revision && next !== revision) show(false);
+			revision = next;
+		} catch {
+			// Keep the current walk open if the server goes away.
+		} finally {
+			setTimeout(check, 3500);
+		}
+	}
+	check();
+}

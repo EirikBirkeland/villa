@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Baan Kaew — before and after</title>
+	<link rel="icon" href="data:,">
+	<style>
+		body { margin: 0; background: #100e0c; color: #fff4e0; font: 15px Georgia, serif }
+		iframe, canvas { position: fixed; inset: 0; width: 100%; height: 100%; border: none }
+		nav { position: fixed; right: 16px; top: 16px; padding: 4px; display: flex; gap: 3px; align-items: center;
+			border: 1px solid #d2bb8650; background: #110f0dee; border-radius: 6px }
+		button, select { font: inherit; color: inherit; background: transparent; padding: 6px 10px; border: 0;
+			border-radius: 3px; cursor: pointer }
+		option { color: #fff4e0; background: #181410 }
+		nav[aria-busy=true] { border-color: #efbe68 }
+		nav[aria-busy=true] kbd { color: #efbe68 }
+		button:hover, select:hover { background: #ffffff1f }
+		button[aria-pressed=true] { background: #edd9af; color: #21180b }
+		kbd { padding: 2px 5px; margin: 0 5px; border: 1px solid #ecdab075; font: 12px Georgia; border-radius: 3px }
+		@media(max-width:850px) { nav { top: 65px; right: 6px; font-size: 13px } }
+	</style>
+</head>
+<body>
+	<iframe title="Villa" allow="autoplay; fullscreen"></iframe>
+	<canvas hidden aria-hidden="true"></canvas>
+	<nav aria-label="Compare versions">
+		<select aria-label="View"></select>
+		<button id="before">Before</button>
+		<button id="after">After</button>
+		<button id="live" hidden title="Reload finished changes while keeping the camera">Live</button>
+		<kbd title="Press V to switch">V</kbd>
+	</nav>
+	<script type="module" src="src/compare.js"></script>
+</body>
+</html>
