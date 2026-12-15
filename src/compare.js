@@ -9,8 +9,18 @@ const atmosphere = {
 	afterglow: ["Blue hour", "hour=19.47&rain=0&view=-20,1.6,21,2.5284,-0.0756&fov=0.84"],
 	lamps: ["Pool lights", "hour=22.3&rain=0&view=2.4,1.74,10.5,-2.9776,-0.0177&fov=0.98"],
 };
+const rooms = {
+	interior: ["Villa interior", "hour=15&rain=0&view=1.24,2.2,-5.14,-2.2572,0.1275&fov=0.979"],
+	lamplit: ["Lamplit lounge", "hour=22&rain=0&view=0,2.2,-4.68,-2.6755,0.0896&fov=1.04"],
+	bedroom: ["Sleeping nook", "hour=16&rain=0&view=-3.84,2.2,-6.75,-2.8458,0.1369&fov=0.93"],
+	desk: ["Window desk", "hour=15&rain=0&view=-4.08,2.2,-5.27,-2.0042,0.2771&fov=0.96"],
+	dining: ["Dining table", "hour=16.6&rain=0&view=2.45,2.2,-10.1,0.4779,0.1086&fov=0.96"],
+	kitchen: ["Kitchen", "hour=15&rain=0&view=1.22,2.2,-6.31,2.5678,0.0699&fov=1.05"],
+	pantry: ["Tea pantry", "hour=16&rain=0&view=5.6,2.2,-10.38,3.1416,0.1085&fov=0.94"],
+};
 const views = {
 	walk: ["Free walk", "hour=17.5"],
+	...rooms,
 	...atmosphere,
 	midnight: ["Midnight", "hour=0&rain=0&view=-24,1.6,20,2.3962,-0.011&fov=0.9"],
 	shark: ["Pool shark", "hour=15&rain=0&float=1&view=1.98,-0.47,4.81,-1.779,0.04&fov=0.69"],
@@ -48,6 +58,7 @@ const released = /\/releases\/v[\d.]+\//.test(address.pathname);
 const shelf = new URL(released ? "../" : "releases/", address);
 const baseline = new URL("v0.192.0/", shelf);
 const previousViews = {
+	...Object.fromEntries(Object.keys(rooms).map(key => [key, new URL("v0.201.0/", shelf)])),
 	shark: new URL("v0.200.0/", shelf),
 	midnight: new URL("v0.199.0/", shelf),
 	stream: new URL("v0.199.0/", shelf),
