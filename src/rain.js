@@ -12,7 +12,7 @@ import { LIGHT_SLOTS } from "./materials.js";
 //
 // Under `?still=1` the shower stands still with everything else, so two pictures are the same picture.
 
-import { randomGenerator } from "./noise.js";
+import { noiseField, randomGenerator } from "./noise.js";
 
 const { MeshBuilder, StandardMaterial, Color3 } = BABYLON;
 
@@ -60,6 +60,35 @@ export function wetAt(hour) {
 		else if (t < shower.length + WET_AFTER) wettest = Math.max(wettest, 1 - (t - shower.length) / WET_AFTER);
 	}
 	return wettest;
+}
+
+// Let the stone show through the shallow water. The irregular shoreline
+// contains small, separate patches as well as the main sheet.
+function wetStone(scene) {
+	const size = 256;
+	const field = noiseField(size, 6, 5, 127);
+	const pixels = new Uint8Array(4 * field.length);
+	for (let index = 0; index < field.length; index++) {
+		const x = (index % size) * 2 / size - 1;
+		const y = Math.floor(index / size) * 2 / size - 1;
+		const depth = 0.65 - Math.hypot(x, y) + (field[index] - 0.5) * 1.15;
+		const edge = Math.min(1, Math.max(0, (1 - Math.max(Math.abs(x), Math.abs(y))) * 12));
+		pixels[4 * index + 3] = 255 * edge * Math.min(1, Math.max(0, depth * 11));
+	}
+	const mask = BABYLON.RawTexture.CreateRGBATexture(pixels, size, size, scene);
+	mask.hasAlpha = true;
+	const water = new BABYLON.PBRMaterial("rainPuddle", scene);
+	water.opacityTexture = mask;
+	water.useRadianceOverAlpha = false;
+	water.useSpecularOverAlpha = false;
+	water.transparencyMode = BABYLON.PBRMaterial.PBRMATERIAL_ALPHABLEND;
+	water.albedoColor = new Color3(0.032, 0.048, 0.065);
+	water.roughness = 0.155;
+	water.environmentIntensity = 1.6;
+	water.specularIntensity = 0.46;
+	water.maxSimultaneousLights = LIGHT_SLOTS;
+	water.zOffset = -1;
+	return water;
 }
 
 /**
@@ -124,72 +153,36 @@ export function buildRain(scene, { camera, hourNow, force = -1, ground = null, w
 	// height and a person could walk there, and never under a roof. The places are chosen once, from a seeded
 	// set, so the same puddles are in the same places on every visit.
 	const puddles = [];
+	const surface = ground ? wetStone(scene) : null;
 	if (ground) {
-		// A plain material, not a physically based one. The first cut was a PBR mirror with almost no colour and
-		// almost no roughness, and on this flat sliver of stone it drew nothing at all, frame after frame, while the
-		// same meshes in a bright red drew perfectly — so it is a paint that mirrors the sky by its own highlight,
-		// which is what a thin sheet of water looks like from above anyway.
-		// Measured in the paving view at half past three in the rain: the puddles came out at (147,154,156) where
-		// the stone under them was (78,84,86), so they read as the pale sky lying on the stone.
-		const skin = new StandardMaterial("rainPuddle", scene);
-		skin.diffuseColor = new Color3(0.02, 0.024, 0.03);
-		skin.emissiveColor = new Color3(0.006, 0.008, 0.01);
-		skin.specularColor = new Color3(0.28, 0.3, 0.34);
-		skin.specularPower = 140;
-		// Drawn from both sides: the wobbled cylinder's top faces away from the camera as built, and a culled
-		// puddle is no puddle at all — it measured as drawn, ready and invisible until this line.
-		skin.backFaceCulling = false;
-		skin.maxSimultaneousLights = LIGHT_SLOTS;
-		let seed = 20261110;
-		const rand = () => {
-			seed = (seed + 0x6d2b79f5) >>> 0;
-			let t = seed;
-			t = Math.imul(t ^ (t >>> 15), t | 1);
-			t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-			return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-		};
+		const rand = randomGenerator(20261110);
 		const PAVING = 0.14; // the height the court's stone and the terrace stand at (src/court.js)
 		const taken = [];
 		for (let tries = 0; tries < 900 && puddles.length < 22; tries++) {
 			const x = -9.4 + rand() * 18.8;
 			const z = -1.6 + rand() * 17.4;
-			if (Math.abs(ground.heightAt(x, z) - PAVING) > 0.02) continue;
+			if (Math.abs(ground.heightAt(x, z) - PAVING) > 0.005) continue;
 			if (!ground.free(x, z, 0.05)) continue;
 			if (underRoof(x, z)) continue;
 			if (taken.some((t) => Math.hypot(t.x - x, t.z - z) < 1.5)) continue;
-			taken.push({ x, z });
-			const across = 0.35 + rand() * 0.55;
-			// A thin cylinder, not a flat disc: a disc has no height in its bounds at all, and the library then
-			// threw it away as a zero-size box and a ray passed straight through it (measured: the puddle was
-			// never drawn and never picked). Six millimetres of height is all a puddle needs.
-			const disc = MeshBuilder.CreateCylinder(`rainPuddle${puddles.length}`, { diameter: 2, height: 0.006, tessellation: 20 }, scene);
-			const pos = disc.getVerticesData("position");
-			const phases = [rand() * 6.28, rand() * 6.28, rand() * 6.28];
-			for (let v = 0; v < pos.length; v += 3) {
-				const r = Math.hypot(pos[v], pos[v + 2]);
-				if (r < 0.01) continue;
-				const ang = Math.atan2(pos[v + 2], pos[v]);
-				const wobble = 1 + 0.22 * Math.sin(ang * 3 + phases[0]) + 0.12 * Math.sin(ang * 5 + phases[1]) + 0.07 * Math.sin(ang * 7 + phases[2]);
-				pos[v] *= wobble;
-				pos[v + 2] *= wobble;
-			}
-			disc.updateVerticesData("position", pos);
-			// Three centimetres up, not four millimetres: at ground level a puddle four millimetres above the stone was
-			// beaten by it in the depth buffer at a standing eye, and the puddle was simply not drawn (measured).
-			disc.position.set(x, PAVING + 0.03, z);
-			// Squashed across, so no two read as the same coin: the long way is the way water runs.
+			const across = 0.48 + rand() * 0.68;
 			const stretch = 1 + rand() * 0.7;
-			disc.scaling.set(across * stretch, 1, across);
-			// A flat disc reads as a box with no height to the culler, which then throws the puddle away: it is always kept
-			// in the draw list instead, and there are never more than a couple of dozen of them.
-			disc.alwaysSelectAsActiveMesh = true;
-			// It receives shadows like every other surface on the ground. A puddle in the shade of a palm that stays bright
-			// under it is a sticker, not water.
-			disc.receiveShadows = true;
-			disc.isPickable = false;
-			disc.setEnabled(false);
-			disc.puddleSize = { across, stretch };
-						puddles.push(disc);
+			const heading = rand() * Math.PI;
+			// Keep the wet patch on its own slab, clear of the pool and beds.
+			const reach = across * stretch;
+			if (![x - reach, x, x + reach].every(px =>
+				[z - reach, z, z + reach].every(pz => Math.abs(ground.heightAt(px, pz) - PAVING) < 0.005)
+			)) continue;
+			taken.push({ x, z });
+			const patch = MeshBuilder.CreateGround(`rainPuddle${puddles.length}`, { width: 2, height: 2 }, scene);
+			patch.material = surface;
+			patch.position.set(x, PAVING + 0.004, z);
+			patch.rotation.y = heading;
+			patch.receiveShadows = true;
+			patch.isPickable = false;
+			patch.setEnabled(false);
+			patch.puddleSize = { across, stretch };
+			puddles.push(patch);
 		}
 	}
 
@@ -228,13 +221,13 @@ export function buildRain(scene, { camera, hourNow, force = -1, ground = null, w
 			state.raining = strength > 0.02;
 			state.strength = strength;
 			state.wet = wet;
-			// The puddles fill while it rains and dry off from the middle of themselves outwards.
+			// The puddles shrink and fade as the paving dries.
 			if (puddles.length) {
-				const shown = wet > 0.25;
+				const shown = wet > 0.1;
+				surface.alpha = Math.max(0, wet - 0.1) * 0.56;
 				for (const p of puddles) {
 					p.setEnabled(shown);
 					if (!shown) continue;
-					// They fill in as the stone wets and shrink as it dries.
 					const grow = 0.55 + 0.45 * wet;
 					p.scaling.set(p.puddleSize.across * p.puddleSize.stretch * grow, 1, p.puddleSize.across * grow);
 				}
