@@ -27,6 +27,10 @@ export function makeCrossing(plan, preview = false, seed = 523) {
 	function clear(x, z) {
 		if (x < x0 + 0.52 || x > x1 - 0.52 || z < z0 + 0.52 || z > z1 - 0.52) return false;
 		const dx = x - bug.x, dz = z - bug.z;
+		for (let i = 1; i <= 4; i++) {
+			const shore = plan.inlet(bug.x + dx * i / 4);
+			if (bug.z + dz * i / 4 < shore + 0.15) return false;
+		}
 		for (const pad of lilies) {
 			const u = ((pad.x - bug.x) * dx + (pad.z - bug.z) * dz) / (dx * dx + dz * dz);
 			const t = Math.min(1, Math.max(0, u));

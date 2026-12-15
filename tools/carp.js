@@ -5,7 +5,8 @@ import { createRequire } from "node:module";
 globalThis.BABYLON = createRequire(import.meta.url)("babylonjs");
 const { buildKoi, koiSpecs } = await import("../src/koi.js");
 const { buildPond } = await import("../src/pond.js");
-const { lips } = await import("../src/carp-swim.js");
+const { buildStream } = await import("../src/stream.js");
+const { inletBoundary, lips } = await import("../src/carp-swim.js");
 const scene = new BABYLON.Scene(new BABYLON.NullEngine());
 const camera = new BABYLON.FreeCamera("observer", new BABYLON.Vector3(0, 2, -40), scene);
 const mats = new Proxy({}, {
@@ -13,7 +14,12 @@ const mats = new Proxy({}, {
 		return materials[name] ||= new BABYLON.PBRMaterial(String(name), scene);
 	},
 });
-const { plan, splash } = buildPond(scene, mats, null);
+const pond = buildPond(scene, mats, null);
+const { plan, splash } = pond;
+const stream = buildStream(scene, mats, null, { pond });
+const inlet = inletBoundary(plan, stream);
+assert(inlet(-20) > 13.95);
+plan.inlet = inlet;
 const { cx, cz, x0, x1, z0, z1 } = plan;
 let bank = { x: cx + 0.02, z: cz + 1.15 };
 let sips = 0;
@@ -50,12 +56,16 @@ function swim(seconds) {
 		const dt = intervals[frame++ % intervals.length];
 		time += dt;
 		school.animate(time, dt);
-		school.koi.forEach(f => contained(f, plan));
+		for (const f of school.koi) {
+			contained(f, plan);
+			const mouth = lips(f);
+			assert(mouth.z > inlet(mouth.x));
+		}
 		assert.equal(sips, bug.catches);
 		assert.equal(school.skater.root.isEnabled(), bug.visible);
 		if (time - lastSip < 8) assert(!bug.visible);
 		if (!bug.visible) continue;
-		assert(bug.x > x0 && bug.x < x1 && bug.z > z0 && bug.z < z1);
+		assert(bug.x > x0 && bug.x < x1 && bug.z > inlet(bug.x) + 0.05 && bug.z < z1);
 		for (const pad of plan.lilies) {
 			assert(Math.hypot(bug.x - pad.x, bug.z - pad.z) > pad.across * 0.5 + 0.05);
 		}
@@ -72,6 +82,9 @@ assert(!school.feed({ x: x1 + 1, z: cz }));
 for (const [x, z] of [[x0 + 0.6, cz], [cx, z0 + 0.6], [x1 - 0.6, cz], [cx, z1 - 0.6]]) {
 	bank = { x, z };
 	assert(school.feed(bank));
+	for (const m of scene.meshes) {
+		if (m.name === "floatingPellet") assert(m.position.z > inlet(m.position.x));
+	}
 	swim(13.9);
 	console.log("Bank", x, z, "pellets eaten", school.food.eaten);
 	assert(school.food.eaten >= 9);

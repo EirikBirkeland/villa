@@ -41,7 +41,7 @@ function feedPellets(scene, p, count) {
 				const radius = 0.263 + j * 0.014;
 				x = at.x + Math.sin(a) * radius;
 				z = at.z + Math.cos(a) * radius;
-				if (x < p.x0 + 0.36 || x > p.x1 - 0.36 || z < p.z0 + 0.36 || z > p.z1 - 0.36) continue;
+				if (x < p.x0 + 0.36 || x > p.x1 - 0.36 || z < p.inlet(x) + 0.36 || z > p.z1 - 0.36) continue;
 				if (p.lilies.every(pad => Math.hypot(pad.x - x, pad.z - z) > pad.across * 0.54 + 0.15)) break;
 			}
 			for (const pellet of cluster) {
@@ -86,11 +86,11 @@ export function buildKoi(scene, mats, pond, { specs = koiSpecs } = {}) {
 
 	function feed(at) {
 		if (tank || !at || at.x < p.x0 || at.x > p.x1 || at.z < p.z0 || at.z > p.z1) return false;
-		food.at = { x: at.x, z: at.z };
+		food.at = { x: at.x, z: Math.max(at.z, p.inlet(at.x) + 0.62) };
 		food.left = 14;
 		food.eaten = 0;
 		pellets.scatter(food.at);
-		pond.splash(at.x, at.z, { across: 0.25, span: 0.93, show: 0.37, life: 1.22 });
+		pond.splash(food.at.x, food.at.z, { across: 0.25, span: 0.93, show: 0.37, life: 1.22 });
 		return true;
 	}
 

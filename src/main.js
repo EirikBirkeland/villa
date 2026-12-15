@@ -22,6 +22,7 @@ import { buildDusk } from "./dusk.js";
 import { buildRaven } from "./raven.js";
 import { buildRavenFable } from "./raven-fable.js";
 import { buildCreatures } from "./creatures.js";
+import { inletBoundary } from "./carp-swim.js";
 import { buildKoi } from "./koi.js";
 import { buildShark } from "./shark.js";
 import { buildWeapon } from "./weapon.js";
@@ -480,6 +481,8 @@ function boot() {
 	// pond because its mouth is handed the pond's own splash rings and the two must agree about where the
 	// water lands (`src/stream.js`).
 	const stream = dial("stream", 1) > 0 ? buildStream(scene, mats, shadows, { pond }) : null;
+	// Trace the rocks before the static scenery is merged.
+	pond.plan.inlet = inletBoundary(pond.plan, stream);
 
 	// ---- the waterline ---------------------------------------------------------------
 	// Off, and the two wet materials are painted back to the numbers of the dry ones they copy: same bytes, same

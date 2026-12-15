@@ -7,13 +7,40 @@ const clip = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 const ease = (value, goal, rate, dt) => value + (goal - value) * (1 - Math.exp(-rate * dt));
 const angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 
+// The waterfall projects well past the edge of the basin. Trace the
+// submerged rock faces once, then soften the gaps too small to swim into.
+export function inletBoundary(plan, stream) {
+	const { x0, x1, z0, waterY } = plan;
+	if (!stream) return () => z0;
+	const step = 0.035;
+	const bins = new Float32Array(1 + Math.ceil((x1 - x0) / step)).fill(z0);
+	const slot = x => clip(Math.round((x - x0) / step), 0, bins.length - 1);
+	for (const rock of stream.meshes) {
+		if (!/^stream(Ledge|LandingStone)/.test(rock.name)) continue;
+		const world = rock.computeWorldMatrix(true);
+		const vertices = rock.getVerticesData("position");
+		for (let i = 0; i < vertices.length; i += 3) {
+			const point = BABYLON.Vector3.TransformCoordinates(BABYLON.Vector3.FromArray(vertices, i), world);
+			if (point.y > waterY + 0.15) continue;
+			const index = slot(point.x);
+			bins[index] = Math.max(bins[index], point.z + 0.04);
+		}
+	}
+	// Limit the slope to one metre per metre from both sides.
+	for (let i = 1; i < bins.length; i++) bins[i] = Math.max(bins[i], bins[i - 1] - step);
+	for (let i = bins.length - 2; i >= 0; i--) bins[i] = Math.max(bins[i], bins[i + 1] - step);
+	return x => bins[slot(x)];
+}
+
 export function swimmer(spec, index, count, p) {
 	const rand = randomGenerator(spec.seed);
 	const start = [[-0.82, 0.39, 1.15], [0.35, -0.52, -0.55], [0.54, 0.6, -1.2], [-0.48, -0.42, -1.87]];
 	const [dx, dz, yaw] = start[index % start.length];
+	const x = p.cx + dx;
+	const z = p.inlet ? Math.max(p.cz + dz, p.inlet(x) + 0.41) : p.cz + dz;
 	return {
 		spec, rand, long: spec.long,
-		x: p.cx + dx, z: p.cz + dz, yaw, pitch: 0, bank: 0, depth: 0.119 + 0.064 * rand(),
+		x, z, yaw, pitch: 0, bank: 0, depth: 0.119 + 0.064 * rand(),
 		phase: rand() * turn, breath: rand() * turn, beat: 0.45, bend: 0, gulp: 0,
 		speed: spec.speed, going: spec.speed, wantDepth: 0.146, state: "cruise", target: null,
 		left: 0, coast: rand() * turn, wakeLeft: rand(), circuit: index * turn / count + 0.8,
@@ -94,6 +121,13 @@ function choose(f, p, visitor) {
 			f.left = 2 + rand() * 2;
 		}
 	}
+	f.target.z = Math.max(f.target.z, p.inlet(f.target.x) + 0.44);
+}
+
+function stayInPond(f, p) {
+	const edge = f.long * 0.57 + 0.12;
+	f.x = clip(f.x, p.x0 + edge, p.x1 - edge);
+	f.z = clip(f.z, p.inlet(f.x) + edge, p.z1 - edge);
 }
 
 // The approach slows down a body length out. The last few centimetres
@@ -134,9 +168,9 @@ export function pondSwim(f, p, visitor, morsel, dt) {
 	f.depth = ease(f.depth, depth, morsel ? 7.8 : 2, dt);
 	f.pitch = ease(f.pitch, pitch, morsel ? 7.8 : 3, dt);
 	f.gulp = ease(f.gulp, gulp, 14, dt);
-	const margin = f.long * 0.57 + 0.12;
-	f.x = clip(f.x + dt * f.speed * Math.sin(f.yaw), p.x0 + margin, p.x1 - margin);
-	f.z = clip(f.z + dt * f.speed * Math.cos(f.yaw), p.z0 + margin, p.z1 - margin);
+	f.x += dt * f.speed * Math.sin(f.yaw);
+	f.z += dt * f.speed * Math.cos(f.yaw);
+	stayInPond(f, p);
 	strokes(f, rate, dt);
 }
 
@@ -166,9 +200,5 @@ export function separate(fish, p) {
 			}
 		}
 	}
-	for (const f of fish) {
-		const edge = f.long * 0.57 + 0.12;
-		f.x = clip(f.x, p.x0 + edge, p.x1 - edge);
-		f.z = clip(f.z, p.z0 + edge, p.z1 - edge);
-	}
+	for (const f of fish) stayInPond(f, p);
 }
