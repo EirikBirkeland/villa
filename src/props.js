@@ -2,96 +2,10 @@
 // that goes with it. Nothing in the pool, mind you — the platter stays poolside.
 
 import { box, cylinder, sphere, plane, blocker } from "./mesh.js";
+import { makeLounger } from "./lounger.js";
 import { makePottedPlant, SHRUB_CLIP } from "./garden.js";
 
 const { Vector3, Color3 } = BABYLON;
-
-/** A sunbed: teak frame, a thick pale cushion, tilted at the back. `y` is the ground it stands on. */
-function makeLounger(scene, mats, { x, z, ry = 0, y = 0 }) {
-	const root = new BABYLON.TransformNode("lounger", scene);
-	root.position.set(x, y, z);
-	root.rotation.y = ry;
-	const parts = [];
-	// The frame in rails and legs, and not a plank on three boards. What the browser showed before was a
-	// teak plinth: the deck was one slab 0.8 m across, and the legs were boards 0.74 m wide standing at
-	// either end, so from the foot of the bed the near board filled the whole width and there was no
-	// daylight anywhere under a sunbed — which is the one thing a sunbed is. Two rails the pad lies
-	// across, three slats under it, and four square legs at the corners, so you can see the paving
-	// between the legs, and a shadow falls under the bed where the bed is not.
-	for (const px of [-0.33, 0.33]) {
-		const rail = box(scene, `loungerRail${px}`, { x: 0.09, y: 0.08, z: 2, px, py: 0.35, mat: mats.wood, parent: root });
-		rail.receiveShadows = true;
-		parts.push(rail);
-	}
-	for (const pz of [-0.7, 0, 0.7]) {
-		parts.push(box(scene, `loungerSlat${pz}`, { x: 0.72, y: 0.05, z: 0.09, py: 0.31, pz, mat: mats.wood, parent: root }));
-	}
-	for (const px of [-0.33, 0.33]) {
-		for (const pz of [-0.86, 0.86]) {
-			parts.push(box(scene, `loungerLeg${px}_${pz}`, { x: 0.07, y: 0.3, z: 0.07, px, py: 0.15, pz, mat: mats.wood, parent: root }));
-		}
-	}
-	// The pad is 20 cm narrower than the frame it lies on. It used to be 6 cm narrower, and a browser
-	// showed what that leaves: a slab of canvas with no teak either side of it and the same hard edge top
-	// and bottom — a concrete block with legs. Give the frame a band of its own and the pad reads as a pad
-	// laid ON a bed.
-	// ONE pad, sixteen centimetres thick, and no second leaf on top of it. The two-leaf idea looked clever
-	// from the foot of the bed — a piped edge, a hint of softness — and from the side, which is where a
-	// person actually sees a sunbed, it came out as a mattress stacked on a mattress: two boards of canvas
-	// and a shelf between them (pictures/s83-sunbed-c.png). Thickness on its own, with the quilted channels
-	// on it, is what says padded.
-	parts.push(box(scene, "loungerCushion", { x: 0.6, y: 0.16, z: 1.86, py: 0.47, pz: -0.04, mat: mats.cushion, parent: root }));
-	// The back rest: the head end of the pad, propped. Two failures, both from pictures. First it stood
-	// nearly as long as the bed and steeper than a ladder, hung out past the deck with nothing under it, and
-	// read as a diving board (pictures/s83-sunbed-c.png). Then it was shortened to what a person actually
-	// leans against — and at four metres it read as a SECOND PIECE OF FURNITURE: a grey slab sitting beyond
-	// a pale one, because the only thing joining it to the bed was the pad it lay against, and the face of it
-	// is in shade while the top of the pad is in sun (pictures/tmp-l5.png). So the back is now built the way
-	// a sunbed's back is built: two teak stiles carried up from the side rails, a teak slat across them, and
-	// a THIN cushion laid on that — thinner than the seat pad on purpose, so the eye gets a hierarchy (thick
-	// mattress, thin cushion) instead of two slabs of the same canvas. The teak is what does the joining: it
-	// is the same warm wood as the frame, it shows four centimetres outside the cushion on either side, and
-	// it makes the rake read as a thing leaning instead of a thing parked.
-	const rake = 0.58; // radians off horizontal: about the angle a person sits up at
-	const hingeY = 0.53; // where the back meets the pad, and
-	const hingeZ = -0.86; // the head end of the pad
-	const cos_ = Math.cos(rake);
-	const sin_ = Math.sin(rake);
-	for (const px of [-0.34, 0.34]) {
-		// From the rail's top to flush with the back's top edge, and no further. At 0.78 long and centred
-		// where it was first put, both ends of the stile came through — one under the bed, one past the
-		// cushion's top corner — and the back read as a box skewered on two crossed sticks.
-		const stile = box(scene, `loungerStile${px}`, {
-			x: 0.07, y: 0.06, z: 0.7, px, py: hingeY + cos_ * 0.13, pz: hingeZ - sin_ * 0.13 - 0.06,
-			mat: mats.wood, parent: root,
-		});
-		stile.rotation.x = -rake;
-		parts.push(stile);
-	}
-	// The slat the cushion lies on, wider than the cushion so a band of wood frames it on both faces.
-	const slat = box(scene, "loungerBackSlat", {
-		x: 0.68, y: 0.05, z: 0.58,
-		px: 0, py: hingeY + cos_ * 0.24 - 0.05, pz: hingeZ - sin_ * 0.24 + 0.03,
-		mat: mats.wood, parent: root,
-	});
-	slat.rotation.x = -rake;
-	parts.push(slat);
-	const back = box(scene, "loungerBack", {
-		x: 0.6, y: 0.09, z: 0.56,
-		px: 0, py: hingeY + cos_ * 0.27, pz: hingeZ - sin_ * 0.27,
-		mat: mats.cushion, parent: root,
-	});
-	back.rotation.x = -rake;
-	parts.push(back);
-
-	// A folded towel across the foot of the bed — two folds, the upper one shorter, so it has a step and a
-	// shadow under it. One slab of cloth laid half into the pad is a tile let into a mattress.
-	parts.push(box(scene, "towel", { x: 0.46, y: 0.045, z: 0.44, py: 0.575, pz: 0.58, mat: mats.towel, parent: root }));
-	parts.push(box(scene, "towelFold", { x: 0.4, y: 0.04, z: 0.3, py: 0.615, pz: 0.5, mat: mats.towel, parent: root }));
-	// You walk around a sunbed, not through it.
-	blocker(scene, "loungerBlock", { x: 0.8, y: 0.95, z: 2.3, pz: -0.1, parent: root });
-	return parts;
-}
 
 /** A garden bench: teak slats on iron ends, set in the lawn where the path passes. */
 function makeBench(scene, mats, { x, z, ry = 0 }) {
@@ -243,8 +157,8 @@ export function buildProps(scene, mats, shadows, { clip = SHRUB_CLIP } = {}) {
 	// The west sunbed came in from x = -11.3 when the court's outer edge came in to x = -11.9 (see
 	// src/court.js): a sunbed with 0.7 m of stone behind it and grass beyond is a sunbed you cannot walk
 	// behind, and it had a kerb at its back.
-	add(...makeLounger(scene, mats, { x: -10.9, z: 9.2, y: 0.14, ry: Math.PI }));
-	add(...makeLounger(scene, mats, { x: -6.3, z: 9.2, y: 0.14, ry: Math.PI }));
+	add(...makeLounger(scene, mats, { x: -10.9, z: 9.2, y: 0.14, ry: Math.PI, angle: 22 }));
+	add(...makeLounger(scene, mats, { x: -6.3, z: 9.2, y: 0.14, ry: Math.PI, angle: 41, towel: false }));
 	add(...makeLounger(scene, mats, { x: 4.4, z: 9.2, y: 0.14, ry: Math.PI }));
 	add(...makeSideTable(scene, mats, { x: -8.8, z: 9.2, y: 0.14 }));
 	add(...makeSideTable(scene, mats, { x: 6.8, z: 9.2, y: 0.14 }));
