@@ -2,6 +2,14 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-16 — v0.194.0
+
+The flying fox glides in from the trees, then beats its wings to climb above the pool.
+One 30% chance per dusk unless the garden is very wet. ?bat=1 repeats the flight and ?bat=0 disables it.
+The 5090 showed the wing membranes clearly against the sky. The new and previous ravens both sit on the tiles.
+The optional crickets stop by day, at the pond and underground. M mutes them. Leave them off by default.
+Keep the original recordings and the shelf sculpture. Next, look at the roof tiles and their bright highlights.
+
 ## 2026-12-16 — v0.193.0
 
 The 5090 showed separate ridges after rain and a clear warm house from the dark pond.

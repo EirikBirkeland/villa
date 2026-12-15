@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.194.0 — 2026-12-16
+
+A flying fox occasionally dips over the pool at dusk. Watch it repeat in compare.html?scene=dusk.
+The feathered Astra raven now lives on the roof and in the museum. Use ?raven=fable for the previous bird.
+The little stone raven stays on its shelf.
+
+Try ?insects=1 for short evening cricket calls in the planting beds. The usual sounds are unchanged.
+
 ## 0.193.0 — 2026-12-16
 
 Bamboo and flowering ginger surround the pond. The stream runs over a broken rock ledge.
