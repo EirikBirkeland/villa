@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.199.0 — 2026-12-16
+
+The kumquat tree by the veranda has a curving trunk and green and orange fruit hanging from the twigs.
+Across the steps, curved red and green chillies grow on short stalks. Both pots are matte terracotta.
+Try compare.html?scene=kumquat or compare.html?scene=chilli and press V for the old view.
+
 ## 0.198.0 — 2026-12-16
 
 The clay jar beside the sala now holds nine marigolds with branching stems, buds and ruffled petals.

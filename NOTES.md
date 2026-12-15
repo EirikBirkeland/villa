@@ -2,6 +2,12 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-16 — v0.199.0
+
+The floating fruit is gone. In the 5090 views you can follow the stems to the fruit even against the pool. See pictures/terrace-plants-199.png.
+Checked the meshes. All 27 kumquats and 19 peppers touch their supports. No citrus leaves pass through fruit. The gardening and walking tests passed.
+Behind the tree, the veranda boards still have conspicuous stripes in late sunlight.
+
 ## 2026-12-16 — v0.198.0
 
 Checked the marigolds from above, from below and at dusk on the 5090. The stems meet the flower heads and the jar sits in shade at the foot. See pictures/final198-*.png.
