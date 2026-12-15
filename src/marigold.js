@@ -117,7 +117,7 @@ export function jarMarigolds(scene, mats, { x, y, z, size, seed }) {
 		stem(plant, [[bud, 0.004], [above(0.009), 0.009], [above(0.018), 0.011], [above(0.025), 0.009]]);
 		stem(plant, [[above(0.024), 0.009], [above(0.029), 0.007], [above(0.031), 0.0001]], [0.87, 0.27, 0.011]);
 	}
-	const mesh = plant.mesh(scene, mats.marigoldPlant, "marigold");
+	const mesh = plant.mesh(scene, mats.plant, "marigold");
 	mesh.position.set(x, y, z);
 	mesh.scaling.setAll(size);
 	return mesh;
@@ -140,14 +140,14 @@ export function growableMarigold(scene, mats, index) {
 		const length = 0.17 - 0.004 * level * level;
 		leaf(pair, Vector3.Zero(), angle, length, rand);
 		leaf(pair, Vector3.Zero(), angle + Math.PI, length * 0.92, rand);
-		const mesh = pair.mesh(scene, mats.marigoldPlant, "plantLeaf" + index + level);
+		const mesh = pair.mesh(scene, mats.plant, "plantLeaf" + index + level);
 		mesh.position.copyFrom(point);
 		return mesh;
 	});
 	const head = new Plant();
 	const axis = tip.subtract(nodes.at(-1)).normalize();
 	bloom(head, Vector3.Zero(), axis, 0.055, 0.1 + 0.8 * rand(), rand);
-	const flower = head.mesh(scene, mats.marigoldPlant, "plantFlower" + index);
+	const flower = head.mesh(scene, mats.plant, "plantFlower" + index);
 	flower.position.copyFrom(tip);
-	return { stem: stalk.mesh(scene, mats.marigoldPlant, "plantStem" + index), leaves, flower };
+	return { stem: stalk.mesh(scene, mats.plant, "plantStem" + index), leaves, flower };
 }

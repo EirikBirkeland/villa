@@ -2660,6 +2660,34 @@ export function greyNoiseCanvas(size = 256, cells = 24, seed = 301, low = 0.55, 
 	});
 }
 
+// The citrus leaf mesh runs from stalk to tip along U, with its fold at V = 0.5.
+export function citrusLeafCanvas() {
+	const canvas = canvasOfSize(256);
+	const ctx = context2d(canvas);
+	const rand = randomGenerator(318);
+	ctx.fillStyle = "#c0d1c2";
+	ctx.fillRect(0, 0, 256, 256);
+	ctx.lineCap = "round";
+	for (const side of [-1, 1]) {
+		for (let root = 16; root < 231; root += 23 + rand() * 9) {
+			ctx.strokeStyle = "rgba(251,255,217,0.75)";
+			ctx.lineWidth = 3.2;
+			ctx.beginPath();
+			ctx.moveTo(root, 128);
+			ctx.quadraticCurveTo(root + 27, 128 + side * 34, root + 43, 128 + side * 114);
+			ctx.stroke();
+		}
+	}
+	ctx.fillStyle = "#ffffce";
+	ctx.beginPath();
+	ctx.moveTo(0, 120);
+	ctx.lineTo(252, 128);
+	ctx.lineTo(0, 136);
+	ctx.fill();
+	wash(canvas, noiseField(256, 14, 4, 416), [146, 166, 133], [253, 255, 233], 0.35);
+	return canvas;
+}
+
 /** A clipped hedge: a mass of small leaves, most of them in the mass's own shade. */
 
 /**

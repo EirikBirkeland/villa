@@ -2,7 +2,7 @@
 // Each one is a physically based material built from a painted canvas pattern, so no surface
 // in the Villa is a single flat colour.
 
-import { texture, blueCheeseCanvas, grassCanvas, paverCanvas, poolTileCanvas, plasterCanvas, teakCanvas, roofTileCanvas, palmBarkCanvas, palmBladeCanvas, bananaBladeCanvas, stalkCanvas, bushCanvas, bushEdgeCanvas, bushClusterCanvas, tuftAtlasCanvas, clothCanvas, cushionCanvas, copingCanvas, museumStoneCanvas, poolWaterCanvas, causticsCanvas, rippleCanvas, hedgeCanvas, canopyClusterCanvas, canopyAtlas, farCanopyCanvas, farRidgeCanvas, greyNoiseCanvas, bumpFromCanvas, timberCanvas, terracottaCanvas, rockCanvas, soilCanvas, rugCanvas, butterflyWingCanvas, cockroachCanvas, lilyPadCanvas, rippleRingCanvas, koiCanvas, sharkSkinCanvas, bloodCanvas, geckoSkinCanvas, royalCoinCanvas, puffCanvas, flashCanvas, smokeCanvas, ringCanvas, streakCanvas } from "./textures.js";
+import { texture, citrusLeafCanvas, bumpCanvas, blueCheeseCanvas, grassCanvas, paverCanvas, poolTileCanvas, plasterCanvas, teakCanvas, roofTileCanvas, palmBarkCanvas, palmBladeCanvas, bananaBladeCanvas, stalkCanvas, bushCanvas, bushEdgeCanvas, bushClusterCanvas, tuftAtlasCanvas, clothCanvas, cushionCanvas, copingCanvas, museumStoneCanvas, poolWaterCanvas, causticsCanvas, rippleCanvas, hedgeCanvas, canopyClusterCanvas, canopyAtlas, farCanopyCanvas, farRidgeCanvas, greyNoiseCanvas, bumpFromCanvas, timberCanvas, terracottaCanvas, rockCanvas, soilCanvas, rugCanvas, butterflyWingCanvas, cockroachCanvas, lilyPadCanvas, rippleRingCanvas, koiCanvas, sharkSkinCanvas, bloodCanvas, geckoSkinCanvas, royalCoinCanvas, puffCanvas, flashCanvas, smokeCanvas, ringCanvas, streakCanvas } from "./textures.js";
 import { firedClay } from "./ginger-jar.js";
 import { materials as frogMaterials } from "../models/frog-propworkbench.js";
 import { materials as catMaterials } from "../models/cat-propworkbench.js";
@@ -1234,18 +1234,25 @@ export function createMaterials(scene) {
 	mats.pot.albedoTexture = texture(scene, terracottaCanvas(256), { name: "pot", scale: 1 });
 	mats.pot.bumpTexture = texture(scene, bumpFromCanvas(terracottaCanvas(128), 18), { name: "potBump", scale: 1, gamma: false });
 	mats.pot.bumpTexture.level = 0.25;
-	// The marigold carries colour per vertex, from shaded folds to petal tips.
-	mats.marigoldPlant = sheet(pbr(scene, "marigoldPlant", { roughness: 0.86, environmentalIntensity: 0.88 }));
-	mats.marigoldPlant.specularIntensity = 0.14;
+	// The stems, leaves and petals of potted plants carry colour per vertex.
+	mats.plant = sheet(pbr(scene, "plant", { roughness: 0.86, environmentalIntensity: 0.88 }));
+	mats.plant.specularIntensity = 0.14;
 	mats.marigold = pbr(scene, "marigold", { roughness: 0.62, environmentalIntensity: 0.7 });
 	mats.marigold.albedoColor = paint([224, 126, 18]);
 	mats.marigold.emissiveColor = new Color3(0.072, 0.04, 0.006);
-	mats.chilli = pbr(scene, "chilli", { roughness: 0.42, environmentalIntensity: 0.8 });
-	mats.chilli.albedoColor = paint([158, 26, 24]);
-	mats.chilli.emissiveColor = new Color3(0.026, 0.005, 0.004);
-	mats.citrus = pbr(scene, "citrus", { roughness: 0.38, environmentalIntensity: 0.8 });
-	mats.citrus.albedoColor = paint([224, 122, 22]);
-	mats.citrus.emissiveColor = new Color3(0.045, 0.024, 0.004);
+	mats.chilli = sheet(pbr(scene, "chilli", { roughness: 0.46, environmentalIntensity: 0.88 }));
+	mats.chilli.specularIntensity = 0.23;
+	mats.citrusBark = sheet(pbr(scene, "citrusBark", { roughness: 0.92, environmentalIntensity: 0.9 }));
+	mats.citrusBark.specularIntensity = 0.105;
+	mats.citrusBark.albedoTexture = texture(scene, greyNoiseCanvas(256, 27, 384, 0.56, 1), { name: "citrusBark" });
+	mats.citrusLeaf = sheet(pbr(scene, "citrusLeaf", { roughness: 0.57, environmentalIntensity: 0.94 }));
+	mats.citrusLeaf.specularIntensity = 0.24;
+	mats.citrusLeaf.albedoTexture = texture(scene, citrusLeafCanvas(), { name: "citrusLeaf", clamp: true });
+	mats.citrus = pbr(scene, "citrus", { roughness: 0.66, environmentalIntensity: 0.9 });
+	mats.citrus.specularIntensity = 0.155;
+	mats.citrus.albedoTexture = texture(scene, greyNoiseCanvas(128, 53, 128, 0.83, 1), { name: "citrusPeel" });
+	mats.citrus.bumpTexture = texture(scene, bumpCanvas(128, 53, 128, 1.3), { name: "citrusBump", gamma: false });
+	mats.citrus.bumpTexture.level = 0.175;
 	// The toy duck in the pool. A bath toy is injection-moulded polythene: glossier than a leaf, flatter
 	// in colour, and its yellow is the loudest yellow the toy man has. Kept a shade under pure yellow
 	// because this Villa's tone curve has clipped a hot warm surface before (`cushionCanvas`), and a duck

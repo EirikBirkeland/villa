@@ -10,6 +10,8 @@ import { inStream, inStreamStone } from "./stream.js";
 import { bushAtlas, tuftAtlas } from "./textures.js";
 import { randomGenerator } from "./noise.js";
 import { gingerJar, potShadows } from "./ginger-jar.js";
+import { kumquatTree } from "./kumquat.js";
+import { chilliPlant } from "./chilli.js";
 import { jarMarigolds } from "./marigold.js";
 import { plantUnderstory } from "./understory.js";
 
@@ -1129,15 +1131,7 @@ const POT_SHAPES = {
 		soil: 0.3,
 		across: 0.44,
 	},
-	jar: {
-		profile: [
-			[0.0, 0.0], [0.13, 0.0], [0.125, 0.03], [0.17, 0.075], [0.25, 0.17], [0.29, 0.3], [0.275, 0.42],
-			[0.205, 0.52], [0.16, 0.6], [0.158, 0.65], [0.185, 0.665], [0.185, 0.705], [0.165, 0.715],
-			[0.148, 0.7], [0.142, 0.6], [0.0, 0.55],
-		],
-		soil: 0.6,
-		across: 0.26,
-	},
+	jar: { soil: 0.6, across: 0.289 },
 };
 
 /**
@@ -1150,13 +1144,17 @@ const POT_SHAPES = {
  */
 function makePot(scene, mats, { x, z, y = 0, size = 1, shape = "urn", seed = 3, kind }) {
 	const plan = POT_SHAPES[shape] || POT_SHAPES.urn;
-	if (kind === "marigold" && shape === "jar") {
-		const pot = gingerJar(scene, mats, { x, y, z, size, seed });
+	if (shape === "jar" || kind === "chilli") {
+		const jar = shape === "jar";
+		const pot = jar ? gingerJar(scene, mats, { x, y, z, size, seed })
+			: revolve(scene, `pot${shape}${seed}`, { profile: plan.profile, sides: 64, px: x, py: y, pz: z, mat: mats.firedClay });
+		pot.scaling.setAll(size);
 		const soil = cylinder(scene, `potSoil${seed}`, {
-			diameter: 0.289 * size, height: 0.06 * size, tessellation: 40,
+			diameter: (jar ? plan.across : 0.494) * size, height: 0.06 * size, tessellation: 40,
 			px: x, py: y + (plan.soil - 0.03) * size, pz: z, mat: mats.soil,
 		});
-		const shade = potShadows(scene, [[x, y, z, 0.133 * size]]);
+		const foot = jar ? 0.133 : 0.15;
+		const shade = potShadows(scene, [[x, y, z, foot * size]]);
 		return { parts: [pot, soil, shade], mouth: plan.soil * size, across: plan.across * size };
 	}
 	const rand = randomGenerator(seed);
@@ -1185,8 +1183,8 @@ function makePot(scene, mats, { x, z, y = 0, size = 1, shape = "urn", seed = 3, 
  *
  *   lemongrass  a splayed fountain of grass, cut often, the pale yellow-green of a cut clump
  *   marigold    gold and orange flowers above divided leaves
- *   chilli      an open green little tree with a few red fingers hanging at its skirt
- *   kumquat     a round mass the size of the pot, with orange in it
+ *   chilli      red and green pods on short curved stalks
+ *   kumquat     a small citrus tree with fruit on the tips of the branches
  *   basil       low, wide and dark: a herb that has been picked, not a shrub that has been clipped
  *   banana      a young one, the whole pot a fan of paddles
  *   mass        the plain clipped mass, for the room behind the glass where a pot is furniture
@@ -1216,103 +1214,13 @@ function makePotGreenery(scene, mats, { kind = "mass", x, z, y, size = 1, seed =
 		return makeBanana(scene, mats, { x, z, seed: seed + 5, scale: size * 0.36, y: y - size * 0.06 });
 	}
 	if (kind === "marigold") return [jarMarigolds(scene, mats, { x, y, z, size, seed })];
-	const crownSize = { chilli: 0.38, kumquat: 0.46, basil: 0.42 }[kind] || size * 0.8;
-	// A pot plant is pinched out with the finger and thumb, not sheared level with the hedge shears the
-	// court's shrubs wear (`clip`). Sheared, a herb in a jar came out as a green coin laid on the mouth —
-	// `pictures/tmp-pot-court.png` — because the flat board of the cut sat under the rim and only the middle
-	// of the dome was left showing. Left alone it is a mound, which is what a pot plant is.
-	// How far the crown sits below the pot's mouth. Basil makes a low cushion
-	// inside the rim; a chilli and a kumquat are small plants and stand up out of the pot and over its neck.
-	// Set all of them at the mouth, and the low ones read as a lid laid on a jar; set all of them sunk, and
-	// the tall ones were drowned in the pot (`pictures/tmp-pots2.png`).
-	const sink = kind === "basil" ? 0.05 : 0.0;
-	// A kumquat in a pot is a small TREE. Its crown used to sit down on the soil with its skirt at the rim, and
-	// a picture said what that is: a green ball laid on a pot, a moss ball with orange pins in it. A citrus
-	// bought for a terrace has a trunk you can see the top span of, and limbs that come out of it and are
-	// hidden again by leaf. So the crown is lifted on a stump, and three limbs go out from the stump into it —
-	// which also lifts the fruit off the rim, where a kumquat hangs it.
-	const rise = kind === "kumquat" ? size * 0.22 : 0;
-	const parts = [...makeLeafyMass(scene, mats, { x, z, size: crownSize * size, seed, y: y - size * sink + rise, name: `${name}Bush`, clip: 1 })];
-	const middle = y - size * sink + rise + crownSize * size * 0.72;
-	const reach = crownSize * size * 0.82;
-	// The stump and its limbs, for the one pot plant that is a tree. The stump is a finger thicker than the
-	// pot's rim is wide and it is leaned a degree or two, because nothing that grew is plumb.
-	if (rise) {
-		const woodParts = [];
-		const stump = rise + crownSize * size * 0.3;
-		const trunk = cylinder(scene, "kumquatTrunk", {
-			diameter: size * 0.062, height: stump, tessellation: 9,
-			px: x, py: y + stump * 0.5 - crownSize * size * 0.14, pz: z,
-			mat: mats.wood,
-		});
-		trunk.rotation.z = (rand() - 0.5) * 0.07;
-		trunk.rotation.x = (rand() - 0.5) * 0.05;
-		woodParts.push(trunk);
-		for (let i = 0; i < 3; i++) {
-			const a = rand() * Math.PI * 2;
-			const lean = 0.7 + rand() * 0.35;
-			const length = crownSize * size * (0.42 + rand() * 0.16);
-			const root = y + rise * 0.72;
-			const limb = cylinder(scene, "kumquatLimb", {
-				diameter: size * 0.026, height: length, tessellation: 6,
-				px: x + Math.sin(a) * length * 0.5 * Math.sin(lean),
-				py: root + length * 0.5 * Math.cos(lean),
-				pz: z + Math.cos(a) * length * 0.5 * Math.sin(lean),
-				mat: mats.wood,
-			});
-			limb.rotation.y = a;
-			limb.rotation.x = lean;
-			woodParts.push(limb);
-		}
-		parts.push(...mergeParts(scene, [[woodParts, "kumquatTrunk"]], null));
-	}
-	if (kind === "chilli") {
-		// The pods hang at the skirt of the bush, out under the leaves, and they hang DOWN. The first try
-		// scattered them through the crown upright and a browser showed what that is: a pot of red chopsticks
-		// (`pictures/tmp-pots.png`). A chilli is a finger pointing at the ground.
-		const pods = [];
-		for (let i = 0; i < 7; i++) {
-			const a = rand() * Math.PI * 2;
-			const out = reach * (0.72 + rand() * 0.3);
-			const pod = box(scene, "chilli", {
-				x: size * 0.026, y: size * (0.06 + rand() * 0.025), z: size * 0.026,
-				px: x + Math.sin(a) * out,
-				py: middle - crownSize * size * (0.28 + rand() * 0.3),
-				pz: z + Math.cos(a) * out,
-				mat: mats.chilli,
-			});
-			pod.rotation.y = a;
-			pod.rotation.z = 0.25 + rand() * 0.5;
-			pods.push(pod);
-		}
-		parts.push(...mergeParts(scene, [[pods, "chilli"]], null));
-	} else if (kind === "kumquat") {
-		// A potted kumquat carries its fruit THROUGH the crown — dozens of small deep oranges just under the
-		// surface of the leaves, most of them half hidden. A browser showed what this used to be: seven spheres
-		// most of a fist across, sitting out on top of the crown against the open sky, which read as tennis balls
-		// laid on a hedge. Then the second try threw them too wide and a browser showed fruit hanging in the air
-		// beside the tree, which is worse. So: more of them, smaller, round enough that the sun has somewhere to
-		// go, and kept well inside the crown's own width so that leaves are always in front of a few of them.
-		const fruits = [];
-		for (let i = 0; i < 19; i++) {
-			const a = rand() * Math.PI * 2;
-			const out = reach * (0.12 + rand() * 0.6);
-			fruits.push(
-				sphere(scene, "kumquat", {
-					diameterX: size * 0.044,
-					diameterY: size * 0.038,
-					diameterZ: size * 0.044,
-					segments: 8,
-					px: x + Math.sin(a) * out,
-					py: middle + (rand() - 0.5) * crownSize * size * 0.5,
-					pz: z + Math.cos(a) * out,
-					mat: mats.citrus,
-				}),
-			);
-		}
-		parts.push(...mergeParts(scene, [[fruits, "kumquat"]], null));
-	}
-	return parts;
+	if (kind === "kumquat") return kumquatTree(scene, mats, { x, y, z, size, seed });
+	if (kind === "chilli") return chilliPlant(scene, mats, { x, y, z, size, seed });
+	const crownSize = kind === "basil" ? 0.42 : size * 0.8;
+	const sink = kind === "basil" ? 0.05 : 0;
+	return makeLeafyMass(scene, mats, {
+		x, z, size: crownSize * size, seed, y: y - size * sink, name: `${name}Bush`, clip: 1,
+	});
 }
 
 /**
