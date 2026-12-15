@@ -1346,6 +1346,9 @@ uniform float dayScatter;
 // The air between the eye and a heap: its light and its colour in one. The shader decides how much of a cloud it
 // claims, by how low the heap sits — see WASH_K at the head of this file.
 uniform vec3 washLight;
+uniform vec3 horizonLight;
+uniform float shower;
+uniform float horizonMist;
 // How much of the wash to apply at all. The LIGHT of the air goes to nought at night on its own, and that used to
 // be the whole of the night's excuse — but mixing toward a BLACK air is not the same as having no air: it is a
 // multiplier, and near the line it was taking eight tenths of a moonlit heap's light away. See washMix where it is
@@ -1393,12 +1396,20 @@ vec3 toLight(vec3 byte) {
 	return mix(byte / 12.92, pow((byte + vec3(0.055)) / 1.055, vec3(2.4)), step(vec3(0.04045), byte));
 }
 void main(void) {
-	vec4 cloud = texture2D(cloudMap, vUV);
 	// Where in the sky a pixel is can be read straight off its coordinates, because the canvas was painted
 	// as compass across and elevation down: no direction has to be carried up from the vertex shader.
 	float az = vUV.x * 2.0 * PI;
 	float sinEl = -cos(vUV.y * PI);
 	float cosEl = sin(vUV.y * PI);
+	// Bend the coarse painted edge at cloud scale and again at wisp scale.
+	// The noise follows the sphere so the seam stays hidden as the sky moves.
+	vec3 skyRay = vec3(cosEl * cos(az), sinEl, cosEl * sin(az));
+	float drift = cloudLump(skyRay * 28.0) - 0.5;
+	float curl = cloudLump(skyRay * 72.0) - 0.5;
+	float detail = cloudLump(skyRay * 175.0) - 0.5;
+	vec2 lookup = vUV + vec2(0.009 * drift + 0.003 * detail, 0.008 * curl + 0.005 * drift + 0.002 * detail);
+	vec4 cloud = texture2D(cloudMap, lookup);
+	cloud.a *= clamp(0.88 + 0.35 * curl + 0.19 * detail, 0.48, 1.0);
 	float towards = sinEl * moon.x + cosEl * moon.y * cos(az - moon.z);
 	// How much of the afterglow falls on this part of the sky: a broad lobe, whole over the sunset, gone on
 	// the far side of it. The cloud's own depth shading is applied to it, because the light has to cross the
@@ -1436,7 +1447,7 @@ void main(void) {
 	for (int k = 0; k < 5; k++) {
 		// The bound is a literal because GLSL ES 1.0 insists that it is.
 		float d = (float(k) + 0.5) * ${MARCH_STEP.toFixed(2)};
-		walk += texture2D(cloudMap, vUV + (toLamp / lampLen) * d * uvPerDeg).a;
+		walk += texture2D(cloudMap, lookup + (toLamp / lampLen) * d * uvPerDeg).a;
 	}
 	// Five samples, each standing for a step of sky: crossed is the path in degrees of cloud, and the same law
 	// that baked the vertical shading is put on it, so the two are in one currency and can be mixed.
@@ -1463,8 +1474,7 @@ void main(void) {
 	light *= mix(vec3(1.0), mix(vec3(0.84, 0.93, 1.10), vec3(1.10, 1.0, 0.88), face), 0.8 * shadeMix);
 	// THE LUMPS, here and not in the map: see LUMP up the file for the picture that sent them out of the bake.
 	if (lumpMix > 0.0 && cloud.a > ${LUMP_FROM.toFixed(3)}) {
-		vec3 here = vec3(cosEl * cos(az), sinEl, cosEl * sin(az));
-		vec3 p = here * ${(57.2957795 / LUMP_WAVE).toFixed(2)};
+		vec3 p = skyRay * ${(57.2957795 / LUMP_WAVE).toFixed(2)};
 		float m = (cloudLump(p) - 0.5) + (cloudLump(p * 3.0) - 0.5) * 0.5;
 		float thick = smoothstep(${LUMP_FROM.toFixed(3)}, ${(LUMP_FROM + LUMP_SPAN).toFixed(3)}, cloud.a);
 		light *= 1.0 - lumpMix * thick * clamp(0.5 + m, 0.0, 1.0);
@@ -1552,7 +1562,22 @@ void main(void) {
 	// through whatever is left. The belt is mostly NOT swapped out behind the cloud — a cloud lying in the wash
 	// wears BELT_THROUGH of it — because the air that is scattering that light is all round the cloud and not
 	// only in the gaps. See the head of this file.
-	gl_FragColor = vec4(light * cloud.a + belt * (1.0 - (1.0 - ${BELT_THROUGH.toFixed(2)}) * cloud.a * cloud.a) + stars, cloud.a);
+	vec3 radiance = light * cloud.a + belt * (1.0 - (1.0 - ${BELT_THROUGH.toFixed(2)}) * cloud.a * cloud.a) + stars;
+	float lowSky = 1.0 - smoothstep(0.06, 0.6, sinEl);
+	float haze = horizonMist * lowSky * (0.55 + 0.11 * drift + 0.055 * curl);
+	vec4 sky = mix(vec4(radiance, cloud.a), vec4(horizonLight, 1.0), haze);
+	// The shower lays a low grey ceiling over the blue. Breaks reappear
+	// as the water evaporates from the garden.
+	if (shower > 0.0) {
+		float bank = cloudLump(skyRay * 7.0) - 0.5;
+		float shade = 0.8 + bank * 0.52 + drift * 0.22 + curl * 0.12 - cloud.a * 0.18;
+		float dark = 1.0 - smoothstep(0.050, 0.21, horizonLight.g);
+		vec3 storm = mix(horizonLight, vec3(horizonLight.g), 0.42 - 0.34 * dark) * shade;
+		// In a night shower the distant ridge nearly dissolves into the cloud base.
+		storm *= 1.0 + lowSky * dark * 1.55;
+		sky = mix(sky, vec4(storm, 1.0), 0.88 * shower);
+	}
+	gl_FragColor = sky;
 }
 `;
 	}
@@ -1563,12 +1588,14 @@ void main(void) {
 		{ vertex: "villaCloud", fragment: "villaCloud" },
 		{
 			attributes: ["position", "uv"],
-			uniforms: ["worldViewProjection", "tint", "floorLight", "starLight", "moon", "moonPos", "moonAmp", "lumpMix", "underLight", "dayColour", "dayScatter", "sunAz", "sunLobe", "shadeMix", "skyShare", "beltLight", "beltAz", "beltLobe", "beltCrown", "washLight", "washMix", "nightShape"],
+			uniforms: ["worldViewProjection", "tint", "floorLight", "starLight", "moon", "moonPos", "moonAmp", "lumpMix", "underLight", "dayColour", "dayScatter", "sunAz", "sunLobe", "shadeMix", "skyShare", "beltLight", "beltAz", "beltLobe", "beltCrown", "washLight", "horizonLight", "shower", "horizonMist", "washMix", "nightShape"],
 			samplers: ["cloudMap", "starMap"],
 		}
 	);
 	mat.setTexture("cloudMap", tex);
 	mat.setTexture("starMap", starTex);
+	mat.setFloat("horizonMist", scene.fogMode === BABYLON.Scene.FOGMODE_NONE ? 0 : 1);
+	mat.setFloat("shower", 0);
 	// Seen from inside, and the canvas has two faces worth of cloud in it anyway.
 	mat.backFaceCulling = false;
 	// The coverage is in every texel's alpha, so the sky has to be blended against it pixel by pixel. The
@@ -1750,6 +1777,12 @@ void main(void) {
 			// them out with the haze. See WASH_K at the head of this file.
 			const wpk = Math.max(s.hemiD[0], s.hemiD[1], s.hemiD[2]) || 1;
 			const washLoud = CLOUD_LIGHT * WASH_SHARE * w * (1 - clamp01(s.night)) * wash;
+			// Hold a little cool skylight near the ridge even after the sun goes down.
+			mat.setColor3("horizonLight", new Color3(
+				0.048 + 0.78 * s.fog[0] * s.fog[0],
+				0.094 + 0.85 * s.fog[1] * s.fog[1],
+				0.145 + 1.06 * s.fog[2] * s.fog[2],
+			).scale(1.0 - s.night * 0.5));
 			// The wash's SHARE of the pixel, which is a different question from the air's light and has to be said
 			// separately: the night wants no air laid over the clouds at all, and getting that out of the LIGHT alone
 			// is impossible, because mixing toward nought is the same as multiplying by nought minus the share.

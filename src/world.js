@@ -180,24 +180,49 @@ export function buildLights(scene, sun, { mapSize = 2048, filter = "medium", blu
 	return { light, hemi, bounce, shadows };
 }
 
+// Fog goes on the lit surface, before bloom and tone mapping. Keeping the calculation
+// here also puts the right depth on a leaf, the water behind it and the pool reflection.
+const valleyFog = `
+#ifdef FOG
+	float pathLength = length(vFogDistance);
+	float clearRadius = vFogInfos.y;
+	if (pathLength > clearRadius) {
+		// Integrate an exponential layer along the line of sight. A horizontal view at
+		// water level crosses more damp air than a view from above the palms.
+		float eyeHeight = max(vEyePosition.y, 0.0);
+		float groundHeight = max(vPositionW.y, 0.0);
+		float rise = (groundHeight - eyeHeight) * 0.08;
+		float airAtEye = exp(-0.08 * eyeHeight);
+		float layer = abs(rise) < 0.001 ? airAtEye : (airAtEye - exp(-0.08 * groundHeight)) / rise;
+		float path = (pathLength - clearRadius) * smoothstep(clearRadius, vFogInfos.z, pathLength);
+		float depth = vFogInfos.w * path * (0.52 + 0.53 * layer);
+
+		// The damp air pools in hollows below the treetops. Let its upper edge
+		// wander in world space so it holds still when the visitor turns.
+		vec2 grove = vPositionW.xz;
+		float bank = 10.0 + 3.4 * sin(dot(grove, vec2(0.08, 0.13)))
+			+ 1.8 * sin(dot(grove, vec2(-0.21, 0.05)));
+		float mist = smoothstep(44.0, 108.0, pathLength) *
+			(1.0 - smoothstep(bank - 6.0, bank + 13.0, groundHeight));
+		float transmission = exp(-depth - mist * 0.26);
+		vec3 airLight = vFogColor * (1.0 + mist * 0.3);
+		finalColor.rgb = mix(airLight, finalColor.rgb, transmission);
+	}
+#endif
+`;
+
 export function buildFog(scene) {
+	const shaders = BABYLON.Effect.ShadersStore;
+	const marker = "#include<fogFragment>(color,finalColor)";
+	// Only the Villa's PBR pass changes. The sky and the museum opt out of fog.
+	if (shaders.pbrPixelShader.includes(marker)) {
+		shaders.pbrPixelShader = shaders.pbrPixelShader.replace(marker, valleyFog);
+	}
 	scene.fogMode = Scene.FOGMODE_EXP2;
-	// Haze with GREEN in it, and the whole of the argument for these bytes is a subtraction.
-	//
-	// At 140 m the far ridge came out of the browser at (89,99,100) — slate — and with the fog switched off
-	// the very same pixel came out (13,42,18): so three parts in four of everything out there is fog, and
-	// the fog's own colour, solved out of those two numbers, was (191,189,207). A pale lavender board,
-	// brighter than the sky at the horizon (150,204,224) in its own blue and with no green in it whatever.
-	// No shape can survive being seen through that, which is why four sessions of reshaping the ridge —
-	// domes, then a band of quads, then crowns, then cards — kept being told it looked like rock.
-	//
-	// What haze has to be is the sky at the horizon, a little dimmed, and the horizon sky here is a blue
-	// with green in it; these bytes put the ridge at (68,91,63) at 140 m and the hills at (114,136,103) at
-	// 240 m, which is the ladder the notes have always asked for: each step paler and bluer than the last,
-	// each one under the sky, none of them blue OVER green. (`tools/bandtest.json`, and it prints the sky
-	// beside them so the two can be compared without believing this comment.)
-	scene.fogColor = new Color3(0.52, 0.62, 0.5);
-	scene.fogDensity = 0.005;
+	scene.fogStart = 7;
+	scene.fogEnd = 57;
+	scene.fogColor = new Color3(0.62, 0.69, 0.73);
+	scene.fogDensity = 0.011;
 	scene.clearColor = new Color4(0.55, 0.6, 0.62, 1);
 }
 
@@ -802,44 +827,28 @@ export function buildDistance(scene, mats, { env = 1, slope = 1 } = {}) {
 	// keep a crown from being see-through.
 	const belt = cardRank("jungleBelt", nearSpots, mats.jungle, { seed: 907, cover: 1.85 });
 
-	// The far rank: a wood on a rise, and NOT a second row of crowns.
-	//
-	// It used to be exactly that — the same card crowns at two metres and a half to a repeat, standing
-	// twenty-six to fifty-two metres beyond the hedge — and a browser photographed it as torn paper
-	// (`pictures/s46-farrank.png`, the west lawn at fov 0.4: a spire of green shards where the tallest
-	// crown was, and ragged sails either side of the sala). The reason is arithmetic. A crown there is six
-	// to eleven metres across, and a card is a third of that, so the outline steps about in pieces two to
-	// four metres across; forty metres off, one of those steps is fifty pixels of straight edge with a
-	// hole behind it. Near in, at nine to twenty metres, the same card is a leaf cluster and reads as
-	// leaf; out there it reads as geometry. Nothing about the paint could pay for that, and no amount of
-	// `cover` will, because the holes are the silhouette and not the inside.
-	//
-	// So the far rank is built the way the far tree line is built — one mass with an edge (`skylineBand`
-	// below) — at three times the nearness, which sets every number on it: the edge steps at the size of a
-	// stand, a clump and one crown (three wavelengths, and no finer, because a wave shorter than three
-	// samples of the step comes out a saw and not a crest), the mass stands 7-15 m up, and it wears
-	// `farCanopyCanvas` at twelve metres to a repeat — crowns six to twelve metres across, which is the size
-	// a head of a far tree actually IS at that distance, and the thing the leaf canvas could not say. This
-	// also takes twenty-nine thousand alpha-tested triangles out of every frame and puts two thousand back
-	// in, which at the frame rate this sandbox has is worth having in its own right.
-	//
-	// The height came DOWN from 13-27 m, and it stands thirty-odd metres further out than it did, and both
-	// are a picture and not a preference. Measured off the live scene, the rank used to top out at 23 m on a
-	// ring sixty metres from the middle of the garden: twenty-one degrees of sky from the pool edge, which is
-	// above the top of a standing frame. `tools/cover.js` on the pool view said what that did: the rank took
-	// 21.8% of the frame, painted (31,48,17) — the darkest large thing in the top of the picture — and the
-	// pale, hazy far ridge behind it (`farBelt`, tops at 41 m, painted (77,101,72) once the fog has hold of
-	// it) took NONE of it. The four-step depth ladder this file promises in its header was being drawn as two
-	// steps and a dark ceiling: the third and fourth steps were hidden BEHIND the second, because the second
-	// was the tallest thing out there. Aerial perspective was upside down.
-	//
-	// So: 7-15 m on a ring sixty-eight metres out is nine to twelve degrees of sky, the ridge behind it
-	// keeps its head at seventeen to nineteen, and the ladder reads near-dark crown, mid wood, pale ridge,
-	// sky — which is what a photograph of a walled garden actually shows.
+	// At flight height the eye can see the ground between the hedge and the hills.
+	// Fill that gap with taller trees in loose stands, keeping the valley dips open.
+	const forest = [];
+	const treeRandom = randomGenerator(725);
+	for (const offset of [15, 24, 32]) {
+		const bounds = hedgeHalf.map($_ => $_ + offset);
+		for (const spot of ringRound(treeRandom, 72, hedgeCentre, bounds, 5)) {
+			const stand = groundNoise(spot.x, spot.z, 19, 337);
+			const width = 6 + 6 * treeRandom();
+			const height = 3.5 + 7 * stand + 3 * treeRandom();
+			forest.push({ ...spot, width, height });
+		}
+	}
+	const trees = cardRank("forest", forest, mats.jungle, { cluster: 2.7, seed: 914, cover: 1.75 });
+	meshes.push(trees);
+
+	// Keep the back of the wood low enough to see both ridges from the pool.
+	// A continuous canopy behind the loose stands closes gaps at ground level.
 	const beltHigh = skylineBand(scene, mats.jungleFar, "jungleHighBelt", {
 		centre: hedgeCentre,
 		half: [hedgeHalf[0] + 34, hedgeHalf[1] + 32],
-		step: 1,
+		step: 0.125,
 		spread: 11,
 		low: 7,
 		high: 15,
@@ -926,7 +935,7 @@ export function buildDistance(scene, mats, { env = 1, slope = 1 } = {}) {
 	const far = skylineBand(scene, mats.farTree, "farBelt", {
 		centre: hedgeCentre,
 		half: [116, 106],
-		step: 0.75,
+		step: 0.25,
 		spread: 16,
 		low: 22,
 		high: 40,
@@ -977,81 +986,22 @@ export function buildDistance(scene, mats, { env = 1, slope = 1 } = {}) {
 		// the sun and stands near enough for one stand of trees to differ in light from the next.
 		tone: [0.88, 0.20],
 	});
-	// The haze on this band is painted into it and not sprayed over it, and that is the last half of the
-	// fault this session went to the root of. Measured: with the material's colour, pattern and self-glow
-	// all set to black, the far ridge still painted rgb(72,93,66) at 150 m — the scene's haze on its own,
-	// and that was eighty-five per cent of the pixel. Everything the band wears — the canopy, the slopes,
-	// the ramp of haze at its foot, the difference between one wood and the next — has to live in the
-	// remaining fifteen per cent, which is why nine sessions of painting it came back flat.
-	//
-	// So the band stands outside the scene's fog and carries its own haze in its colour: a pale, greyed,
-	// slightly cool green (`farTree` in materials.js), lit by the sky it can see. The difference a picture can
-	// make out went from 9.3 points of spread across 270 pixels of frame to 34.1, the mean came back to the
-	// point of a point off where the ladder of greens wants it, and the foot of the ridge still goes paler than
-	// its crest — which the scene's fog could never do, because the foot and the crest are a metre apart in
-	// distance and a world apart in haze.
-	//
-	// What it costs: the band takes the hour's colour through the sky it can see (the cube drawn at the start)
-	// and not through the fog, and it darkens with the hour since the light goes with it — at night a far ridge
-	// SHOULD be a black edge on a black sky. The haze's own light is put back by the day cycle every frame
-	// (`hazeLend` on `mats.farTree`, `RIDGE_HAZE` in src/daylight.js), which is how the ridge gets its cool
-	// slate at half past five, its cold grey mass under a rose sky at twenty to seven, and its blue silhouette
-	// under the moon.
-	far.applyFog = false;
-	// And the sun's own beam is taken off this one mesh, which is the other half of standing outside the haze.
-	// Measured at half past five with the band out of the fog: the stretch of ridge that faces the sun came out
-	// at L157 in `pictures/1026-eastlawn.png` against L84 for the stretch that does not, in `1021-west.png` —
-	// a factor of two between two pieces of one ridge at one distance, and half of it was the direct beam
-	// (asked with `?sun=0` that same ridge fell to L121). Haze is an equaliser as well as a whitener, and this
-	// band keeps its pattern by not wearing it, so the equaliser has to come back another way: a hillside a
-	// hundred and thirty metres out is lit by the dome of the sky it stands under, which is what the
-	// environment cube and the hemisphere hold, and the disk of the sun is the part a haze takes off first.
-	// The slopes still shade, because a face tipped into the sky and a face tipped into the ground do not take
-	// the same amount of it.
-	//
-	// After it, the same two windows read L144 and L92 instead of 157 and 84: closer, and the ridge's mean was
-	// put back on its rung by the sky (`farTree`'s environmentIntensity) with the broad tone kept narrow so that
-	// no flank is sprayed to nothing. Some compass inequality stays, and it should: a wood is lighter on one
-	// side of a valley than the other. What is gone is the factor of two — `tools/ladder.js` now reads the two
-	// stretches of the same rung at L 104 and L 111 on the west stand and 102 to 132 on the east, at one hour
-	// and one distance. The sunward stretch is still the loud one, and `?ridgeenv=` says how much of that is
-	// the sky's cube: the same stretch falls eleven points when the cube is halved, which is why the whole
-	// band's share of it came down from 5.6 to 2.6 in `src/materials.js`.
+	// Both ridges pick up the same valley haze as the foreground. Diffuse skylight
+	// carries the shape of their slopes through it, without a hard sunlit edge.
 	for (const light of scene.lights) {
 		if (light instanceof DirectionalLight) light.excludedMeshes.push(far);
 	}
 	meshes.push(far);
 
-	// ---- the ridge behind the ridge (`ridgeFarBand`)
-	//
-	// The ladder this file promises in its header is four depths, each paler and bluer than the one in front of
-	// it. Three had been built — the near dark wood, the pale wood on the far ridge, and the sky — and the eye
-	// got one hard outline out of it. A ridge that is the last thing in the world has nowhere left to be, and a
-	// skyline of one edge is a flat: the fault has been on the list as "the distant hills are a flat silhouette"
-	// for six sessions, and no amount of painting the one band could mend the fact that behind it there was
-	// nothing but sky.
-	//
-	// So: one more curtain, sixty metres further out and twenty taller, standing a degree or two of sky above
-	// the first where its own waves let it. Three things keep it from reading as a second flat laid behind the
-	// first:
-	//
-	//   it is paler than the band in front and bluer, and it is paler because of the sky's light LENT over it
-	//     (`hazeLend` 1.6 on `mats.ridgeFar`) and not because it was painted pale — see that material for why
-	//     the distinction matters;
-	//   its edge works at longer wavelengths only. Nothing finer than twelve metres of ring here: at that
-	//     distance a crown is under the size a curtain can carry, and the last band that forgot this came back
-	//     as a range of green mountains;
-	//   its broad tone is the narrowest of the three bands (0.94 to 1.08 against the far wood's 0.88 to 1.08),
-	//     because haze is an equaliser: stands of different trees a hundred and eighty metres off do not differ
-	//     by half as much as they do at a hundred and thirty, and a ridge behind a ridge that is more contrasty
-	//     than the one in front of it is a stuck-on flat in a week.
+	// Beyond the first ridge the valley rises in longer folds with less contrast.
+	// Let the peaks through in a few places, leaving the lower intervening saddles.
 	const ridgeFar = skylineBand(scene, mats.ridgeFar, "ridgeFarBand", {
 		centre: hedgeCentre,
 		half: [176, 164],
-		step: 1.1,
+		step: 0.50,
 		spread: 24,
-		low: 34,
-		high: 64,
+		low: 30,
+		high: 79,
 		// One hundred and thirty metres of ridge to a repeat. At ninety — the number in front of it — the same
 		// canvas repeats five times across a wide view out there, and five alike shapes in one line is the
 		// thing the eye is built to notice.
@@ -1070,7 +1020,6 @@ export function buildDistance(scene, mats, { env = 1, slope = 1 } = {}) {
 		haze: 1,
 		tone: [0.94, 0.14],
 	});
-	ridgeFar.applyFog = false;
 	for (const light of scene.lights) {
 		if (light instanceof DirectionalLight) light.excludedMeshes.push(ridgeFar);
 	}
@@ -1161,6 +1110,11 @@ function skylineBand(scene, mat, name, { centre, half, step = 3, spread = 16, lo
 		// an alias is regular by construction.
 		let top = low;
 		for (const [wave, weight, seedAt] of waves) top += (high - low) * weight * groundNoise(x, z, wave, seed + seedAt);
+		// Crowns break up the skyline. Use the unwarped ring for these short
+		// wavelengths to avoid stretching them around each bend in the hillside.
+		const crowns = groundNoise(p.x, p.z, 1.8, seed + 71) - 0.5;
+		const leaves = groundNoise(p.x, p.z, 0.44, seed + 73) - 0.5;
+		top += 1.75 * crowns + 0.74 * leaves;
 		return { x, z, top };
 	});
 
@@ -1293,18 +1247,8 @@ function skylineBand(scene, mat, name, { centre, half, step = 3, spread = 16, lo
 		mesh.setVerticesData(VertexBuffer.NormalKind, nrm, true);
 	}
 
-	// ---- the haze that pools at the foot of a ridge (`haze`)
-	//
-	// The scene's fog cannot do this: it mixes by distance alone, and the foot of the band and its crest
-	// are a metre or two apart in distance, so the fog paints the two of them the same. Real haze lies
-	// down in the ground and thins as you go up it, which is why the bottom of a far ridge goes pale and
-	// its crest keeps its own colour and its edge against the sky. So it is a vertex ramp: every quad's
-	// two bottom corners take the haze and its two top corners take the crest, and the rasteriser draws
-	// the line between them. Smooth, free, and it cannot stripe because there is nothing to stripe with.
-	//
-	// Three numbers, as multiples of the light already there: `foot` what the bottom of the band is worth,
-	// `crest` the top, and the third channel is lifted hardest at the foot because haze is the sky, and
-	// the sky is blue.
+	// Tint the shaded foot of the ridge cool and its sunlit crest a little warmer.
+	// This terrain colour remains visible through the valley fog.
 	if (haze) {
 		const [f, c] = Array.isArray(haze) ? haze : [[0.86, 0.95, 1.12], [1.02, 1.0, 0.92]];
 		const pos = mesh.getVerticesData(VertexBuffer.PositionKind);
