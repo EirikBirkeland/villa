@@ -1033,7 +1033,7 @@ function boot() {
 		shark = buildShark(scene, mats, {
 			...pool.bounds,
 			splash: pool.splash,
-			visitor: () => camera.position,
+			visitor: () => pinned || walk.flying() || (museum && museum.inside()) ? null : walk.feet(),
 		}, {
 			onBite: ({ power }) => {
 				// A hard bite is a knock and a red sight; a snap that came up short of the boot is a shake of
@@ -1042,6 +1042,13 @@ function boot() {
 				sting = Math.max(sting, 0.35 + power * 0.5);
 			},
 		});
+		if (shadows) {
+			const { body, belly, fins } = shark.shark;
+			for (const mesh of [body, belly, fins]) {
+				mesh.castShadow = true;
+				shadows.addShadowCaster(mesh);
+			}
+		}
 	}
 	// A stopped clock for the creatures, so a camera can be aimed at a place they are actually in.
 	// (`still` itself is asked once, up by the shadow map, and every clock below reads that one.)
@@ -1853,6 +1860,7 @@ function setupWalking(ground, { wantLock, hourOf, splash }) {
 		fly: changeFlight,
 		flying: () => flying,
 		crouched: () => crouched,
+		feet: () => ({ x: camera.position.x, y: feet, z: camera.position.z }),
 		step(delta) {
 			const ahead = pressed(["KeyW", "ArrowUp"]) ? 1 : 0;
 			const back = pressed(["KeyS", "ArrowDown"]) ? 1 : 0;

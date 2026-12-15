@@ -2,7 +2,8 @@
 // Each one is a physically based material built from a painted canvas pattern, so no surface
 // in the Villa is a single flat colour.
 
-import { texture, citrusLeafCanvas, bumpCanvas, blueCheeseCanvas, grassCanvas, paverCanvas, poolTileCanvas, plasterCanvas, teakCanvas, roofTileCanvas, palmBarkCanvas, palmBladeCanvas, bananaBladeCanvas, stalkCanvas, bushCanvas, bushEdgeCanvas, bushClusterCanvas, tuftAtlasCanvas, clothCanvas, cushionCanvas, copingCanvas, museumStoneCanvas, poolWaterCanvas, causticsCanvas, rippleCanvas, hedgeCanvas, canopyClusterCanvas, canopyAtlas, farCanopyCanvas, farRidgeCanvas, greyNoiseCanvas, bumpFromCanvas, timberCanvas, terracottaCanvas, rockCanvas, soilCanvas, gravelCanvas, rugCanvas, butterflyWingCanvas, cockroachCanvas, lilyPadCanvas, rippleRingCanvas, koiCanvas, sharkSkinCanvas, bloodCanvas, geckoSkinCanvas, royalCoinCanvas, puffCanvas, flashCanvas, smokeCanvas, ringCanvas, streakCanvas } from "./textures.js";
+import { texture, citrusLeafCanvas, bumpCanvas, blueCheeseCanvas, grassCanvas, paverCanvas, poolTileCanvas, plasterCanvas, teakCanvas, roofTileCanvas, palmBarkCanvas, palmBladeCanvas, bananaBladeCanvas, stalkCanvas, bushCanvas, bushEdgeCanvas, bushClusterCanvas, tuftAtlasCanvas, clothCanvas, cushionCanvas, copingCanvas, museumStoneCanvas, poolWaterCanvas, causticsCanvas, rippleCanvas, hedgeCanvas, canopyClusterCanvas, canopyAtlas, farCanopyCanvas, farRidgeCanvas, greyNoiseCanvas, bumpFromCanvas, timberCanvas, terracottaCanvas, rockCanvas, soilCanvas, gravelCanvas, rugCanvas, butterflyWingCanvas, cockroachCanvas, lilyPadCanvas, rippleRingCanvas, koiCanvas, bloodCanvas, geckoSkinCanvas, royalCoinCanvas, puffCanvas, flashCanvas, smokeCanvas, ringCanvas, streakCanvas } from "./textures.js";
+import { reefSkin } from "./reef-skin.js";
 import { firedClay } from "./ginger-jar.js";
 import { materials as frogMaterials } from "../models/frog-propworkbench.js";
 import { materials as catMaterials } from "../models/cat-propworkbench.js";
@@ -1942,55 +1943,25 @@ export function createMaterials(scene) {
 	mats.koiEye.specularIntensity = 0.12;
 	mats.koiEye.emissiveColor = new Color3(0.02, 0.019, 0.017);
 
-	// The shark that lives in the pool (`src/shark.js`). Five surfaces: the countershaded skin, the fins,
-	// the dark inside of the mouth, the teeth and the eyes — and two more for the blood it leaves.
-	//
-	// The skin carries its own picture the way the koi's does: the loft in `src/loft.js` maps u along the
-	// animal and v round it, so the canvas IS the shark and no `pattern` is asked for. The countershading —
-	// dark above, white below, and the break between them a line and not a gradient — is painted into it,
-	// along with the five gill slits and the lateral line, because those are the marks that say SHARK at two
-	// metres and a plain grey tube does not.
-	mats.sharkSkin = pbr(scene, "sharkSkin", { roughness: 0.44, environmentalIntensity: 0.55 });
-	mats.sharkSkin.albedoTexture = texture(scene, sharkSkinCanvas(256, { seed: 91 }), { name: "shark skin", scale: 1 });
-	// The same small emissive the koi wear, and for the same reason: the animal is seen THROUGH the pool's
-	// film, which takes about half of what it is shown. Nothing paid back is a brown smudge; the whole thing
-	// paid back is a sticker. This is about a fifth.
-	mats.sharkSkin.emissiveTexture = mats.sharkSkin.albedoTexture;
-	mats.sharkSkin.emissiveColor = new Color3(0.13, 0.135, 0.13);
-	// Wet skin, not oiled: a shark is slick but it is not varnished, and at a full sheen the back came back
-	// the colour of the water out of the sky cube.
-	mats.sharkSkin.specularIntensity = 0.32;
-	// The loft is built by hand and a hand-built tube can be wound either way round, so both faces are drawn
-	// and the library is asked to light whichever one is showing.
-	mats.sharkSkin.backFaceCulling = false;
-	mats.sharkSkin.twoSidedLighting = true;
-	// A faint dermal relief off the same canvas: shark skin is sandpaper, and the grain is what stops the
-	// back being one flat tone of light when it is a dark shape under a bright surface.
-	mats.sharkSkin.bumpTexture = texture(scene, bumpFromCanvas(sharkSkinCanvas(128, { seed: 91 }), 8), { name: "shark skin bump", scale: 1, gamma: false });
-	mats.sharkSkin.bumpTexture.level = 0.22;
-	// The fins: a shade darker than the back, and thinner-looking, so a dorsal cutting the surface reads as
-	// a blade and not as a second body. Drawn from both sides because a fin turns edge-on a hundred times a
-	// minute and a culled fin is a shark with half its tail missing.
-	mats.sharkFin = pbr(scene, "sharkFin", { roughness: 0.4, environmentalIntensity: 0.5 });
-	mats.sharkFin.albedoColor = paint([48, 62, 70]);
-	mats.sharkFin.emissiveColor = new Color3(0.028, 0.034, 0.038);
+	// Blacktip reef shark. The fins carry their bands and tips as vertex colours.
+	mats.sharkSkin = reefSkin(scene, LIGHT_SLOTS);
+	mats.sharkFin = pbr(scene, "sharkFin", { roughness: 0.62, environmentalIntensity: 0.55 });
+	mats.sharkFin.albedoColor.setAll(1);
+	mats.sharkFin.emissiveColor.set(0.012, 0.014, 0.016);
+	mats.sharkFin.specularIntensity = 0.09;
 	mats.sharkFin.backFaceCulling = false;
 	mats.sharkFin.twoSidedLighting = true;
-	mats.sharkFin.specularIntensity = 0.26;
-	// The inside of the mouth: as near black as anything in this Villa, with a red in it so that an open
-	// mouth at arm's length is a wound and not a hole punched in the drawing. Both faces, because the gullet
-	// is a tube inside a tube and which of its walls is showing depends on how far the jaw has dropped.
+	mats.sharkSlit = pbr(scene, "sharkSlit", { roughness: 0.8, environmentalIntensity: 0.12 });
+	mats.sharkSlit.albedoColor = paint([37, 32, 30]);
+	mats.sharkSlit.specularIntensity = 0.015;
+	mats.sharkSlit.backFaceCulling = false;
+	mats.sharkIris = pbr(scene, "sharkIris", { roughness: 0.48, environmentalIntensity: 0.38 });
+	mats.sharkIris.albedoColor = paint([155, 131, 86]);
+	mats.sharkIris.specularIntensity = 0.12;
 	mats.sharkMouth = pbr(scene, "sharkMouth", { roughness: 0.85, environmentalIntensity: 0.12 });
-	// And no specular at all, which is the part that mattered. A wet palate does shine, but a cone of light on
-	// a surface this small, seen from a visitor's height, is a white coin in the middle of a dark mouth and it
-	// is the only thing anybody sees — the first pictures of an open mouth were a red ball with a rivet in it.
-	// Flesh inside an animal is matte beside skin.
 	mats.sharkMouth.specularIntensity = 0;
-	// Lit a shade more than the first cut: the throat is what an open mouth is looked AT, and a throat that is
-	// pure black reads as a hole punched in the drawing rather than as the inside of an animal. Still the
-	// darkest thing in the Villa, but with red in it now that survives the pool's film.
-	mats.sharkMouth.albedoColor = paint([64, 17, 21]);
-	mats.sharkMouth.emissiveColor = new Color3(0.055, 0.013, 0.016);
+	mats.sharkMouth.albedoColor = paint([128, 52, 56]);
+	mats.sharkMouth.emissiveColor.set(0.004, 0.001, 0.002);
 	mats.sharkMouth.backFaceCulling = false;
 	mats.sharkMouth.twoSidedLighting = true;
 	// The teeth: bone, not porcelain. Enamel is warm, it is not white-white, and it takes a soft sheen; a
@@ -1999,13 +1970,15 @@ export function createMaterials(scene) {
 	mats.sharkTooth = pbr(scene, "sharkTooth", { roughness: 0.34, environmentalIntensity: 0.4 });
 	mats.sharkTooth.albedoColor = paint([226, 219, 198]);
 	mats.sharkTooth.emissiveColor = new Color3(0.05, 0.048, 0.041);
-	mats.sharkTooth.specularIntensity = 0.4;
+	mats.sharkTooth.specularIntensity = 0.15;
+	mats.sharkTooth.backFaceCulling = false;
+	mats.sharkTooth.twoSidedLighting = true;
 	// The eyes: black, and low and wide on the head. A shark's eye has no white in it and no lid; the only
 	// thing it has that a bead has not is that it is not quite a sphere.
 	mats.sharkEye = pbr(scene, "sharkEye", { roughness: 0.18, environmentalIntensity: 0.8 });
 	mats.sharkEye.albedoColor = paint([16, 15, 16]);
 	mats.sharkEye.emissiveColor = new Color3(0.012, 0.012, 0.013);
-	mats.sharkEye.specularIntensity = 0.7;
+	mats.sharkEye.specularIntensity = 0.27;
 	// The gecko (`src/gecko.js`): a palm of lizard on the villa wall at night. The skin is the animal's own
 	// protection — the colour of old plaster with rust on it — and the wall it lives on is old plaster, so the
 	// skin is held a shade darker and warmer than the plaster and the EYES are what gets found. A gecko in this
@@ -2332,6 +2305,33 @@ export function createMaterials(scene) {
 	mats.museWater.bumpTexture = mats.pondWater.bumpTexture;
 	if (mats.museWater.bumpTexture) mats.museWater.bumpTexture.level = 0.35;
 	mats.museWater.backFaceCulling = false;
+
+	// The blacktip is seen through the long side of its tank. A pale bed
+	// catches the same moving caustics as the pool and silhouettes the fins.
+	mats.reefBed = pbr(scene, "reefBed", { roughness: 0.85, pattern: 0.6, environmentalIntensity: 0.15 });
+	mats.reefBed.albedoTexture = mats.streamEarth.albedoTexture;
+	mats.reefBed.albedoColor.set(0.46, 0.77, 0.79);
+	mats.reefBed.emissiveTexture = mats.reefBed.albedoTexture;
+	mats.reefBed.emissiveColor.set(0.98, 1.86, 2.32);
+	mats.reefBed.reflectivityColor.setAll(0.17);
+	mats.reefBed.microSurface = 0.16;
+	mats.reefBed.specularIntensity = 0.04;
+	mats.reefGlass = pbr(scene, "reefGlass", { roughness: 0.16, alpha: 0.058, environmentalIntensity: 0.13 });
+	mats.reefGlass.specularIntensity = 0;
+	mats.reefGlass.microSurface = 0.4;
+	mats.reefGlass.emissiveColor.set(0.01, 0.06, 0.08);
+	mats.reefWater = pbr(scene, "reefWater", { roughness: 0.32, alpha: 0.25, environmentalIntensity: 0.24 });
+	mats.reefWater.albedoColor = paint([54, 138, 151]);
+	mats.reefWater.bumpTexture = mats.pondWater.bumpTexture;
+	mats.reefWater.specularIntensity = 0.12;
+	mats.reefWater.microSurface = 0.38;
+	mats.reefWater.emissiveColor.set(0.014, 0.09, 0.14);
+	mats.reefGrass = pbr(scene, "reefGrass", { roughness: 0.88, environmentalIntensity: 0.18 });
+	mats.reefGrass.specularIntensity = 0.04;
+	mats.reefGrass.reflectivityColor.setAll(0.24);
+	mats.reefGrass.backFaceCulling = false;
+	mats.reefGrass.twoSidedLighting = true;
+	mats.reefGrass.emissiveColor.set(0.005, 0.023, 0.01);
 
 	// The inside of a tank: dark slate on the floor and the far wall, so a fish is seen against dark and
 	// not against a white box. A white-walled tank is an aquarium at a pet shop.
