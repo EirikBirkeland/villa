@@ -30,6 +30,7 @@ uniform mat4 fromCamera, toSun;
 uniform vec2 slope, drift;
 uniform vec3 lightDirection, skylight, sunlightColor;
 uniform float density, lowMist, moonlight;
+uniform vec4 torch;
 
 vec2 droplets(vec3 p) {
 	// The villa interior stays clear. The dampest air is over the koi pond,
@@ -75,7 +76,7 @@ void main() {
 	float stride = reach / float(${samples});
 	vec3 start = (toSun * vec4(eye, 1.)).xyz * 0.5 + 0.5;
 	vec3 along = (mat3(toSun) * ray) * 0.5;
-	float total = 0., lit = 0., low = 0.;
+	float total = 0., lit = 0., low = 0., beam = 0.;
 	for (int i = 0; i < ${samples}; i++) {
 		float d = (float(i) + jitter) * stride;
 		vec3 p = eye + ray * d;
@@ -90,18 +91,24 @@ void main() {
 		float outside = smoothstep(0.45, 0.5, max(max(edge.x, edge.y), edge.z));
 		lit += air * mix(shade, 0.5, outside);
 		total += air;
+		if (torch.w > 0.0) {
+			vec3 fromLamp = p - torch.xyz;
+			float angle = dot(normalize(fromLamp), fromCamera[2].xyz);
+			beam += air * smoothstep(0.90, 0.986, angle) / (1.0 + 0.24 * dot(fromLamp, fromLamp));
+		}
 	}
 	float facing = max(0., dot(lightDirection, ray));
 	float phase = 0.15 + 1.36 * pow(facing, 5.0) + 2.2 * pow(facing, 42.0);
 	float opacity = 1.0 - exp(-total * stride * density);
 	vec3 scatter = skylight + (sunlightColor * lit * phase + vec3(0.093, 0.11, 0.134) * low) / max(total, 0.001);
 	opacity *= 1.0 - smoothstep(16., 42., eye.y);
-	gl_FragColor = vec4(mix(color.rgb, scatter * moonlight, opacity), color.a);
+	vec3 reflected = vec3(1., 0.93, 0.79) * beam * stride * torch.w;
+	gl_FragColor = vec4(mix(color.rgb, scatter * moonlight, opacity) + reflected, color.a);
 }
 `;
 }
 
-export function lightInAir(scene, camera, shadows, day, { strength, samples }) {
+export function lightInAir(scene, camera, shadows, day, { strength, samples, flashlight }) {
 	const engine = scene.getEngine();
 	if (strength <= 0 || !scene.shadowsEnabled || engine.webGLVersion < 2 ||
 		!shadows.usePercentageCloserFiltering || !engine.getCaps().textureHalfFloatRender) return null;
@@ -111,7 +118,7 @@ export function lightInAir(scene, camera, shadows, day, { strength, samples }) {
 	const pass = new PostProcess("gardenAir", "gardenAir", {
 		engine, size: 1, textureType: Constants.TEXTURETYPE_HALF_FLOAT,
 		samplingMode: Texture.NEAREST_SAMPLINGMODE,
-		uniforms: ["fromCamera", "toSun", "slope", "drift", "lightDirection", "skylight", "sunlightColor", "density", "lowMist", "moonlight"],
+		uniforms: ["fromCamera", "toSun", "slope", "drift", "lightDirection", "skylight", "sunlightColor", "density", "lowMist", "moonlight", "torch"],
 		samplers: ["gardenDepth", "billows", "sunlight"],
 	});
 	// Scatter in linear light, before the display curve. Use the same depth
@@ -138,6 +145,13 @@ export function lightInAir(scene, camera, shadows, day, { strength, samples }) {
 
 		const { night, sun, hour, moonlight } = day.state;
 		effect.setFloat("moonlight", moonlight);
+		if (flashlight && flashlight.lit) {
+			const { light, dust } = flashlight;
+			const { x, y, z } = light.position;
+			effect.setFloat4("torch", x, y, z, dust * light.intensity / flashlight.lamp);
+		} else {
+			effect.setFloat4("torch", 0, 0, 0, 0);
+		}
 		const dawn = Math.exp(-(((hour - 6.2) / 1.42) ** 2));
 		const evening = Math.exp(-(((hour - 18.8) / 1.34) ** 2));
 		const warmth = dawn + evening;

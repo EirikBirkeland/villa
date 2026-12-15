@@ -1099,7 +1099,7 @@ function boot() {
 	// whether or not there is a gun, because the garden at midnight is the reason to be out in it.
 	let flashlight = null;
 	if (dial("flash", 1) > 0) {
-		flashlight = buildFlashlight(scene, mats, { camera, shadows });
+		flashlight = buildFlashlight(scene);
 		const flashHeld = new Set();
 		window.addEventListener("keydown", (event) => {
 			if (event.code !== "KeyF") return;
@@ -1316,6 +1316,7 @@ function boot() {
 	});
 	day.set(day.hour);
 	const air = isNewAir && !switches.has("nofog") ? lightInAir(scene, camera, shadows, day, {
+		flashlight,
 		strength: dial("mist", 1),
 		samples: Math.max(8, Math.min(64, Math.round(dial("airsamples", 32)))),
 	}) : null;
@@ -1480,7 +1481,7 @@ function boot() {
 		// the day happens to be running would be a mark nobody could aim at.
 		if (gun) gun.animate(delta);
 		if (launcher) launcher.animate(time, delta);
-		if (flashlight) flashlight.step();
+		if (flashlight) flashlight.step(delta * 1000);
 		// The Museum is wound whether or not anybody is standing in it: its animals are alive down there and
 		// a visitor arriving by key should find the shark mid-cruise and not frozen at the door.
 		if (museum) museum.animate(still ? 0 : time, still ? 0 : delta);

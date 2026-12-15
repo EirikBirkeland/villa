@@ -77,16 +77,9 @@ const light = () =>
 		const l = window.__villa.scene.getLightByName("flashlight");
 		return l ? { intensity: +l.intensity.toFixed(2), range: l.range, angle: +l.angle.toFixed(2) } : null;
 	});
-// The cone of dust hidden and shown. Hidden by making the mesh invisible and not by disabling the lamp's
-// transform: the beam's parent is switched off when the torch is off, and a mesh left invisible would stay
-// invisible next time the torch was lit.
-const hideCone = (yes) =>
-	p.evaluate(
-		(yes) => {
-			for (const m of window.__villa.scene.meshes) if (m.name === "flashlightCone") m.isVisible = !yes;
-		},
-		yes,
-	);
+const hideCone = yes => p.evaluate(hidden => {
+	window.__villa.flashlight.dust = hidden ? 0 : 0.0035;
+}, yes);
 const shoot = async (label, file) => {
 	await p.waitForTimeout(1300);
 	await p.screenshot({ path: file });
@@ -110,14 +103,14 @@ for (const [name, view] of Object.entries(VIEWS)) {
 	await hideCone(true);
 	await p.evaluate(() => {
 		const f = window.__villa.flashlight;
-		f.lamp = 8;
-		f.dust = 0.08;
+		f.lamp = 1560;
+		f.dust = 0.007;
 	});
-	await shoot("   driven hard (8, 0.08)", `/tmp/s112-${name}-hard.png`);
+	await shoot("   driven hard (1560, 0.007)", `/tmp/s112-${name}-hard.png`);
 	await p.evaluate(() => {
 		const f = window.__villa.flashlight;
-		f.lamp = 4;
-		f.dust = 0.03;
+		f.lamp = 780;
+		f.dust = 0.0035;
 	});
 	// Off with the same key, and once more, to show it is a switch and not a one-way.
 	await p.keyboard.press("KeyF");
