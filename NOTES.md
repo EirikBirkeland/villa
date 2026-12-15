@@ -2,6 +2,14 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-16 — v0.193.0
+
+The 5090 showed separate ridges after rain and a clear warm house from the dark pond.
+The shelf sculpture stays. The living Astra candidate is at inspect.html?obj=ravenastra or ?raven=astra.
+The comparison page keeps the view, hour, flight and mute state across reloads.
+Change src/preview.txt after a tested pass to refresh the development preview. A release does this too.
+Keep v0.192.0 as the baseline. Keep the approved sounds. Next, try a rare dusk visitor.
+
 ## 2026-12-16 — The PropLathe cockroach
 
 The garden and museum now use the owner's model. Its original materials washed out under the Villa lights.

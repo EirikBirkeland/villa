@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.193.0 — 2026-12-16
+
+Bamboo and flowering ginger surround the pond. The stream runs over a broken rock ledge.
+Mist settles in the valley, and the sala has a new ginger tabby.
+
+Open compare.html and press V to compare the view with v0.192.0.
+The After view previews the Astra raven. The regular walk still uses Fable.
+
 ## 0.192.0 — 2026-12-16
 
 The cockroaches by the pool and in the museum now use the PropLathe model.
