@@ -437,6 +437,10 @@ function boot() {
 	// `?ridgeslope=` scales how far their faces are tipped into it. Both at 1 is what ships.
 	const distanceParts = buildDistance(scene, mats, { env: dial("ridgeenv", 1), slope: dial("ridgeslope", 1) });
 	const villaParts = buildVilla(scene, mats, shadows);
+	window.addEventListener("keydown", event => {
+		if (event.code !== "KeyE" || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+		for (const door of scene.slidingDoors) door.toggle(camera.position);
+	});
 	// A dial for the lamps inside the house, so a room can be weighed in a picture and not guessed at.
 	// One number sets the pair over the room; the lamp in the floor lamp keeps its ratio to them.
 	if (switches.has("room")) {
@@ -1403,6 +1407,9 @@ function boot() {
 		const delta = engine.getDeltaTime() / 1000;
 		time += delta;
 		if (!pinned) walk.step(delta);
+		for (const door of scene.slidingDoors) {
+			if (door.step(delta, camera.position) && shadowMap.refreshRate === 0) shadowMap.resetRefreshCounter();
+		}
 		// Under `?still=1` the water is frozen too, as everything else is. Measured with the scene otherwise dead
 		// still: the pond view moved 29.59% of its pixels between frames and the pool view 4.24%, because the
 		// water animates on its own clock and used to be handed the live one whatever the switch said. That is

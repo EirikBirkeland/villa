@@ -3,6 +3,7 @@
 
 import { grimFeet, box, cylinder, hipRoof, plane, poly, blocker, slab, sphere, groundUVs, tintFromGround, zWallWithOpenings } from "./mesh.js";
 import { shutOutSkyFill } from "./world.js";
+import { makeFrontEntry } from "./doors.js";
 import { fitRoom, fitStoreRoom } from "./interior.js";
 import { teakTone, teakVertexSpacing } from "./teak.js";
 
@@ -164,6 +165,7 @@ export function buildVilla(scene, mats, shadows) {
 	// `fitStoreRoom` now lines it.
 	const storeWindow = { x0: 4.6, x1: 6.6, y0: 2.92, y1: 3.3 };
 
+	const backDoorHole = { x0: -3.125, x1: -1.875, y0: wallBase, y1: 2.86 };
 	const back = zWallWithOpenings(scene, "wallBack", {
 		z: -11.8,
 		thickness: 0.35,
@@ -171,9 +173,13 @@ export function buildVilla(scene, mats, shadows) {
 		x1: 7.35,
 		y0: wallBase,
 		y1: wallTop,
-		openings: [storeDoor],
+		openings: [backDoorHole, storeDoor],
 		mat: mats.plaster,
 	});
+	// The ground model reads a wall in plan. Leave the lintel above the walk.
+	for (const piece of back) {
+		if (piece.position.y > storeDoor.y1) piece.checkCollisions = false;
+	}
 	add(...back);
 
 	// The two side walls, with their windows cut in. The openings are the ones the panes fill below.
@@ -249,7 +255,7 @@ export function buildVilla(scene, mats, shadows) {
 	storePlinth.checkCollisions = true;
 	storePlinth.receiveShadows = true;
 	storeShell.forEach((m) => {
-		m.checkCollisions = true;
+		m.checkCollisions = m.name !== "storeRoof";
 		m.receiveShadows = true;
 	});
 	add(storePlinth, ...storeShell);
@@ -278,42 +284,73 @@ export function buildVilla(scene, mats, shadows) {
 
 	// ---- the back of the house, which has to be worth looking at too ---------------------
 	// The garden runs behind the villa, and a visitor stands on the lawn there, so the north face
-	// gets the same care as the front: a band of dark boards under the eaves, a boarded door, and
+	// gets the same care as the front: a band of dark boards under the eaves, a sliding door, and
 	// two lanterns beside it. Left as plain plaster it came back of one grey colour from edge to
 	// edge, because a wall in shade has nothing but the sky to light it.
 	const backFace = -11.99;
 	const boardBand = box(scene, "backBand", { x: 14.7, y: 0.95, z: 0.06, px: 0, py: 3.75, pz: backFace, mat: mats.teakWall });
-	// The frame, the reveal, and the leaf set BACK off the face. This door used to be a plank panel laid
-	// flat against a solid wall — the same teak, the same plane, no depth anywhere — and it read as a door
-	// painted on (pictures/2844-rear.png). A door is read from its reveal: the leaf sits nine centimetres
-	// inside the wall's face, the opening is lined on three sides, and the shadow the recess throws does
-	// the rest. Nothing here is a hole: the wall behind is solid plaster, and a lined recess in front of it
-	// is what a barred-up back door looks like, which is what this is.
-	// And a shadow gap: the leaf is smaller than its frame by four centimetres, stands three inside the
-	// wall's face, and behind it is a board of the dark stuff, a little bigger than the leaf. So the four
-	// centimetres between leaf and frame are not plaster and not teak but near-black, which is what a
-	// doorway is when you look at it from the garden — a door is read from that line of shadow and not
-	// from its joinery. Recessing the leaf alone, with the same teak and no gap, simply moved a pale panel
-	// nine centimetres and the whole thing went on reading as a picture of a door.
+	// Carry the opening through both plaster skins. The jambs return across
+	// the full depth of the wall to the room and trim the clear width to 1.12 m.
 	const doorFrame = [
-		box(scene, "doorJambWest", { x: 0.16, y: 2.5, z: 0.08, px: -3.15, py: 1.7, pz: backFace, mat: mats.teakWall }),
-		box(scene, "doorJambEast", { x: 0.16, y: 2.5, z: 0.08, px: -1.85, py: 1.7, pz: backFace, mat: mats.teakWall }),
-		box(scene, "doorHead", { x: 1.46, y: 0.18, z: 0.08, px: -2.5, py: 2.86, pz: backFace, mat: mats.teakWall }),
+		box(scene, "backDoorHead", { x: 1.42, y: 0.145, z: 0.482, px: -2.5, py: 2.8625, pz: -11.776, mat: mats.beam }),
+		box(scene, "backDoorTrack", { x: 2.64, y: 0.066, z: 0.075, px: -3.125, py: 2.985, pz: -12.09, mat: mats.darkMetal }),
+		box(scene, "backDoorHood", { x: 2.74, y: 0.085, z: 0.235, px: -3.125, py: 3.053, pz: -12.07, mat: mats.beam }),
 	];
-	const doorBack = box(scene, "backDoorBack", { x: 1.24, y: 2.36, z: 0.02, px: -2.5, py: 1.63, pz: backFace + 0.07, mat: mats.darkMetal });
-	const door = box(scene, "backDoor", { x: 1.06, y: 2.24, z: 0.05, px: -2.5, py: 1.62, pz: backFace + 0.03, mat: mats.teak });
-	// A threshold, and not a way in. The floor of this house is half a metre over the lawn — the plinth says
-	// so — and the back door used to end in mid-air at the top of it, with the wall meeting the grass in one
-	// flat drop. So there is a stone under the door, laid at the plinth's own top, and it stops there: the
-	// terrace behind is blocked to walkers (see `terraceBack` above) because climbing it would put a visitor
-	// inside the wall, which means this landing is what a boarded-up back door has, namely a step to nowhere.
-	// Cut coping stone and not the garden's rock: the rock's pattern is a metre of pitted granite, and at
-	// half a metre across that came out as a block of pumice with holes in it the size of your thumb.
-	const backStep = box(scene, "backStep", { x: 1.86, y: 0.5, z: 0.6, px: -2.5, py: 0.25, pz: backFace - 0.3, mat: mats.coping });
-	backStep.checkCollisions = true;
-	backStep.receiveShadows = true;
+	for (const side of [-1, 1]) {
+		const jamb = box(scene, "backDoorJamb", { x: 0.123, y: 2.25, z: 0.47, px: -2.5 + side * 0.6215, py: 1.67, pz: -11.775, mat: mats.teakWall });
+		jamb.checkCollisions = true;
+		doorFrame.push(
+			jamb,
+			box(scene, "backDoorTrim", { x: 0.046, y: 2.2, z: 0.022, px: -2.5 + side * 0.66, py: 1.695, pz: -11.537, mat: mats.wood }),
+		);
+	}
+
+	// The entire panel travels on the outside track. Only the recessed finger
+	// pull is on the room face, so it passes the casing when the leaf opens.
+	blocker(scene, "backDoorPocket", { x: 1.24, z: 0.17, px: -3.75, py: 0.6, pz: -12.055 });
+	const slide = new BABYLON.TransformNode("backDoorSlide", scene);
+	slide.position.set(-3.75, 0, -12.09);
+	const leafPiece = (name, mat, x, y, z, px, py, pz = 0) =>
+		box(scene, name, { x, y, z, px, py, pz, mat, parent: slide });
+	const door = [
+		leafPiece("backDoor", mats.teak, 1.046, 2.07, 0.042, 0, 1.737),
+		leafPiece("backDoorKick", mats.beam, 1.05, 0.173, 0.067, 0, 0.6975),
+		leafPiece("backDoorCentre", mats.beam, 1.05, 0.093, 0.064, 0, 1.403),
+		leafPiece("backDoorTop", mats.beam, 1.05, 0.114, 0.067, 0, 2.803),
+		leafPiece("backDoorPull", mats.brass, 0.03, 0.342, 0.03, 0.567, 1.586, -0.091),
+		leafPiece("backDoorEscutcheon", mats.brass, 0.067, 0.236, 0.007, 0.567, 1.586, 0.036),
+		leafPiece("backDoorFingerPull", mats.darkMetal, 0.041, 0.199, 0.005, 0.567, 1.586, 0.04),
+	];
+	for (const side of [-1, 1]) {
+		door.push(
+			leafPiece("backDoorStile", mats.teakWall, 0.102, 2.25, 0.068, side * 0.569, 1.735),
+			leafPiece("backDoorBracket", mats.darkMetal, 0.055, 0.216, 0.022, side * 0.456, 2.884, -0.04),
+			leafPiece("backDoorPullFoot", mats.brass, 0.036, 0.032, 0.067, 0.567, 1.586 + side * 0.15, -0.061),
+			cylinder(scene, "backDoorRoller", {
+				diameter: 0.086, height: 0.029, tessellation: 20, rx: Math.PI / 2,
+				px: side * 0.456, py: 2.976, pz: -0.047, mat: mats.brass, parent: slide,
+			}),
+		);
+	}
+
+	// Four equal rises from lawn to floor. The landing overlaps the plinth
+	// and the threshold covers the joint to the interior floor.
+	const backSteps = [
+		box(scene, "backLanding", { x: 1.94, y: 0.598, z: 1.15, px: -2.5, py: 0.299, pz: -12.35, mat: mats.coping }),
+		box(scene, "backThreshold", { x: 1.14, y: 0.046, z: 0.42, px: -2.5, py: 0.581, pz: -11.8, mat: mats.wood }),
+	];
+	for (let step = 0; step < 3; step++) {
+		const height = 0.45 - 0.15 * step;
+		backSteps.push(box(scene, "backStep" + step, {
+			x: 2 + step * 0.06, y: height, z: 0.343, px: -2.5, py: height / 2,
+			pz: -13.095 - 0.34 * step, mat: mats.coping,
+		}));
+	}
+	for (const step of backSteps) step.checkCollisions = true;
+	for (const mesh of [...doorFrame, ...door, ...backSteps]) mesh.receiveShadows = true;
+	const lanternXs = [-4.74, -0.9];
 	const lanterns = [];
-	for (const px of [-4.1, -0.9]) {
+	for (const px of lanternXs) {
 		// A case of dark metal with a lens set into it, and not a pale box with a lid on: in daylight the
 		// pale box read as a paper cup pinned to the wall, which is what a lantern is not.
 		lanterns.push(box(scene, `backLanternCase${px}`, { x: 0.26, y: 0.42, z: 0.14, px, py: 2.55, pz: backFace - 0.05, mat: mats.darkMetal }));
@@ -362,7 +399,7 @@ export function buildVilla(scene, mats, shadows) {
 	// wire changed nothing that any instrument here could measure. The day cycle takes the list by that name in
 	// `src/daylight.js` and gives each one its flame with the night.
 	const nightLamps = [];
-	for (const px of [-4.1, -0.9]) {
+	for (const px of lanternXs) {
 		const lamp = new BABYLON.PointLight(`backLanternLight${px}`, new BABYLON.Vector3(px, 2.5, backFace - 0.3), scene);
 		lamp.diffuse = new Color3(1, 0.68, 0.38);
 		lamp.specular = new Color3(0.16, 0.11, 0.06);
@@ -373,35 +410,11 @@ export function buildVilla(scene, mats, shadows) {
 		nightLamps.push(lamp);
 	}
 	scene.nightLamps = (scene.nightLamps || []).concat(nightLamps);
-	add(boardBand, door, doorBack, backStep, ...doorFrame, ...lanterns);
+	add(boardBand, ...door, ...backSteps, ...doorFrame, ...lanterns);
 	boardBand.receiveShadows = true;
-	for (const mesh of [boardBand, door, doorBack, ...doorFrame]) mesh.checkCollisions = false;
 
-	// ---- the front: glass between teak uprights ---------------------------
-	const glassTop = wallTop - 0.25;
-	const glassBottom = wallBase + 0.3;
-	const glassHeight = glassTop - glassBottom;
-	const frontZ = -3.95;
-	const glass = box(scene, "frontGlass", { x: 10.8, y: glassHeight, z: 0.06, px: 0.6, py: (glassTop + glassBottom) / 2, pz: frontZ, mat: mats.glass });
-	glass.receiveShadows = false;
-	// You may not walk through a window.
-	glass.checkCollisions = true;
-	add(glass);
-	// sill and head beam, and the pier that fills the gap between the glass's east edge and the wall
-	const frontPier = box(scene, "frontPier", { x: 0.72, y: wallHeight, z: 0.26, px: 6.34, py: wallY, pz: frontZ, mat: mats.teakWall });
-	frontPier.checkCollisions = true;
-	frontPier.receiveShadows = true;
-	add(
-		frontPier,
-		box(scene, "frontSill", { x: 11.4, y: 0.3, z: 0.4, px: 0.6, py: wallBase + 0.15, pz: frontZ, mat: mats.teakWall }),
-		box(scene, "frontHead", { x: 11.4, y: 0.26, z: 0.4, px: 0.6, py: glassTop + 0.13, pz: frontZ, mat: mats.teakWall }),
-	);
-	// uprights — four of them, because the pier at the east end does the work of the fifth
-	const mullions = [];
-	for (let i = 0; i < 4; i++) {
-		mullions.push(box(scene, `mullion${i}`, { x: 0.17, y: glassHeight, z: 0.3, px: -4.8 + i * 2.7, py: (glassTop + glassBottom) / 2, pz: frontZ, mat: mats.teakWall }));
-	}
-	add(...mullions);
+	const entry = makeFrontEntry(scene, mats, slide);
+	add(...entry.parts);
 
 	// Side windows: two tall panes on the west wall, one on the east — each one standing in the middle
 	// of the wall's thickness, inside the hole the wall was built around, so there is a room behind it.
@@ -427,14 +440,6 @@ export function buildVilla(scene, mats, shadows) {
 	// The lining goes round the doorway as well as over the wall, so the opening has a reveal: the
 	// plaster of the room turns the corner of the hole and the doorway reads as being IN a wall instead
 	// of being a rectangle pasted on one.
-	// The barred-up back door, from the side a visitor actually stands on. Out on the garden it is a
-	// lined recess with a teak leaf and a shadow gap; in here the wall was bare plaster with a framed
-	// panel hung high over it, so the door you can walk round to does not exist on the face you look at
-	// from the room — which reads as a window, or as a boarded hatch, and not as a door. So the room gets
-	// the same recipe read from the other side: a hole in the lining, a dark board across its back, and a
-	// leaf standing in the middle of the reveal with four centimetres of that board showing all round it.
-	// Still not a hole in the wall — the wall behind is solid plaster, because this door was barred up.
-	const backDoorHole = { x0: -3.09, x1: -1.91, y0: wallBase, y1: 2.79 };
 	const backLining = zWallWithOpenings(scene, "liningBack", {
 		z: -11.625 + skin / 2,
 		thickness: skin,
@@ -447,26 +452,9 @@ export function buildVilla(scene, mats, shadows) {
 		collide: false,
 	});
 	// The side linings are the same walls with the same holes, moved in to the room face of the wall.
-	// `blockers: false`, because the sill blockers belong to the wall: a second set would stand in the
-	// room, and `ground.js` would hand a visitor a ledge to stand on inside a room they cannot enter.
+	// Each window already has a solid sill on its outer face.
 	const westLining = wallWithOpenings(scene, "liningWest", { x: -6.675 + skin / 2, thickness: skin, z0: -11.85, z1: -4.15, y0: wallBase, y1: wallTop, openings: westWindow, mat: mats.interiorPlaster, blockers: false });
 	const eastLining = wallWithOpenings(scene, "liningEast", { x: 6.675 - skin / 2, thickness: skin, z0: -11.85, z1: -4.15, y0: wallBase, y1: wallTop, openings: eastWindow, mat: mats.interiorPlaster, blockers: false });
-
-	// The leaf, its shadow gap and its furniture, from the room. The board is wider than the hole so no
-	// chink of it ever shows against the leaf; the leaf is 8 cm narrower than the hole, which is what puts
-	// the dark ring between them; and the two battens and the brass catch are there because a plain flush
-	// panel at this size is what a cupboard looks like, and this is a door that has been shut for years.
-	const backDoorRoom = [
-		box(scene, "backDoorRoomBoard", { x: 1.24, y: 2.36, z: 0.015, px: -2.5, py: 1.63, pz: -11.6175, mat: mats.recessShadow }),
-		box(scene, "backDoorRoomLeaf", { x: 1.06, y: 2.24, z: 0.03, px: -2.5, py: 1.62, pz: -11.6, mat: mats.teak }),
-		box(scene, "backDoorRoomRailHigh", { x: 1.0, y: 0.13, z: 0.02, px: -2.5, py: 2.4, pz: -11.575, mat: mats.teakWall }),
-		box(scene, "backDoorRoomRailLow", { x: 1.0, y: 0.13, z: 0.02, px: -2.5, py: 0.84, pz: -11.575, mat: mats.teakWall }),
-		box(scene, "backDoorRoomCatch", { x: 0.05, y: 0.2, z: 0.05, px: -2.05, py: 1.42, pz: -11.565, mat: mats.brass }),
-	];
-	backDoorRoom.forEach((m) => {
-		m.receiveShadows = true;
-	});
-	add(...backDoorRoom);
 
 	const interiorFloor = box(scene, "interiorFloor", { x: 14, y: 0.1, z: 7.6, px: 0, py: wallBase + 0.05, pz: -8, mat: mats.teakWall });
 	interiorFloor.receiveShadows = true;
@@ -761,7 +749,7 @@ export function buildVilla(scene, mats, shadows) {
 	];
 	salaSteps.forEach((s) => (s.checkCollisions = true));
 	add(...salaSteps);
-	// The interior floor, so a visitor who looks through the glass sees a floor that holds.
+	// The room floor meets both door thresholds.
 	interiorFloor.checkCollisions = true;
 
 	cast(shadows, [
@@ -786,14 +774,11 @@ export function buildVilla(scene, mats, shadows) {
 	]);
 	cast(shadows, [
 		boardBand,
-		door,
+		...door,
+		...backSteps,
 		...doorFrame,
 	]);
-	// The front's uprights throw a shadow, and it is not a small thing: the late sun comes over the eave
-	// and through the glass and lies on the room's floor, so these four teak posts and the pier at the
-	// east end lay a lattice of stripes across that floor and across the rug. A sun patch with nothing
-	// crossed over it reads as a hole; with the uprights' shadows in it it reads as a room with a window.
-	cast(shadows, [...mullions, frontPier]);
+	cast(shadows, entry.casters);
 
 	built.forEach((m) => {
 		if (!m.checkCollisions) m.checkCollisions = false;

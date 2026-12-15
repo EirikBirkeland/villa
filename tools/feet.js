@@ -78,7 +78,21 @@ const places = [
 	["front steps, lower", 0, 1.18, 0.27],
 	["front steps, upper", 0, 0.86, 0.41],
 	["terrace floor", 0, -1.7, 0.54],
-	["in front of the glass", 0.6, -3.2, 0.54],
+	["in front of the doors", 0.6, -3.2, 0.54],
+	["front threshold", 0, -4, 0.596],
+	["inside the front doors", 0, -5, 0.6],
+	["east of the sofa", 2, -7, 0.6],
+	["store room", 5.6, -12.5, 0.6],
+	["behind the sofa", -2.5, -9.5, 0.6],
+	["back threshold", -2.5, -11.8, 0.604],
+	["back landing", -2.5, -12.6, 0.598],
+	["top back step", -2.5, -13.1, 0.45],
+	["bottom back step", -2.5, -13.8, 0.15],
+	["bench paving", -3.95, 16.3, 0.14],
+	["bench seat", -3.95, 17.04, "off limits"],
+	["table in the hall", -1.4, -6.1, "off limits"],
+	["sofa", -1.4, -7.9, "off limits"],
+	["closed window", 3, -3.95, "off limits"],
 	["the teak panel beside the glass", -5.4, -4, "off limits"],
 	["where the glass meets the east wall", 6.35, -3.95, "off limits"],
 	["sala floor", 10.6, 4.0, 0.66],
@@ -94,12 +108,12 @@ const places = [
 	["north-west corner of the garden", -25, -18, 0],
 ];
 
-/** Places a visitor must never be able to reach: water, and inside rooms with no door. */
+/** Places a visitor must never be able to reach: the water and solid objects. */
 const offLimits = [
 	["the water", 0, 4.6],
 	["the pond", -20.3, 14.6],
 	["open water off the pond's north bank", -20.3, 13.5],
-	["the room behind the glass", 0, -6],
+	["the middle of the sofa", -1.4, -7.9],
 	["the pool steps under the water", -3.2, 6.3],
 ];
 

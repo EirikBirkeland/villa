@@ -1,4 +1,4 @@
-// Walk both ways across each open edge of the veranda and sala.
+// Walk both ways across the open edges and through the villa.
 // node tools/faceup.js [base-url]
 import { launchBrowser } from "./browser.js";
 import { requireHeadroom } from "./headroom.js";
@@ -19,13 +19,13 @@ try {
 	// Run the real keyboard handler and walk at a fixed frame rate. Sampling the
 	// whole step catches a drop that snaps to the floor before the next frame.
 	const checks = await page.evaluate((eye) => {
-		const { camera, ground, walk } = window.__villa;
+		const { camera, ground, walk, scene } = window.__villa;
 		const problems = [];
 		const frames = 20;
-		function move(code) {
+		function move(code, count = frames) {
 			const heights = [];
 			window.dispatchEvent(new KeyboardEvent("keydown", { code }));
-			for (let $_ = 0; $_ < frames; $_++) {
+			for (let $_ = 0; $_ < count; $_++) {
 				walk.step(1 / 60);
 				heights.push(camera.position.y - eye);
 			}
@@ -34,9 +34,7 @@ try {
 			return heights;
 		}
 		function cross(name, x, z, yaw, top = 0.54) {
-			camera.position.set(x, 0, z);
-			camera.rotation.set(0, yaw, 0);
-			walk.settle();
+			stand(x, z, yaw);
 			const start = camera.position.y - eye;
 			const up = move("KeyW");
 			const deck = camera.position.y - eye;
@@ -70,6 +68,58 @@ try {
 		]) {
 			if (ground.free(x, z)) problems.push(name + " no longer blocks walking");
 		}
+		function stand(x, z, yaw) {
+			camera.position.set(x, 0, z);
+			camera.rotation.set(0, yaw, 0);
+			walk.settle();
+		}
+
+		function slide() {
+			window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyE" }));
+			// A held key must not send a leaf straight back.
+			window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyE", repeat: true }));
+			window.dispatchEvent(new KeyboardEvent("keyup", { code: "KeyE" }));
+		}
+		function advance(seconds) {
+			for (const door of scene.slidingDoors) door.step(seconds, camera.position);
+		}
+		for (const [name, x, z, inward] of [["veranda", 0, -4.215, -1], ["rear", -2.5, -12.09, 1]]) {
+			const clear = () => ground.free(x, z);
+			const yaw = inward === 1 ? 0 : Math.PI;
+			const distance = () => (camera.position.z - z) * inward;
+			stand(x, z - inward * 1.1, yaw);
+			if (!clear()) problems.push(name + " started closed");
+			slide();
+			advance(1);
+			move("KeyW", 27);
+			if (clear() || distance() > -0.34) problems.push(name + " walked through closed door");
+			slide();
+			advance(1);
+			move("KeyW", 15);
+			if (!clear() || distance() < 0.8) problems.push(name + " could not enter");
+			slide();
+			advance(1);
+			if (clear()) problems.push(name + " could not close from inside");
+			slide();
+			advance(1);
+			move("KeyS", 25);
+			if (distance() > -0.8) problems.push(name + " could not leave");
+			slide();
+			advance(0.12);
+			stand(x, z, yaw);
+			advance(1);
+			if (!clear()) problems.push(name + " closed on the visitor");
+		}
+
+		// Follow the continuous route around the furniture with no flight or resets.
+		stand(0, -0.12, Math.PI);
+		move("KeyW", 53);
+		move("KeyA", 22);
+		move("KeyW", 51);
+		move("KeyD", 49);
+		move("KeyW", 51);
+		if (Math.abs(camera.position.x + 2.5) > 0.2 || camera.position.z > -14 ||
+			Math.abs(camera.position.y - eye) > 0.01) problems.push("could not walk from the veranda to the rear lawn");
 		return { trips, problems };
 	}, EYE);
 	console.log(checks.trips.join("\n"));
@@ -82,5 +132,5 @@ if (problems.length) {
 	console.log("\n" + problems.join("\n"));
 	process.exit(1);
 }
-console.log("Walked up and off all open edges of the veranda and sala.");
+console.log("Walked the open edges, tested both doors and crossed the villa on foot.");
 process.exit(0);

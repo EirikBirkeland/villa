@@ -17,6 +17,7 @@ const RADIUS = 0.32; // how thick the visitor is, in metres
 export function makeGround(scene, water = []) {
 	const floors = [];
 	const walls = [];
+	const { slidingDoors = [] } = scene;
 
 	for (const mesh of scene.meshes) {
 		if (!mesh.checkCollisions || !mesh.isEnabled()) continue;
@@ -64,6 +65,9 @@ export function makeGround(scene, water = []) {
 		 * visitor's by default, and a cat asks for its own, which is how it can go through the sala's narrow door.
 		 */
 		free(x, z, radius = RADIUS) {
+			for (const door of slidingDoors) {
+				if (door.blocks(x, z, radius)) return false;
+			}
 			for (const wall of walls) {
 				if (inside(wall, x, z, radius)) return false;
 			}

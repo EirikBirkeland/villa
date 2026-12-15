@@ -22,17 +22,10 @@
 //      two framed panels on the back wall, a lit alcove standing open between them, and four beams across
 //      the ceiling, lit from below by the lamps that stand between them.
 //
-// Everything here is built out of `box`, `cylinder` and `sphere` and wears a material the Villa
-// already has, except the rug. None of it is a shadow-caster — the room is lit by its own lamps and by
-// no sun the roof lets through — and none of it is a blocker: a visitor cannot get into this room (the
-// glass, the piers and the walls are walked against) and nothing here may hand `ground.js` a ledge to
-// stand on inside it.
-//
-// What is deliberately NOT here: a way in. The room has a doorway now — see `fitStoreRoom` below, in
-// the wall behind this one — but it is a room looked at and not walked into, and nothing here may hand
-// `ground.js` a ledge to stand on inside it.
+// Low furniture gets its own footprint so the walk treats it as furniture
+// even when the table or seat would be low enough to step onto.
 
-import { box, cylinder, sphere, zWallWithOpenings } from "./mesh.js";
+import { blocker, box, cylinder, sphere, zWallWithOpenings } from "./mesh.js";
 import { makePottedPlant } from "./garden.js";
 import { buildRavenStone } from "./raven-stone.js";
 
@@ -66,6 +59,7 @@ export function fitRoom(scene, mats, room) {
 	// reason a pool villa has a room at all.
 	const cx = rugX;
 	const cz = -7.9;
+	blocker(scene, "sofaBlock", { x: 3, z: 1.15, px: cx, py: F, pz: cz });
 	add(
 		box(scene, "sofaFrame", { x: 3.0, y: 0.34, z: 1.15, px: cx, py: F + 0.17, pz: cz, mat: mats.wood }),
 		box(scene, "sofaBack", { x: 3.0, y: 0.62, z: 0.22, px: cx, py: F + 0.65, pz: cz - 0.465, mat: mats.wood }),
@@ -77,6 +71,7 @@ export function fitRoom(scene, mats, room) {
 
 	// Two chairs, one at each end of the rug, turned to face across it.
 	for (const [name, px, backAt] of [["chairWest", cx - 2.15, -1], ["chairEast", cx + 2.15, 1]]) {
+		blocker(scene, name + "Block", { x: 0.64, z: 0.62, px, py: F, pz: -6.5 });
 		add(
 			box(scene, `${name}Frame`, { x: 0.62, y: 0.34, z: 0.62, px, py: F + 0.17, pz: -6.5, mat: mats.wood }),
 			box(scene, `${name}Back`, { x: 0.14, y: 0.6, z: 0.62, px: px + backAt * 0.25, py: F + 0.64, pz: -6.5, mat: mats.wood }),
@@ -87,6 +82,7 @@ export function fitRoom(scene, mats, room) {
 	// The table, and two things on it. A low table is a plinth and a slab; a bowl and a tray are the
 	// only things in the room small enough to be missed and too big to leave out.
 	const tz = -6.1;
+	blocker(scene, "tableBlock", { x: 1.8, z: 1, px: cx, py: F, pz: tz });
 	add(
 		box(scene, "tableBase", { x: 1.5, y: 0.34, z: 0.8, px: cx, py: F + 0.17, pz: tz, mat: mats.wood }),
 		box(scene, "tableTop", { x: 1.8, y: 0.06, z: 1.0, px: cx, py: F + 0.37, pz: tz, mat: mats.wood }),
@@ -99,6 +95,7 @@ export function fitRoom(scene, mats, room) {
 	// is what takes the west end of the glass up from (60,60,51) — a grey-green nothing.
 	const lampX = -5.4;
 	const lampZ = -5.4;
+	blocker(scene, "floorLampBlock", { x: 0.34, z: 0.34, px: lampX, py: F, pz: lampZ });
 	add(
 		cylinder(scene, "floorLampFoot", { diameter: 0.34, height: 0.04, tessellation: 12, px: lampX, py: F + 0.02, pz: lampZ, mat: mats.wood }),
 		cylinder(scene, "floorLampPost", { diameter: 0.09, height: 0.78, tessellation: 8, px: lampX, py: F + 0.43, pz: lampZ, mat: mats.wood }),
@@ -143,6 +140,7 @@ export function fitRoom(scene, mats, room) {
 	// across the room from the start view (a ray over the sill reaches the floor only 3 m inside the glass).
 	const ax = 0;
 	const az = room.back + 0.335; // the case is 0.55 m deep, off the plaster
+	blocker(scene, "alcoveBlock", { x: 1.8, z: 0.55, px: ax, py: F, pz: az });
 	add(
 		box(scene, "alcoveSideWest", { x: 0.08, y: 1.86, z: 0.55, px: ax - 0.86, py: F + 1.0, pz: az, mat: mats.teakWall }),
 		box(scene, "alcoveSideEast", { x: 0.08, y: 1.86, z: 0.55, px: ax + 0.86, py: F + 1.0, pz: az, mat: mats.teakWall }),
@@ -185,6 +183,7 @@ export function fitRoom(scene, mats, room) {
 	// plant at any distance. Here it stands in the corner under the west wall's second window, which is
 	// the one place in the room a plant is wanted and not in the way of anything.
 	add(...makePottedPlant(scene, mats, { x: -5.4, z: -10.4, size: 1.5, seed: 23, y: F }));
+	blocker(scene, "roomPlantBlock", { x: 0.86, z: 0.86, px: -5.4, py: F, pz: -10.4 });
 
 	// Everything in here must receive the shadow the roof throws. A mesh that does not receive shadows is
 	// drawn in the open sun wherever it stands, and the sun at 24° comes over the terrace and down through
@@ -274,6 +273,9 @@ export function fitStoreRoom(scene, mats, { inside, window: win }) {
 		mat: mats.teakWall,
 	});
 	floor.checkCollisions = true;
+	blocker(scene, "storeJarBlock", { x: 0.46, z: 0.46, px: cx - 0.62, py: F, pz: z0 + 0.45 });
+	blocker(scene, "storeCrateBlock", { x: 0.62, z: 0.5, px: cx + 0.66, py: F, pz: z0 + 0.4 });
+	blocker(scene, "storeShelfBlock", { x: 1.9, z: 0.42, px: cx, py: F, pz: z0 + 0.24 });
 	add(floor);
 
 	// Three walls of plaster, a ceiling, and a hole in the back wall for the window the villa.js cuts.
@@ -332,7 +334,7 @@ export function fitStoreRoom(scene, mats, { inside, window: win }) {
 	// plaster and left the bottom of the doorway black, which is a lamp you look AT and not a room.
 	// The lantern itself is the brightest thing in the opening, and that is where the eye should go.
 	const lampZ = z0 + 0.78;
-	const lampY = F + 1.45;
+	const lampY = F + 2.25; // Leave headroom beneath the hanging lantern.
 	add(
 		cylinder(scene, "storeLampRod", { diameter: 0.04, height: inside.y1 - lampY - 0.17, tessellation: 6, px: cx, py: (lampY + 0.17 + inside.y1) / 2, pz: lampZ, mat: mats.darkMetal }),
 		box(scene, "storeLamp", { x: 0.3, y: 0.34, z: 0.3, px: cx, py: lampY, pz: lampZ, mat: mats.interiorGlow }),
