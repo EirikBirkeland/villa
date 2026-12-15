@@ -498,7 +498,7 @@ export function buildDayCycle(scene, rig) {
 	// already agree and a second pass is pure loss — measured, because it was not believed: setting the hour
 	// at boot unconditionally took the start view from mean 114 to mean 110 and the ground from L134 to L130,
 	// four points of light out of the whole picture, from softening an already-softened sky.
-	const bootHour = hour;
+	let reflectedHour = hour;
 	// `null` and not `false`, so that the very first `apply()` always reports which half of the day it is:
 	// started at nine in the morning the night number never crosses a half, and a state written only on a
 	// crossing would never be written at all — which is exactly how the cockroaches were found walking about
@@ -735,10 +735,10 @@ export function buildDayCycle(scene, rig) {
 		set(hour_) {
 			hour = ((hour_ % 24) + 24) % 24;
 			apply();
-			// Setting the hour by hand (the address bar, a tool) is also the one time to redraw the mirrors
-			// whatever hour it lands on, or the water would keep the mirror of wherever it was before — unless
-			// it lands on the hour they were already baked under. See `bootHour`.
-			if (Math.abs(hour - bootHour) < 1e-6) return;
+			// Holding the same hour should not redraw all twelve cube faces
+			// repeatedly. Returning to the starting hour still needs a redraw.
+			if (Math.abs(hour - reflectedHour) < 1e-6) return;
+			reflectedHour = hour;
 			if (rig.refreshSky) rig.refreshSky();
 			if (rig.refreshView) rig.refreshView();
 			if (rig.prefilter) rig.prefilter();
@@ -753,6 +753,7 @@ export function buildDayCycle(scene, rig) {
 			apply();
 			// The sky cube first (one box, six draws, cheap enough to pay the moment the light changes),
 			// then the garden cube only at the four hours where it matters.
+			if (passedSky.length || passedView.length) reflectedHour = NaN;
 			if (passedSky.length) {
 				if (rig.refreshSky) rig.refreshSky();
 				if (rig.prefilter) rig.prefilter();
