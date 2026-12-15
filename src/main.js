@@ -30,6 +30,8 @@ import { buildFlashlight } from "./flashlight.js";
 import { buildMuseum } from "./museum.js";
 import { installWaterAlpha } from "./water.js";
 import { patchToneCurve } from "./tone.js";
+import { tuneLeaves } from "./leaf-light.js";
+import { buildLampAir } from "./lamp-air.js";
 import { installOcclusion } from "./occlusion.js";
 import { mergeStatic, refreshShadowCasters } from "./merge.js";
 import { buildRain } from "./rain.js";
@@ -332,6 +334,7 @@ function boot() {
 	shadowMap.refreshRate = Math.max(0, Math.round(dial("shadowevery", still ? 0 : 2)));
 
 	const mats = createMaterials(scene);
+	if (isNewAir) tuneLeaves(mats);
 
 	// The water's alpha follows the angle you look at it from, which is the one thing the library's
 	// transparent PBR cannot do and the one thing that says "water" and not "glass over a tank".
@@ -510,6 +513,7 @@ function boot() {
 		duck.animate(0);
 	}
 	const gardenParts = buildGarden(scene, mats, shadows, { clip: dial("clip", SHRUB_CLIP) });
+	const lampAir = isNewAir ? buildLampAir(scene) : null;
 	const propParts = buildProps(scene, mats, shadows, { clip: dial("clip", SHRUB_CLIP) });
 
 	// The sala's lantern lights the pavilion and nothing else. A point light throws in every direction and
@@ -1476,6 +1480,7 @@ function boot() {
 		// else: it recomputes from the material's own base every time, so asking again cannot drift. Only when it
 		// has actually moved, which is a handful of times in a shower.
 		const wetNow = rain ? rain.wetness : 0;
+		if (lampAir) lampAir.update(day.state.night, wetNow, still ? 0 : time);
 		if (Math.abs(wetNow - wetPainted) > 0.05) {
 			wetPainted = wetNow;
 			paintDry(mats, day.state.night, { shine: DRY_SHINE, lift: DRY_LIFT, wash: MOON_WASH, wet: wetNow });
