@@ -13,6 +13,7 @@ const views = {
 	walk: ["Free walk", "hour=17.5"],
 	...atmosphere,
 	midnight: ["Midnight", "hour=0&rain=0&view=-24,1.6,20,2.3962,-0.011&fov=0.9"],
+	shark: ["Pool shark", "hour=15&rain=0&float=1&view=1.98,-0.47,4.81,-1.779,0.04&fov=0.69"],
 	stream: ["Stream crossing", "hour=16&rain=0&view=-18.45,1.6,3.35,-1.5708,0.495"],
 	pond: ["Pond at night", "hour=21.5&view=-24,1.62,20,2.36,0.19"],
 	garden: ["Garden", "hour=16&view=-25,1.62,20,2.54,0.12"],
@@ -47,6 +48,7 @@ const released = /\/releases\/v[\d.]+\//.test(address.pathname);
 const shelf = new URL(released ? "../" : "releases/", address);
 const baseline = new URL("v0.192.0/", shelf);
 const previousViews = {
+	shark: new URL("v0.200.0/", shelf),
 	midnight: new URL("v0.199.0/", shelf),
 	stream: new URL("v0.199.0/", shelf),
 	marigolds: new URL("v0.197.0/", shelf),
@@ -133,6 +135,21 @@ frame.addEventListener("load", () => {
 		const [, height] = params.get("view").split(",").map(Number);
 		inside.__villa.camera.position.y = height;
 		inside.__villa.walk.fly(true);
+	}
+	if (selector.value === "shark" && inside.__villa) {
+		// Hold both generations broadside in the same water. Let the native
+		// tail beat continue without the patrol swimming out of the frame.
+		const { shark: holder, camera } = inside.__villa;
+		const { root, pool } = holder.shark;
+		const aspect = inside.__villa.engine.getAspectRatio(camera);
+		camera.fov = Math.max(0.69, 2 * Math.atan(0.48 / aspect));
+		pool.visitor = () => null;
+		const animate = holder.animate;
+		holder.animate = (time, delta) => {
+			animate(time, delta);
+			root.position.set(0, -0.55, 4.6);
+			root.rotation.set(0, 0, 0);
+		};
 	}
 	if (selector.value === "ridge" && inside.__villa) {
 		const { raven } = inside.__villa;

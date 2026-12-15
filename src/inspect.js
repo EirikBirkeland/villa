@@ -9,6 +9,7 @@
 // WHAT IS ON IT
 //   ?obj=gecko        what the Villa builds — `src/gecko.js`'s own body builder, the same function, so what is
 //                     on the bench is what walks the walls. `OBJECTS` below is the list; the console prints it.
+//   ?obj=shark        the swimming blacktip reef shark. Hold a pose with ?spin=0&phase=1.2&open=0.6.
 //   ?obj=roach        the live cockroach. ?obj=roachvilla shows the original in the same light.
 //   ?model=models/x.glb
 //                     a model file in this folder, stood next to the bench object (or by itself with `?obj=off`)
@@ -46,6 +47,7 @@ import { buildGeckoBody } from "./gecko.js";
 import { makeCat } from "./cat.js";
 import { pose as catPose } from "../models/cat-propworkbench.js";
 import { makeFrog, makeTurtle, joinParts, makeCockroach } from "./creatures.js";
+import { buildShark } from "./shark.js";
 import { buildBird } from "./raven.js";
 import { buildRavenStone } from "./raven-stone.js";
 import { buildRavenAstra } from "./raven-astra.js";
@@ -92,6 +94,27 @@ const num = (name, at) => {
 // What can be stood on the bench. Add to this list and it can be looked at; each builder gets the materials,
 // the real length in metres and a parent node, and it is put down with its belly on the plinth's top.
 const OBJECTS = {
+	shark: (scene, mats, long, parent) => {
+		const swimmer = buildShark(scene, mats, { x0: -4, x1: 4, z0: -3, z1: 3, waterY: 0, floorY: -1.5 });
+		const { root } = swimmer.shark;
+		root.parent = parent;
+		// The pivot is ahead of the midpoint. Centre the whole animal above the ruler.
+		const scale = long / 1.48;
+		root.scaling.scaleInPlace(scale);
+		root.position.set(0, 0.24 * scale, 0.22 * scale);
+		const phase = num("phase", 0);
+		const open = num("open", -1);
+		let time = 0;
+		function swim(delta) {
+			time += delta;
+			const breath = 0.047 + 0.034 * Math.sin(3.4 * time);
+			const gape = Math.max(0, Math.cos((time - 5) * Math.PI / 6)) ** 32;
+			const jaw = open < 0 ? breath + 0.83 * gape : Math.min(1, open);
+			swimmer.pose(phase + time * 0.7 * 2 * Math.PI, jaw, 0);
+		}
+		swim(0);
+		return { root, swimmer, swim };
+	},
 	gecko: (scene, mats, long, parent) => buildGeckoBody(scene, mats, { long, tag: 0, parent }),
 	frog: (scene, mats, long, parent) => {
 		const f = makeFrog(scene, mats, { tag: 0, perch: { x: 0, z: 0, top: 0, out: 0 }, perches: [], long, seed: 12 });
@@ -150,9 +173,11 @@ const OBJECTS = {
 };
 
 const WANT = (query.get("obj") || "gecko").toLowerCase();
+const inspectingShark = WANT === "shark";
 const inspectingRoach = WANT === "roach" || WANT === "roachvilla";
 const inspectingRaven = ["raven", "ravenastra", "ravenfable"].includes(WANT);
 const defaults = {
+	shark: { cm: 148, el: 0.12, az: 0.36 },
 	roach: { cm: 14, el: 0.65, az: 0.55 },
 	cat: { cm: 34, el: 0.22, az: 1.1 },
 	raven: { cm: 52, el: 0.17, az: 0.48 },
@@ -160,7 +185,7 @@ const defaults = {
 const subject = inspectingRaven ? "raven" : inspectingRoach ? "roach" : WANT;
 const start = defaults[subject] || { cm: 15, el: -0.18, az: 0.55 };
 const CM = num("cm", start.cm);
-const HOUR = num("hour", inspectingRaven ? 15 : 18.6);
+const HOUR = num("hour", inspectingRaven || inspectingShark ? 15 : 18.6);
 const engine = new Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true, antialias: true });
 const scene = new Scene(engine);
 engine.enableSmoothFrameRate = true;
@@ -289,13 +314,32 @@ benchFloor.albedoColor = new Color3(0.16, 0.16, 0.17);
 benchFloor.roughness = 0.9;
 benchFloor.environmentIntensity = 0.3;
 
-const PLINTH = { x: 0.7, z: 0.7, y: 0.42 };
+const side = inspectingShark ? 1.8 : 0.7;
+const PLINTH = { x: side, z: side, y: 0.42 };
 const plinth = box(scene, "plinth", {
 	x: PLINTH.x, y: PLINTH.y, z: PLINTH.z, py: -PLINTH.y / 2, mat: benchTop,
 });
 plinth.receiveShadows = true;
 const floor = plane(scene, "benchFloor", { width: 12, height: 12, py: -PLINTH.y, rx: Math.PI / 2, mat: benchFloor, bothSides: true });
 floor.receiveShadows = true;
+if (inspectingShark) {
+	// Leave a clear view up into the mouth when the camera swings underneath.
+	floor.setEnabled(false);
+	dome.setEnabled(false);
+	// A little more light overhead keeps dark fins and the pale belly legible.
+	const water = new DynamicTexture("sharkBackdrop", { width: 512, height: 512 }, scene, false);
+	const paint = water.getContext();
+	const blue = paint.createRadialGradient(220, -150, 80, 220, -150, 740);
+	blue.addColorStop(0, "#33849a");
+	blue.addColorStop(0.55, "#164654");
+	blue.addColorStop(1, "#061820");
+	paint.fillStyle = blue;
+	paint.fillRect(0, 0, 512, 512);
+	water.update();
+	const background = new BABYLON.Layer("sharkBackdrop", null, scene, true);
+	background.texture = water;
+	benchTop.albedoColor.set(0.095, 0.115, 0.14);
+}
 
 // ---- what stands on it ----------------------------------------------------------------------
 const turn = new TransformNode("turntable", scene);
@@ -415,6 +459,7 @@ if (has("lamp") || day.night > 0.5) {
 // ---- putting the eye where the thing is -----------------------------------------------------
 /** Put the eye back where the address bar asked for, centred on what is on the plinth. */
 function frame() {
+	if (inspectingShark) turn.rotation.y = 0;
 	// The world matrices have not been worked out yet the first time this runs — nothing has been drawn — so do
 	// it by hand, or the bounds come back as whatever the meshes carried before they were placed and the eye
 	// frames a goose egg.
@@ -427,23 +472,36 @@ function frame() {
 	camera.setTarget(target);
 	// An address-bar distance is taken literally; without one the thing is framed at about twice its own size.
 	camera.radius = query.has("dist") ? START.dist : Math.max(0.06, span * (inspectingRaven ? 1.38 : 1.9));
+	if (inspectingShark && !has("wall")) {
+		// A moving tail should never pull the centre of the view along with it.
+		camera.setTarget(new Vector3(0, 0.30 * CM / 148, 0));
+		if (!query.has("dist")) {
+			const aspect = Math.min(1.55, engine.getAspectRatio(camera));
+			const halfAngle = Math.atan(aspect * Math.tan(camera.fov / 2));
+			camera.radius = (CM / 200) * 1.15 / Math.sin(halfAngle);
+		}
+	}
 	camera.alpha = START.az;
 	camera.beta = Math.PI / 2 - START.el;
 }
 frame();
 
 // ---- the keys -------------------------------------------------------------------------------
-let spinning = num("spin", 14);
+const speed = num("spin", 14);
+let spinning = speed;
 let wire = has("wire");
-let gridOn = num("grid", 1) > 0;
+let gridOn = num("grid", inspectingShark ? 0 : 1) > 0;
 let nightNow = HOUR >= 19.2 || HOUR < 5.6;
 plinth.setEnabled(gridOn && !has("wall"));
 
 function setWire(on) {
 	wire = on;
-	// `wireframe` belongs to the mesh and not to the material: setting it on the material looked harmless and
-	// did nothing at all, which is how one wastes an afternoon believing a wireframe.
-	for (const m of scene.meshes) m.wireframe = on;
+	// Show the triangles of the specimen while keeping the grid and backdrop solid.
+	for (const thing of things) {
+		for (const mesh of thing.root.getChildMeshes(false)) {
+			if (mesh.material) mesh.material.wireframe = on;
+		}
+	}
 }
 setWire(wire);
 
@@ -453,7 +511,7 @@ window.addEventListener("keydown", (ev) => {
 	else if (k === "g") {
 		gridOn = !gridOn;
 		plinth.setEnabled(gridOn && !has("wall"));
-	} else if (k === " ") spinning = spinning ? 0 : 14;
+	} else if (k === " " && !ev.repeat) spinning = spinning ? 0 : speed || 14;
 	else if (k === "r") frame();
 	else if (k === "n") setHour(nightNow ? 15 : 21.5);
 });
@@ -475,7 +533,8 @@ function setHour(hour) {
 	skyMat.turbidity = s.turb;
 	skyMat.sunPosition = dir.scale(skyMat.distance);
 	if (lamp) lamp.intensity = (nightNow ? num("lamp", 1.2) : num("lamp", 0.25));
-	nameLine.textContent = `${WANT} · ${CM} cm · ${hour.toFixed(1)} h`;
+	const name = inspectingShark ? "blacktip reef shark" : WANT;
+	nameLine.textContent = `${name} · ${CM} cm · ${hour.toFixed(1)} h`;
 }
 setHour(HOUR);
 
@@ -502,7 +561,10 @@ console.log(`bench: objects [${Object.keys(OBJECTS).join(", ")}], showing "${WAN
 
 engine.runRenderLoop(() => {
 	const delta = engine.getDeltaTime() / 1000;
-	if (spinning) turn.rotation.y += (spinning * Math.PI / 180) * delta;
+	if (spinning) {
+		turn.rotation.y += (spinning * Math.PI / 180) * delta;
+		if (inspectingShark) things[0].built.swim(delta);
+	}
 	scene.render();
 });
 window.addEventListener("resize", () => engine.resize());
