@@ -220,6 +220,7 @@ function boot() {
 
 	const sun = sunDirection(dial("sunAzimuth", SUN_AZIMUTH), dial("sunElevation", SUN_ELEVATION));
 
+	const isNewAir = dial("air", 1) > 0;
 	buildFog(scene);
 	if (switches.has("nofog")) scene.fogMode = Scene.FOGMODE_NONE;
 	const { sky, dome } = buildSky(scene, sun);
@@ -254,6 +255,7 @@ function boot() {
 	// put back over the night's floor, which is a lid and so erases belly and crown alike (MASS nought in every
 	// band before this existed). Nought is the flat sheet as it shipped.
 	const clouds = buildClouds(scene, {
+		classic: !isNewAir,
 		cover: dial("clouds", 1),
 		seed: dial("cloudseed", 7),
 		light: dial("cloudlit", 1),
@@ -1295,6 +1297,7 @@ function boot() {
 		onHour: (hour) => { if (plate) plate.textContent = `a Thai pool villa, ${hourWords(hour)}`; },
 	});
 	day.set(day.hour);
+
 	// The afternoon shower. It follows the visitor, dims the garden while it falls, and leaves a number behind
 	// for how wet the ground is: `?rain=1` rains now, `?rain=0` never, and nothing means an afternoon downfall.
 	rain = buildRain(scene, {

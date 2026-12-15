@@ -78,13 +78,13 @@
 // Near the moon it is worth more again — the same forward scattering that makes a cloud near the sun glow
 // — and that arrives as the moon's own direction, read off the canvas coordinates the dome is already wearing.
 //
-// WHAT IT DOES NOT DO, and a later hand may. It holds no light back: a sky full of cloud in this Villa leaves
-// the sun and the fill exactly as they were, because the day's numbers come out of a table and not out of
-// what the sky is wearing. It is also one layer, drifting at one rate; a second, higher, slower layer is the
-// obvious next thing. The stars drift with it, which is wrong by the degree and invisible at that size.
+// The classic sky moves one layer of clouds and stars together. By default skyLayers.js
+// uses this same map for the lower clouds and shades a slower layer above it. Both skies
+// use the same light table and the same dome in the reflections.
 
 import { texture } from "./textures.js";
 import { randomGenerator, spaceNoise } from "./noise.js";
+import { skyLayers, skyPhase } from "./skyLayers.js";
 import { starBytes } from "./stars.js";
 import { poly } from "./mesh.js";
 
@@ -1197,7 +1197,7 @@ export function cloudField({ seed = 7, cover = 1 } = {}) {
  *
  * `tools/cloudmap.js` and `tools/cloudbytes.js` both read this function for the same reason.
  */
-export function cloudBytes({ seed = 7, cover = 1 } = {}) {
+export function cloudBytes({ seed = 7, cover = 1, classic = false } = {}) {
 	const { cov, depth } = cloudField({ seed, cover });
 
 	const data = new Uint8Array(MAP_W * MAP_H * 4);
@@ -1228,7 +1228,9 @@ export function cloudBytes({ seed = 7, cover = 1 } = {}) {
 		// painted straight the edge of a cloud is a line you could cut yourself on. Soft over the bottom
 		// sixth, opaque by the middle.
 		const a = clamp01((c - EDGE_FROM) / EDGE_SPAN);
-		data[p + 3] = Math.round(255 * a * a * (3 - 2 * a));
+		// Let thin cloud transmit light and reserve full opacity for the dense cores.
+		const alpha = classic ? a * a * (3 - 2 * a) : 1 - Math.exp(-3.6 * c);
+		data[p + 3] = Math.round(255 * alpha);
 	}
 	return { width: MAP_W, height: MAP_H, data };
 }
@@ -1240,14 +1242,14 @@ export function cloudBytes({ seed = 7, cover = 1 } = {}) {
  * can be weighed against a sky with nothing in it. `stars` of nought takes the star field out, and nought is
  * cheap: the map is not painted at all and one white texel is bound in its place.
  */
-export function buildClouds(scene, { seed = 7, cover = 1, light = 1, lump = 1, stars = 1, starGain = 1, starSeed = 31, dust = 1, nightFloor = 1, nightShape = 1, glow = 1, lobe = GLOW_LOBE, belt = 1, beltLobe = BELT_LOBE, beltCrown = BELT_CROWN, moon = 1, shade = SHADE_MIX, scatter = 1, wash = 1 } = {}) {
+export function buildClouds(scene, { classic = false, seed = 7, cover = 1, light = 1, lump = 1, stars = 1, starGain = 1, starSeed = 31, dust = 1, nightFloor = 1, nightShape = 1, glow = 1, lobe = GLOW_LOBE, belt = 1, beltLobe = BELT_LOBE, beltCrown = BELT_CROWN, moon = 1, shade = SHADE_MIX, scatter = 1, wash = 1 } = {}) {
 	if (!(cover > 0)) return null;
 
 	// What the card is handed: the bytes, and not a canvas. See `cloudBytes` above — a canvas
 	// premultiplies, so every empty (white, zero-alpha) texel arrives black, and the mip chain then paints the
 	// cloud with that black. `gammaSpace = false` because the fragment shader takes these bytes back to light
 	// itself; leaving it true decodes them twice and halves the cloud on the way past.
-	const map = cloudBytes({ seed, cover });
+	const map = cloudBytes({ seed, cover, classic });
 	const tex = new BABYLON.RawTexture(
 		map.data,
 		map.width,
@@ -1395,6 +1397,9 @@ float cloudLump(vec3 p) {
 vec3 toLight(vec3 byte) {
 	return mix(byte / 12.92, pow((byte + vec3(0.055)) / 1.055, vec3(2.4)), step(vec3(0.04045), byte));
 }
+#ifdef LAYERED_SKY
+${skyLayers}
+#else
 void main(void) {
 	// Where in the sky a pixel is can be read straight off its coordinates, because the canvas was painted
 	// as compass across and elevation down: no direction has to be carried up from the vertex shader.
@@ -1579,6 +1584,7 @@ void main(void) {
 	}
 	gl_FragColor = sky;
 }
+#endif
 `;
 	}
 
@@ -1588,7 +1594,8 @@ void main(void) {
 		{ vertex: "villaCloud", fragment: "villaCloud" },
 		{
 			attributes: ["position", "uv"],
-			uniforms: ["worldViewProjection", "tint", "floorLight", "starLight", "moon", "moonPos", "moonAmp", "lumpMix", "underLight", "dayColour", "dayScatter", "sunAz", "sunLobe", "shadeMix", "skyShare", "beltLight", "beltAz", "beltLobe", "beltCrown", "washLight", "horizonLight", "shower", "horizonMist", "washMix", "nightShape"],
+			defines: classic ? [] : ["#define LAYERED_SKY"],
+			uniforms: ["skyPhase", "wind", "cloudStrength", "worldViewProjection", "tint", "floorLight", "starLight", "moon", "moonPos", "moonAmp", "lumpMix", "underLight", "dayColour", "dayScatter", "sunAz", "sunLobe", "shadeMix", "skyShare", "beltLight", "beltAz", "beltLobe", "beltCrown", "washLight", "horizonLight", "shower", "horizonMist", "washMix", "nightShape"],
 			samplers: ["cloudMap", "starMap"],
 		}
 	);
@@ -1596,6 +1603,11 @@ void main(void) {
 	mat.setTexture("starMap", starTex);
 	mat.setFloat("horizonMist", scene.fogMode === BABYLON.Scene.FOGMODE_NONE ? 0 : 1);
 	mat.setFloat("shower", 0);
+	let wind = 0;
+	if (!classic) {
+		mat.setFloat("wind", wind);
+		mat.setVector3("cloudStrength", new BABYLON.Vector3(clamp01(cover), light, glow));
+	}
 	// Seen from inside, and the canvas has two faces worth of cloud in it anyway.
 	mat.backFaceCulling = false;
 	// The coverage is in every texel's alpha, so the sky has to be blended against it pixel by pixel. The
@@ -1620,8 +1632,8 @@ void main(void) {
 	// dome that stopped short would leave a starless well straight above the visitor.
 	const COLS = 192;
 	const ROWS = 56;
-	const EL_FROM = -6;
-	const EL_TO = 88;
+	const EL_FROM = classic ? -6 : -10;
+	const EL_TO = classic ? 88 : 90;
 	const positions = [];
 	const uvs = [];
 	const indices = [];
@@ -1671,6 +1683,7 @@ void main(void) {
 		 * colour and the fill's. Nothing here is a new opinion about the light.
 		 */
 		paint(s) {
+			if (!classic) mat.setVector4("skyPhase", skyPhase(s.hour));
 			const w = Math.max(0, s.lum) / SHIP_LUM;
 			// How much of the sun's light on the clouds has gathered into the quarter the sun stands in. Nought
 			// until it is within GLOW_DOWN of the line, which is what keeps every measured hour of the day and
@@ -1856,7 +1869,11 @@ void main(void) {
 		},
 		/** The field slides round the sky. `delta` is seconds, and nought stops it (`?still=1`). */
 		step(delta) {
-			dome.rotation.y -= delta * DRIFT * Math.PI * 2;
+			if (classic) dome.rotation.y -= delta * DRIFT * Math.PI * 2;
+			else if (delta > 0) {
+				wind += delta * DRIFT * Math.PI * 2;
+				mat.setFloat("wind", wind);
+			}
 		},
 	};
 }
