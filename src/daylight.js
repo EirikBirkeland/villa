@@ -674,7 +674,10 @@ export function buildDayCycle(scene, rig) {
 		mats.poolLamp.emissiveColor.set(
 			lerp(off.lens.r, on.lens.r, n), lerp(off.lens.g, on.lens.g, n), lerp(off.lens.b, on.lens.b, n));
 		(rig.poolLights || []).forEach((l, i) => { l.intensity = off.poolFill[i] * (1 + (on.poolFill - 1) * n); });
-		(rig.roomLamps || []).forEach((l, i) => { l.intensity = off.room[i] * (1 + (on.room - 1) * n); });
+		(rig.roomLamps || []).forEach((lamp, i) => {
+			const factor = lamp.nightFactor ?? on.room;
+			lamp.intensity = off.room[i] * (1 + (factor - 1) * n);
+		});
 		// The garden's own lamps: out by day, at full flame by night. The two cases at the back door are what
 		// keeps the north face of the house off being a black board at midnight.
 		//

@@ -454,7 +454,7 @@ function boot() {
 		for (const door of scene.slidingDoors) door.toggle(camera.position);
 	});
 	// A dial for the lamps inside the house, so a room can be weighed in a picture and not guessed at.
-	// One number sets the pair over the room; the lamp in the floor lamp keeps its ratio to them.
+	// All the fittings retain their relative brightness.
 	if (switches.has("room")) {
 		const ceiling = Number(switches.get("room"));
 		// A number the address bar did not give is no number: see `dial` above for why this refuses it.
@@ -1449,6 +1449,9 @@ function boot() {
 		if (!pinned) walk.step(delta);
 		for (const door of scene.slidingDoors) {
 			if (door.step(delta, camera.position) && shadowMap.refreshRate === 0) shadowMap.resetRefreshCounter();
+		}
+		if (!still) {
+			for (const cloth of scene.curtains) cloth.stir(time, scene.slidingDoors[0].opening);
 		}
 		// Under `?still=1` the water is frozen too, as everything else is. Measured with the scene otherwise dead
 		// still: the pond view moved 29.59% of its pixels between frames and the pool view 4.24%, because the

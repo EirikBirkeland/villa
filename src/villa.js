@@ -4,6 +4,7 @@
 import { grimFeet, box, cylinder, hipRoof, plane, poly, blocker, slab, sphere, groundUVs, tintFromGround, zWallWithOpenings } from "./mesh.js";
 import { shutOutSkyFill } from "./world.js";
 import { makeFrontEntry } from "./doors.js";
+import { finishes, shadeWalls } from "./house-finishes.js";
 import { fitRoom, fitStoreRoom } from "./interior.js";
 import { teakTone, teakVertexSpacing } from "./teak.js";
 
@@ -440,6 +441,7 @@ export function buildVilla(scene, mats, shadows) {
 	// The lining goes round the doorway as well as over the wall, so the opening has a reveal: the
 	// plaster of the room turns the corner of the hole and the doorway reads as being IN a wall instead
 	// of being a rectangle pasted on one.
+	const palette = finishes(scene);
 	const backLining = zWallWithOpenings(scene, "liningBack", {
 		z: -11.625 + skin / 2,
 		thickness: skin,
@@ -448,37 +450,32 @@ export function buildVilla(scene, mats, shadows) {
 		y0: wallBase,
 		y1: wallTop,
 		openings: [backDoorHole, storeDoor],
-		mat: mats.interiorPlaster,
+		mat: palette.plaster,
 		collide: false,
 	});
 	// The side linings are the same walls with the same holes, moved in to the room face of the wall.
 	// Each window already has a solid sill on its outer face.
-	const westLining = wallWithOpenings(scene, "liningWest", { x: -6.675 + skin / 2, thickness: skin, z0: -11.85, z1: -4.15, y0: wallBase, y1: wallTop, openings: westWindow, mat: mats.interiorPlaster, blockers: false });
-	const eastLining = wallWithOpenings(scene, "liningEast", { x: 6.675 - skin / 2, thickness: skin, z0: -11.85, z1: -4.15, y0: wallBase, y1: wallTop, openings: eastWindow, mat: mats.interiorPlaster, blockers: false });
+	const westLining = wallWithOpenings(scene, "liningWest", { x: -6.675 + skin / 2, thickness: skin, z0: -11.85, z1: -4.15, y0: wallBase, y1: wallTop, openings: westWindow, mat: palette.plaster, blockers: false });
+	const eastLining = wallWithOpenings(scene, "liningEast", { x: 6.675 - skin / 2, thickness: skin, z0: -11.85, z1: -4.15, y0: wallBase, y1: wallTop, openings: eastWindow, mat: palette.plaster, blockers: false });
 
+	shadeWalls(scene, backLining, westLining, eastLining);
 	const interiorFloor = box(scene, "interiorFloor", { x: 14, y: 0.1, z: 7.6, px: 0, py: wallBase + 0.05, pz: -8, mat: mats.teakWall });
 	interiorFloor.receiveShadows = true;
 	// The ceiling has to be BELOW the roof's soffit, which hangs at 4.06. It stood at 4.2 — above the
 	// soffit, so from the room the first ceiling the eye met was the soffit: a teak ceiling lit by a sky
 	// fill it never sees, and a plaster plane that nothing could ever be drawn from. It now sits at 4.02,
 	// in the 6 cm between the soffit and the top of the glass, and the room has a ceiling of its own.
-	const interiorCeiling = plane(scene, "interiorCeiling", { width: 14, height: 7.6, px: 0, py: 4.02, pz: -8, mat: mats.interiorPlaster, rx: -Math.PI / 2 });
+	const interiorCeiling = plane(scene, "interiorCeiling", { width: 14, height: 7.6, px: 0, py: 4.02, pz: -8, mat: palette.plaster, rx: -Math.PI / 2 });
 	interiorCeiling.receiveShadows = true;
-	const glowStrip = box(scene, "interiorGlow", { x: 9, y: 0.12, z: 0.5, px: 0.4, py: wallTop - 0.3, pz: -7.4, mat: mats.interiorGlow });
-
-	// The room's furniture, its rug and where its lamps hang. `src/interior.js` says why every piece
-	// stands where it does; the room's inside in metres is handed over here because that is where the
-	// floor's height and the ceiling's are known.
 	const room = fitRoom(scene, mats, {
 		floor: wallBase + 0.1,
 		back: -11.575,
 		ceiling: 4.02,
-		lampY: wallTop - 0.6,
+		finishes: palette,
+		boards: interiorFloor,
 	});
-	// And the store room behind the doorway: its plaster skin, its floor, and the three things
-	// standing in it. `src/interior.js` says why each one is where it is.
-	const storeFit = fitStoreRoom(scene, mats, { inside: storeIn, window: storeWindow });
-	const roomMeshes = [...backLining, ...westLining, ...eastLining, interiorFloor, interiorCeiling, glowStrip, ...room.meshes];
+	const storeFit = fitStoreRoom(scene, mats, { inside: storeIn, window: storeWindow, finishes: palette });
+	const roomMeshes = [...backLining, ...westLining, ...eastLining, interiorFloor, interiorCeiling, ...room.meshes];
 	add(...roomMeshes);
 
 	// Nothing in this room may be lit by a sky it cannot see. See `shutOutSkyFill` in world.js.
@@ -489,37 +486,28 @@ export function buildVilla(scene, mats, shadows) {
 	add(...storeMeshes);
 	shutOutSkyFill(scene, storeMeshes);
 
-	// The room's own lamps, and they have to be real ones. The roof and the soffit, and the sky fill shut
-	// out above, leave the room lit by nothing at all, and a front of glass over a black box reads as a
-	// black board — which is what it did. This lamp was first written behind a guard,
-	// `BABYLON.PointLight.CreateFromDiffuseAndSpecular ? new … : null`, and that static is not in the
-	// vendored Babylon 9.30 at all (`grep -c CreateFromDiffuseAndSpecular vendor/babylon/babylon.js` is
-	// nought), so the guard was always false: the room has never had a lamp while this note said it had
-	// one at 26. Measured with the light absent, every pane of the front came out of Chromium at
-	// (43,55,50) — a dark green sheet with nothing behind it.
-	//
-	// There used to be one lamp over the middle of the room, and one lamp is not enough for a room
-	// 13 m across: the back wall came out (103,91,71) under the lamp and (74,72,61) at the east end and
-	// (60,60,51) through the west end of the glass. So: two over the room's two halves, one in the floor
-	// lamp in the west corner, and one shut up in the alcove on the back wall — the room is now looked into
-	// as well as at. All four are kept off everything but the room by `includedOnlyMeshes`, so they cannot
-	// warm a single board of the terrace or the face of the glass. Their strengths and their reach come from
-	// `src/interior.js`, where they are written as ratios of one another; the pair over the room is what the
-	// browser says leaves a dim warm room behind the glass and not a shop window.
+	// Give window light a cooler colour and let it subside with the sky.
+	const fill = new BABYLON.HemisphericLight("windowBounce", new BABYLON.Vector3(-0.36, 0.66, 0.74), scene);
+	fill.diffuse = new Color3(0.87, 0.95, 1);
+	fill.groundColor = new Color3(0.42, 0.33, 0.255);
+	fill.specular.setAll(0.04);
+	fill.intensity = fill.baseIntensity = 1.03;
+	fill.nightFactor = 0.32;
+	fill.includedOnlyMeshes = roomMeshes;
+	for (const light of nightLamps) light.excludedMeshes = roomMeshes;
 	const roomLamps = room.lamps.map((spot) => {
 		const lamp = new BABYLON.PointLight(spot.name, new BABYLON.Vector3(spot.x, spot.y, spot.z), scene);
-		lamp.diffuse = new Color3(1, 0.72, 0.42);
+		lamp.diffuse = new Color3(1, 0.748, 0.51);
+		lamp.radius = 0.22;
 		lamp.specular = new Color3(0.2, 0.14, 0.08);
 		lamp.range = spot.range || 15;
 		lamp.includedOnlyMeshes = roomMeshes;
 		lamp.intensity = spot.intensity;
-		// Kept so `?room=` can scale the four together without being told their ratios again.
+		// Kept so `?room=` can scale the lamps together without being told their ratios again.
 		lamp.baseIntensity = spot.intensity;
 		return lamp;
 	});
-	// The store's one lamp: a wall lamp over the shelf, on the plaster the doorway looks at. It is kept
-	// to the store's own meshes for the same reason the room's four are kept to the room's — a lamp that
-	// throws through a wall warms the outside as well, and the outside is sunlit.
+	// Confine the pantry light to the inside of its own walls.
 	const storeLamps = storeFit.lamps.map((spot) => {
 		const lamp = new BABYLON.PointLight(spot.name, new BABYLON.Vector3(spot.x, spot.y, spot.z), scene);
 		// Every lamp in this room is a flame: warm, and the same warm in both of them.
@@ -532,9 +520,8 @@ export function buildVilla(scene, mats, shadows) {
 		return lamp;
 	});
 	// So a probe can turn the house's lamps down or off together: see tools/roomprobe.json.
-	scene.roomLamps = [...roomLamps, ...storeLamps];
-	// And so the pool's two lamps can be kept out of both rooms when they are built, a door later than
-	// this one: the shaders carry six lights and the room already wears the sun and its own four.
+	scene.roomLamps = [fill, ...roomLamps, ...storeLamps];
+	// Exclude the interior from the pool lights.
 	scene.roomMeshes = [...roomMeshes, ...storeMeshes];
 
 	// ---- the roof ---------------------------------------------------------
@@ -779,6 +766,7 @@ export function buildVilla(scene, mats, shadows) {
 		...doorFrame,
 	]);
 	cast(shadows, entry.casters);
+	cast(shadows, room.meshes.filter(mesh => !mesh.noShadow && mesh.material.alpha === 1 && !mesh.name.startsWith("alcove")));
 
 	built.forEach((m) => {
 		if (!m.checkCollisions) m.checkCollisions = false;

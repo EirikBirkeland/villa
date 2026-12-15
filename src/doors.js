@@ -80,6 +80,9 @@ function slidingDoor(x, leaves) {
 	}
 
 	return {
+		get opening() {
+			return position * position * (3 - 2 * position);
+		},
 		blocks(px, pz, radius) {
 			if (Math.abs(pz - z) >= radius + 0.05) return false;
 			return leaves.some(leaf => Math.abs(px - leaf.root.position.x) < leaf.halfWidth + radius);
@@ -96,7 +99,7 @@ function slidingDoor(x, leaves) {
 			if (goal === 0 && inOpening(visitor)) goal = 1;
 			const travel = delta / 0.76;
 			position = goal ? Math.min(1, position + travel) : Math.max(0, position - travel);
-			const eased = position * position * (3 - 2 * position);
+			const eased = this.opening;
 			leaves.forEach(({ root, closedX }, index) => {
 				root.position.x = closedX + (openX[index] - closedX) * eased;
 			});
