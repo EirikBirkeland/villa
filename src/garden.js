@@ -9,6 +9,7 @@ import { inPond, inPondStone, pondRect } from "./pond.js";
 import { inStream, inStreamStone } from "./stream.js";
 import { bushAtlas, tuftAtlas } from "./textures.js";
 import { randomGenerator } from "./noise.js";
+import { plantUnderstory } from "./understory.js";
 
 const { Vector3, Mesh, TransformNode, Color3, VertexBuffer, VertexData } = BABYLON;
 
@@ -1918,7 +1919,7 @@ export function buildGarden(scene, mats, shadows, { clip = SHRUB_CLIP } = {}) {	
 		{ x: 13.4, z: -2.5, height: 6.6, lean: 0.6, twist: 3.4, seed: 12, scale: 1 },
 		{ x: -9.5, z: -6.5, height: 7, lean: 0.55, twist: 5.1, seed: 15, scale: 1.05 },
 		{ x: 7.6, z: 21.4, height: 5.8, lean: 0.65, twist: 0.9, seed: 19, scale: 0.9 },
-		{ x: -2.8, z: 15.2, height: 6.4, lean: 0.45, twist: 2.6, seed: 23, scale: 1 },
+		{ x: -3.7, z: 17.9, height: 6.4, lean: 0.45, twist: 2.6, seed: 23, scale: 1 },
 		{ x: 15.5, z: 5.5, height: 7.2, lean: 0.7, twist: 4.2, seed: 27, scale: 1.05 },
 	];
 	for (const spec of palms) add(...makePalm(scene, mats, spec));
@@ -2194,6 +2195,7 @@ export function buildGarden(scene, mats, shadows, { clip = SHRUB_CLIP } = {}) {	
 	// than the whole of the villa's furniture and buy a darkening nobody can point at.
 	const tuftFeet = palms.map((p, i) => ({ x: p.x, z: p.z, seed: 300 + i })).concat(rockFeet);
 	built.push(makeTufts(scene, mats, makeTuftPlan(scene, tuftFeet)));
+	add(...plantUnderstory(scene, mats));
 
 	return built;
 }

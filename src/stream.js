@@ -305,10 +305,11 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 		const mouthTaper = toMouth < 1.6 ? 0.25 + 0.75 * (toMouth / 1.6) : 1;
 		s.berm = (bermAtRun(s.run) + (rand() - 0.5) * 0.08 + s.lift * 1.0) * mouthTaper;
 		s.deck = deckAtRun(s.run) + s.lift;
-		s.bedY = s.deck - 0.2;
+		// The lawn continues below the channel. Keep it beneath even the shallowest pool.
+		s.bedY = Math.max(0.032, s.deck - 0.2);
 		// The water's surface: five and a half centimetres under the lip. Deep enough that the bank's face shows
 		// above the water as a band of damp earth; shallow enough that the bed is plainly there under it.
-		s.waterY = s.bedY + 0.145;
+		s.waterY = s.deck - 0.055;
 		// How far the grass apron reaches.
 		s.outer = s.hw + s.berm + APRON;
 	}
@@ -398,16 +399,17 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 	// a surface. The bed is where the life is at that angle: the water is translucent and shallow, so the floor
 	// IS the picture. Pools and riffles now, four centimetres of dip and ridge on waves of uneven length, which
 	// vary the DEPTH and so the colour of every stretch of water above them. The two ends are pinned to the
-	// bank's own floor points, so no gap opens at the join; and nothing rises within nine centimetres of the
-	// surface, so no ridge breaks the water and stands dry.
+	// bank's own floor points. Reduce the relief in shallow sections to keep the ridges submerged and the
+	// troughs above the lawn underneath the stream.
 	const bedWobble = (s, p) => Math.sin(s.run * 0.71 + p) * 0.02 + Math.sin(s.run * 1.83 + p * 2.7) * 0.014;
 	const bedFloor = (s) => {
 		const w = s.hw - 0.1;
+		const relief = Math.min(1, (s.waterY - s.bedY) / 0.09, (s.bedY - 0.008) / 0.07);
 		return [
 			[-w, s.bedY],
-			[-w * 0.55, s.bedY + 0.022 + bedWobble(s, 0.6)],
-			[0, s.bedY - 0.035 + bedWobble(s, 2.1)],
-			[w * 0.5, s.bedY + 0.018 + bedWobble(s, 3.7)],
+			[-w * 0.55, s.bedY + relief * (0.022 + bedWobble(s, 0.6))],
+			[0, s.bedY + relief * (-0.035 + bedWobble(s, 2.1))],
+			[w * 0.5, s.bedY + relief * (0.018 + bedWobble(s, 3.7))],
 			[w, s.bedY],
 		];
 	};
@@ -816,7 +818,7 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 	const runX = mouth.x - before.x;
 	const runZ = mouth.z - before.z;
 	const runLen = Math.hypot(runX, runZ) || 1;
-	const fallTo = -0.12; // a little under the pond's own surface, so the veil's foot is in the water and not over it
+	const fallTo = -0.04; // a little under the pond's own surface, so the veil's foot is in the water and not over it
 	// How far the veil leans out before it reaches the water. It used to be a metre and a half of run for eleven
 	// centimetres of drop, which is the flat white ladder this file's `MOUTH_LIFT` note is about; now the water
 	// leaves the lip from half a metre up and only has to clear the rim. The rim stones are cleared here
@@ -837,102 +839,84 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 	// goes, because a sheet leaving a lip gathers towards its middle, and a rectangle of water is a pane of
 	// glass (`pictures/s85-mouth-stand2.png`).
 	const veilHalf = mouth.hw * 0.85;
-	// The sheet hangs a hand's width out from the face of the lip. Coplanar with it, the two would fight for
-	// every pixel down the whole height of the fall.
-	const veilStandoff = 0.025;
-	const along = (from) => (runX / runLen) * from;
-	const alongZ = (from) => (runZ / runLen) * from;
-	/**
-	 * The veil, as a grid and not as a quad, because a quad is a pane of glass.
-	 *
-	 * The first sheet was two triangles: its crest was a straight line along the lip, its two side edges were
-	 * straight lines down to the plunge, and its surface was one flat plane catching the light in one flat
-	 * wash (`pictures/s85-mouth-near-wet-crop.png`, looked at from the bank at arm's length). Water does none of
-	 * that over a rock. It goes over in FINGERS — thick here, thin there, the thin places so thin that the rock
-	 * behind shows through them — and the sheet gathers and wanders as it falls.
-	 *
-	 * So: nine columns and three rows. `fingerAt` is the scallop along the lip, two swept sines of unequal length
-	 * against each other so the fingers are not a rhythm a reader could pick out; where the scallop is low the
-	 * crest is cut DOWN into the sheet by up to `crestSag`, and since the lip's rock face hangs behind the veil
-	 * by `veilStandoff`, what shows in those notches is rock, which is exactly what shows in the real thing.
-	 * The dip dies out as the sheet falls — the fan is a fan at the lip and one sheet in the plunge pool. The
-	 * columns draw in towards the middle as they go (a sheet leaving a lip does gather) and wander sideways a
-	 * little, and each column's own texture coordinate runs from its own crest, so the threads stay whole and
-	 * none of them stretches.
-	 */
-	const veilCols = 9;
-	const veilRows = 3;
-	const crestSag = 0.13;
-	// Where the sheet starts: the cut sill at the mouth, a centimetre under the water's own height, so the veil
-	// is never left hanging above a dry edge and never so high that it shows against the sky behind the lip.
-	const crestY = Math.min(mouth.waterY, mouth.deck - 0.005);
-	const fingerAt = (a) => 0.5 + 0.5 * Math.sin(a * 9.4 + 0.7) * Math.sin(a * 4.1 + 2.2);
-	const crestAt = (a) => mouth.waterY - crestSag * (1 - fingerAt(a));
+	const along = (from) => runDir.x * from;
+	const alongZ = (from) => runDir.z * from;
+
+	// Each tongue leaves a low point on the sill at a different speed. At equal
+	// time intervals the water advances steadily and drops by the square of time.
 	const veilPositions = [];
 	const veilUvs = [];
 	const veilIndices = [];
-	for (let j = 0; j <= veilRows; j++) {
-		const t = j / veilRows;
-		for (let i = 0; i <= veilCols; i++) {
-			const a = i / veilCols;
-			// The draw-in towards the middle, and the sideways wander, which is nothing at the lip and a
-			// hand's width by the plunge.
-			const gather = 1 - 0.14 * t;
-			const wander = 1 + 0.07 * Math.sin(a * 7.7 + 0.3) * t;
-			const off = (a - 0.5) * 2 * veilHalf * gather * wander;
-			const crest = crestAt(a) - (crestAt(a) - crestY) * t;
-			const y = crest + (fallTo - crest) * t;
-			// The sheet leaves the lip AT the lip and leans out as it falls. Standing it off the rock face by a
-			// couple of centimetres is enough to stop the two fighting for pixels; standing it off by five, as it
-			// was, hung the veil in the air upstream of the edge the water passes, and from the pond the channel's
-			// own water lay edge-on across the gap and hid the crest altogether.
-			const out = veilStandoff + 0.1 * t;
-			veilPositions.push(
-				mouth.x + mouth.nx * off + along(out),
-				y,
-				mouth.z + mouth.nz * off + alongZ(out)
-			);
-			// `u` is the whole width, as it always was, so the streak canvas's seventy threads lie across the
-			// fall; `v` is metres down from THIS column's crest, so a notch cuts the threads short and does not
-			// skew them.
-			veilUvs.push(a, crest - y);
+	const rows = 10;
+	const cols = 10;
+	function tongue(left, right, reach, phase) {
+		const first = veilPositions.length / 3;
+		for (let row = 0; row <= rows; row++) {
+			const t = row / rows;
+			for (let col = 0; col <= cols; col++) {
+				const u = col / cols;
+				const a = left + (right - left) * u;
+				const ripple = Math.sin(a * 73 + phase) * 0.023 + Math.sin(a * 26) * 0.028;
+				const side = (a - 0.5) * 2 * veilHalf * (1 - 0.12 * t);
+				const out = (reach + ripple) * t - 0.058 * (1 - t);
+				const y = mouth.waterY + 0.008 + ripple * 0.16 - veilDrop * t * t;
+				veilPositions.push(mouth.x + mouth.nx * side + along(out), y, mouth.z + mouth.nz * side + alongZ(out));
+				veilUvs.push(a, t * 0.72);
+				if (!row || !col) continue;
+				const d = first + row * (cols + 1) + col;
+				const c = d - 1;
+				const b = d - cols - 1;
+				const start = b - 1;
+				if (runsDownstream) veilIndices.push(start, b, c, b, d, c);
+				else veilIndices.push(start, c, b, b, c, d);
+			}
 		}
 	}
-	for (let j = 0; j < veilRows; j++) {
-		for (let i = 0; i < veilCols; i++) {
-			const a = j * (veilCols + 1) + i;
-			const b = a + 1;
-			const c = a + veilCols + 1;
-			const d = c + 1;
-			// Wound to look DOWN the fall at the pond, as the two-triangle veil was: the sheet is lit now, and a
-			// face pointing back upstream takes its light from the wrong side and comes out the colour of slate.
-			if (runsDownstream) veilIndices.push(a, c, b, b, c, d);
-			else veilIndices.push(a, b, c, b, d, c);
-		}
-	}
+	tongue(0.02, 0.16, 0.24, 0.7);
+	tongue(0.18, 0.48, 0.38, 1.5);
+	tongue(0.45, 0.65, 0.28, 4);
+	tongue(0.71, 0.91, 0.33, 1.7);
+	tongue(0.94, 1, 0.2, 3.7);
 	const fall = poly(scene, "streamFall", {
-		positions: veilPositions,
-		uvs: veilUvs,
-		indices: veilIndices,
-		mat: mats.streamFall,
+		positions: veilPositions, uvs: veilUvs, indices: veilIndices, mat: mats.streamFall,
 	});
+	// Draw over the pond surface right down to the splash line.
+	fall.alphaIndex = 1;
 	fall.isPickable = false;
 	built.push(fall);
 
-	/**
-	 * The face of the lip: the rock the water goes over, from under the pond's surface up to the top of the
-	 * banks, and as wide as the channel.
-	 *
-	 * Since the tail of the course was banked up the mouth stands a hand and a half over the water, and the
-	 * channel was a tube with its end cut off: `poly` makes single-sided faces, so looking up at the fall from
-	 * the basin you saw straight through the bank walls into the inside of a dirt box. This closes the end, and
-	 * the veil hangs on the outside of it — which is what a fall is.
-	 *
-	 * It is a grid and not a quad because a flat sheet of stone a metre wide with the light lying across it is a
-	 * beam (`pictures/s85-mouth5.png`). Every vertex is pushed out along the face by a pair of slow waves that
-	 * come to nothing at the border, so the joints to the two banks stay shut and the light has a lumped ledge to
-	 * find instead of a plank.
-	 */
+	// Tiny overlapping beads catch the light at the foot of each tongue. They
+	// share the scrolling water texture, so their highlights break up as it runs.
+	const sprayRand = randomGenerator(8495);
+	const foamPoints = [];
+	const foamFaces = [];
+	const foamUvs = [];
+	for (let i = 0; i < 150; i++) {
+		const off = (sprayRand() * 2 - 1) * veilHalf * 0.86;
+		const out = 0.2 + sprayRand() * 0.28;
+		const x = mouth.x + mouth.nx * off + along(out);
+		const z = mouth.z + mouth.nz * off + alongZ(out);
+		const radius = 0.01 + sprayRand() * 0.036;
+		const u = sprayRand();
+		const v = sprayRand();
+		const start = foamPoints.length / 3;
+		foamPoints.push(x, -0.025 + radius * (0.2 + sprayRand()), z);
+		foamUvs.push(u, v);
+		for (let edge = 0; edge < 6; edge++) {
+			const phi = edge * Math.PI / 3;
+			const dx = Math.cos(phi) * radius;
+			const dz = Math.sin(phi) * radius;
+			foamPoints.push(x + dx, -0.034, z + dz);
+			foamUvs.push(u + dx, v + dz);
+			foamFaces.push(start, start + 1 + edge, start + 1 + (edge + 1) % 6);
+		}
+	}
+	const foam = poly(scene, "streamFoam", { positions: foamPoints, indices: foamFaces, uvs: foamUvs, mat: mats.streamFall });
+	foam.alphaIndex = 2;
+	foam.isPickable = false;
+	built.push(foam);
+
+	// The front of the ledge faces the pond. Wrap this surface over the top to meet the channel bed.
 	const lipCols = 8;
 	const lipRows = 5;
 	const lipBulge = (u, v) =>
@@ -983,8 +967,8 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 			const b = a + 1;
 			const c = a + lipCols + 1;
 			const d = c + 1;
-			if (runsDownstream) lipIndices.push(a, b, c, b, d, c);
-			else lipIndices.push(a, c, b, b, c, d);
+			if (runsDownstream) lipIndices.push(a, c, b, b, c, d);
+			else lipIndices.push(a, b, c, b, d, c);
 		}
 	}
 	const lip = poly(scene, "streamLip", {
@@ -1025,7 +1009,7 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 			mouth.deck - thick * 0.55 + rand() * 0.03,
 			mouth.z + mouth.nz * off + alongZ(-0.16 - rand() * 0.1)
 		);
-		bed.rotation.y = normalYaw(mouth) + (rand() - 0.5) * 0.3;
+		bed.rotation.y = tangentYaw(mouth) + (rand() - 0.5) * 0.3;
 		// Struck near level: this is the bed the sheet passes over, and its flat is what catches the light.
 		fracture(bed, { at: thick * (0.3 + rand() * 0.12), lean: 0.04 + rand() * 0.08, seed: 6700 + i * 7, rough: 0.07 });
 		const workedCrest = crumple(bed, { at: 0.05, seed: 7100 + i * 5, lobes: 3 });
@@ -1104,20 +1088,37 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 			feet.push({ x: px, z: pz, r: across / 2 });
 		}
 	}
-	// The landing stone the water falls on, in the pond, a hand under the veil: without it the veil ends in
-	// mid-air over the water and the eye reads a picture of water rather than water arriving. It is not
-	// called an apron here: this folder already uses that word for the free stone round the pool deck.
-	// The stone the water falls on, in the pond, a hand under the veil: without it the veil ends in mid-air over
-	// the water and the eye reads a picture of water rather than water arriving. It is a boulder out of the same
-	// barrow as the edging stones, not a slab, and it is not called an apron here: this folder already uses that
-	// word for the free stone round the pool deck.
+	// Bury the square ends of the earth banks in two outcrops. Smaller stones break up the waterline.
+	const rockRand = randomGenerator(764);
+	for (const side of [-1, 1]) {
+		for (let i = 0; i < 7; i++) {
+			const off = side * (mouth.hw - 0.09 + (i % 3) * 0.34 + rockRand() * 0.16);
+			const forward = 0.05 + Math.floor(i / 3) * 0.24 + rockRand() * 0.1;
+			const height = (0.74 + rockRand() * 0.35) * (1 - 0.29 * Math.floor(i / 3));
+			const stone = sphere(scene, `streamLedge${side}_${i}`, {
+				diameterX: 0.46 + rockRand() * 0.36, diameterY: height, diameterZ: 0.4 + rockRand() * 0.34,
+				segments: 6, px: mouth.x + mouth.nx * off + along(forward),
+				py: height * 0.11 - 0.025, pz: mouth.z + mouth.nz * off + alongZ(forward),
+				mat: i % 3 === 1 ? mats.lawnStone : mats.pondStone, ry: rockRand() * Math.PI,
+			});
+			const relief = crumple(stone, { at: 0.34, seed: 8200 + i * 5 + side, lobes: 4 });
+			skinTint(stone, relief, { at: 0.3, low: 0.62 });
+			fracture(stone, { at: height * 0.37, lean: 0.24, seed: 8400 + i * 5 + side });
+			facet(stone);
+			stone.receiveShadows = true;
+			if (shadows) shadows.addShadowCaster(stone);
+			built.push(stone);
+		}
+	}
+
+	// The landing stone stays just beneath the pool surface.
 	const landing = sphere(scene, "streamLandingStone", {
 		diameterX: 0.9,
 		diameterY: 0.26,
 		diameterZ: 2 * mouth.hw * 0.8,
 		segments: 7,
 		px: mouth.x + (runX / runLen) * (veilRun * 0.7),
-		py: -0.06,
+		py: -0.22,
 		pz: mouth.z + (runZ / runLen) * (veilRun * 0.7),
 		mat: mats.pondStone,
 		ry: tangentYaw(mouth),
@@ -1223,6 +1224,8 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 				flow.uOffset = 0.004 * Math.sin(time * 0.7);
 			}
 			const fallSkin = mats.streamFall && mats.streamFall.opacityTexture;
+			const fallRipples = mats.streamFall.bumpTexture;
+			if (fallRipples) fallRipples.vOffset = -time * 1.6;
 			if (fallSkin) fallSkin.vOffset = -time * 0.9;
 			// And the pond takes the water with a ring, every couple of seconds, at the place it lands.
 			if (pond && pond.splash) {

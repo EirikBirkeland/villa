@@ -24,7 +24,7 @@
 // width a heron could stand in the middle of. Half a metre deep, because a pond that deep holds water in
 // a Thai March and one half as deep does not.
 
-import { box, blocker, cylinder, facet, fracture, plane, poly, slab, sphere, crumple, skinTint, groundUVs } from "./mesh.js";
+import { blocker, cylinder, facet, fracture, plane, poly, slab, sphere, crumple, skinTint, groundUVs } from "./mesh.js";
 import { randomGenerator } from "./noise.js";
 import { streamMouth, mouthGap } from "./stream.js";
 
@@ -353,28 +353,20 @@ export function buildPond(scene, mats, shadows) {
 				// thick it is across the edge.
 				const run = stood ? long * 0.8 : Math.min(long, 0.6);
 				const bed = thick;
-				stone = box(scene, `pondRim${n}`, {
-					x: out.x ? run : (stood ? bed : across * 0.95),
-					y: h,
-					z: out.z ? run : (stood ? bed : across * 0.95),
-					// Straddling the edge and not parked outboard of it: centred on the line is what covers the
-					// cut of the bank; pushed out, the first cut left grey boards lying on the grass beyond the
-					// water with the waterline showing in front of them.
+				// Cut the upper planes from a rounded stone. Its irregular shoulders
+				// leave room for a little gravel between adjacent perches.
+				stone = sphere(scene, `pondRim${n}`, {
+					diameterX: out.x ? (stood ? bed : across) : run,
+					diameterY: h * 1.22,
+					diameterZ: out.z ? (stood ? bed : across) : run,
 					px: along.x + out.x * (across * 0.02),
-					py: 0,
 					pz: along.z + out.z * (across * 0.02),
 					mat: rock,
-					// Cut faces, so there is something between the corners to chip: a box of eight corners
-					// cannot be worked at all.
-					subdivisions: 2,
-					// On the line, and not level as a billiard table: what breaks the row is the thickness,
-					// the crown, the chipping and a bed that leans its own way. Every bed leaning the SAME way is
-					// a stack of serving trays (pictures/s87-rim-day-crop.png). A blade leans about the axis the
-					// edge runs along, so it tips over the water or away from it and never across its neighbours.
-					ry: (rand() - 0.5) * 0.3,
-					rx: out.z ? (stood ? lean * (rand() < 0.5 ? 1 : -1) : (rand() - 0.5) * 0.34) : (rand() - 0.5) * 0.16,
-					rz: out.x ? (stood ? lean * (rand() < 0.5 ? 1 : -1) : (rand() - 0.5) * 0.34) : (rand() - 0.5) * 0.16,
+					segments: 6,
+					ry: (rand() - 0.5) * 0.6,
 				});
+				stone.rotation.x = out.z ? (stood ? lean * (rand() < 0.5 ? 1 : -1) : (rand() - 0.5) * 0.34) : (rand() - 0.5) * 0.16;
+				stone.rotation.z = out.x ? (stood ? lean * (rand() < 0.5 ? 1 : -1) : (rand() - 0.5) * 0.34) : (rand() - 0.5) * 0.16;
 				{
 					const tip = Math.abs(tiltAxis === "z" ? stone.rotation.z : stone.rotation.x);
 					// Sunk until its highest corner stands at `crown`: a leaned stone whose centre is set at the
@@ -402,7 +394,7 @@ export function buildPond(scene, mats, shadows) {
 			}
 			// Chipped, and chipped little: worked at the thirty centimetres the round stones take, a box loses its
 			// struck face in one go and is a bun again.
-			const worked = crumple(stone, { at: form === "lump" ? 0.3 : 0.06, seed: 7900 + n * 13, lobes: 4 });
+			const worked = crumple(stone, { at: form === "lump" ? 0.3 : 0.22, seed: 7900 + n * 13, lobes: 4 });
 			// The flat slabs wear the pond’s own rock and not the pool’s pale coping, after all. The SHAPE is the
 			// thing I wanted — flat struck stone laid over the edge, against the buns — and cut stone gave me that
 			// along with a pale cream face in full sun that measured L129 against L67..77 for its neighbours: a line
