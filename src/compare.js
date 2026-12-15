@@ -66,7 +66,7 @@ function show(showOld, reset = false) {
 	target.search = params.toString();
 	if (!bench) {
 		if (selector.value !== "walk") target.searchParams.set("daylen", "0");
-		if (!old) target.searchParams.set("raven", "astra");
+		if (!old && address.searchParams.get("insects") === "1") target.searchParams.set("insects", "1");
 	}
 	if (old && selector.value === "raven") target.searchParams.set("obj", "ravenfable");
 	if (old && selector.value === "roach") target.searchParams.set("obj", "roachvilla");

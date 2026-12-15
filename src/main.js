@@ -16,6 +16,7 @@ import { buildDuck } from "./duck.js";
 import { buildFireflies } from "./fireflies.js";
 import { buildDayCycle, hourWords, skyAt } from "./daylight.js";
 import { buildSound, LEVEL } from "./sound.js";
+import { buildCrickets } from "./crickets.js";
 import { buildGeckos } from "./gecko.js";
 import { buildDusk } from "./dusk.js";
 import { buildRaven } from "./raven.js";
@@ -876,16 +877,11 @@ function boot() {
 	// The hour is handed to the walking code as a question rather than a number, because the plate's one line says what
 	// time of day it is and the day cycle is not built yet at this point in the boot. Asked later, it is answered later.
 	const walk = setupWalking(footing, { wantLock: dial("lock", 1) > 0, hourOf: () => day.hour });
-	// The ear. Until now this Villa has been stone dead silent, and a garden at ten at night is not silent.
-	// Every sound is synthesised at the moment it is asked for (`src/sound.js`) — nothing is fetched — and the
-	// browser will not let a page make a noise until a person has touched it, so the first click or key is what
-	// wakes the ear up. `M` turns it off and on again, which is the only new key any of this costs.
+	// A click or a key starts the audio context and loads the recordings. M mutes everything.
 	const sound = dial("sound", 1) > 0 ? buildSound(camera) : null;
+	const crickets = sound && switches.get("insects") === "1" ? buildCrickets(camera, sound) : null;
 	let nightHeld = false;
-	// The held sounds: the channel's trickle and the cricket bed under the whole night. Neither is a call — each
-	// is going all the time, and what changes is how loud the visitor is standing to it. They cannot start where
-	// the garden is built, because the ear does not exist until a person has touched the page, so they start with
-	// the first touch and only once. `M` takes both away, as it takes away every other sound in this garden.
+	// Only the stream runs continuously. The optional crickets make short calls of their own.
 	let bedsHeard = false;
 	const startBeds = () => {
 		if (bedsHeard || !sound.context) return;
@@ -911,11 +907,7 @@ function boot() {
 		// themselves: "that sound is holy". The frogs in this garden are the ones in `sounds/frogs-night.mp3`,
 		// called animal by animal from the stones, exactly as they were in v0.98.3, and nothing else talks at the
 		// water. The trickling stream keeps its own small bed, and `M` takes both.
-		// No cricket bed. One was tried, and the master asked what the waterfall was. There is no waterfall in
-		// this garden: the answer was the borrowed "crickets" — three and a half minutes whose loudest band is
-		// 220 Hz, and whose loudest quarter-second is only twice its quietest. That is a wind, or a stream, baked
-		// into a file; it is not a chorus of insects. Crickets are left out of the Villa for now, and a recording
-		// that does not measure as chirps (see `tools/ears.js`) does not get in.
+		// The old cricket loop sounded like running water. Keep the new calls separate and optional.
 	};
 	if (sound) {
 		const arm = (how) => {
@@ -1428,6 +1420,7 @@ function boot() {
 		// The ear goes where the eye goes, and the geckos are told where the boots are so they can be shy of
 		// them. Both are cheap and both are wrong without the frame they live in.
 		if (sound) sound.listen();
+		if (crickets && !still) crickets(day.hour, delta);
 		if (geckos) {
 			geckos.visit(camera.position);
 			geckos.animate(still ? 0 : time, still ? 0 : delta);

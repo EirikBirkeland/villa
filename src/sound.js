@@ -222,6 +222,10 @@ export function buildSound(camera) {
 		get context() {
 			return ctx;
 		},
+		// Route an optional sound through the same volume and mute control.
+		connectToMaster(node) {
+			node.connect(master);
+		},
 		get muted() {
 			return muted;
 		},
