@@ -2,7 +2,7 @@
 // Each one is a physically based material built from a painted canvas pattern, so no surface
 // in the Villa is a single flat colour.
 
-import { texture, citrusLeafCanvas, bumpCanvas, blueCheeseCanvas, grassCanvas, paverCanvas, poolTileCanvas, plasterCanvas, teakCanvas, roofTileCanvas, palmBarkCanvas, palmBladeCanvas, bananaBladeCanvas, stalkCanvas, bushCanvas, bushEdgeCanvas, bushClusterCanvas, tuftAtlasCanvas, clothCanvas, cushionCanvas, copingCanvas, museumStoneCanvas, poolWaterCanvas, causticsCanvas, rippleCanvas, hedgeCanvas, canopyClusterCanvas, canopyAtlas, farCanopyCanvas, farRidgeCanvas, greyNoiseCanvas, bumpFromCanvas, timberCanvas, terracottaCanvas, rockCanvas, soilCanvas, rugCanvas, butterflyWingCanvas, cockroachCanvas, lilyPadCanvas, rippleRingCanvas, koiCanvas, sharkSkinCanvas, bloodCanvas, geckoSkinCanvas, royalCoinCanvas, puffCanvas, flashCanvas, smokeCanvas, ringCanvas, streakCanvas } from "./textures.js";
+import { texture, citrusLeafCanvas, bumpCanvas, blueCheeseCanvas, grassCanvas, paverCanvas, poolTileCanvas, plasterCanvas, teakCanvas, roofTileCanvas, palmBarkCanvas, palmBladeCanvas, bananaBladeCanvas, stalkCanvas, bushCanvas, bushEdgeCanvas, bushClusterCanvas, tuftAtlasCanvas, clothCanvas, cushionCanvas, copingCanvas, museumStoneCanvas, poolWaterCanvas, causticsCanvas, rippleCanvas, hedgeCanvas, canopyClusterCanvas, canopyAtlas, farCanopyCanvas, farRidgeCanvas, greyNoiseCanvas, bumpFromCanvas, timberCanvas, terracottaCanvas, rockCanvas, soilCanvas, gravelCanvas, rugCanvas, butterflyWingCanvas, cockroachCanvas, lilyPadCanvas, rippleRingCanvas, koiCanvas, sharkSkinCanvas, bloodCanvas, geckoSkinCanvas, royalCoinCanvas, puffCanvas, flashCanvas, smokeCanvas, ringCanvas, streakCanvas } from "./textures.js";
 import { firedClay } from "./ginger-jar.js";
 import { materials as frogMaterials } from "../models/frog-propworkbench.js";
 import { materials as catMaterials } from "../models/cat-propworkbench.js";
@@ -1697,13 +1697,11 @@ export function createMaterials(scene) {
 	// and nothing else. The channel is dirt now — earth banks, an earth bed, stones at the edge — and water over
 	// mud is not blue. It is the pond's tannin, lighter, because there is a tenth as much of it and it is being
 	// dragged along its bed: a shallow run of muddy water, the colour of what lies under it.
-	mats.streamWater = pbr(scene, "streamWater", { roughness: 0.18, alpha: 0.5, environmentalIntensity: 0.4, pattern: 2.0 });
+	mats.streamWater = pbr(scene, "streamWater", { roughness: 0.15, alpha: 0.39, environmentalIntensity: 1, pattern: 2.0 });
 	mats.streamWater.transparencyMode = 2;
 	mats.streamWater.albedoColor = new Color3(0.014, 0.026, 0.018);
-	// The colour of fifteen centimetres of moving water over damp silt: a green with a breath of brown in it,
-	// and stronger than the pond's (0.02,0.045,0.026) because a shallow sheet lets more of the bottom through
-	// and the bottom here is soil at its lightest, not a metre of dark water over a basin.
-	mats.streamWater.emissiveColor = new Color3(0.055, 0.075, 0.045);
+	mats.streamWater.emissiveColor = new Color3(0.052, 0.086, 0.073);
+	mats.streamWater.specularIntensity = 0.56;
 	// What it mirrors: the hedge behind, the palms leaning over from the east, and open lawn. It used to be
 	// (112,130,106), and the pictures say what that bought: seen along its length the whole thirty-four metres of
 	// the channel came out (73,87,60) — a band of pale foil lying on the lawn, which is the same fault the pond
@@ -1714,23 +1712,15 @@ export function createMaterials(scene) {
 	// Its OWN ripple pattern, and it has to be its own: `animate` slides this texture's offsets downstream at
 	// eight centimetres a second, and sharing it with the pond would set the pond's surface running too.
 	//
-	// THE RIBS, AND WHERE THEY CAME FROM. The channel's UVs are metres — `u` across the water, `v` the running
-	// distance down the course — and this texture was laid at one repeat to the metre, which is a grid: a ripple
-	// every metre all the way down thirty-four metres of stream, lined up from bank to bank. Photographed from
-	// the lawn (`pictures/s85-lawnfar.png`) the surface came out (73,87,60) and ribbed like a tarpaulin, and the
-	// ribs were this line. So the pattern is stretched a long way with the flow and kept short across it — a
-	// current is long and thin, not a chessboard — and `src/stream.js` bends the tiles off their lines the same
-	// way the banks' soil is bent, so there is no grid left to see.
 	mats.streamWater.bumpTexture = texture(scene, rippleCanvas(256, { strength: 11, seed: 671 }), {
 		name: "streamRipple",
 		scale: 1,
 		gamma: false,
 	});
-	mats.streamWater.bumpTexture.uScale = 1 / 0.55;
-	mats.streamWater.bumpTexture.vScale = 1 / 2.3;
-	// More chop than the pond's 0.2 and less than the pool's 0.7: a shallow channel is rougher than a still
-	// basin, and a stream this narrow never gets the long swell a wide pool does.
-	mats.streamWater.bumpTexture.level = 0.16;
+	// Keep the little waves visible from both banks and along the channel.
+	mats.streamWater.bumpTexture.uScale = 0.86;
+	mats.streamWater.bumpTexture.vScale = 0.96;
+	mats.streamWater.bumpTexture.level = 0.34;
 	// The veil at the mouth: the sheet of water going over the lip into the pond.
 	//
 	// IT IS WATER AND NOT A GLOW. The first version was an additive white sheet, self-lit, with the light straight
@@ -1794,8 +1784,11 @@ export function createMaterials(scene) {
 	// in colour, and a bank that is the colour of its grass is a bald patch and not a bank of earth. A stream's
 	// bank is dug, wet, clayey ground: warmer than the lawn, and a little browner than the pond's gravel.
 	mats.streamEarth = pbr(scene, "streamEarth", { roughness: 1, environmentalIntensity: 0.5, pattern: 0.55 });
-	mats.streamEarth.albedoColor = paint([158, 130, 94]);
-	mats.streamEarth.albedoTexture = texture(scene, soilCanvas(256, [88, 62, 40]), { name: "streamEarth skin", scale: 1 });
+	const gravel = gravelCanvas();
+	mats.streamEarth.albedoColor = paint([201, 192, 168]);
+	mats.streamEarth.albedoTexture = texture(scene, gravel, { name: "stream gravel" });
+	mats.streamEarth.bumpTexture = texture(scene, bumpFromCanvas(gravel, 1.4), { name: "gravel relief", gamma: false });
+	mats.streamEarth.emissiveTexture = mats.streamEarth.albedoTexture;
 	// A breath of its own light, warm: the banks stand in their own shade and in the grass's, and without this
 	// the soil goes the grey-green of a wet pavement.
 	mats.streamEarth.emissiveColor = new Color3(0.062, 0.046, 0.028);
@@ -1806,8 +1799,10 @@ export function createMaterials(scene) {
 	// carries water than a dark ring where it meets the bank. Darker by about a third, a shade redder for the
 	// iron in it, and no longer quite so matte: a wet film is a specular film. `src/stream.js` lays it.
 	mats.streamWet = pbr(scene, "streamWet", { roughness: 0.78, environmentalIntensity: 0.42, pattern: 0.55 });
-	mats.streamWet.albedoColor = paint([104, 80, 56]);
-	mats.streamWet.albedoTexture = texture(scene, soilCanvas(256, [60, 41, 27]), { name: "streamWet skin", scale: 1 });
+	mats.streamWet.albedoColor = paint([144, 133, 108]);
+	mats.streamWet.albedoTexture = mats.streamEarth.albedoTexture;
+	mats.streamWet.bumpTexture = mats.streamEarth.bumpTexture;
+	mats.streamWet.emissiveTexture = mats.streamEarth.albedoTexture;
 	mats.streamWet.emissiveColor = new Color3(0.03, 0.022, 0.014);
 	mats.streamWet.specularIntensity = 0.16;
 

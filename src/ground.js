@@ -14,7 +14,7 @@ const RADIUS = 0.32; // how thick the visitor is, in metres
  * Reads the scene once and returns { heightAt, free }.
  * `water` is a list of rectangles [x0, x1, z0, z1] to keep off — the pool.
  */
-export function makeGround(scene, water = []) {
+export function makeGround(scene, water = [], stream = null) {
 	const floors = [];
 	const walls = [];
 	const { slidingDoors = [] } = scene;
@@ -53,7 +53,8 @@ export function makeGround(scene, water = []) {
 
 		/** How high the ground is under a point: the highest floor there, or the lawn. */
 		heightAt(x, z) {
-			let top = 0;
+			const bank = stream && stream.footingAt(x, z);
+			let top = bank ? bank.height : 0;
 			for (const floor of floors) {
 				if (x > floor.x0 && x < floor.x1 && z > floor.z0 && z < floor.z1 && floor.top > top) top = floor.top;
 			}

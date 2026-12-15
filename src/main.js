@@ -547,7 +547,8 @@ function boot() {
 			blocker(scene, `plantPotBlock${i}`, { x: 0.38, y: 0.9, z: 0.38, px: at.x, pz: at.z, py: 0.14 });
 		}
 	}
-	const ground = makeGround(scene, pool.walkBlocks.concat(pond.walkBlocks, stream ? stream.blockers : []));
+	const waterBlocks = pool.walkBlocks.concat(pond.walkBlocks, stream ? stream.blockers : []);
+	const ground = makeGround(scene, waterBlocks, stream);
 
 	// ---- the fold -------------------------------------------------------------
 	//
@@ -886,16 +887,23 @@ function boot() {
 	const footing = {
 		heightAt: (x, z) => (museum && museum.inside() ? museum.ground.heightAt(x, z) : ground.heightAt(x, z)),
 		free: (x, z) => (museum && museum.inside() ? museum.ground.free(x, z) : ground.free(x, z)),
+		streamAt: (x, z) => stream && !(museum && museum.inside()) && stream.footingAt(x, z),
 		// And the way out of a place the floor refuses, asked of whichever world the visitor is standing in. A visitor
 		// in the Museum can be left inside one of its own keep-off rectangles by a flight that came down in there, the
 		// same as out in the garden, so the search has to answer for the tiles as well as for the lawn.
 		nearestFree: (x, z) => (museum && museum.inside() ? museum.ground.nearestFree(x, z) : ground.nearestFree(x, z)),
 	};
+	const sound = dial("sound", 1) > 0 ? buildSound(camera) : null;
 	// The hour is handed to the walking code as a question rather than a number, because the plate's one line says what
 	// time of day it is and the day cycle is not built yet at this point in the boot. Asked later, it is answered later.
-	const walk = setupWalking(footing, { wantLock: dial("lock", 1) > 0, hourOf: () => day.hour });
-	// A click or a key starts the audio context and loads the recordings. M mutes everything.
-	const sound = dial("sound", 1) > 0 ? buildSound(camera) : null;
+	const walk = setupWalking(footing, {
+		wantLock: dial("lock", 1) > 0,
+		hourOf: () => day.hour,
+		splash(x, y, z, loud) {
+			stream.splash(x, y, z);
+			if (sound) sound.play("wade", { x, y, z }, loud);
+		},
+	});
 	const crickets = sound && switches.get("insects") === "1" ? buildCrickets(camera, sound) : null;
 	let nightHeld = false;
 	// Only the stream runs continuously. The optional crickets make short calls of their own.
@@ -1595,7 +1603,7 @@ function boot() {
 }
 
 /** How the visitor moves: the keys walk, the mouse looks, the ground holds them up — until they fly. */
-function setupWalking(ground, { wantLock = true, hourOf = () => 17.5 } = {}) {
+function setupWalking(ground, { wantLock, hourOf, splash }) {
 	const EYE = 1.6; // soles to eye, metres
 	const CROUCH_EYE = 0.92;
 	const CREEP = 1.65;
@@ -1742,6 +1750,26 @@ function setupWalking(ground, { wantLock = true, hourOf = () => 17.5 } = {}) {
 	const right = new Vector3(1, 0, 0);
 	let feet = 0;
 	let fallSpeed = 0;
+	let untilSplash = 0;
+
+	// Count actual travel over the bed. Sampling each collision step also
+	// catches a narrow crossing in a single slow frame.
+	function wade(oldX, oldZ, speed) {
+		const { x, z } = camera.position;
+		if (x === oldX && z === oldZ) return;
+		const water = ground.streamAt(x, z);
+		if (!water || !water.wet || feet > water.lip + 0.03) {
+			untilSplash = 0;
+			return;
+		}
+		const stride = crouched ? 0.54 : speed === RUN ? 1.72 : 1.08;
+		untilSplash -= Math.hypot(x - oldX, z - oldZ) / stride;
+		if (untilSplash <= 0) {
+			splash(x, water.waterY, z, crouched ? 0.65 : speed === RUN ? 1.15 : 1);
+			untilSplash += 1;
+		}
+	}
+
 	// The nearest point a person may stand at, for a visitor who has come down inside a keep-off rectangle and cannot
 	// walk out of it by asking for one step at a time. See `nearestFree` in src/ground.js for how it came to be needed.
 	let wayOut = null;
@@ -1761,6 +1789,7 @@ function setupWalking(ground, { wantLock = true, hourOf = () => 17.5 } = {}) {
 
 	/** Put the visitor down on the ground under them, at once. */
 	const settle = () => {
+		untilSplash = 0;
 		fallSpeed = 0;
 		feet = ground.heightAt(camera.position.x, camera.position.z);
 		camera.position.y = feet + eyeHeight;
@@ -1771,6 +1800,7 @@ function setupWalking(ground, { wantLock = true, hourOf = () => 17.5 } = {}) {
 	const changeFlight = (on = !flying) => {
 		flying = !!on;
 		gravity = !flying;
+		untilSplash = 0;
 		// Let go of the ground's height wherever in the air the visitor is: on the way back down,
 		// `feet` starts there and gravity walks it to the floor.
 		crouched = false;
@@ -1906,10 +1936,12 @@ function setupWalking(ground, { wantLock = true, hourOf = () => 17.5 } = {}) {
 						let walked = false;
 						for (let stride = 0; stride < strides; stride++) {
 							// one axis at a time, so a wall slides you along it instead of stopping you
-							const nx = camera.position.x + dx / strides;
-							const nz = camera.position.z + dz / strides;
+							const { x, z } = camera.position;
+							const nx = x + dx / strides;
+							const nz = z + dz / strides;
 							if (ground.free(nx, camera.position.z)) { camera.position.x = nx; walked = true; }
 							if (ground.free(camera.position.x, nz)) { camera.position.z = nz; walked = true; }
+							wade(x, z, speed);
 						}
 						// And when neither is free, ask whether the visitor is ENCLOSED — every point within an arm's
 						// reach refused — which is where a flight that came down over a tree belt or the water leaves them.

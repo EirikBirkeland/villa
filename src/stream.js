@@ -31,14 +31,8 @@
 // centimetre and a half (`src/pond.js`), and it is written here because it is the one number in this file
 // that cannot be changed without a browser complaining.
 //
-// WHY IT IS ONE MESH AND NOT SIXTY. The channel, the bed, the banks and the water are each a single strip
-// built along the course with `poly` (src/mesh.js), resampled at 1.4 metres to a station. Thirty-four metres
-// of channel is therefore four meshes and about a thousand vertices, and not thirty-four boxes: the walk in
-// `src/ground.js` reads walls off the bounding boxes of meshes that say they collide, and thirty-four boxes
-// along a line would be thirty-four walls to test on every step of every frame. Keeping the water off the
-// visitor is done instead by `blockers` below — one axis-aligned rectangle to each stretch of the course,
-// handed to `makeGround` beside the pool's and the pond's own blocks, which is the mechanism that already
-// works.
+// The walk follows the same cross sections as the bed, banks and water.
+// Only the spring mound and the cascade need collision boxes.
 //
 // THE WATER MOVES. The water strip's texture coordinates are laid in metres of ground along the course, so
 // `vOffset` slides the pattern downstream at a stated speed in metres per second — the same trick the pond
@@ -47,7 +41,7 @@
 // flowing pattern turned the other way; the pond is handed the splash, so rings go out from the mouth every
 // couple of seconds and the garden can see its own water arriving.
 
-import { box, crumple, facet, fracture, groundUVs, poly, skinTint, sphere } from "./mesh.js";
+import { box, crumple, facet, fracture, groundUVs, plane, poly, skinTint, sphere } from "./mesh.js";
 import { randomGenerator } from "./noise.js";
 
 /**
@@ -88,14 +82,6 @@ const APRON = 0.62;
 const TUCK = 0.06;
 /** How far the works reach from the centre line: where the grass apron ends and the lawn begins again. */
 export const streamReach = HW_MAX + BERM_MAX + APRON;
-/**
- * How far the walk must be kept from the centre line: the water at its widest and a hand's width of bank to
- * stand on. This is deliberately much tighter than `streamReach`. The pond stops a visitor at the water and
- * lets them stand on the rim — "standing on one is what a pond rim is for" — and a stream's dirt bank is the
- * same gift: you may walk the bank of this watercourse and crouch at its edge, which the old dressed channel,
- * blocked a metre and eight tenths out, would not let you do.
- */
-export const streamKeepOff = HW_MAX + 0.2;
 /** The mouth, where the water leaves the channel and falls into the pond. `src/pond.js` clears its stones here. */
 export const streamMouth = course[course.length - 1];
 /** How wide the gap in the pond's rim stones is: the water at the mouth, plus a boulder on each side. */
@@ -305,11 +291,9 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 		const mouthTaper = toMouth < 1.6 ? 0.25 + 0.75 * (toMouth / 1.6) : 1;
 		s.berm = (bermAtRun(s.run) + (rand() - 0.5) * 0.08 + s.lift * 1.0) * mouthTaper;
 		s.deck = deckAtRun(s.run) + s.lift;
-		// The lawn continues below the channel. Keep it beneath even the shallowest pool.
-		s.bedY = Math.max(0.032, s.deck - 0.2);
-		// The water's surface: five and a half centimetres under the lip. Deep enough that the bank's face shows
-		// above the water as a band of damp earth; shallow enough that the bed is plainly there under it.
 		s.waterY = s.deck - 0.055;
+		// A shallow gravel bed, always clear of the lawn underneath.
+		s.bedY = Math.max(0.01, s.waterY - 0.075);
 		// How far the grass apron reaches.
 		s.outer = s.hw + s.berm + APRON;
 	}
@@ -393,18 +377,11 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 	const faceNorth = (s) => [[s.hw - 0.1, s.bedY], [s.hw, s.deck]];
 	const wallSouth = strip("streamWallSouth", faceSouth, earth);
 	const wallNorth = strip("streamWallNorth", faceNorth, earth);
-	// THE BED IS NOT A TABLE. It was: two points and a straight line twenty centimetres under the lip, and from
-	// the bank above the channel the water painted a flat brown board — measured, looking nearly straight down,
-	// a luminance spread of 4.3 across the whole surface (`pictures/s88-top-crop.png`), which is a slab and not
-	// a surface. The bed is where the life is at that angle: the water is translucent and shallow, so the floor
-	// IS the picture. Pools and riffles now, four centimetres of dip and ridge on waves of uneven length, which
-	// vary the DEPTH and so the colour of every stretch of water above them. The two ends are pinned to the
-	// bank's own floor points. Reduce the relief in shallow sections to keep the ridges submerged and the
-	// troughs above the lawn underneath the stream.
+	// Keep the small ridges under water and the troughs above the lawn.
 	const bedWobble = (s, p) => Math.sin(s.run * 0.71 + p) * 0.02 + Math.sin(s.run * 1.83 + p * 2.7) * 0.014;
 	const bedFloor = (s) => {
 		const w = s.hw - 0.1;
-		const relief = Math.min(1, (s.waterY - s.bedY) / 0.09, (s.bedY - 0.008) / 0.07);
+		const relief = Math.min(0.36, (s.bedY - 0.008) / 0.07);
 		return [
 			[-w, s.bedY],
 			[-w * 0.55, s.bedY + relief * (0.022 + bedWobble(s, 0.6))],
@@ -463,7 +440,7 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 	// off their lines by a decimetre, which is enough that the eye cannot find the repeat.
 	const soilBend = (x, z) => [0.13 * Math.sin(z * 0.71), 0.13 * Math.sin(x * 0.63)];
 	for (const m of [wallSouth, wallNorth, bankSouth, bankNorth, wetSouth, wetNorth]) groundUVs(m, 0.8, soilBend);
-	groundUVs(bed, 0.55, soilBend);
+	groundUVs(bed, 1.32, soilBend);
 	for (const m of [apronSouth, apronNorth]) groundUVs(m, 6);
 
 	// ---- the water -------------------------------------------------------------
@@ -704,6 +681,7 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 				cobble.rotation.y = rand() * 3.14;
 				const worked = crumple(cobble, { at: wide * 0.22, seed: 8100 + cobbles.length * 7, lobes: 3 });
 				skinTint(cobble, worked, { at: 0.3, low: 0.5 });
+				groundUVs(cobble, 0.42);
 				cobble.receiveShadows = true;
 				cobbles.push(cobble);
 			}
@@ -1129,55 +1107,60 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 	landing.receiveShadows = true;
 	built.push(landing);
 
-	// ---- keeping the walk out of the water --------------------------------------
-	//
-	// One rectangle to each stretch of the course. These go to `makeGround` beside the pool's and the pond's
-	// own blocks; the meshes above say nothing about collisions on purpose, because a bounding box round
-	// thirty-four metres of channel is a wall across the whole garden.
-	//
-	// There used to be a plank bridge here, and the reason it is gone is the reason the stream is shorter:
-	// the bridge stood where the garden path crosses, at x 0.6 z 18.8, and the path only crosses the water if
-	// the water goes round the south of the yard. Straight to the back, the channel never meets the path, so
-	// the bridge would be six planks over dry grass. If the water is ever laid so that it crosses a way again,
-	// the bridge is in the git history at v0.95.0 and v0.96.0, planks and stringers and all.
-	const blockers = [];
-	const reach = streamKeepOff;
-	/**
-	 * One block for a stretch of the watercourse: the stretch's own length, widened by `reach` on each side of
-	 * the water, and run past its ends by `reach` as well. The ends overlap on purpose: two rectangles that
-	 * meet at a station leave no slot for a foot to slip through, and the ground's test is "inside any block",
-	 * so an overlap costs nothing.
-	 */
-	const pieceSeg = (p, q) => {
-		const dx = q.x - p.x;
-		const dz = q.z - p.z;
-		const len = Math.hypot(dx, dz) || 1;
-		const ux2 = dx / len;
-		const uz2 = dz / len;
-		const nx2 = -uz2;
-		const nz2 = ux2;
-		const s0 = -reach;
-		const s1 = len + reach;
-		let x0 = Infinity;
-		let x1 = -Infinity;
-		let z0 = Infinity;
-		let z1 = -Infinity;
-		for (const s of [s0, s1]) {
-			for (const c of [-reach, reach]) {
-				const x = p.x + ux2 * s + nx2 * c;
-				const z = p.z + uz2 * s + nz2 * c;
-				if (x < x0) x0 = x;
-				if (x > x1) x1 = x;
-				if (z < z0) z0 = z;
-				if (z > z1) z1 = z;
+	// Project onto the two cross sections bracketing a foot. Their normals
+	// turn with the bends, so the wet edge follows the visible water.
+	const left = Math.min(...line.map(s => s.x)) - streamReach;
+	const right = Math.max(...line.map(s => s.x)) + streamReach;
+	const fromStation = (s, x, z) => (x - s.x) * s.nz - (z - s.z) * s.nx;
+	function footingAt(x, z) {
+		if (x < left || x > right) return null;
+		let a = line[0];
+		let from = fromStation(a, x, z);
+		if (from < 0) return null;
+		for (let index = 1; index < line.length; index++) {
+			const b = line[index];
+			const to = fromStation(b, x, z);
+			if (to <= 0) {
+				const t = from / (from - to);
+				const at = key => a[key] + (b[key] - a[key]) * t;
+				const offset = Math.abs((x - at("x")) * at("nx") + (z - at("z")) * at("nz"));
+				const inset = at("hw") - offset;
+				const berm = at("berm");
+				if (inset < -berm) return null;
+				const lip = at("deck");
+				const height = inset < 0
+					? lip + (lip - 0.015) * inset / berm
+					: lip + (at("bedY") - lip) * Math.min(1, inset / 0.1);
+				const waterY = at("waterY");
+				return { height, waterY, wet: inset > 0.03 && height < waterY, lip };
 			}
+			a = b;
+			from = to;
 		}
-		blockers.push([x0, x1, z0, z1]);
-	};
-	for (let i = 0; i < course.length - 1; i++) pieceSeg(course[i], course[i + 1]);
-	// The hummock the water comes out of is half a metre of earth that `makeGround` knows nothing about, and a
-	// visitor walking into it at lawn height would walk through a hill. The channel's own blocks stop short of
-	// it — they run to `streamKeepOff` either side of the water, and the hummock is wider than that.
+		return null;
+	}
+
+	// Let the bank hide the edge of the ripple as the water shallows.
+	const rings = Array.from({ length: 5 }, (_, index) => {
+		const mesh = plane(scene, "wadingRipple" + index, {
+			width: 1, height: 1, rx: Math.PI / 2, mat: mats.ripple, bothSides: true,
+		});
+		mesh.isVisible = false;
+		mesh.isPickable = false;
+		return { mesh, left: 0 };
+	});
+	let nextRing = 0;
+	function splash(x, waterY, z) {
+		const ring = rings[nextRing];
+		nextRing = (nextRing + 1) % rings.length;
+		ring.mesh.position.set(x, waterY + 0.008, z);
+		ring.mesh.scaling.setAll(0.15);
+		ring.mesh.visibility = 0.55;
+		ring.mesh.isVisible = true;
+		ring.left = 0.75;
+	}
+
+	const blockers = [];
 	blockers.push([moundX - moundRX, moundX + moundRX, moundZ - moundRZ, moundZ + moundRZ * 0.75]);
 	// And the mouth gets the same courtesy from the other end. Since the tail of the course was banked up, the
 	// cascade stands half a metre over the lawn, and a visitor walked to the usual distance from the water would
@@ -1201,6 +1184,8 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 	return {
 		meshes: built,
 		blockers,
+		footingAt,
+		splash,
 		get length() {
 			return line[line.length - 1].run;
 		},
@@ -1216,6 +1201,13 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 		/** How far a foot of ground stands from the water's centre line — for a tool asking what is in the way. */
 		distanceTo: (x, z) => distanceToStream(x, z),
 		animate(time, delta) {
+			for (const ring of rings) {
+				if (ring.left <= 0) continue;
+				ring.left = Math.max(0, ring.left - delta);
+				ring.mesh.isVisible = ring.left > 0;
+				ring.mesh.scaling.setAll(0.9 - ring.left);
+				ring.mesh.visibility = ring.left ** 2;
+			}
 			const flow = mats.streamWater && mats.streamWater.bumpTexture;
 			if (flow) {
 				// `v` runs along the course in metres, so a slide of the pattern by one metre of `v` is the

@@ -3645,6 +3645,45 @@ export function soilCanvas(size = 256, base = [72, 54, 38]) {
 	return canvas;
 }
 
+// Small stones settled in silt, in a mix of dark slate and warm quartz.
+export function gravelCanvas() {
+	const size = 512;
+	const canvas = soilCanvas(size, [102, 87, 69]);
+	const ctx = context2d(canvas);
+	const rand = randomGenerator(830);
+	const stones = ["#5e5a52", "#9b896f", "#857469", "#646760", "#c4b39a", "#a6774f", "#847962"];
+	for (let $_ = 0; $_ < 2600; $_++) {
+		const x = rand() * size;
+		const y = rand() * size;
+		const radius = 1 + 8 * rand() ** 3;
+		const angle = Math.PI * rand();
+		const width = radius * (0.41 + rand() * 0.47);
+		const colour = stones[Math.floor(rand() * stones.length)];
+		// Wrap stones crossing a seam onto the opposite edge.
+		const xs = [x];
+		const ys = [y];
+		if (x < 18 || x > size - 18) xs.push(x < 18 ? x + size : x - size);
+		if (y < 18 || y > size - 18) ys.push(y < 18 ? y + size : y - size);
+		for (const cx of xs) for (const cy of ys) {
+			ctx.beginPath();
+			ctx.ellipse(cx, cy + 1, radius * 1.15, width * 1.24, angle, 0, Math.PI * 2);
+			ctx.fillStyle = "rgba(27,19,11,0.55)";
+			ctx.fill();
+			const light = ctx.createRadialGradient(cx - 0.2 * radius, cy - 0.22 * radius, 0, cx, cy, radius);
+			light.addColorStop(0, colour);
+			light.addColorStop(0.56, colour);
+			light.addColorStop(1, "#473b31");
+			ctx.beginPath();
+			ctx.ellipse(cx, cy, radius, width, angle, 0, Math.PI * 2);
+			ctx.fillStyle = light;
+			ctx.fill();
+		}
+	}
+	wash(canvas, noiseField(size, 8, 4, 832), [62, 66, 55], [165, 147, 111], 0.38);
+	specks(canvas, 12500, 831, [[230, 211, 174], [41, 36, 28]], { min: 0.35, max: 1.4, alpha: 0.28 });
+	return canvas;
+}
+
 /** The 2d drawing context of a canvas, asked politely to expect readbacks. */
 function context2d(canvas) {
 	if (!canvas.__context) {
