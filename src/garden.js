@@ -9,6 +9,8 @@ import { inPond, inPondStone, pondRect } from "./pond.js";
 import { inStream, inStreamStone } from "./stream.js";
 import { bushAtlas, tuftAtlas } from "./textures.js";
 import { randomGenerator } from "./noise.js";
+import { gingerJar } from "./ginger-jar.js";
+import { jarMarigolds } from "./marigold.js";
 import { plantUnderstory } from "./understory.js";
 
 const { Vector3, Mesh, TransformNode, Color3, VertexBuffer, VertexData } = BABYLON;
@@ -1146,8 +1148,16 @@ const POT_SHAPES = {
  * kept), a turn, and a little more or less height. Left to the same mesh the four pots on the terrace were
  * four copies and the eye read copies at once, which is a plant nursery and not a terrace.
  */
-function makePot(scene, mats, { x, z, y = 0, size = 1, shape = "urn", seed = 3 }) {
+function makePot(scene, mats, { x, z, y = 0, size = 1, shape = "urn", seed = 3, kind }) {
 	const plan = POT_SHAPES[shape] || POT_SHAPES.urn;
+	if (kind === "marigold" && shape === "jar") {
+		const pot = gingerJar(scene, mats, { x, y, z, size, seed });
+		const soil = cylinder(scene, `potSoil${seed}`, {
+			diameter: 0.289 * size, height: 0.06 * size, tessellation: 40,
+			px: x, py: y + (plan.soil - 0.03) * size, pz: z, mat: mats.soil,
+		});
+		return { parts: [pot, soil], mouth: plan.soil * size, across: plan.across * size };
+	}
 	const rand = randomGenerator(seed);
 	const pot = revolve(scene, `pot${shape}${seed}`, { profile: plan.profile, sides: 16, px: x, py: y, pz: z, mat: mats.pot, flipV: true });
 	const egg = 1 + (rand() - 0.5) * 0.08;
@@ -1173,7 +1183,7 @@ function makePot(scene, mats, { x, z, y = 0, size = 1, shape = "urn", seed = 3 }
  * different pots, which is why the pots differ too.
  *
  *   lemongrass  a splayed fountain of grass, cut often, the pale yellow-green of a cut clump
- *   marigold    a low green cushion with gold and orange heads on top of it
+ *   marigold    gold and orange flowers above divided leaves
  *   chilli      an open green little tree with a few red fingers hanging at its skirt
  *   kumquat     a round mass the size of the pot, with orange in it
  *   basil       low, wide and dark: a herb that has been picked, not a shrub that has been clipped
@@ -1204,16 +1214,17 @@ function makePotGreenery(scene, mats, { kind = "mass", x, z, y, size = 1, seed =
 	if (kind === "banana") {
 		return makeBanana(scene, mats, { x, z, seed: seed + 5, scale: size * 0.36, y: y - size * 0.06 });
 	}
-	const crownSize = { marigold: 0.36, chilli: 0.38, kumquat: 0.46, basil: 0.42 }[kind] || size * 0.8;
+	if (kind === "marigold") return [jarMarigolds(scene, mats, { x, y, z, size, seed })];
+	const crownSize = { chilli: 0.38, kumquat: 0.46, basil: 0.42 }[kind] || size * 0.8;
 	// A pot plant is pinched out with the finger and thumb, not sheared level with the hedge shears the
 	// court's shrubs wear (`clip`). Sheared, a herb in a jar came out as a green coin laid on the mouth —
 	// `pictures/tmp-pot-court.png` — because the flat board of the cut sat under the rim and only the middle
 	// of the dome was left showing. Left alone it is a mound, which is what a pot plant is.
-	// How far the crown sits below the pot's mouth. A marigold and a basil are picked low and make a cushion
+	// How far the crown sits below the pot's mouth. Basil makes a low cushion
 	// inside the rim; a chilli and a kumquat are small plants and stand up out of the pot and over its neck.
 	// Set all of them at the mouth, and the low ones read as a lid laid on a jar; set all of them sunk, and
 	// the tall ones were drowned in the pot (`pictures/tmp-pots2.png`).
-	const sink = kind === "marigold" || kind === "basil" ? 0.05 : 0.0;
+	const sink = kind === "basil" ? 0.05 : 0.0;
 	// A kumquat in a pot is a small TREE. Its crown used to sit down on the soil with its skirt at the rim, and
 	// a picture said what that is: a green ball laid on a pot, a moss ball with orange pins in it. A citrus
 	// bought for a terrace has a trunk you can see the top span of, and limbs that come out of it and are
@@ -1254,26 +1265,7 @@ function makePotGreenery(scene, mats, { kind = "mass", x, z, y, size = 1, seed =
 		}
 		parts.push(...mergeParts(scene, [[woodParts, "kumquatTrunk"]], null));
 	}
-	if (kind === "marigold") {
-		// The heads ride the TOP of the cushion of leaf, where a marigold holds them. Scattered through the
-		// crown they were buried in their own leaves and the pot read as a green shrub with nothing on it.
-		const lightHeads = [];
-		const deepHeads = [];
-		for (let i = 0; i < 13; i++) {
-			const a = rand() * Math.PI * 2;
-			const out = reach * (0.15 + rand() * 0.7);
-			const deep = rand() < 0.45;
-			const head = sphere(scene, "marigold", {
-				diameter: size * (0.07 + rand() * 0.03), segments: 6,
-				px: x + Math.sin(a) * out,
-				py: y + crownSize * size * (0.5 + rand() * 0.3),
-				pz: z + Math.cos(a) * out,
-				mat: deep ? mats.marigoldDeep : mats.marigold,
-			});
-			(deep ? deepHeads : lightHeads).push(head);
-		}
-		parts.push(...mergeParts(scene, [[lightHeads, "marigold"], [deepHeads, "marigoldDeep"]], null));
-	} else if (kind === "chilli") {
+	if (kind === "chilli") {
 		// The pods hang at the skirt of the bush, out under the leaves, and they hang DOWN. The first try
 		// scattered them through the crown upright and a browser showed what that is: a pot of red chopsticks
 		// (`pictures/tmp-pots.png`). A chilli is a finger pointing at the ground.
@@ -1332,7 +1324,7 @@ function makePotGreenery(scene, mats, { kind = "mass", x, z, y, size = 1, seed =
  * rim with its roots in the air.
  */
 export function makePottedPlant(scene, mats, { x, z, size = 1, seed = 11, y = 0, clip = SHRUB_CLIP, shape = "urn", kind = "mass" }) {
-	const pot = makePot(scene, mats, { x, z, y, size, shape, seed });
+	const pot = makePot(scene, mats, { x, z, y, size, shape, seed, kind });
 	return [
 		...pot.parts,
 		...makePotGreenery(scene, mats, { kind, x, z, y: y + pot.mouth, size, seed, clip, name: "potted" }),

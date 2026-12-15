@@ -1232,10 +1232,9 @@ export function createMaterials(scene) {
 	mats.pot.albedoTexture = texture(scene, terracottaCanvas(256), { name: "pot", scale: 1 });
 	mats.pot.bumpTexture = texture(scene, bumpFromCanvas(terracottaCanvas(128), 18), { name: "potBump", scale: 1, gamma: false });
 	mats.pot.bumpTexture.level = 0.25;
-	// What is planted in the pots. Three plain colours, and they are flat because a marigold head is four
-	// centimetres across and a chilli is one: at that size a pattern is noise and the shape and the colour
-	// are the whole of the message. Kept short of the tone curve's ceiling so a flower in the late sun is a
-	// flower and not a hole in the picture.
+	// The marigold carries colour per vertex, from shaded folds to petal tips.
+	mats.marigoldPlant = sheet(pbr(scene, "marigoldPlant", { roughness: 0.86, environmentalIntensity: 0.88 }));
+	mats.marigoldPlant.specularIntensity = 0.14;
 	mats.marigold = pbr(scene, "marigold", { roughness: 0.62, environmentalIntensity: 0.7 });
 	mats.marigold.albedoColor = paint([224, 126, 18]);
 	mats.marigold.emissiveColor = new Color3(0.072, 0.04, 0.006);
