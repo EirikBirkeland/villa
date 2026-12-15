@@ -2,6 +2,13 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-16 — The PropLathe cockroach
+
+The garden and museum now use the owner's model. Its original materials washed out under the Villa lights.
+With the Villa's materials, the shell stays brown and the jointed legs are visible on the paving.
+Compare `inspect.html?obj=roach` with `inspect.html?obj=roachvilla` (old). Both are shown at 14 cm.
+Next up for discussion is the cat. Keep the approved frog and gecko recordings and settings intact.
+
 ## Read this before you believe anything below: how much of this was ever looked at
 
 **The builder can see now, but most of this Villa was built without seeing it.**

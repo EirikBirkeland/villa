@@ -1,7 +1,10 @@
 # Changelog
 
+## 0.192.0 — 2026-12-16
 
-
+The cockroaches by the pool and in the museum now use the PropLathe model.
+They step with six jointed legs and sweep their antennae when they pause.
+Compare the new and old models on the inspection bench with `?obj=roach` and `?obj=roachvilla`.
 
 ## 0.191.0 — the raven's tail, and two instruments that lied
 

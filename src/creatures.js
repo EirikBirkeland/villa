@@ -16,7 +16,7 @@
 //   SIZE     eleven centimetres tip to tip (a Thai birdwing, which is what a butterfly out here is) and
 //            fourteen for the roach, which is a monster: the animal is four and a half and the reason it
 //            is shown three times over is two releases of the master being unable to find one. See
-//            ROACH_REAL_CM and ROACH_SHOWN_CM below, and `?roach=` in the address.
+//            ROACH_SHOWN_CM below, and `?roach=` in the address.
 //   PLACES   where a visitor stands and looks: over the pool's near end at arm's length, over the far
 //            coping, and on the paving at the visitor's own feet. The third butterfly is out of the
 //            first picture on purpose, on the west bed, for whoever walks round the water.
@@ -47,7 +47,8 @@
 // these animals in a case and needs the same hands that build and move the garden's: an insect in a jar
 // that was modelled a second time would be a second insect, and a lie besides.
 
-import { sphere, cylinder } from "./mesh.js";
+import { sphere } from "./mesh.js";
+import { buildRig as buildRoachRig, LONG as ROACH_MODEL_LONG } from "../models/cockroach-proplathe.js";
 import { build as buildFrogModel, lids as frogLids, LONG as FROG_MODEL_LONG } from "../models/frog-propworkbench.js";
 import { makeCat, catAbout, CAT_SHOWN_CM } from "./cat.js";
 import { build as buildTurtleModel, pose as turtlePose, LONG as TURTLE_MODEL_LONG } from "../models/turtle-propworkbench.js";
@@ -114,15 +115,13 @@ const ROACH_PATCHES = [
 	{ x: 5.9, z: 9.6, seed: 67, region: { x0: 5.4, x1: 6.4, z0: 8.6, z1: 10.6 } },
 ];
 
-// Two sizes, both honest about what they are. `ROACH_REAL_CM` is the animal — the big house cockroach of
-// this climate, 4.5 cm nose to tail-tip, and about the smallest thing worth six legs. `ROACH_SHOWN_CM` is
+// A big house cockroach is about 4.5 cm nose to tail. `ROACH_SHOWN_CM` is
 // what the Villa is showing at the moment: the master walked two releases and never saw one, and at four
 // and a half centimetres the creature on the paving three metres off is nineteen pixels of a 1280-wide
 // picture, which is a flake of dirt until it moves. So it is shown fourteen centimetres across — a
 // monster, an inland water monitor of a roach, and impossible to walk past — until he says the word and
 // the default below goes back to the real one. `?roach=` in the address sets it in centimetres either way:
 // `?roach=4.5` for the animal, `?roach=25` to put one on the table.
-const ROACH_REAL_CM = 4.5;
 const ROACH_SHOWN_CM = 14;
 
 /**
@@ -133,7 +132,7 @@ export function buildCreatures(scene, mats, ground, { roachCm = ROACH_SHOWN_CM, 
 	const beasts = [];
 	let seed = 7;
 	for (const b of BUTTERFLIES) beasts.push(makeButterfly(scene, mats, { ...b, seed: seed++ }));
-	const roaches = ROACH_PATCHES.map((patch, i) =>
+	const roaches = roachCm <= 0 ? [] : ROACH_PATCHES.map((patch, i) =>
 		makeCockroach(scene, mats, { ...patch, tag: i + 1, ground, long: roachCm / 100 }),
 	);
 	// The frogs sit on the stones at the pond's rim, which `src/pond.js` hands over. No pond, no frogs:
@@ -335,83 +334,23 @@ function beat(b, time, delta) {
 	for (const w2 of b.wings) w2.mesh.rotation.z = w2.side * lift;
 }
 
-/**
- * One cockroach: a flattened brown oval, the shield behind its head, two antennae and six legs.
- *
- * It goes the way cockroaches go — a dash, a dead stop with the antennae going, another dash in a
- * different direction — because a cockroach that glides at a steady pace is a beetle. It stays inside
- * its own patch of paving and turns back at the edges, and it stands on the ground the visitor's own
- * ground function is asked about, so it walks over the paving's lip and the lawn edge and not through
- * either.
- */
 export function makeCockroach(scene, mats, { x, z, seed, region, ground, long, tag = 1 }) {
-	// The one size, and everything else a fraction of it — legs, antennae, the stand it keeps above the
-	// stone — so a change of size changes the whole animal and not just its shell.
-	const wide = long * 0.44;
-	// Every part carries its own roach's number in its name, so three animals do not walk about with three
-	// meshes all called `cockroachShell`, and so a probe can tell which of the three it is looking at.
-	const n = (what) => `cockroach${tag}${what}`;
-	const root = new TransformNode(n(""), scene);
+	const { root, legs, antennae } = buildRoachRig(scene, {
+		bodyMat: mats.cockroachShell,
+		darkMat: mats.cockroachLeg,
+		legMat: mats.cockroachLeg,
+		wingMat: mats.cockroachShield,
+		eyeMat: mats.ravenEye,
+	});
+	root.name = `cockroach${tag}`;
+	for (const mesh of root.getChildMeshes()) {
+		const part = mesh.parent.name.startsWith("leg_") ? "Leg" : "";
+		mesh.name = root.name + part + mesh.name;
+	}
+	root.scaling.setAll(long / ROACH_MODEL_LONG);
+	root.position.set(x, ground.heightAt(x, z), z);
+
 	const rand = mulberry(seed);
-
-	// The body, laid along z with its head towards +z, and flatter than its width. It stands up off the
-	// paving on its legs, the way a roach does, rather than lying flat on it.
-	sphere(scene, n("Shell"), {
-		diameterX: wide, diameterY: wide * 0.4, diameterZ: long, segments: 8,
-		mat: mats.cockroachShell, parent: root, tile: 0.02,
-	});
-	// The shield over the head: a plate, narrower and flatter than the belly, sitting forward on it. Flat
-	// is the point — a dome of it is a second body growing out of the first.
-	sphere(scene, n("Shield"), {
-		diameterX: wide * 0.76, diameterY: wide * 0.16, diameterZ: long * 0.3,
-		px: 0, py: long * 0.055, pz: long * 0.36, mat: mats.cockroachShield, parent: root, tile: 0.02,
-	});
-	// The head itself, tucked under the shield's front lip, and two dark eyes on it.
-	sphere(scene, n("Head"), {
-		diameterX: wide * 0.44, diameterY: wide * 0.34, diameterZ: long * 0.15,
-		px: 0, py: -long * 0.015, pz: long * 0.48, mat: mats.cockroachLeg, parent: root, tile: 0.02,
-	});
-
-	// Two antennae: a thigh out in front and a whip beyond it, each turned a little further than the
-	// last, so the pair sweeps forward and out the way a roach's do. They are longer than the body,
-	// which is the first thing about a big cockroach and the one shape nobody mistakes for anything else.
-	const antennae = [];
-	for (const side of [1, -1]) {
-		const shoulder = new TransformNode(n(`Antenna${side}`), scene);
-		shoulder.parent = root;
-		shoulder.position.set(side * wide * 0.2, long * 0.13, long * 0.5);
-		const thigh = cylinder(scene, n(`AntennaThigh${side}`), {
-			diameter: long * 0.034, height: long * 0.45, tessellation: 4, mat: mats.cockroachLeg, parent: shoulder,
-			rx: Math.PI / 2 - 0.18, pz: long * 0.22, py: long * 0.03, tile: 0.01,
-		});
-		const whip = cylinder(scene, n(`AntennaWhip${side}`), {
-			diameter: long * 0.024, height: long * 0.6, tessellation: 4, mat: mats.cockroachLeg, parent: thigh,
-			rx: Math.PI / 2 - 0.4, pz: long * 0.47, py: long * 0.04, tile: 0.01,
-		});
-		antennae.push({ side, shoulder, thigh, whip });
-	}
-
-	// Six legs, three a side, each in two pieces so it can lift and put down. They are as thick as a
-	// sewing needle and are only ever seen from half a metre, but a leg that moves is the difference
-	// between a brown oval and an insect.
-	const legs = [];
-	for (const side of [1, -1]) {
-		for (let i = 0; i < 3; i++) {
-			const hip = new TransformNode(n(`Hip${side}${i}`), scene);
-			hip.parent = root;
-			hip.position.set(side * wide * 0.4, -wide * 0.18, long * (0.26 - i * 0.26));
-			// The thigh hangs from its hip rather than being centred on it, so turning the hip swings the
-			// foot, which is what a leg does. Short: a roach's legs are not longer than its body is wide,
-			// and a needle of one reads as a scratch on the picture.
-			const thigh = cylinder(scene, n(`Leg${side}${i}`), {
-				diameter: long * 0.03, height: long * 0.3, tessellation: 4, mat: mats.cockroachLeg, parent: hip,
-				py: -long * 0.15, tile: 0.01,
-			});
-			thigh.rotation.z = side * 0.62;
-			legs.push({ hip, thigh, side, phase: i * 2.1 + (side > 0 ? 0 : 3.1) });
-		}
-	}
-
 	return {
 		kind: "cockroach",
 		long,
@@ -422,10 +361,6 @@ export function makeCockroach(scene, mats, { x, z, seed, region, ground, long, t
 		region,
 		x,
 		z,
-		// On its feet, not on its belly: the hips sit under the body and the thighs hang from them at
-		// their own sprawl, so the foot comes to rest a little under a third of the body length below the
-		// middle, and that is how high the middle has to be.
-		y: ground.heightAt(x, z) + long * 0.32,
 		heading: rand() * Math.PI * 2,
 		speed: 0,
 		left: 0,
@@ -490,34 +425,30 @@ export function scurry(r, time, delta) {
 	) {
 		r.heading += Math.PI * (0.5 + r.rand() * 0.6);
 	} else {
+		// One full stride covers roughly half a body length.
+		r.step += 4 * Math.PI * r.speed * delta / r.long;
 		r.x = ahead.x;
 		r.z = ahead.z;
 	}
 
-	// A wobble on the way along: no insect keeps a straight line for a whole second.
-	const wobble = Math.sin(time * 7.3 + r.phase) * (r.state === "walk" ? 0.16 : 0.05);
-	r.root.position.set(r.x, r.y + Math.abs(Math.sin(time * 9 + r.phase)) * 0.0006, r.z);
-	r.root.rotation.y = r.heading + wobble;
-	r.root.rotation.x = Math.sin(time * 9 + r.phase) * 0.04;
+	r.root.position.set(r.x, r.ground.heightAt(r.x, r.z), r.z);
+	r.root.rotation.y = r.heading;
 
-	// The legs: a three-beat walk, a pair of legs on each side lifted in turn while the body moves over
-	// them. Driven off how far it has actually gone, so it never runs on the spot, and divided by the
-	// body's length: a big animal takes long strides and beats slower, which is what a water monitor of a
-	// cockroach does and what stops the debug size's legs blurring. Calibrated on the real 4.5 cm animal.
-	r.step += r.speed * delta * 55 * (ROACH_REAL_CM / (r.long * 100));
+	// Swing three feet forward above the stone while the other three push back along it.
+	const moving = r.speed > 0;
 	for (const leg of r.legs) {
-		const swing = Math.sin(r.step + leg.phase) * (r.speed > 0 ? 0.45 : 0);
-		leg.hip.rotation.y = swing;
-		leg.hip.rotation.z = leg.side * (0.62 + Math.cos(r.step + leg.phase) * (r.speed > 0 ? 0.14 : 0));
-		leg.thigh.rotation.y = 0;
+		const swing = moving ? leg.group * Math.sin(r.step) : 0;
+		const lift = moving ? Math.max(0, leg.group * Math.cos(r.step)) : 0;
+		leg.hip.rotation.y = leg.baseYaw - leg.side * swing * 0.35;
+		leg.hip.rotation.z = leg.side * lift * 0.16;
 	}
 
-	// The antennae: swept about hardest when the animal has stopped to listen.
-	const twitch = r.state === "stop" ? 0.55 : 0.22;
-	for (const a of r.antennae) {
-		const s = Math.sin(time * (r.state === "stop" ? 9.5 : 5.5) + a.side * 1.9 + r.phase);
-		a.shoulder.rotation.y = a.side * (0.5 + s * twitch);
-		a.shoulder.rotation.x = s * twitch * 0.6;
+	// Feel further afield during a pause.
+	const sweep = moving ? 0.19 : 0.48;
+	for (const { joint, side } of r.antennae) {
+		const angle = time * (moving ? 5.5 : 9.5) + side * 1.9 + r.phase;
+		joint.rotation.y = Math.sin(angle) * sweep;
+		joint.rotation.x = Math.cos(angle) * 0.09;
 	}
 }
 

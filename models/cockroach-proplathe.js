@@ -1,9 +1,5 @@
 // Cockroach with segmented body, six legs, antennae, and wings.
 export function build(scene) {
-  const root = new BABYLON.TransformNode('prop', scene);
-  const body = new BABYLON.TransformNode('body', scene);
-  body.parent = root;
-
   const bodyMat = new BABYLON.StandardMaterial('bodyMat', scene);
   bodyMat.diffuseColor = new BABYLON.Color3(0.32, 0.18, 0.09);
   bodyMat.specularColor = new BABYLON.Color3(0.18, 0.12, 0.08);
@@ -20,6 +16,20 @@ export function build(scene) {
 
   const eyeMat = new BABYLON.StandardMaterial('eyeMat', scene);
   eyeMat.diffuseColor = new BABYLON.Color3(0.03, 0.02, 0.02);
+
+  return buildRig(scene, { bodyMat, darkMat, legMat, wingMat, eyeMat }).root;
+}
+
+// From the back of the abdomen to the front of the head, without the feelers.
+export const LONG = 0.043;
+
+export function buildRig(scene, { bodyMat, darkMat, legMat, wingMat, eyeMat }) {
+  const root = new BABYLON.TransformNode('prop', scene);
+  const body = new BABYLON.TransformNode('body', scene);
+  body.parent = root;
+
+  const legs = [];
+  const antennae = [];
 
   function orient(node, dir) {
     const norm = dir.clone().normalize();
@@ -123,9 +133,14 @@ export function build(scene) {
   wingR.parent = body;
 
   function makeAntenna(side) {
+    // Keep the model's resting angle on the base. The joint above it sweeps the whole feeler.
+    const joint = new BABYLON.TransformNode(`antennaJoint${side}`, scene);
+    joint.parent = head;
+    joint.position.set(side * 0.003, 0.002, 0.004);
+    antennae.push({ side, joint });
+
     const base = new BABYLON.TransformNode(`antennaBase${side}`, scene);
-    base.parent = head;
-    base.position.set(side * 0.003, 0.002, 0.004);
+    base.parent = joint;
     orient(base, new BABYLON.Vector3(side * 0.35, 0.15, 1));
 
     const seg1 = BABYLON.MeshBuilder.CreateCylinder(
@@ -140,7 +155,8 @@ export function build(scene) {
     const tip = new BABYLON.TransformNode(`antennaTip${side}`, scene);
     tip.parent = base;
     tip.position.y = 0.012;
-    orient(tip, new BABYLON.Vector3(side * 0.25, 0.45, 0.85));
+    // The tip is relative to the already tilted base, whose local Y runs along the shaft.
+    orient(tip, new BABYLON.Vector3(side * 0.12, 1, 0.18));
 
     const seg2 = BABYLON.MeshBuilder.CreateCylinder(
       `antenna2${side}`,
@@ -162,6 +178,9 @@ export function build(scene) {
 
     const baseYaw = z > 0.005 ? -side * 0.35 : z < -0.005 ? side * 0.35 : 0;
     leg.rotation.y = baseYaw;
+    // Front and rear feet move together, with the middle foot on the opposite side.
+    const group = Math.abs(z) < 0.005 ? -side : side;
+    legs.push({ hip: leg, side, baseYaw, group });
 
     const origin = new BABYLON.Vector3(0, 0, 0);
     const coxaEnd = new BABYLON.Vector3(side * 0.006, -0.0015, 0);
@@ -200,5 +219,5 @@ export function build(scene) {
     legMat
   );
 
-  return root;
+  return { root, legs, antennae };
 }

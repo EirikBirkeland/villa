@@ -9,8 +9,7 @@
 // WHAT IS ON IT
 //   ?obj=gecko        what the Villa builds — `src/gecko.js`'s own body builder, the same function, so what is
 //                     on the bench is what walks the walls. `OBJECTS` below is the list; the console prints it.
-//   ?obj=roach        the cockroach the edict named, `models/cockroach-proplathe.js`, and ?obj=roachvilla the
-//                     Villa's own, so the two can be weighed one after the other at the same size and light.
+//   ?obj=roach        the live cockroach. ?obj=roachvilla shows the original in the same light.
 //   ?model=models/x.glb
 //                     a model file in this folder, stood next to the bench object (or by itself with `?obj=off`)
 //                     and scaled to the same real size, so the two can be compared at arm's length.
@@ -46,17 +45,17 @@ import { skyAt } from "./daylight.js";
 import { buildGeckoBody } from "./gecko.js";
 import { makeCat } from "./cat.js";
 import { pose as catPose } from "../models/cat-propworkbench.js";
-import { makeFrog, makeTurtle, joinParts, makeCockroach, scurry } from "./creatures.js";
+import { makeFrog, makeTurtle, joinParts, makeCockroach } from "./creatures.js";
 import { buildBird } from "./raven.js";
 import { buildRavenStone } from "./raven-stone.js";
 import { buildRavenFable } from "./raven-fable.js";
-import { build as buildRoachModel } from "../models/cockroach-proplathe.js";
+import { build as buildOldRoach } from "../models/cockroach-old.js";
 import { box, plane } from "./mesh.js";
 import { patchToneCurve } from "./tone.js";
 
 const {
 	Engine, Scene, ArcRotateCamera, Vector3, Color3, Color4, TransformNode,
-	RenderTargetTexture, HDRFiltering, ShadowGenerator, DynamicTexture, PBRMaterial, VertexBuffer,
+	RenderTargetTexture, HDRFiltering, ShadowGenerator, DynamicTexture, PBRMaterial,
 } = BABYLON;
 
 const canvas = document.getElementById("view");
@@ -110,31 +109,13 @@ const OBJECTS = {
 		return c;
 	},
 	roach: (scene, mats, long, parent) => {
-		// The cockroach from the master's list, `models/cockroach-proplathe.js`. It is built in true metres and
-		// takes no size, so it is weighed and then scaled here: `?cm=4.5` has to mean 4.5 cm nose to tail for it
-		// as plainly as it does for the animals the Villa builds itself.
-		//
-		// The weighing is done out of the raw vertices rather than with `boundsOf`, because this model hangs its
-		// legs and antennae off turned nodes three deep and, before the first frame is drawn, the world boxes of
-		// those come back short — measured at 2.6 cm for an animal that is really 5.5, so scaling off that made a
-		// 4.5 cm cockroach come out 11 cm across.
-		const root = buildRoachModel(scene);
-		root.computeWorldMatrix(true);
-		let min = new Vector3(1e9, 1e9, 1e9);
-		let max = new Vector3(-1e9, -1e9, -1e9);
-		for (const m of root.getChildMeshes(false)) {
-			const positions = m.getVerticesData(VertexBuffer.PositionKind);
-			if (!positions) continue;
-			m.computeWorldMatrix(true);
-			const world = m.getWorldMatrix();
-			for (let i = 0; i < positions.length; i += 3) {
-				const v = Vector3.TransformCoordinates(new Vector3(positions[i], positions[i + 1], positions[i + 2]), world);
-				min = Vector3.Minimize(min, v);
-				max = Vector3.Maximize(max, v);
-			}
-		}
-		const depth = Math.max(1e-4, max.z - min.z);
-		root.scaling.scaleInPlace(long / depth);
+		const ground = { heightAt: () => 0 };
+		const roach = makeCockroach(scene, mats, { x: 0, z: 0, seed: 7, ground, long, tag: 9 });
+		roach.root.parent = parent;
+		return roach;
+	},
+	roachvilla: (scene, mats, long, parent) => {
+		const root = buildOldRoach(scene, mats, long);
 		root.parent = parent;
 		return root;
 	},
@@ -159,21 +140,11 @@ const OBJECTS = {
 		bird.root.parent = parent;
 		return bird;
 	},
-	rroachvilla_UNUSED: null,
-	roachvilla: (scene, mats, long, parent) => {
-		// The Villa's own cockroach, so the two can be looked at one after the other on the same plinth in the
-		// same light. It walks on the visitor's ground and turns back at the edge of its own paving, so here it
-		// gets paving that refuses nothing and a region wider than the bench, and one step to be put on its feet.
-		const flat = { heightAt: () => 0, free: () => true };
-		const r = makeCockroach(scene, mats, { x: 0, z: 0, seed: 7, region: { x0: -5, x1: 5, z0: -5, z1: 5 }, ground: flat, long, tag: 9 });
-		scurry(r, 0, 0.016);
-		r.root.parent = parent;
-		return r;
-	},
 };
 
 const WANT = (query.get("obj") || "gecko").toLowerCase();
-const CM = num("cm", 15);
+const inspectingRoach = WANT === "roach" || WANT === "roachvilla";
+const CM = num("cm", inspectingRoach ? 14 : 15);
 const HOUR = num("hour", 18.6);
 const engine = new Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true, antialias: true });
 const scene = new Scene(engine);
@@ -188,6 +159,11 @@ skyMat.luminance = day.lum;
 skyMat.rayleigh = day.rayl;
 skyMat.turbidity = day.turb;
 const { light, hemi, bounce, shadows } = buildLights(scene, sun, { mapSize: 1024 });
+if (inspectingRoach) {
+	// The outdoor shadow offset is larger than a leg. Scale it down for both specimens.
+	shadows.normalBias = 0.0001;
+	shadows.bias = 0.000002;
+}
 light.intensity = day.sun;
 light.diffuse = new Color3(...day.sunD);
 light.specular = new Color3(...day.sunS);
@@ -225,7 +201,8 @@ new HDRFiltering(engine, { lodGenerationScale: 0.8, lodGenerationOffset: -0.5 })
 // ---- the eye --------------------------------------------------------------------------------
 // Built early, because the post chain is built on it. Where it stands and what it looks at are settled further
 // down, once there is something on the plinth to look at.
-const START = { az: num("az", 0.55), el: num("el", -0.18), dist: num("dist", Math.max(0.28, CM / 100 * 2.6)) };
+const elevation = inspectingRoach ? 0.65 : -0.18;
+const START = { az: num("az", 0.55), el: num("el", elevation), dist: num("dist", Math.max(0.28, CM / 100 * 2.6)) };
 const camera = new ArcRotateCamera("eye", START.az, Math.PI / 2 - START.el, START.dist, new Vector3(0, 0.02, 0), scene);
 camera.minZ = 0.01;
 camera.maxZ = 900;
