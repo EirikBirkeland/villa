@@ -1597,6 +1597,8 @@ function boot() {
 /** How the visitor moves: the keys walk, the mouse looks, the ground holds them up — until they fly. */
 function setupWalking(ground, { wantLock = true, hourOf = () => 17.5 } = {}) {
 	const EYE = 1.6; // soles to eye, metres
+	const CROUCH_EYE = 0.92;
+	const CREEP = 1.65;
 	const WALK = 5.5;
 	const RUN = 9.5;
 	// Flying: a move faster than a run, since on the wing you cross the whole garden and the roof
@@ -1611,6 +1613,8 @@ function setupWalking(ground, { wantLock = true, hourOf = () => 17.5 } = {}) {
 	// Whether the ground is holding the visitor up. Space takes that away and gives it back.
 	let flying = false;
 	let gravity = true;
+	let crouched = false;
+	let eyeHeight = EYE;
 
 	// The keys are ours, not Babylon's: its keyboard input listens on the canvas, which no browser
 	// focuses on its own, and the movement it makes wants a collision engine to consume it.
@@ -1758,8 +1762,8 @@ function setupWalking(ground, { wantLock = true, hourOf = () => 17.5 } = {}) {
 	/** Put the visitor down on the ground under them, at once. */
 	const settle = () => {
 		fallSpeed = 0;
-		feet = ground.heightAt(camera.position.x, camera.position.z) + EYE;
-		camera.position.y = feet;
+		feet = ground.heightAt(camera.position.x, camera.position.z);
+		camera.position.y = feet + eyeHeight;
 	};
 	settle();
 
@@ -1769,7 +1773,9 @@ function setupWalking(ground, { wantLock = true, hourOf = () => 17.5 } = {}) {
 		gravity = !flying;
 		// Let go of the ground's height wherever in the air the visitor is: on the way back down,
 		// `feet` starts there and gravity walks it to the floor.
-		feet = camera.position.y;
+		crouched = false;
+		eyeHeight = EYE;
+		feet = camera.position.y - eyeHeight;
 		fallSpeed = flying ? 0 : FALL;
 		setNote();
 		return flying;
@@ -1785,12 +1791,18 @@ function setupWalking(ground, { wantLock = true, hourOf = () => 17.5 } = {}) {
 			down.add("Space");
 			return;
 		}
+		if (event.code === "KeyC" && !flying && !event.repeat && !down.has("KeyC")
+			&& !event.ctrlKey && !event.metaKey && !event.altKey) {
+			crouched = !crouched;
+		}
 		down.add(event.code);
 		if (event.code === "KeyR") {
 			camera.position.copyFrom(START_POSITION);
 			camera.rotation.copyFrom(START_LOOK);
 			flying = false;
 			gravity = true;
+			crouched = false;
+			eyeHeight = EYE;
 			setNote();
 			settle();
 		}
@@ -1810,6 +1822,7 @@ function setupWalking(ground, { wantLock = true, hourOf = () => 17.5 } = {}) {
 		sayTheTime: setNote,
 		fly: changeFlight,
 		flying: () => flying,
+		crouched: () => crouched,
 		step(delta) {
 			const ahead = pressed(["KeyW", "ArrowUp"]) ? 1 : 0;
 			const back = pressed(["KeyS", "ArrowDown"]) ? 1 : 0;
@@ -1835,7 +1848,8 @@ function setupWalking(ground, { wantLock = true, hourOf = () => 17.5 } = {}) {
 					right.y = 0;
 				}
 				const running = down.has("ShiftLeft") || down.has("ShiftRight");
-				const speed = flying ? (running ? FLY_RUN : FLY) : running ? RUN : WALK;
+				const walkingSpeed = crouched ? CREEP : running ? RUN : WALK;
+				const speed = flying ? (running ? FLY_RUN : FLY) : walkingSpeed;
 				const step = (delta * speed) / Math.max(1, push.length());
 				const dx = (forward.x * push.z + right.x * push.x) * step;
 				const dz = (forward.z * push.z + right.z * push.x) * step;
@@ -1849,7 +1863,6 @@ function setupWalking(ground, { wantLock = true, hourOf = () => 17.5 } = {}) {
 					// Nowhere near the grass, and no orbiting the planet from the edge of space.
 					const floor = ground.heightAt(camera.position.x, camera.position.z) + SKIN;
 					camera.position.y = Math.min(CEILING, Math.max(floor, camera.position.y));
-					feet = camera.position.y;
 				} else {
 					// Being walked out of a keep-off rectangle the visitor cannot walk out of themselves. This is its own
 					// kind of step, and it ignores what the visitor is pressing: they are already somewhere they may not be,
@@ -1921,7 +1934,7 @@ function setupWalking(ground, { wantLock = true, hourOf = () => 17.5 } = {}) {
 			}
 			// the ground either holds you up or it does not: ease the height so a step up is not a jump
 			if (gravity) {
-				const target = ground.heightAt(camera.position.x, camera.position.z) + EYE;
+				const target = ground.heightAt(camera.position.x, camera.position.z);
 				if (feet > target) {
 					// Walk straight off a ledge at the current horizontal speed. Start the
 					// drop from rest and integrate gravity up to the descent speed limit.
@@ -1934,7 +1947,10 @@ function setupWalking(ground, { wantLock = true, hourOf = () => 17.5 } = {}) {
 					fallSpeed = 0;
 					feet += (target - feet) * (1 - Math.exp(-14 * delta));
 				}
-				camera.position.y = feet;
+				// Bend at the knees independently of falling or climbing a step.
+				const stance = crouched ? CROUCH_EYE : EYE;
+				eyeHeight += (stance - eyeHeight) * (1 - Math.exp(-12 * delta));
+				camera.position.y = feet + eyeHeight;
 			}
 		},
 	};
