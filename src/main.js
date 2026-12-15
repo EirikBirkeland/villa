@@ -18,7 +18,7 @@ import { buildDayCycle, hourWords, skyAt } from "./daylight.js";
 import { buildSound, LEVEL } from "./sound.js";
 import { buildGeckos } from "./gecko.js";
 import { buildRaven } from "./raven.js";
-import { buildRavenAstra } from "./raven-astra.js";
+import { buildRavenFable } from "./raven-fable.js";
 import { buildCreatures } from "./creatures.js";
 import { buildKoi } from "./koi.js";
 import { buildShark } from "./shark.js";
@@ -1059,7 +1059,7 @@ function boot() {
 	// there when the page is opened again — which is why the day count and where the coins fell are written into
 	// `localStorage`, and why `?raven=0` is here for anyone who wants the garden without the bird.
 	let raven = null;
-	const birdBuilder = switches.get("raven") === "astra" ? buildRavenAstra : undefined;
+	const birdBuilder = switches.get("raven") === "fable" ? buildRavenFable : undefined;
 	if (dial("raven", 1) > 0) raven = buildRaven(scene, mats, { ground, sound, birdBuilder });
 	// The gun (`src/weapon.js`). It is not on the plate and it is not offered: the Villa is a garden, and the
 	// first thing a visitor meets ought to be the garden. It is asked for by typing `g u n`, and the same three

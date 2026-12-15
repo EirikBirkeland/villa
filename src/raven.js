@@ -19,7 +19,7 @@
 
 import { cylinder } from "./mesh.js";
 import { randomGenerator } from "./noise.js";
-import { buildRavenFable } from "./raven-fable.js";
+import { buildRavenAstra } from "./raven-astra.js";
 
 const { TransformNode } = BABYLON;
 
@@ -61,8 +61,8 @@ const LONG = 0.52; // a carrion crow is about half a metre, and this is not a bi
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-// The roof and museum use the same bird. ?raven=astra previews the alternative.
-export function buildBird(scene, mats, builder = buildRavenFable) {
+// The roof and museum use the same bird. ?raven=fable brings back the previous bird.
+export function buildBird(scene, mats, builder = buildRavenAstra) {
 	// Named the way the rest of the Villa has always named this bird, so every tool that looks for `raven`,
 	// `ravenHead` or `ravenWing1` goes on working across the swap.
 	const bird = builder(scene, mats, { long: LONG, tag: 0 });
