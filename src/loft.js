@@ -44,9 +44,8 @@ export function along(keys, t) {
  * direction. Both ends are capped: the segments overlap at the bends and a bend can open a seam, and a
  * fish with a hole in its middle is the worst thing a loft can do.
  *
- * The skin is mapped with u along the animal and v round it, which is how `koiCanvas` and
- * `sharkSkinCanvas` in `src/textures.js` are painted: the middle of the canvas is the back and the two
- * edges of it are the belly, which is one place.
+ * U runs along the animal and V around it. The middle of the canvas
+ * covers the back and the edges meet on the belly.
  *
  * `flank`, `dorsal` and `belly` are the three girth tables (see `along`); `flank` is a fraction of the
  * animal's full WIDTH and the other two fractions of its full DEPTH, so one pair of numbers describes the

@@ -1003,6 +1003,8 @@ function boot() {
 			middle: { x: pond.plan.cx, z: pond.plan.cz },
 			waterY: pond.plan.waterY,
 			splash: pond.splash,
+			sip: (x, z) => sound && sound.play("wade", { x, y: pond.plan.waterY, z }, 0.22),
+			preview: dial("skate", 0) > 0,
 			visitor: () => camera.position,
 		});
 	}
@@ -1258,10 +1260,11 @@ function boot() {
 			{ mat: mats.poolWet, amount: 0.9 },
 			...[
 				"marigold", "lawnStone", "lilyPad", "lilyFlower", "pondSilt", "streamWet", "ripple",
-				"koiKohaku", "koiGold", "koiPearl", "koiLacery", "koiFin", "koiEye",
+				"koiEye",
 				"frogSkin", "frogBelly", "frogIris", "turtleShell", "turtleSkin",
 			]
 				.map(name => ({ mat: mats[name], amount: 0 })),
+			...(koi ? koi.sunGlow : []),
 			...["bush", "bushEdge", "bushLeaf", "palmLeaf", "bananaLeaf", "jungle", "jungleFar", "tuft", "hedge", "hedgeCrest", "lilyHeart"]
 				// A leaf's glow is the sun coming through it and bouncing off the leaf behind, so when the sun is
 				// gone there is nothing left to give back. It was left at 38% and the garden came out of the night

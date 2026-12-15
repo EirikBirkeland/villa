@@ -485,10 +485,7 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null, bi
 		}
 		block(x0 - 0.07, x1 + 0.07, z0 - 0.07, z1 + 0.07);
 		return {
-			// The basin plan the fish are given: the water's own rectangle, its surface and its floor, and
-			// a keep-off of fifteen centimetres instead of the pond's forty-two — see `swimMargin` in
-			// `src/koi.js` for why a glass box cannot afford the pond's.
-			plan: { x0, x1, z0, z1, cx: mx, cz: mz, waterY: F + waterTop, floorY: F + base + waterBottom, swimMargin: 0.16 },
+			plan: { x0, x1, z0, z1, cx: mx, cz: mz, waterY: F + waterTop, floorY: F + base + waterBottom },
 			list,
 		};
 	}
@@ -941,6 +938,7 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null, bi
 				base: 0.34, waterTop: 0.86, rim: 0.14, waterBottom: 0.06,
 			});
 			const school = buildKoi(scene, mats, {
+				tank: true,
 				plan: basin.plan,
 				middle: { x: t.at, z: -16.05 },
 				waterY: basin.plan.waterY,

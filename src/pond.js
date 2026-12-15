@@ -699,7 +699,7 @@ function makeFlower(scene, mats, { x, z, y, seed, open = 1, name = "pondLilyFlow
 		// The water's own rectangle, and nothing beyond it: the rim stones lie over this line, so a
 		// visitor is stopped at the edge of the water and not at a wall of thin air half a metre out.
 		walkBlocks: [[WATER.x0, WATER.x1, WATER.z0, WATER.z1]],
-		plan: { ...WATER, cx: CX, cz: CZ, waterY: WATER_Y, floorY: FLOOR_Y },
+		plan: { ...WATER, cx: CX, cz: CZ, waterY: WATER_Y, floorY: FLOOR_Y, lilies: lilySpots },
 		perches,
 		/**
 		 * Say which of the perches a visitor standing on the bank can actually SEE, and stamp it on the

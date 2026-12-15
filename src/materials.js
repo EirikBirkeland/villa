@@ -2,7 +2,7 @@
 // Each one is a physically based material built from a painted canvas pattern, so no surface
 // in the Villa is a single flat colour.
 
-import { texture, citrusLeafCanvas, bumpCanvas, blueCheeseCanvas, grassCanvas, paverCanvas, poolTileCanvas, plasterCanvas, teakCanvas, roofTileCanvas, palmBarkCanvas, palmBladeCanvas, bananaBladeCanvas, stalkCanvas, bushCanvas, bushEdgeCanvas, bushClusterCanvas, tuftAtlasCanvas, clothCanvas, cushionCanvas, copingCanvas, museumStoneCanvas, poolWaterCanvas, causticsCanvas, rippleCanvas, hedgeCanvas, canopyClusterCanvas, canopyAtlas, farCanopyCanvas, farRidgeCanvas, greyNoiseCanvas, bumpFromCanvas, timberCanvas, terracottaCanvas, rockCanvas, soilCanvas, gravelCanvas, rugCanvas, butterflyWingCanvas, cockroachCanvas, lilyPadCanvas, rippleRingCanvas, koiCanvas, bloodCanvas, geckoSkinCanvas, royalCoinCanvas, puffCanvas, flashCanvas, smokeCanvas, ringCanvas, streakCanvas } from "./textures.js";
+import { texture, citrusLeafCanvas, bumpCanvas, blueCheeseCanvas, grassCanvas, paverCanvas, poolTileCanvas, plasterCanvas, teakCanvas, roofTileCanvas, palmBarkCanvas, palmBladeCanvas, bananaBladeCanvas, stalkCanvas, bushCanvas, bushEdgeCanvas, bushClusterCanvas, tuftAtlasCanvas, clothCanvas, cushionCanvas, copingCanvas, museumStoneCanvas, poolWaterCanvas, causticsCanvas, rippleCanvas, hedgeCanvas, canopyClusterCanvas, canopyAtlas, farCanopyCanvas, farRidgeCanvas, greyNoiseCanvas, bumpFromCanvas, timberCanvas, terracottaCanvas, rockCanvas, soilCanvas, gravelCanvas, rugCanvas, butterflyWingCanvas, cockroachCanvas, lilyPadCanvas, rippleRingCanvas, bloodCanvas, geckoSkinCanvas, royalCoinCanvas, puffCanvas, flashCanvas, smokeCanvas, ringCanvas, streakCanvas } from "./textures.js";
 import { reefSkin } from "./reef-skin.js";
 import { firedClay } from "./ginger-jar.js";
 import { materials as frogMaterials } from "../models/frog-propworkbench.js";
@@ -1690,7 +1690,9 @@ export function createMaterials(scene) {
 	// worse than anything — it smeared the sun's one highlight over the whole sheet, so from a first-floor
 	// window the pond came back as a plate of pale foil (pictures/s80-pond-foil.png). A tight glint on a
 	// dark sheet is the truth; a broad one is a sheet of milk.
-	mats.pondWater.roughness = 0.05;
+	mats.pondWater.roughness = 0.086;
+	// The specular peak used to erase whole scales in the overhead view.
+	mats.pondWater.specularIntensity = 0.083;
 
 	// The stream (`src/stream.js`): the same law as the pond's surface — see-through looking down, a mirror at
 	// a graze (`src/water.js`) — in a shallower and livelier key. It used to be BLUE, and the blue was honest for
@@ -1877,67 +1879,7 @@ export function createMaterials(scene) {
 	catPaints.catGinger.emissiveColor = new Color3(0.022, 0.009, 0.002);
 	catPaints.catCream.emissiveColor = new Color3(0.03, 0.026, 0.02);
 
-	// The koi. One skin to a fish, and four fish, because two fish wearing one canvas are twins and a pond
-	// with twins in it looks stocked from a bucket (`koiCanvas` in src/textures.js has the account of how a
-	// skin is painted, and src/koi.js of who wears which).
-	//
-	// The small emissive on each is not a glow: it is the water's bill paid in advance. A koi is seen
-	// THROUGH `mats.pondWater`, which lies over it at half its own alpha with a dark tannin in it, so
-	// everything under the surface arrives at the eye at about half of what it would in air — and a fish
-	// that arrives at half light is a brown smudge, which is what the first of them measured as. This pays
-	// back about a fifth of what the sheet takes, and no more: a koi wearing its whole colour under water
-	// would be a sticker on the surface.
-	for (const [name, style, seed] of [
-		["koiKohaku", "kohaku", 61],
-		["koiGold", "gold", 88],
-		["koiPearl", "kohaku", 977],
-		["koiLacery", "lacery", 413],
-	]) {
-		// No `pattern`: this skin's texture coordinates are the fish itself — nought at the tail and one at
-		// the snout — and not a pattern laid in metres of surface (`koiCanvas` is painted that way on purpose).
-		const mat = pbr(scene, name, { roughness: 0.34, environmentalIntensity: 0.3 });
-		mat.albedoTexture = texture(scene, koiCanvas(256, { style, seed }), { name: `${name} skin`, scale: 1 });
-		// Wet scales: a carp is varnished in slime and does catch the sky, but it is under 4 cm of water and
-		// a tannin film while it does it. Measured from the bank at a distance of four metres: at 0.6 of sky
-		// the fish came back the colour of the water round it — a chalky grey slab, a weed bag and not a
-		// carp — so the sheen is kept low and wide and the pattern is left to do the talking.
-		mat.specularIntensity = 0.2;
-		mat.emissiveTexture = mat.albedoTexture;
-		mat.emissiveColor = new Color3(0.14, 0.132, 0.114);
-		// The body is lofted by hand (see src/koi.js) and a hand-built tube can be wound either way round;
-		// a fish that vanishes when it turns its far side is the worst thing a loft can do, so both sides are
-		// drawn and the library is asked to point its normals at the eye.
-		mat.backFaceCulling = false;
-		mat.twoSidedLighting = true;
-		mats[name] = mat;
-	}
-	// The fins: a carp's fins are thin membrane over a few rays, and you can see the light through them.
-	// Half the skin's own colour, drawn from both sides because a fin turns edge-on to the eye a hundred
-	// times a minute as the fish swims, and a culled fin is a fish with half its tail missing.
-	//
-	// It used to be drawn at four tenths alpha, which at three metres is not a translucent fin but no fin at
-	// all: the water takes the rest and the fish swims about with nothing on it (`pictures/koi-before-top.png`).
-	// Half membrane and half veil: a fin has to be SEEN before it can be transparent.
-	//
-	// And no more of the sky than the body is allowed. The first of them wore half the vault and came back
-	// paler than the fish it was attached to, so the fins take a little of the sky now and the pattern does
-	// the rest. They are still the brightest thing on the animal, which is right: a carp's fins are pale
-	// membrane and a koi at the surface shows them before it shows anything else.
-	mats.koiFin = pbr(scene, "koiFin", { color: [206, 178, 140], roughness: 0.6, alpha: 0.62, environmentalIntensity: 0.28 });
-	mats.koiFin.albedoColor = paint([206, 178, 140]);
-	mats.koiFin.transparencyMode = 2; // blend
-	mats.koiFin.backFaceCulling = false;
-	mats.koiFin.twoSidedLighting = true;
-	mats.koiFin.emissiveColor = new Color3(0.05, 0.042, 0.03);
-	// The eye: a black bead in a pale ring. A fish's eye is on the side of its head and mostly hidden at
-	// this size, but where it shows it is the one mark that says the front end is a head.
-	//
-	// No sheen worth speaking of. A wet bead of that size catches the sky and comes back as a bright coin
-	// stuck on the fish's face (`pictures/koi-face.png`), and two bright coins on a head are goggles, not
-	// eyes. A koi's eye is a matte bead in a socket.
-	//
-	// The duck's eyes are made of this too (`src/duck.js`), which is right: a rubber duck's eyes are printed
-	// flat on the plastic and shine only as much as the whole bird does.
+	// Printed eyes on the rubber duck. The carp have their own irises.
 	mats.koiEye = pbr(scene, "koiEye", { roughness: 0.55, environmentalIntensity: 0.12 });
 	mats.koiEye.albedoColor = paint([26, 24, 22]);
 	mats.koiEye.specularIntensity = 0.12;
