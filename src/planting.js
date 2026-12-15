@@ -9,7 +9,9 @@
 // seedling dropped in among it would be a seedling nobody could tell from the bushes. Four terracotta pots in a row say
 // "these are the visitor's" without a sign.
 
-import { cylinder, sphere } from "./mesh.js";
+import { potShadows } from "./ginger-jar.js";
+import { cylinder, groundUVs, revolve } from "./mesh.js";
+import { growableMarigold } from "./marigold.js";
 
 const { TransformNode } = BABYLON;
 
@@ -53,12 +55,16 @@ export function buildPlanting(scene, mats, { ground, pots = POTS, daySeconds = 3
 		const y = ground ? ground.heightAt(at.x, at.z) : 0.14;
 		// The pot itself, and the soil in it. The soil has a material of its own so it can go dark when it is watered.
 		const pot = cylinder(scene, `plantPot${i}`, {
-			diameter: 0.34, height: 0.3, tessellation: 12, px: at.x, py: y + 0.15, pz: at.z, mat: mats.pot, tile: 0.4,
+			diameter: 0.238, diameterTop: 0.342, height: 0.28, tessellation: 40,
+			px: at.x, py: y + 0.14, pz: at.z, mat: mats.firedClay,
 		});
 		cast(pot);
 		pot.receiveShadows = true;
-		const rim = cylinder(scene, `plantPotRim${i}`, {
-			diameter: 0.37, height: 0.04, tessellation: 12, px: at.x, py: y + 0.29, pz: at.z, mat: mats.pot, tile: 0.4,
+		// Leave the middle open so you can see wet earth darken around the stem.
+		const rim = revolve(scene, "plantPotRim" + i, {
+			profile: [[0.163, 0.235], [0.181, 0.24], [0.185, 0.247], [0.185, 0.302],
+				[0.178, 0.31], [0.159, 0.31], [0.152, 0.305], [0.152, 0.269]],
+			sides: 40, px: at.x, py: y, pz: at.z, mat: mats.firedClay,
 		});
 		cast(rim);
 		rim.receiveShadows = true;
@@ -83,52 +89,30 @@ export function buildPlanting(scene, mats, { ground, pots = POTS, daySeconds = 3
 			if (copy && copy !== mats.soil[key]) copy.dispose();
 		}
 		const soil = cylinder(scene, `plantSoil${i}`, {
-			diameter: 0.3, height: 0.03, tessellation: 12, px: at.x, py: y + 0.275, pz: at.z, mat: damp, tile: 0.2,
+			diameter: 0.31, height: 0.03, tessellation: 40, px: at.x, py: y + 0.275, pz: at.z, mat: damp, tile: 0.2,
 		});
-		// The plant: a stem that grows, four leaves that open, and a flower that only comes out when it is grown.
-		const root = new TransformNode(`plant${i}`, scene);
-		root.position.set(at.x, y + 0.28, at.z);
-		const stem = cylinder(scene, `plantStem${i}`, {
-			diameter: 0.02, height: 1, tessellation: 6, py: 0.5, mat: mats.stalk, parent: root, tile: 0.06,
-		});
-		stem.scaling.y = 0.0001;
-		cast(stem);
-		const leaves = [];
-		for (let k = 0; k < 4; k++) {
-			const leaf = sphere(scene, `plantLeaf${i}${k}`, {
-				diameterX: 0.16, diameterY: 0.02, diameterZ: 0.09, segments: 6,
-				py: 0.3 + k * 0.14, pz: 0.05, mat: mats.bushLeaf, parent: root, tile: 0.1,
-			});
-			leaf.rotation.set(0.35, (k * Math.PI) / 2, 0.2 * (k % 2 ? 1 : -1));
-			leaf.setEnabled(false);
-			leaves.push(leaf);
+		const root = new TransformNode("plant" + i, scene);
+		root.position.set(at.x, y + 0.289, at.z);
+		const { stem, leaves, flower } = growableMarigold(scene, mats, i);
+		for (const part of [stem, ...leaves, flower]) {
+			part.parent = root;
+			cast(part);
 		}
-		const flower = sphere(scene, `plantFlower${i}`, {
-			diameter: 0.13, segments: 8, py: 0.86, mat: mats.marigold, parent: root, tile: 0.05,
-		});
 		flower.setEnabled(false);
-		cast(flower);
-		const heart = cylinder(scene, `plantFlowerHeart${i}`, {
-			diameter: 0.07, height: 0.03, tessellation: 8, py: 0.92, mat: mats.marigoldDeep, parent: root,
-		});
-		heart.setEnabled(false);
-		cast(heart);
 		root.setEnabled(false);
-		// A small dish beside the pot for the flowers that get picked. Picked bananas go into a basket (src/fruit.js) and a
-		// picked marigold went nowhere at all: it simply ceased to exist, which is the one thing a harvest should not do.
-		// It stands on the open side of the pot, 0.3 m out, which clears the pot's own rim.
-		const dish = cylinder(scene, `plantDish${i}`, {
-			diameter: 0.19, height: 0.035, tessellation: 10, px: at.x + 0.3, py: y + 0.018, pz: at.z, mat: mats.pot, tile: 0.2,
+		const dish = revolve(scene, "plantDish" + i, {
+			profile: [[0, 0], [0.064, 0], [0.092, 0.018], [0.096, 0.031],
+				[0.093, 0.035], [0.086, 0.032], [0.076, 0.018], [0.066, 0.013], [0, 0.013]],
+			sides: 36, px: at.x + 0.3, py: y, pz: at.z, mat: mats.firedClay,
 		});
-		// Both stand in the sun with everything else: soil under a pot rim takes the shade of its own pot, and a dish
-		// on the paving takes the shade of whatever is over it.
 		cast(soil);
 		soil.receiveShadows = true;
+		groundUVs(dish, 0.28);
 		cast(dish);
 		dish.receiveShadows = true;
 		const pickedFlowers = [];
 		return {
-			at, y, root, stem, leaves, flower, heart, pot, rim, soil, damp, dish, pickedFlowers,
+			at, y, root, stem, leaves, flower, pot, rim, soil, damp, dish, pickedFlowers,
 			planted: false,
 			growth: 0,
 			wetHours: 0,
@@ -136,7 +120,10 @@ export function buildPlanting(scene, mats, { ground, pots = POTS, daySeconds = 3
 		};
 	});
 
-	const potAt = (i) => made[i];
+	potShadows(scene, made.flatMap(p => [
+		[p.at.x, p.y, p.at.z, 0.119],
+		[p.dish.position.x, p.y, p.at.z, 0.064],
+	]));
 
 	/** The nearest pot to a place, if it is within REACH; otherwise none. */
 	function nearest(x, z) {
@@ -181,27 +168,27 @@ export function buildPlanting(scene, mats, { ground, pots = POTS, daySeconds = 3
 			// flower switches on, so the flower was back on the next frame and the pick looked as if it had done nothing.
 			p.growth = 0.45;
 			p.flower.setEnabled(false);
-			p.heart.setEnabled(false);
 			// And into the dish, heaped a little with each one, up to six.
 			if (p.pickedFlowers.length < 6) {
 				const n = p.pickedFlowers.length;
-				const head = sphere(scene, `plantDishFlower${p.pickedFlowers.length}${p.at.x}`, {
-					diameter: 0.075, segments: 6,
-					px: p.dish.position.x + Math.sin(n * 2.1) * 0.035,
-					py: p.dish.position.y + 0.05 + Math.floor(n / 3) * 0.03,
-					pz: p.dish.position.z + Math.cos(n * 2.1) * 0.035,
-					mat: mats.marigold, tile: 0.05,
-				});
-				head.receiveShadows = true;
+				// Keep the colour and folds of the flower that was actually picked.
+				const head = p.flower.clone("plantDishFlower" + n + "_" + p.at.x, null);
+				head.parent = null;
+				head.scaling.setAll(0.69);
+				const tier = Math.floor(n / 3);
+				const angle = n * 2.1 + tier;
+				head.rotation.set(0.16 * Math.sin(n), n * 2.1, 0.13 * Math.cos(2 * n));
+				head.position.set(
+					p.dish.position.x + Math.sin(angle) * 0.041,
+					p.dish.position.y + 0.015 + tier * 0.024,
+					p.dish.position.z + Math.cos(angle) * 0.041,
+				);
+				head.setEnabled(true);
 				cast(head);
 				p.pickedFlowers.push(head);
 			}
 			return true;
 		},
-		// How far grown a plant is, in words, for whoever asks: growth runs nought to one, the stem comes up at nought, the four
-		// leaves open between about a fifth and a half, and the marigold switches on at seven tenths. Those are the only
-		// thresholds there are, and they live in `animate` below and in `harvest` above. The `stageOf` and `wetOf` helpers that
-		// used to sit here were read by nothing at all, and were taken out rather than left to rot.
 		/**
 		 * One frame: the hours go by, a watered plant grows, and the pot shows what state it is in. `delta` is the frame's
 		 * seconds and `daySeconds` how long a whole villa day takes, which is the only clock a plant keeps.
@@ -216,24 +203,17 @@ export function buildPlanting(scene, mats, { ground, pots = POTS, daySeconds = 3
 					p.growth = Math.min(1, p.growth + spent / HOURS_TO_GROW);
 				}
 				const g = smooth(p.growth);
-				// The stem comes up and the leaves open on it; the flower waits until the plant is nearly grown.
-				p.stem.scaling.y = Math.max(0.0001, g);
-				p.stem.position.y = g * 0.5;
-				for (let k = 0; k < p.leaves.length; k++) {
-					const opened = Math.max(0, Math.min(1, (g - 0.15 - k * 0.08) / 0.35));
-					const leaf = p.leaves[k];
-					leaf.setEnabled(opened > 0.02);
-					leaf.scaling.set(opened, opened, opened);
-					leaf.position.y = 0.22 + k * 0.16 * g;
-					leaf.position.z = 0.05 * opened;
-				}
+				// Grow around the root. Each leaf pair stays attached to the stem
+				// while it opens, even when a picked plant shrinks back.
+				p.root.scaling.setAll(0.17 + 0.83 * g);
+				p.leaves.forEach((pair, level) => {
+					const opened = Math.max(0, Math.min(1, (g + 0.18 - level * 0.16) / 0.32));
+					pair.setEnabled(opened > 0.02);
+					pair.scaling.setAll(opened);
+				});
 				const out = Math.max(0, Math.min(1, (g - 0.7) / 0.3));
 				p.flower.setEnabled(out > 0.02);
-				p.heart.setEnabled(out > 0.02);
-				p.flower.scaling.set(out, out, out);
-				p.heart.scaling.set(out, out, out);
-				p.flower.position.y = 0.78 + g * 0.08;
-				p.heart.position.y = 0.84 + g * 0.08;
+				p.flower.scaling.setAll(out);
 				// Wet soil is darker earth, and it dries back to the colour `src/materials.js` chose.
 				const wet = Math.min(1, p.wetHours / 1.5);
 				p.damp.albedoColor.set(

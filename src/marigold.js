@@ -167,3 +167,32 @@ export function jarMarigolds(scene, mats, { x, y, z, size, seed }) {
 	mesh.scaling.setAll(size);
 	return mesh;
 }
+
+// A single plant for the four pots on the west deck. Each pair of leaves
+// unfolds about its joint. The head is a separate mesh for picking.
+export function growableMarigold(scene, mats, index) {
+	const rand = randomGenerator(331 + index);
+	const stalk = new Plant();
+	const height = 0.405 + rand() * 0.086;
+	const nodes = [0.18, 0.34, 0.49, 0.63, 0.78].map(t =>
+		radial(1.2 + index + t * 2, 0.037 * t, height * t));
+	const tip = nodes.at(-1).add(radial(2.2 + index, 0.022, height * 0.22));
+	const line = [new Vector3(0, -0.015, 0), ...nodes, tip];
+	stem(stalk, line.map((point, level) => [point, 0.006 - level * 0.0005]));
+	const leaves = nodes.map((point, level) => {
+		const pair = new Plant();
+		const angle = index + level * 1.46 + rand() * 0.28;
+		const length = 0.17 - 0.004 * level * level;
+		leaf(pair, Vector3.Zero(), angle, length, rand);
+		leaf(pair, Vector3.Zero(), angle + Math.PI, length * 0.92, rand);
+		const mesh = pair.mesh(scene, mats, "plantLeaf" + index + level);
+		mesh.position.copyFrom(point);
+		return mesh;
+	});
+	const head = new Plant();
+	const axis = tip.subtract(nodes.at(-1)).normalize();
+	bloom(head, Vector3.Zero(), axis, 0.055, 0.1 + 0.8 * rand(), rand);
+	const flower = head.mesh(scene, mats, "plantFlower" + index);
+	flower.position.copyFrom(tip);
+	return { stem: stalk.mesh(scene, mats, "plantStem" + index), leaves, flower };
+}

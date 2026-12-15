@@ -9,7 +9,7 @@ import { inPond, inPondStone, pondRect } from "./pond.js";
 import { inStream, inStreamStone } from "./stream.js";
 import { bushAtlas, tuftAtlas } from "./textures.js";
 import { randomGenerator } from "./noise.js";
-import { gingerJar } from "./ginger-jar.js";
+import { gingerJar, potShadows } from "./ginger-jar.js";
 import { jarMarigolds } from "./marigold.js";
 import { plantUnderstory } from "./understory.js";
 
@@ -1156,7 +1156,8 @@ function makePot(scene, mats, { x, z, y = 0, size = 1, shape = "urn", seed = 3, 
 			diameter: 0.289 * size, height: 0.06 * size, tessellation: 40,
 			px: x, py: y + (plan.soil - 0.03) * size, pz: z, mat: mats.soil,
 		});
-		return { parts: [pot, soil], mouth: plan.soil * size, across: plan.across * size };
+		const shade = potShadows(scene, [[x, y, z, 0.133 * size]]);
+		return { parts: [pot, soil, shade], mouth: plan.soil * size, across: plan.across * size };
 	}
 	const rand = randomGenerator(seed);
 	const pot = revolve(scene, `pot${shape}${seed}`, { profile: plan.profile, sides: 16, px: x, py: y, pz: z, mat: mats.pot, flipV: true });

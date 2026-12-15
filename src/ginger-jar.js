@@ -29,16 +29,17 @@ const profile = [
 	[0.136, 0.562, 0.28], [0.119, 0.55, 0.23],
 ];
 
-function clay(scene, mats, seed) {
+export function firedClay(scene, lightSlots) {
 	const mat = new PBRMaterial("firedClay", scene);
-	mat.maxSimultaneousLights = mats.pot.maxSimultaneousLights;
+	mat.maxSimultaneousLights = lightSlots;
+	mat.patternMetres = 0.4;
 	mat.roughness = 0.91;
 	mat.specularIntensity = 0.11;
 	// Fine grit and flecks of pale grog. Larger differences in firing are
 	// painted on the mesh itself, so they never repeat round the vessel.
 	const width = 256;
-	const grit = noiseField(width, 24, 3, seed);
-	const rand = randomGenerator(seed);
+	const grit = noiseField(width, 24, 3, 73);
+	const rand = randomGenerator(73);
 	const pixels = new Uint8Array(width * width * 4);
 	for (let i = 0; i < grit.length; i++) {
 		const dust = rand();
@@ -101,7 +102,7 @@ export function gingerJar(scene, mats, { x, y = 0, z, size = 1, seed = 73 }) {
 			else indices.push(centre, i + 1, i);
 		}
 	}
-	const jar = poly(scene, "potjar" + seed, { positions, uvs, indices, mat: clay(scene, mats, seed), updatable: false });
+	const jar = poly(scene, "potjar" + seed, { positions, uvs, indices, mat: mats.firedClay, updatable: false });
 	jar.setVerticesData(VertexBuffer.ColorKind, colors);
 	// Both sides of the seam share a normal as well as a position.
 	const normals = jar.getVerticesData(VertexBuffer.NormalKind);
@@ -117,4 +118,36 @@ export function gingerJar(scene, mats, { x, y = 0, z, size = 1, seed = 73 }) {
 	jar.scaling.setAll(size);
 	jar.receiveShadows = true;
 	return jar;
+}
+
+// A little diffuse shade where clay meets stone, even outside direct sunlight.
+// Each group of pots and dishes uses a single transparent mesh.
+export function potShadows(scene, footprints) {
+	const positions = [], indices = [], colours = [];
+	const sides = 32;
+	const rings = [[0.82, 0.64], [1.02, 0.54], [1.19, 0.27], [1.48, 0.08], [1.83, 0]];
+	for (const [x, y, z, radius] of footprints) {
+		rings.forEach(([scale, opacity], row) => {
+			const start = positions.length / 3;
+			for (let side = 0; side < sides; side++) {
+				const angle = 2 * Math.PI * side / sides;
+				positions.push(x + Math.sin(angle) * radius * scale, y + 0.0015, z + Math.cos(angle) * radius * scale);
+				colours.push(1, 1, 1, opacity);
+				if (!row) continue;
+				const a = start + side;
+				const b = start + (side + 1) % sides;
+				indices.push(a - sides, b, a, b, a - sides, b - sides);
+			}
+		});
+	}
+	const mat = new BABYLON.StandardMaterial("potShade", scene);
+	mat.disableLighting = true;
+	mat.specularColor = BABYLON.Color3.Black();
+	mat.zOffset = -1;
+	const shade = poly(scene, "potShade", { positions, indices, mat, updatable: false });
+	shade.setVerticesData(VertexBuffer.ColorKind, colours);
+	shade.hasVertexAlpha = true;
+	shade.isPickable = false;
+	shade.noShadow = true;
+	return shade;
 }

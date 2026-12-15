@@ -3,6 +3,7 @@
 // in the Villa is a single flat colour.
 
 import { texture, blueCheeseCanvas, grassCanvas, paverCanvas, poolTileCanvas, plasterCanvas, teakCanvas, roofTileCanvas, palmBarkCanvas, palmBladeCanvas, bananaBladeCanvas, stalkCanvas, bushCanvas, bushEdgeCanvas, bushClusterCanvas, tuftAtlasCanvas, clothCanvas, cushionCanvas, copingCanvas, museumStoneCanvas, poolWaterCanvas, causticsCanvas, rippleCanvas, hedgeCanvas, canopyClusterCanvas, canopyAtlas, farCanopyCanvas, farRidgeCanvas, greyNoiseCanvas, bumpFromCanvas, timberCanvas, terracottaCanvas, rockCanvas, soilCanvas, rugCanvas, butterflyWingCanvas, cockroachCanvas, lilyPadCanvas, rippleRingCanvas, koiCanvas, sharkSkinCanvas, bloodCanvas, geckoSkinCanvas, royalCoinCanvas, puffCanvas, flashCanvas, smokeCanvas, ringCanvas, streakCanvas } from "./textures.js";
+import { firedClay } from "./ginger-jar.js";
 import { materials as frogMaterials } from "../models/frog-propworkbench.js";
 import { materials as catMaterials } from "../models/cat-propworkbench.js";
 import { materials as turtleMaterials } from "../models/turtle-propworkbench.js";
@@ -1227,6 +1228,7 @@ export function createMaterials(scene) {
 	mats.earth.bumpTexture = texture(scene, bumpFromCanvas(soilCanvas(128, [112, 82, 56]), 26), { name: "earthBump", scale: 1, gamma: false });
 	mats.earth.bumpTexture.level = 0.35;
 
+	mats.firedClay = firedClay(scene, LIGHT_SLOTS);
 	mats.pot = pbr(scene, "pot", { roughness: 0.6, pattern: 0.8 });
 	// The pattern is laid once round a pot 0.8 m about, so the wheel rings are a few centimetres apart.
 	mats.pot.albedoTexture = texture(scene, terracottaCanvas(256), { name: "pot", scale: 1 });
@@ -1238,9 +1240,6 @@ export function createMaterials(scene) {
 	mats.marigold = pbr(scene, "marigold", { roughness: 0.62, environmentalIntensity: 0.7 });
 	mats.marigold.albedoColor = paint([224, 126, 18]);
 	mats.marigold.emissiveColor = new Color3(0.072, 0.04, 0.006);
-	mats.marigoldDeep = pbr(scene, "marigoldDeep", { roughness: 0.62, environmentalIntensity: 0.7 });
-	mats.marigoldDeep.albedoColor = paint([184, 70, 16]);
-	mats.marigoldDeep.emissiveColor = new Color3(0.05, 0.019, 0.004);
 	mats.chilli = pbr(scene, "chilli", { roughness: 0.42, environmentalIntensity: 0.8 });
 	mats.chilli.albedoColor = paint([158, 26, 24]);
 	mats.chilli.emissiveColor = new Color3(0.026, 0.005, 0.004);
