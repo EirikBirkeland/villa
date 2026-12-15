@@ -1,57 +1,12 @@
 // Marigold stems, divided leaves and ruffled petals share a single mesh in the jar.
 // The planting pots also use the individual parts so a picked head can be moved.
-import { poly } from "./mesh.js";
+import { Plant, stem } from "./plant-geometry.js";
 import { randomGenerator } from "./noise.js";
 
-const { Vector3, VertexBuffer } = BABYLON;
+const { Vector3 } = BABYLON;
 const turn = Math.PI * 2;
 const up = Vector3.Up();
 const radial = (angle, reach, height) => new Vector3(Math.cos(angle) * reach, height, Math.sin(angle) * reach);
-
-class Plant {
-	positions = [];
-	indices = [];
-	colors = [];
-
-	point(position, [red, green, blue], shade) {
-		this.positions.push(position.x, position.y, position.z);
-		this.colors.push(red * shade, green * shade, blue * shade, 1);
-	}
-
-	// Connect the last two rows of a petal, leaflet or stem.
-	join(width, closed = false) {
-		const first = this.positions.length / 3 - width;
-		for (let edge = 0; edge < (closed ? width : width - 1); edge++) {
-			const a = first + edge;
-			const b = first + (edge + 1) % width;
-			this.indices.push(a - width, a, b - width, b - width, a, b);
-		}
-	}
-
-	mesh(scene, mats, name) {
-		const mesh = poly(scene, name, { positions: this.positions, indices: this.indices, mat: mats.marigoldPlant, updatable: false });
-		mesh.setVerticesData(VertexBuffer.ColorKind, this.colors);
-		mesh.receiveShadows = true;
-		mesh.isPickable = false;
-		return mesh;
-	}
-}
-
-// Each pair is a centre and a radius. Overlap the ends of joining stems.
-function stem(plant, nodes, tint = [0.122, 0.34, 0.028]) {
-	const sides = 6;
-	const direction = nodes.at(-1)[0].subtract(nodes[0][0]).normalize();
-	const across = Vector3.Cross(direction, Vector3.Right()).normalize();
-	const along = Vector3.Cross(direction, across);
-	nodes.forEach(([centre, radius], row) => {
-		for (let edge = 0; edge < sides; edge++) {
-			const angle = turn * edge / sides;
-			const point = centre.add(across.scale(radius * Math.cos(angle))).add(along.scale(radius * Math.sin(angle)));
-			plant.point(point, tint, (0.6 + 0.4 * row / (nodes.length - 1)) * (edge % 2 ? 1 : 0.84));
-		}
-		if (row) plant.join(sides, true);
-	});
-}
 
 // Opposite pairs of narrow, toothed leaflets on a slightly drooping central rib.
 function leaf(plant, base, angle, length, rand) {
@@ -162,7 +117,7 @@ export function jarMarigolds(scene, mats, { x, y, z, size, seed }) {
 		stem(plant, [[bud, 0.004], [above(0.009), 0.009], [above(0.018), 0.011], [above(0.025), 0.009]]);
 		stem(plant, [[above(0.024), 0.009], [above(0.029), 0.007], [above(0.031), 0.0001]], [0.87, 0.27, 0.011]);
 	}
-	const mesh = plant.mesh(scene, mats, "marigold");
+	const mesh = plant.mesh(scene, mats.marigoldPlant, "marigold");
 	mesh.position.set(x, y, z);
 	mesh.scaling.setAll(size);
 	return mesh;
@@ -185,14 +140,14 @@ export function growableMarigold(scene, mats, index) {
 		const length = 0.17 - 0.004 * level * level;
 		leaf(pair, Vector3.Zero(), angle, length, rand);
 		leaf(pair, Vector3.Zero(), angle + Math.PI, length * 0.92, rand);
-		const mesh = pair.mesh(scene, mats, "plantLeaf" + index + level);
+		const mesh = pair.mesh(scene, mats.marigoldPlant, "plantLeaf" + index + level);
 		mesh.position.copyFrom(point);
 		return mesh;
 	});
 	const head = new Plant();
 	const axis = tip.subtract(nodes.at(-1)).normalize();
 	bloom(head, Vector3.Zero(), axis, 0.055, 0.1 + 0.8 * rand(), rand);
-	const flower = head.mesh(scene, mats, "plantFlower" + index);
+	const flower = head.mesh(scene, mats.marigoldPlant, "plantFlower" + index);
 	flower.position.copyFrom(tip);
-	return { stem: stalk.mesh(scene, mats, "plantStem" + index), leaves, flower };
+	return { stem: stalk.mesh(scene, mats.marigoldPlant, "plantStem" + index), leaves, flower };
 }
