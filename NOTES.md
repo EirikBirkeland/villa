@@ -2,6 +2,12 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-16 — v0.202.1
+
+Two comparison views put the visitor against the old chairs. Moved both cameras and verified all seven positions on both floors.
+The same 25 raven meshes have matching transforms in both versions. See pictures/comp2021-bedroom.png and pictures/comp2021-kitchen.png.
+The veranda chairs are still a good place to look next.
+
 ## 2026-12-16 — v0.202.0
 
 Kept the hall open and the stone raven in its original case. The old storeroom became a pantry.

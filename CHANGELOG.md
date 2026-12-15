@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.202.1 — 2026-12-16
+
+Walk through the new lounge, sleeping nook, garden desk, dining area, kitchen and pantry.
+Press V in compare.html?scene=interior to see the old hall. All seven views now start on clear floor in both versions.
+
 ## 0.202.0 — 2026-12-16
 
 Open the veranda doors and watch the breeze catch the curtains. The lounge and sleeping nook look out on the garden.

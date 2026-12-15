@@ -12,10 +12,10 @@ const atmosphere = {
 const rooms = {
 	interior: ["Villa interior", "hour=15&rain=0&view=1.24,2.2,-5.14,-2.2572,0.1275&fov=0.979"],
 	lamplit: ["Lamplit lounge", "hour=22&rain=0&view=0,2.2,-4.68,-2.6755,0.0896&fov=1.04"],
-	bedroom: ["Sleeping nook", "hour=16&rain=0&view=-3.84,2.2,-6.75,-2.8458,0.1369&fov=0.93"],
+	bedroom: ["Sleeping nook", "hour=16&rain=0&view=-4.44,2.2,-6.75,-3.0040,0.1417&fov=0.93"],
 	desk: ["Window desk", "hour=15&rain=0&view=-4.08,2.2,-5.27,-2.0042,0.2771&fov=0.96"],
 	dining: ["Dining table", "hour=16.6&rain=0&view=2.45,2.2,-10.1,0.4779,0.1086&fov=0.96"],
-	kitchen: ["Kitchen", "hour=15&rain=0&view=1.22,2.2,-6.31,2.5678,0.0699&fov=1.05"],
+	kitchen: ["Kitchen", "hour=15&rain=0&view=1.74,2.2,-6.31,2.6548,0.0735&fov=1.05"],
 	pantry: ["Tea pantry", "hour=16&rain=0&view=5.6,2.2,-10.38,3.1416,0.1085&fov=0.94"],
 };
 const views = {
