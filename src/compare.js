@@ -5,6 +5,7 @@ const views = {
 	pond: ["Pond at night", "hour=21.5&view=-24,1.62,20,2.36,0.19"],
 	garden: ["Garden", "hour=16&view=-25,1.62,20,2.54,0.12"],
 	air: ["Above the trees", "hour=18.3&fly=1&view=-32,13,37,2.43,0.29"],
+	dusk: ["Flying fox", "hour=18.35&bat=1&view=6,1.74,9.5,-2.1,-0.33"],
 	terrace: ["Terrace", "hour=17.5&view=2.4,1.74,10.5,3.2,0.06"],
 	rain: ["Rain", "hour=16&rain=1&view=-14.4,1.62,20.9,-2.11,0.02"],
 	raven: ["Raven", "obj=ravenastra&cm=52&hour=15&az=0.48&el=0.19&dist=0.69&spin=0"],

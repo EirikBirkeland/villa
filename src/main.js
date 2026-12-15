@@ -17,6 +17,7 @@ import { buildFireflies } from "./fireflies.js";
 import { buildDayCycle, hourWords, skyAt } from "./daylight.js";
 import { buildSound, LEVEL } from "./sound.js";
 import { buildGeckos } from "./gecko.js";
+import { buildDusk } from "./dusk.js";
 import { buildRaven } from "./raven.js";
 import { buildRavenFable } from "./raven-fable.js";
 import { buildCreatures } from "./creatures.js";
@@ -1054,6 +1055,9 @@ function boot() {
 			],
 		});
 	}
+	// The flying fox sometimes crosses at dusk. ?bat=1 repeats the flight for a closer look.
+	const bat = switches.get("bat");
+	const dusk = bat === "0" ? null : buildDusk(scene, mats, { preview: bat === "1", still });
 	// The bird on the ridge (`src/raven.js`): it comes, it sits, it calls from up there and you hear it before you
 	// find it, and every few days of the Villa's own day it drops a gold coin into the yard and the coin is still
 	// there when the page is opened again — which is why the day count and where the coins fell are written into
@@ -1436,6 +1440,7 @@ function boot() {
 			lastHour = day.hour;
 			raven.animate({ delta: still ? 0 : delta, night: !!nightHeld, wrapped, elapsed: time });
 		}
+		if (dusk) dusk(day.hour, delta, rain ? rain.wetness : 0);
 		if (duck) duck.animate(still ? 0 : time);
 		if (fireflies) fireflies.animate(still ? 0 : time, still ? 0 : delta);
 		// The day goes on whether the small things are frozen or not — unless `?still=1`, which stops it too,
