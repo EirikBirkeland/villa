@@ -53,6 +53,7 @@ export const pavedGround = [
 	{ name: "deckEast", x0: poolShell.x, x1: courtEdge, z0: -2.2, z1: 15.8 },
 	{ name: "deckWalk", x0: -poolShell.x, x1: poolShell.x, z0: -1.0, z1: poolShell.z0 }, // between the terrace and the water
 	{ name: "deckFar", x0: -poolShell.x, x1: poolShell.x, z0: poolShell.z1, z1: 16.2 }, // and beyond the far end of the pool
+	{ name: "benchLanding", x0: -poolShell.x, x1: -2.6, z0: 16.2, z1: 17.58 },
 	{ name: "path", x0: -1.7, x1: 1.7, z0: 15.5, z1: 21.5, y: 0.12 }, // the way out through the south
 ];
 

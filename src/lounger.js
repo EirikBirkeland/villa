@@ -76,7 +76,7 @@ function solid(parent, name, mat, layers, section) {
 }
 
 // Ease the cut edges. The grain follows the long axis of each piece.
-function timber(parent, mat, width, height, length, x, y, z, leg = false) {
+export function timber(parent, mat, width, height, length, x, y, z, leg = false) {
 	const edge = Math.min(0.005, height * 0.16);
 	const layers = [
 		[0, edge], [edge * 0.3, edge * 0.3], [edge, 0],
@@ -142,7 +142,7 @@ function upholstery(parent, mat, { width, length, pillow = false, towel = false 
 	});
 }
 
-function pin(parent, brass, x, y, z, diameter) {
+export function pin(parent, brass, x, y, z, diameter) {
 	return cylinder(parent.getScene(), "loungerPin", {
 		diameter, height: 0.009, tessellation: 20,
 		px: x, py: y, pz: z, rz: Math.PI / 2, mat: brass, parent,

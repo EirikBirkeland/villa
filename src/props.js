@@ -3,33 +3,11 @@
 
 import { box, cylinder, sphere, plane, blocker } from "./mesh.js";
 import { makePlatter } from "./platter.js";
+import { makeBench } from "./bench.js";
 import { makeLounger } from "./lounger.js";
 import { makePottedPlant, SHRUB_CLIP } from "./garden.js";
 
 const { Vector3, Color3 } = BABYLON;
-
-/** A garden bench: teak slats on iron ends, set in the lawn where the path passes. */
-function makeBench(scene, mats, { x, z, ry = 0 }) {
-	const root = new BABYLON.TransformNode("bench", scene);
-	root.position.set(x, 0, z);
-	root.rotation.y = ry;
-	const parts = [];
-	// the seat, in three slats
-	for (const pz of [-0.14, 0, 0.14]) {
-		parts.push(box(scene, "benchSeat", { x: 1.7, y: 0.05, z: 0.12, py: 0.44, pz, mat: mats.wood, parent: root }));
-	}
-	// the back, two slats leaned back: whoever sits here is looking at the pool, not the hedge
-	for (const py of [0.62, 0.84]) {
-		parts.push(box(scene, "benchBack", { x: 1.6, y: 0.1, z: 0.05, py, pz: 0.26, rx: 0.2, mat: mats.wood, parent: root }));
-	}
-		for (const px of [-0.74, 0.74]) {
-		parts.push(box(scene, "benchLegFront", { x: 0.08, y: 0.44, z: 0.08, px, py: 0.22, pz: -0.16, mat: mats.darkMetal, parent: root }));
-		parts.push(box(scene, "benchLegBack", { x: 0.08, y: 0.92, z: 0.08, px, py: 0.46, pz: 0.24, rx: 0.2, mat: mats.darkMetal, parent: root }));
-		parts.push(box(scene, "benchArm", { x: 0.09, y: 0.06, z: 0.52, px, py: 0.66, pz: 0.04, mat: mats.wood, parent: root }));
-	}
-	blocker(scene, "benchBlock", { x: 1.8, y: 0.95, z: 0.8, pz: 0.02, parent: root });
-	return parts;
-}
 
 /** A small round side table. */
 function makeSideTable(scene, mats, { x, z, y = 0 }) {
@@ -133,8 +111,8 @@ export function buildProps(scene, mats, shadows, { clip = SHRUB_CLIP } = {}) {
 	add(...makePlatter(scene, mats, { x: 6.8, y: 0.675, z: 9.2 }));
 	add(...makeSalaFurniture(scene, mats, { x: 10.6, z: 5.4, floorY: 0.66 }));
 
-	// A bench in the lawn where the path runs out, turned back to face the water.
-	add(...makeBench(scene, mats, { x: -4.6, z: 16.6, ry: 0.42 }));
+	// The seat faces the pool from a short extension of the stone court.
+	add(...makeBench(scene, mats, { x: -3.95, y: 0.14, z: 17.04 }));
 
 	// Two chairs and a table on the terrace, under the eaves and east of the steps. The deck was
 	// sixteen metres of bare teak with four posts on it while the sala had a table and cushions and the
