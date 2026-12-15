@@ -12,6 +12,8 @@ const atmosphere = {
 const views = {
 	walk: ["Free walk", "hour=17.5"],
 	...atmosphere,
+	midnight: ["Midnight", "hour=0&rain=0&view=-24,1.6,20,2.3962,-0.011&fov=0.9"],
+	stream: ["Stream crossing", "hour=16&rain=0&view=-18.45,1.6,3.35,-1.5708,0.495"],
 	pond: ["Pond at night", "hour=21.5&view=-24,1.62,20,2.36,0.19"],
 	garden: ["Garden", "hour=16&view=-25,1.62,20,2.54,0.12"],
 	air: ["Above the trees", "hour=18.3&fly=1&view=-32,13,37,2.43,0.29"],
@@ -45,6 +47,8 @@ const released = /\/releases\/v[\d.]+\//.test(address.pathname);
 const shelf = new URL(released ? "../" : "releases/", address);
 const baseline = new URL("v0.192.0/", shelf);
 const previousViews = {
+	midnight: new URL("v0.199.0/", shelf),
+	stream: new URL("v0.199.0/", shelf),
 	marigolds: new URL("v0.197.0/", shelf),
 	kumquat: new URL("v0.198.0/", shelf),
 	chilli: new URL("v0.198.0/", shelf),
