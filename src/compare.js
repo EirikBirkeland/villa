@@ -1,7 +1,17 @@
 // The two versions share an origin. Read the camera before unloading the frame so the
 // old release needs no changes and only one WebGL scene is running at a time.
+// For these views, V changes just the atmosphere. Keep the movement,
+// furniture and animals identical on both sides of the comparison.
+const atmosphere = {
+	shafts: ["Morning light", "hour=6.85&rain=0&view=-23,1.6,19,1.3654,-0.1133&fov=0.87"],
+	mist: ["Dawn mist", "hour=5.9&rain=0&view=-24,1.6,20,2.3962,0.0178&fov=0.88"],
+	sunset: ["Sunset", "hour=18.65&rain=0&view=2.5,1.74,10.5,-2.9442,-0.0372&fov=0.95"],
+	afterglow: ["Blue hour", "hour=19.47&rain=0&view=-20,1.6,21,2.5284,-0.0756&fov=0.84"],
+	lamps: ["Pool lights", "hour=22.3&rain=0&view=2.4,1.74,10.5,-2.9776,-0.0177&fov=0.98"],
+};
 const views = {
 	walk: ["Free walk", "hour=17.5"],
+	...atmosphere,
 	pond: ["Pond at night", "hour=21.5&view=-24,1.62,20,2.36,0.19"],
 	garden: ["Garden", "hour=16&view=-25,1.62,20,2.54,0.12"],
 	air: ["Above the trees", "hour=18.3&fly=1&view=-32,13,37,2.43,0.29"],
@@ -67,8 +77,10 @@ function show(showOld, reset = false) {
 	else rememberCamera();
 	old = showOld;
 	const bench = params.has("obj");
-	const target = new URL(bench ? "inspect.html" : "index.html", old ? baseline : address);
+	const airView = Object.hasOwn(atmosphere, selector.value);
+	const target = new URL(bench ? "inspect.html" : "index.html", old && !airView ? baseline : address);
 	target.search = params.toString();
+	if (old && airView) target.searchParams.set("air", "0");
 	if (!bench) {
 		if (selector.value !== "walk") target.searchParams.set("daylen", "0");
 		if (!old && address.searchParams.get("insects") === "1") target.searchParams.set("insects", "1");
