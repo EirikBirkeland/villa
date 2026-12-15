@@ -2034,7 +2034,7 @@ export function createMaterials(scene) {
 	// body is dark blue-grey and matte, and the shoulders are a separate, glossier, bluer thing, which is the one
 	// place the bird is allowed to flash.
 	mats.ravenFeather = pbr(scene, "ravenFeather", { roughness: 0.5, metalness: 0.14, environmentalIntensity: 0.75 });
-	mats.ravenFeather.albedoColor = paint([19, 21, 28]);
+	mats.ravenFeather.albedoColor = paint([22, 23, 26]);
 	mats.ravenFeather.emissiveColor = new Color3(0.007, 0.008, 0.012);
 	mats.ravenFeather.specularIntensity = 0.5;
 	// THE WING, AND A LESSON ABOUT COLOUR. This used to be `paint([30, 40, 66])` — a solid blue — on the theory
@@ -2048,7 +2048,7 @@ export function createMaterials(scene) {
 	// 0.42 under a strong sky multiplies whatever colour is underneath, so a dark albedo is what keeps the wing
 	// dark rather than a highlight.
 	mats.ravenSheen = pbr(scene, "ravenSheen", { roughness: 0.26, metalness: 0.4, environmentalIntensity: 0.9 });
-	mats.ravenSheen.albedoColor = paint([21, 22, 27]);
+	mats.ravenSheen.albedoColor = paint([24, 24, 26]);
 	mats.ravenSheen.emissiveColor = new Color3(0.008, 0.009, 0.012);
 	mats.ravenSheen.iridescence = 0.5;
 	mats.ravenSheen.iridescenceIntensity = 0.5;
