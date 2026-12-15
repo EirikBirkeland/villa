@@ -2,7 +2,7 @@
 // Each one is a physically based material built from a painted canvas pattern, so no surface
 // in the Villa is a single flat colour.
 
-import { texture, grassCanvas, paverCanvas, poolTileCanvas, plasterCanvas, teakCanvas, roofTileCanvas, palmBarkCanvas, palmBladeCanvas, bananaBladeCanvas, stalkCanvas, bushCanvas, bushEdgeCanvas, bushClusterCanvas, tuftAtlasCanvas, clothCanvas, cushionCanvas, copingCanvas, museumStoneCanvas, poolWaterCanvas, causticsCanvas, rippleCanvas, hedgeCanvas, canopyClusterCanvas, canopyAtlas, farCanopyCanvas, farRidgeCanvas, greyNoiseCanvas, bumpFromCanvas, timberCanvas, terracottaCanvas, rockCanvas, soilCanvas, rugCanvas, butterflyWingCanvas, cockroachCanvas, lilyPadCanvas, rippleRingCanvas, koiCanvas, sharkSkinCanvas, bloodCanvas, geckoSkinCanvas, royalCoinCanvas, puffCanvas, flashCanvas, smokeCanvas, ringCanvas, streakCanvas } from "./textures.js";
+import { texture, blueCheeseCanvas, grassCanvas, paverCanvas, poolTileCanvas, plasterCanvas, teakCanvas, roofTileCanvas, palmBarkCanvas, palmBladeCanvas, bananaBladeCanvas, stalkCanvas, bushCanvas, bushEdgeCanvas, bushClusterCanvas, tuftAtlasCanvas, clothCanvas, cushionCanvas, copingCanvas, museumStoneCanvas, poolWaterCanvas, causticsCanvas, rippleCanvas, hedgeCanvas, canopyClusterCanvas, canopyAtlas, farCanopyCanvas, farRidgeCanvas, greyNoiseCanvas, bumpFromCanvas, timberCanvas, terracottaCanvas, rockCanvas, soilCanvas, rugCanvas, butterflyWingCanvas, cockroachCanvas, lilyPadCanvas, rippleRingCanvas, koiCanvas, sharkSkinCanvas, bloodCanvas, geckoSkinCanvas, royalCoinCanvas, puffCanvas, flashCanvas, smokeCanvas, ringCanvas, streakCanvas } from "./textures.js";
 import { materials as frogMaterials } from "../models/frog-propworkbench.js";
 import { materials as catMaterials } from "../models/cat-propworkbench.js";
 import { materials as turtleMaterials } from "../models/turtle-propworkbench.js";
@@ -1266,16 +1266,33 @@ export function createMaterials(scene) {
 	mats.wood.albedoTexture = texture(scene, timberCanvas(256), { name: "timber", scale: 1 });
 	mats.wood.bumpTexture = texture(scene, bumpFromCanvas(timberCanvas(128), 14), { name: "timberBump", scale: 1, gamma: false });
 	mats.wood.bumpTexture.level = 0.22;
-	mats.cheeseGold = pbr(scene, "cheeseGold", { roughness: 0.42 });
-	mats.cheeseGold.albedoColor = paint([226, 178, 84]);
-	mats.cheesePale = pbr(scene, "cheesePale", { roughness: 0.5 });
-	mats.cheesePale.albedoColor = paint([240, 226, 186]);
-	mats.cheeseBlue = pbr(scene, "cheeseBlue", { roughness: 0.6 });
-	mats.cheeseBlue.albedoColor = paint([176, 190, 184]);
+	// The cut faces have a fine grain. The dry, crinkled rind has more relief.
+	const curd = greyNoiseCanvas(256, 39, 401, 0.91, 1.05);
+	const bloom = greyNoiseCanvas(256, 27, 87, 0.88, 1.06);
+	const cut = texture(scene, curd, { name: "curd" });
+	const grain = texture(scene, bumpFromCanvas(curd, 5), { name: "curdBump", gamma: false });
+	grain.level = 0.13;
+	function cheese(name, tint, surface = cut, relief = grain) {
+		const mat = pbr(scene, name, { roughness: 0.87 });
+		mat.albedoColor = paint(tint);
+		mat.specularIntensity = 0.17;
+		mat.albedoTexture = surface;
+		mat.bumpTexture = relief;
+		return mat;
+	}
+	mats.cheeseGold = cheese("cheeseGold", [237, 193, 115]);
+	mats.cheesePale = cheese("cheesePale", [229, 205, 158]);
+	const rind = texture(scene, bloom, { name: "rind" });
+	const wrinkles = texture(scene, bumpFromCanvas(bloom, 10), { name: "rindBump", gamma: false });
+	wrinkles.level = 0.22;
+	mats.cheeseRind = cheese("cheeseRind", [224, 219, 208], rind, wrinkles);
+	mats.cheeseBlue = cheese("cheeseBlue", [226, 217, 194], texture(scene, blueCheeseCanvas(), { name: "blueCheese" }));
+	mats.grape = pbr(scene, "grape", { roughness: 0.61 });
+	mats.grape.albedoColor = paint([96, 54, 82]);
+	mats.grape.specularIntensity = 0.19;
+	mats.grape.albedoTexture = rind;
 	mats.fruit = pbr(scene, "fruit", { roughness: 0.35 });
 	mats.fruit.albedoColor = paint([196, 66, 44]);
-	mats.grape = pbr(scene, "grape", { roughness: 0.32 });
-	mats.grape.albedoColor = paint([96, 62, 108]);
 
 	// The fittings the Villa lights itself with, and the sun they stand in.
 	//

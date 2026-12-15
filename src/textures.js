@@ -2154,6 +2154,24 @@ export function bananaBladeCanvas(size = 256) {
 	return canvas;
 }
 
+// Broken veins form in the cracks between the curds.
+export function blueCheeseCanvas() {
+	const size = 512;
+	const field = noiseField(size, 10, 6, 347);
+	const pockets = noiseField(size, 12, 4, 975);
+	const crumble = noiseField(size, 79, 3, 88);
+	let pixel = 0;
+	return paintField(canvasOfSize(size), field, value => {
+		const grain = crumble[pixel];
+		const width = Math.max(0, pockets[pixel] - 0.385) * 0.175;
+		const crack = Math.abs(value - 0.53 + (grain - 0.5) * 0.045);
+		const blue = (1 - edge(0, width + 0.009, crack)) * edge(0.29, 0.52, pockets[pixel]);
+		const base = 192 + 48 * grain + 14 * value;
+		pixel++;
+		return [base - 122 * blue, base - 93 * blue, base - 78 * blue];
+	});
+}
+
 /** Woven outdoor fabric for cushions and umbrellas. `stripe` paints a towel's bands across it. */
 export function clothCanvas(size = 256, base = [226, 216, 196], { stripe = null, band = 0.07 } = {}) {
 	const canvas = canvasOfSize(size);

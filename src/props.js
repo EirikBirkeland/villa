@@ -2,6 +2,7 @@
 // that goes with it. Nothing in the pool, mind you — the platter stays poolside.
 
 import { box, cylinder, sphere, plane, blocker } from "./mesh.js";
+import { makePlatter } from "./platter.js";
 import { makeLounger } from "./lounger.js";
 import { makePottedPlant, SHRUB_CLIP } from "./garden.js";
 
@@ -38,42 +39,6 @@ function makeSideTable(scene, mats, { x, z, y = 0 }) {
 		cylinder(scene, "tableStem", { diameter: 0.1, height: 0.46, tessellation: 8, px: x, py: y + 0.25, pz: z, mat: mats.darkMetal }),
 		cylinder(scene, "tableFoot", { diameter: 0.36, height: 0.04, tessellation: 12, px: x, py: y + 0.05, pz: z, mat: mats.darkMetal }),
 	];
-}
-
-/**
- * The platter: a board of cheeses with a couple of grapes and a knife, set out
- * poolside where the wind can get at it.
- */
-function makePlatter(scene, mats, { x, y, z }) {
-	const parts = [];
-	parts.push(box(scene, "board", { x: 0.62, y: 0.04, z: 0.4, px: x, py: y, pz: z, mat: mats.wood }));
-	// three cheeses: a wedge, a wheel, and a soft round
-	const wedge = cylinder(scene, "cheeseWedge", {
-		diameter: 0.26,
-		height: 0.11,
-		tessellation: 3,
-		px: x - 0.16,
-		py: y + 0.08,
-		pz: z - 0.04,
-		mat: mats.cheeseGold,
-	});
-	wedge.rotation.y = 0.7;
-	parts.push(wedge);
-	parts.push(cylinder(scene, "cheeseWheel", { diameter: 0.2, height: 0.09, tessellation: 16, px: x + 0.13, py: y + 0.07, pz: z - 0.06, mat: mats.cheesePale }));
-	parts.push(cylinder(scene, "cheeseRound", { diameter: 0.16, height: 0.06, tessellation: 14, px: x + 0.1, py: y + 0.06, pz: z + 0.11, mat: mats.cheeseBlue }));
-	for (let i = 0; i < 5; i++) {
-		parts.push(
-			sphere(scene, "grape", {
-				diameter: 0.05,
-				segments: 5,
-				px: x + 0.02 + (i % 3) * 0.05 - 0.03,
-				py: y + 0.05,
-				pz: z - 0.14 + Math.floor(i / 3) * 0.05,
-				mat: mats.grape,
-			}),
-		);
-	}
-	return parts;
 }
 
 /** A low teak armchair for the deck under the eaves. It faces -z: the pool is that way. */
@@ -119,7 +84,7 @@ function makeSalaFurniture(scene, mats, { x, z, floorY }) {
 		parts.push(box(scene, "salaCushionBack", { x: 1.1, y: 0.14, z: 0.34, px: x, py: floorY + 0.3, pz: z + dz + (dz > 0 ? 0.22 : -0.22), mat: mats.clothStripe }));
 	}
 	// the platter, on the table, out of the water where it belongs
-	parts.push(...makePlatter(scene, mats, { x: x + 0.2, y: floorY + 0.42, z: z - 0.1 }));
+	parts.push(...makePlatter(scene, mats, { x: x + 0.2, y: floorY + 0.37, z: z - 0.1, sala: true }));
 	// a coconut with a straw, because it is hot
 	parts.push(sphere(scene, "coconut", { diameter: 0.14, segments: 8, px: x - 0.4, py: floorY + 0.44, pz: z + 0.12, mat: mats.pot }));
 	parts.push(cylinder(scene, "straw", { diameter: 0.014, height: 0.22, tessellation: 5, px: x - 0.4, py: floorY + 0.56, pz: z + 0.12, rz: 0.25, mat: mats.cloth }));
@@ -165,7 +130,7 @@ export function buildProps(scene, mats, shadows, { clip = SHRUB_CLIP } = {}) {
 
 	// The platter, on the side table between the loungers — out of the water where it belongs, as it
 	// always was; it and its table simply moved together, and both went down 14 cm less into the stone.
-	add(...makePlatter(scene, mats, { x: 6.8, y: 0.7, z: 9.2 }));
+	add(...makePlatter(scene, mats, { x: 6.8, y: 0.675, z: 9.2 }));
 	add(...makeSalaFurniture(scene, mats, { x: 10.6, z: 5.4, floorY: 0.66 }));
 
 	// A bench in the lawn where the path runs out, turned back to face the water.
