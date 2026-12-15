@@ -2,6 +2,12 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-16 — v0.200.0
+
+On the 5090 the garden falls nearly black, with the villa and stars still visible. See pictures/at200-dark.png and at200-lit.png.
+W crossed the stream in two splashes at the comparison view. Coming back crouched gave four softer steps. The walking, flashlight and wildlife checks passed.
+The banks still look rather straight when you crouch and look upstream.
+
 ## 2026-12-16 — v0.199.0
 
 The floating fruit is gone. In the 5090 views you can follow the stems to the fruit even against the pool. See pictures/terrace-plants-199.png.

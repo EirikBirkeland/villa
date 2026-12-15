@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.200.0 — 2026-12-16
+
+Walk across the stream and hear your steps splash over the gravel. Press C to crouch and move slowly, then C again to stand.
+At midnight the house lights stand out against a dark garden. Press F to light your way through the mist.
+Try compare.html?scene=midnight or compare.html?scene=stream and press V for the previous version.
+
 ## 0.199.0 — 2026-12-16
 
 The kumquat tree by the veranda has a curving trunk and green and orange fruit hanging from the twigs.
