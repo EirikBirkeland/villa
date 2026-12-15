@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.202.0 — 2026-12-16
+
+Open the veranda doors and watch the breeze catch the curtains. The lounge and sleeping nook look out on the garden.
+There’s a butterfly sketchbook at the window desk, dinner set for four and a tea pantry beyond the kitchen.
+The stone raven still has its shelf. Press V in compare.html?scene=interior to switch between rooms old and new.
+
 ## 0.201.0 — 2026-12-16
 
 A blacktip reef shark circles the pool, dives, banks and comes up to investigate feet on the coping.

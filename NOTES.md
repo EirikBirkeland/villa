@@ -2,6 +2,13 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-16 — v0.202.0
+
+Kept the hall open and the stone raven in its original case. The old storeroom became a pantry.
+Day and night on the 5090 showed clear views through the windows and a warm interior. See pictures/f202-interior.png, gn202-lamplit.png and f202-journal.png.
+Walked both sliding doors and crouched at the pantry. The curtain hems settle when the front closes. The museum check found all 25 raven pieces exactly on the shelf.
+For another pass, look at the outside veranda chairs through the new curtains in late sun.
+
 ## 2026-12-16 — v0.201.0
 
 The moving body and fins cleared the walls, steps and floor in 400 simulated seconds. Crouching, recovery after a bite and flight passed in the browser.
