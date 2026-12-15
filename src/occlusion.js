@@ -416,11 +416,10 @@ export function installOcclusion(scene, camera, settings = {}) {
 		return true;
 	}
 	const caps = engine.getCaps();
-	const hdrType = caps.textureFloat
-		? BABYLON.TEXTURETYPE_FLOAT
-		: caps.textureHalfFloat
-			? BABYLON.TEXTURETYPE_HALF_FLOAT
-			: BABYLON.TEXTURETYPE_UNSIGNED_BYTE;
+	const { Constants } = BABYLON;
+	const hdrType = caps.textureHalfFloatRender && caps.textureHalfFloatLinearFiltering
+		? Constants.TEXTURETYPE_HALF_FLOAT
+		: Constants.TEXTURETYPE_UNSIGNED_BYTE;
 
 	// The projector's two numbers: how much a metre across, and a metre up, is worth at one metre out.
 	// The walking camera has no oblique frustum, so these two are the whole of it (see `screenOf`).
@@ -527,7 +526,7 @@ export function installOcclusion(scene, camera, settings = {}) {
 			// on the back of the house at half past five: on an 8-bit sheet the frame went from rgb 39,40,16 to
 			// rgb 30,24,19, which is no crease shadow but the tone curve starved of the values it needs. So:
 			// float, like the rest of the chain. `?aohdr=0` puts the 8-bit sheet back for the comparison.
-			const sheetType = s.hdr ? hdrType : BABYLON.TEXTURETYPE_UNSIGNED_BYTE;
+			const sheetType = s.hdr ? hdrType : Constants.TEXTURETYPE_UNSIGNED_BYTE;
 			const crease = new BABYLON.PostProcess(NAME, "villaOcclusion", {
 				uniforms: [],
 				samplers: [DEPTH_SAMPLER],
@@ -567,8 +566,7 @@ export function installOcclusion(scene, camera, settings = {}) {
 			// is copied once at its own size, ahead of the crease, and the apply pass reads that copy. It is one
 			// full-screen blit, which is the cheapest pass in the chain, and it is how the library's own SSAO2
 			// does the same job (`SSAOOriginalSceneColor`).
-			const hold = new BABYLON.PassPostProcess("villaAoFrame", 1, camera, BABYLON.Texture.NEAREST_SAMPLINGMODE, engine);
-			hold.textureType = sheetType;
+			const hold = new BABYLON.PassPostProcess("villaAoFrame", 1, camera, BABYLON.Texture.NEAREST_SAMPLINGMODE, engine, false, sheetType);
 			const lay = new BABYLON.PostProcess(APPLY_NAME, "villaOcclusionApply", {
 				uniforms: [],
 				samplers: [FRAME_SAMPLER],

@@ -1595,7 +1595,7 @@ void main(void) {
 		{
 			attributes: ["position", "uv"],
 			defines: classic ? [] : ["#define LAYERED_SKY"],
-			uniforms: ["skyPhase", "wind", "cloudStrength", "worldViewProjection", "tint", "floorLight", "starLight", "moon", "moonPos", "moonAmp", "lumpMix", "underLight", "dayColour", "dayScatter", "sunAz", "sunLobe", "shadeMix", "skyShare", "beltLight", "beltAz", "beltLobe", "beltCrown", "washLight", "horizonLight", "shower", "horizonMist", "washMix", "nightShape"],
+			uniforms: ["skyPhase", "moonlight", "wind", "cloudStrength", "worldViewProjection", "tint", "floorLight", "starLight", "moon", "moonPos", "moonAmp", "lumpMix", "underLight", "dayColour", "dayScatter", "sunAz", "sunLobe", "shadeMix", "skyShare", "beltLight", "beltAz", "beltLobe", "beltCrown", "washLight", "horizonLight", "shower", "horizonMist", "washMix", "nightShape"],
 			samplers: ["cloudMap", "starMap"],
 		}
 	);
@@ -1683,7 +1683,10 @@ void main(void) {
 		 * colour and the fill's. Nothing here is a new opinion about the light.
 		 */
 		paint(s) {
-			if (!classic) mat.setVector4("skyPhase", skyPhase(s.hour));
+			if (!classic) {
+				mat.setVector4("skyPhase", skyPhase(s.hour));
+				mat.setFloat("moonlight", s.moonlight);
+			}
 			const w = Math.max(0, s.lum) / SHIP_LUM;
 			// How much of the sun's light on the clouds has gathered into the quarter the sun stands in. Nought
 			// until it is within GLOW_DOWN of the line, which is what keeps every measured hour of the day and
@@ -1795,7 +1798,7 @@ void main(void) {
 				0.048 + 0.78 * s.fog[0] * s.fog[0],
 				0.094 + 0.85 * s.fog[1] * s.fog[1],
 				0.145 + 1.06 * s.fog[2] * s.fog[2],
-			).scale(1.0 - s.night * 0.5));
+			).scale((1 - s.night * 0.5) * s.moonlight));
 			// The wash's SHARE of the pixel, which is a different question from the air's light and has to be said
 			// separately: the night wants no air laid over the clouds at all, and getting that out of the LIGHT alone
 			// is impossible, because mixing toward nought is the same as multiplying by nought minus the share.
@@ -1830,7 +1833,7 @@ void main(void) {
 			// it arrives only with the night: by day the cloud's own shading is the whole of its picture, and the
 			// day was measured to pieces on that and is left exactly as it was.
 			const hpeak = Math.max(s.hemiD[0], s.hemiD[1], s.hemiD[2]) || 1;
-			const floor = CLOUD_LIGHT * NIGHT_SHARE * clamp01(s.night) * (1 + 1.6 * w) * nightFloor;
+			const floor = CLOUD_LIGHT * NIGHT_SHARE * clamp01(s.night) * (1 + 1.6 * w) * nightFloor * s.moonlight;
 			// How much of the moon's own shape to put back over that lid. One is the whole of it and nought is the
 			// flat sheet as it shipped; `?nightshape=` is the taste-test. It goes out with the night and it goes out
 			// with the moon, because with the moon under the ridge the walk in the shader is pointing at the ground

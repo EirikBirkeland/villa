@@ -155,7 +155,8 @@ export function installWaterAlpha(BABYLON, mat, { power = 4, filmAngle = true, m
 			EMIT_NEEDLE,
 			`${EMIT_NEEDLE}\n` +
 				(filmAngle ? "finalEmissive*=villaFilmScale;\n" : "") +
-				(mirror ? `finalEmissive+=${sky}*villaMirror${skyTerm};\n` : "")
+				// The reflected sky fades with the water's own light.
+				(mirror ? `finalEmissive+=${sky}*vLightingIntensity.y*villaMirror${skyTerm};\n` : "")
 		);
 	}
 	store[name + "PixelShader"] = patched;

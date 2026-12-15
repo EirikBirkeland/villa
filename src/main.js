@@ -1241,6 +1241,12 @@ function boot() {
 			// them, which is what a pool at night looks like.
 			{ mat: mats.poolTile, amount: 0.9 },
 			{ mat: mats.poolWet, amount: 0.9 },
+			...[
+				"marigold", "lawnStone", "lilyPad", "lilyFlower", "pondSilt", "streamWet", "ripple",
+				"koiKohaku", "koiGold", "koiPearl", "koiLacery", "koiFin", "koiEye",
+				"frogSkin", "frogBelly", "frogIris", "turtleShell", "turtleSkin",
+			]
+				.map(name => ({ mat: mats[name], amount: 0 })),
 			...["bush", "bushEdge", "bushLeaf", "palmLeaf", "bananaLeaf", "jungle", "jungleFar", "tuft", "hedge", "hedgeCrest", "lilyHeart"]
 				// A leaf's glow is the sun coming through it and bouncing off the leaf behind, so when the sun is
 				// gone there is nothing left to give back. It was left at 38% and the garden came out of the night

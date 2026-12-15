@@ -29,7 +29,7 @@ uniform highp sampler2DShadow sunlight;
 uniform mat4 fromCamera, toSun;
 uniform vec2 slope, drift;
 uniform vec3 lightDirection, skylight, sunlightColor;
-uniform float density, lowMist;
+uniform float density, lowMist, moonlight;
 
 vec2 droplets(vec3 p) {
 	// The villa interior stays clear. The dampest air is over the koi pond,
@@ -96,7 +96,7 @@ void main() {
 	float opacity = 1.0 - exp(-total * stride * density);
 	vec3 scatter = skylight + (sunlightColor * lit * phase + vec3(0.093, 0.11, 0.134) * low) / max(total, 0.001);
 	opacity *= 1.0 - smoothstep(16., 42., eye.y);
-	gl_FragColor = vec4(mix(color.rgb, scatter, opacity), color.a);
+	gl_FragColor = vec4(mix(color.rgb, scatter * moonlight, opacity), color.a);
 }
 `;
 }
@@ -111,7 +111,7 @@ export function lightInAir(scene, camera, shadows, day, { strength, samples }) {
 	const pass = new PostProcess("gardenAir", "gardenAir", {
 		engine, size: 1, textureType: Constants.TEXTURETYPE_HALF_FLOAT,
 		samplingMode: Texture.NEAREST_SAMPLINGMODE,
-		uniforms: ["fromCamera", "toSun", "slope", "drift", "lightDirection", "skylight", "sunlightColor", "density", "lowMist"],
+		uniforms: ["fromCamera", "toSun", "slope", "drift", "lightDirection", "skylight", "sunlightColor", "density", "lowMist", "moonlight"],
 		samplers: ["gardenDepth", "billows", "sunlight"],
 	});
 	// Scatter in linear light, before the display curve. Use the same depth
@@ -136,7 +136,8 @@ export function lightInAir(scene, camera, shadows, day, { strength, samples }) {
 		effect.setFloat2("slope", 1 / projection[0], 1 / projection[5]);
 		effect.setFloat2("drift", -0.0024 * air.time, 0.00096 * air.time);
 
-		const { night, sun, hour } = day.state;
+		const { night, sun, hour, moonlight } = day.state;
+		effect.setFloat("moonlight", moonlight);
 		const dawn = Math.exp(-(((hour - 6.2) / 1.42) ** 2));
 		const evening = Math.exp(-(((hour - 18.8) / 1.34) ** 2));
 		const warmth = dawn + evening;

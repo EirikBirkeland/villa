@@ -379,19 +379,25 @@ export function skyAt(hour) {
 	// Mixed with a soft step rather than a straight line: light does not change at a constant rate, it
 	// loiters near the top and the bottom of its arc and moves quickest in the middle of the morning.
 	const s = t * t * (3 - 2 * t);
+	// Fade the ambient light across midnight independently of the lamp timers
+	// and nocturnal animals. Keep a faint rim on leaves in the darkest hours.
+	const edge = h < 12 ? (h - 3.5) / (5.7 - 3.5) : (23.4 - h) / (23.4 - 20.2);
+	const tLight = clamp01(edge);
+	const fade = tLight * tLight * (3 - 2 * tLight);
+	const moonlight = lerp(0.055, 1, fade * fade);
 	return {
-		hour: h,
+		hour: h, moonlight,
 		az: lerp(a.az, b.az, s),
 		el: lerp(a.el, b.el, s),
-		sun: lerp(a.sun, b.sun, s),
+		sun: lerp(a.sun, b.sun, s) * moonlight,
 		sunD: lerp3(a.sunD, b.sunD, s),
 		sunS: lerp3(a.sunS, b.sunS, s),
-		hemi: lerp(a.hemi, b.hemi, s),
+		hemi: lerp(a.hemi, b.hemi, s) * moonlight,
 		hemiD: lerp3(a.hemiD, b.hemiD, s),
 		hemiG: lerp3(a.hemiG, b.hemiG, s),
-		bounce: lerp(a.bounce, b.bounce, s),
+		bounce: lerp(a.bounce, b.bounce, s) * moonlight,
 		bounceD: lerp3(a.bounceD, b.bounceD, s),
-		lum: lerp(a.lum, b.lum, s),
+		lum: lerp(a.lum, b.lum, s) * moonlight,
 		rayl: lerp(a.rayl, b.rayl, s),
 		turb: lerp(a.turb, b.turb, s),
 		// The anti-solar rose, and its colour. A row that says nothing wears nought, which is what keeps the
@@ -406,7 +412,7 @@ export function skyAt(hour) {
 		skyEl: lerp(a.skyEl ?? a.el, b.skyEl ?? b.el, s),
 		fog: lerp3(a.fog, b.fog, s),
 		fogD: lerp(a.fogD, b.fogD, s),
-		env: lerp(a.env, b.env, s),
+		env: lerp(a.env, b.env, s) * moonlight,
 		// Where the MOON stands, which from the afterglow onwards is not where this row's `az` is: the row's own
 		// bearing is a stage-manager's, and after sunset it is the gone sun's. A row that says nothing is a night
 		// row, and its lamp IS the moon. `src/clouds.js` hangs the disc and its glow on these two.
@@ -527,6 +533,7 @@ export function buildDayCycle(scene, rig) {
 		const lock = rig.locks || {};
 		state.hour = s.hour;
 		state.night = s.night;
+		state.moonlight = s.moonlight;
 		// Where the hour stands, as well as how bright it is: a tool that wants to move the sky's sun about
 		// (see tools/skysweep.js) has to know where it already is.
 		state.az = s.az;
@@ -644,12 +651,13 @@ export function buildDayCycle(scene, rig) {
 				);
 				dryDensity *= 0.84 + 0.12 * dawn;
 			}
+			scene.fogColor.scaleInPlace(Math.sqrt(s.moonlight));
 			scene.fogDensity = dryDensity;
 		}
 		// A small skylight fill still separates the two ridges on the unlit side of the valley.
 		for (const mat of hazeMats) {
 			const ask = mat.userData.hazeLend;
-			const lend = rig.noFog ? 0 : RIDGE_HAZE * ask * clamp01(rig.ridgeHaze === undefined ? 1 : rig.ridgeHaze);
+			const lend = rig.noFog ? 0 : RIDGE_HAZE * s.moonlight * ask * clamp01(rig.ridgeHaze === undefined ? 1 : rig.ridgeHaze);
 			mat.emissiveColor.set(
 				s.fog[0] * RIDGE_HAZE_COOL[0] * lend,
 				s.fog[1] * RIDGE_HAZE_COOL[1] * lend,
@@ -713,7 +721,7 @@ export function buildDayCycle(scene, rig) {
 		// Borrowed daylight going back to the day that lent it. `amount` is how much of it is taken away at the
 		// darkest: water and damp earth almost all the way, leaves rather less, because a frond under a moon and
 		// a garden lamp still shows its shape.
-		for (const g of sunGlow) g.mat._emissiveIntensity = g.at * (1 - g.amount * n);
+		for (const g of sunGlow) g.mat._emissiveIntensity = g.at * (1 - g.amount * n) * s.moonlight;
 
 		const night = n > 0.5;
 		if (night !== wasNight) {

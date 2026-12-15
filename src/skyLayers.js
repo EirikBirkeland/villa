@@ -4,6 +4,7 @@ export const skyLayers = `
 uniform vec4 skyPhase;
 uniform vec3 cloudStrength;
 uniform float wind;
+uniform float moonlight;
 
 float cirrus(vec3 ray) {
 	// Stretch a bank of ice crystals along the wind. Bend the ribbons on a
@@ -44,7 +45,7 @@ void main(void) {
 	evening += vec3(0.76, 0.31, 0.087) * halo * cloudStrength.z;
 	evening = evening * skyPhase.z + vec3(0.063, 0.123, 0.222) * (1.0 - skyPhase.z);
 	vec3 midnight = mix(vec3(0.009, 0.019, 0.052), vec3(0.042, 0.084, 0.16), haze);
-	vec3 atmosphere = day * daylight + twilight * evening + night * midnight;
+	vec3 atmosphere = day * daylight + twilight * evening + night * midnight * moonlight;
 	float veil = day * 0.58 + twilight * 0.96 + night * 0.38;
 	veil *= 1.0 - 0.86 * smoothstep(0.996, 1.0, distanceCos);
 
