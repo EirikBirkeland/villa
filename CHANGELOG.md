@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.203.0 — 2026-12-16
+
+Four newly modelled koi glide between the lilies, nose through the silt and rise to take a water strider. Sometimes it gets away.
+Stand on the bank and press K to scatter pellets. Watch one encounter up close in compare.html?scene=strider.
+Choose Carp pond for the wider view, or inspect.html?obj=koi&fish=2 for a close look at the tricolour.
+
 ## 0.202.1 — 2026-12-16
 
 Walk through the new lounge, sleeping nook, garden desk, dining area, kitchen and pantry.

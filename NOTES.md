@@ -2,6 +2,13 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-16 — v0.203.0
+
+Rebuilt all four fish and the swimming motion for the garden and the museum. The strider is enlarged to show its strokes from the bank.
+The new light fades through the water along each fish. See pictures/g203-face.png, bug203-feet.png and catch-lunge.png.
+The fish steer clear of the rocks at the inlet. The 15-minute run in tools/carp.js saw 13 catches and eight escapes. All four banks cleared 12 pellets each. The living, gaits and museum checks passed.
+The lily flowers look angular beside the new fish. Look at the petals next.
+
 ## 2026-12-16 — v0.202.1
 
 Two comparison views put the visitor against the old chairs. Moved both cameras and verified all seven positions on both floors.
