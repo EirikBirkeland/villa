@@ -48,6 +48,7 @@ import { pose as catPose } from "../models/cat-propworkbench.js";
 import { makeFrog, makeTurtle, joinParts, makeCockroach } from "./creatures.js";
 import { buildBird } from "./raven.js";
 import { buildRavenStone } from "./raven-stone.js";
+import { buildRavenAstra } from "./raven-astra.js";
 import { buildRavenFable } from "./raven-fable.js";
 import { build as buildOldRoach } from "../models/cockroach-old.js";
 import { box, plane } from "./mesh.js";
@@ -133,6 +134,12 @@ const OBJECTS = {
 		stone.root.parent = parent;
 		return stone;
 	},
+	ravenastra: (scene, mats, long, parent) => {
+		const bird = buildRavenAstra(scene, mats, { long });
+		bird.root.parent = parent;
+		bird.pose(0, num("call", 0), num("spread", 0));
+		return bird;
+	},
 	ravenfable: (scene, mats, long, parent) => {
 		// The bird Claude Fable 5.2 was asked for: realistic, slightly menacing, because the master said the raven
 		// is the face of the Villa. Lofted wings and primaries rather than plates, and a throat pouch.
@@ -144,8 +151,16 @@ const OBJECTS = {
 
 const WANT = (query.get("obj") || "gecko").toLowerCase();
 const inspectingRoach = WANT === "roach" || WANT === "roachvilla";
-const CM = num("cm", inspectingRoach ? 14 : 15);
-const HOUR = num("hour", 18.6);
+const inspectingRaven = ["raven", "ravenastra", "ravenfable"].includes(WANT);
+const defaults = {
+	roach: { cm: 14, el: 0.65, az: 0.55 },
+	cat: { cm: 34, el: 0.22, az: 1.1 },
+	raven: { cm: 52, el: 0.17, az: 0.48 },
+};
+const subject = inspectingRaven ? "raven" : inspectingRoach ? "roach" : WANT;
+const start = defaults[subject] || { cm: 15, el: -0.18, az: 0.55 };
+const CM = num("cm", start.cm);
+const HOUR = num("hour", inspectingRaven ? 15 : 18.6);
 const engine = new Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true, antialias: true });
 const scene = new Scene(engine);
 engine.enableSmoothFrameRate = true;
@@ -159,7 +174,7 @@ skyMat.luminance = day.lum;
 skyMat.rayleigh = day.rayl;
 skyMat.turbidity = day.turb;
 const { light, hemi, bounce, shadows } = buildLights(scene, sun, { mapSize: 1024 });
-if (inspectingRoach) {
+if (defaults[subject]) {
 	// The outdoor shadow offset is larger than a leg. Scale it down for both specimens.
 	shadows.normalBias = 0.0001;
 	shadows.bias = 0.000002;
@@ -201,8 +216,7 @@ new HDRFiltering(engine, { lodGenerationScale: 0.8, lodGenerationOffset: -0.5 })
 // ---- the eye --------------------------------------------------------------------------------
 // Built early, because the post chain is built on it. Where it stands and what it looks at are settled further
 // down, once there is something on the plinth to look at.
-const elevation = inspectingRoach ? 0.65 : -0.18;
-const START = { az: num("az", 0.55), el: num("el", elevation), dist: num("dist", Math.max(0.28, CM / 100 * 2.6)) };
+const START = { az: num("az", start.az), el: num("el", start.el), dist: num("dist", Math.max(0.28, CM / 100 * 2.6)) };
 const camera = new ArcRotateCamera("eye", START.az, Math.PI / 2 - START.el, START.dist, new Vector3(0, 0.02, 0), scene);
 camera.minZ = 0.01;
 camera.maxZ = 900;
@@ -315,7 +329,7 @@ function boundsOf(node) {
 	let meshes = 0;
 	let triangles = 0;
 	for (const m of node.getChildMeshes(false)) {
-		if (!m.geometry) continue;
+		if (!m.geometry || !m.isEnabled()) continue;
 		meshes++;
 		const indices = m.getIndices();
 		triangles += indices ? indices.length / 3 : m.getTotalVertices() / 3;
@@ -412,7 +426,7 @@ function frame() {
 	const span = b ? Math.max(...b.max.subtract(b.min).asArray()) : 0.2;
 	camera.setTarget(target);
 	// An address-bar distance is taken literally; without one the thing is framed at about twice its own size.
-	camera.radius = query.has("dist") ? START.dist : Math.max(0.06, span * 1.9);
+	camera.radius = query.has("dist") ? START.dist : Math.max(0.06, span * (inspectingRaven ? 1.38 : 1.9));
 	camera.alpha = START.az;
 	camera.beta = Math.PI / 2 - START.el;
 }

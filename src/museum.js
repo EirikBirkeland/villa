@@ -77,7 +77,7 @@ const rand = randomGenerator(4211);
  * sets the sight down in the hall and puts them back where they were, and it asks the walk to let go of
  * the garden's floor while they are gone.
  */
-export function buildMuseum(scene, mats, { camera, walk = null, sound = null } = {}) {
+export function buildMuseum(scene, mats, { camera, walk = null, sound = null, birdBuilder } = {}) {
 	// Everything made from here on belongs to the Museum. The shell is built first, the animals last, and
 	// the whole of it is collected at the end of this function by name — which is how the room gets its own
 	// six lights and nobody upstairs gets a seventh.
@@ -786,7 +786,7 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 			diameter: 0.22, height: 0.05, tessellation: 12,
 			px: at.x + wide * 0.28, py: floorAt + 0.06, pz: at.z - deep * 0.2, mat: mats.museWater,
 		});
-		const bird = buildBird(scene, mats);
+		const bird = buildBird(scene, mats, birdBuilder);
 		bird.root.setEnabled(true);
 		bird.root.position.set(at.x, floorAt + 1.0, at.z);
 		// Three-quarters on, not broadside to the visitor's nose. Squared up to the sightline the bill points
@@ -803,6 +803,7 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null } =
 		beasts.push((time) => {
 			// A caged bird is not idle: it looks round, and it cocks its tail. Nothing else — it has no
 			// room to fly and the Villa does not pretend otherwise.
+			if (bird.pose) bird.pose(time);
 			bird.head.rotation.y = Math.sin(time * 0.41) * 0.55;
 			bird.head.rotation.x = 0.05 + Math.sin(time * 0.87 + 1.2) * 0.08;
 			bird.tail.rotation.x = Math.sin(time * 0.63) * 0.14;

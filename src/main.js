@@ -18,6 +18,7 @@ import { buildDayCycle, hourWords, skyAt } from "./daylight.js";
 import { buildSound, LEVEL } from "./sound.js";
 import { buildGeckos } from "./gecko.js";
 import { buildRaven } from "./raven.js";
+import { buildRavenAstra } from "./raven-astra.js";
 import { buildCreatures } from "./creatures.js";
 import { buildKoi } from "./koi.js";
 import { buildShark } from "./shark.js";
@@ -1058,7 +1059,8 @@ function boot() {
 	// there when the page is opened again — which is why the day count and where the coins fell are written into
 	// `localStorage`, and why `?raven=0` is here for anyone who wants the garden without the bird.
 	let raven = null;
-	if (dial("raven", 1) > 0) raven = buildRaven(scene, mats, { ground, sound });
+	const birdBuilder = switches.get("raven") === "astra" ? buildRavenAstra : undefined;
+	if (dial("raven", 1) > 0) raven = buildRaven(scene, mats, { ground, sound, birdBuilder });
 	// The gun (`src/weapon.js`). It is not on the plate and it is not offered: the Villa is a garden, and the
 	// first thing a visitor meets ought to be the garden. It is asked for by typing `g u n`, and the same three
 	// letters put it away. `?gun=0` leaves it out of the build for anyone photographing the place without it.
@@ -1105,7 +1107,7 @@ function boot() {
 	// the only thing that has changed is WHEN. `?museum=0` leaves it out of the build, for a page that wants
 	// the garden and nothing else; `?down=1` builds it at once, which is how a picture of it is taken.
 	if (dial("museum", 1) > 0) {
-		const raiseTheHall = () => museum || (museum = buildMuseum(scene, mats, { camera, walk, sound }));
+		const raiseTheHall = () => museum || (museum = buildMuseum(scene, mats, { camera, walk, sound, birdBuilder }));
 		if (switches.has("down")) raiseTheHall().toggle();
 		const keyHeld2 = new Set();
 		window.addEventListener("keydown", (event) => {

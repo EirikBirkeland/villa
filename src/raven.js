@@ -25,13 +25,13 @@ const { TransformNode } = BABYLON;
 
 // Where the bird can sit. Every one of these is on a ridge or a roof top, out of any hand, and stands out
 // against the sky when a person looks up from the lawn or the paving. [x, y, z] with y the top of the roof at
-// that point; the main ridge of this villa runs from x -3.5 to 3.5 at z -7.8 and stands at 6.75 m.
+// that point; the main ridge of this villa runs from x -3.5 to 3.5 at z -7.8 and has a tile cap at 6.87 m.
 const PERCHES = [
-	[-2.2, 6.82, -7.8],
-	[0.4, 6.82, -7.8],
-	[2.9, 6.82, -7.8],
-	[-6.4, 5.05, -4.4], // the low roof over the front, nearer a person standing on the paving
-	[5.9, 5.05, -11.2],
+	[-2.2, 6.87, -7.8],
+	[0.4, 6.87, -7.8],
+	[2.9, 6.87, -7.8],
+	[-6.4, 5.202, -4.4], // the low roof over the front, nearer a person standing on the paving
+	[5.9, 5.202, -11.2],
 ];
 
 // Where a coin may fall: paving and lawn in front of the house and along the pool side, all of it ground a
@@ -61,28 +61,11 @@ const LONG = 0.52; // a carrion crow is about half a metre, and this is not a bi
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-/**
- * The bird the Villa walks around with: soot black, heavy bill, folded wings, and a throat it can puff.
- *
- * THIS GEOMETRY IS CLAUDE FABLE 5.2'S, NOT MINE. The master looked at four candidates stood side by side on the
- * bench and chose the one Fable made — the one with the throat pouch, the heavy brow and a bill lofted through
- * tapering cross-sections rather than a wedge or a box. What used to live here was four lumps and two folded
- * plates; it read as a toy at close range and the master said so. It is in the history of this file if it is ever
- * wanted back, and `src/raven-fable.js` explains what the new bird is made of.
- *
- * Four nodes and no more — body, head, tail and the root — because everything a perched raven does is done with
- * a head (it turns, it lifts when it calls) and a tail (it cocks). `buildRavenFable` hands back exactly those
- * four plus the two wings, so `buildRaven` below animates the new bird without knowing it is a new bird.
- *
- * EXPORTED for the Museum (`src/museum.js`), which cages a raven on a perch in a bar of bronze and will not
- * have a second bird modelled from scratch to stand in it: the same hands, the same bird. The garden's raven
- * is built by `buildRaven` below, which starts the bird switched off and turns it on when it arrives on the
- * ridge — so whoever takes this bird must switch it on themselves.
- */
-export function buildBird(scene, mats) {
+// The roof and museum use the same bird. ?raven=astra previews the alternative.
+export function buildBird(scene, mats, builder = buildRavenFable) {
 	// Named the way the rest of the Villa has always named this bird, so every tool that looks for `raven`,
 	// `ravenHead` or `ravenWing1` goes on working across the swap.
-	const bird = buildRavenFable(scene, mats, { long: LONG, tag: 0 });
+	const bird = builder(scene, mats, { long: LONG, tag: 0 });
 	bird.root.name = "raven";
 	bird.body.name = "ravenBody";
 	bird.head.name = "ravenHead";
@@ -119,8 +102,8 @@ function readNote(store) {
  * The raven and its purse. `mats` gives it feathers and gold, `ground` tells it where the yard actually is, and
  * `sound` is `src/sound.js` — the caw and the tink are already written, and this is the thing that says them.
  */
-export function buildRaven(scene, mats, { ground = null, sound = null, store = null } = {}) {
-	const bird = buildBird(scene, mats);
+export function buildRaven(scene, mats, { ground = null, sound = null, store = null, birdBuilder } = {}) {
+	const bird = buildBird(scene, mats, birdBuilder);
 	const keeper = store !== null ? store : typeof localStorage !== "undefined" ? localStorage : null;
 	const note = readNote(keeper);
 	const rand = randomGenerator(0x7a4e1);
@@ -250,6 +233,7 @@ export function buildRaven(scene, mats, { ground = null, sound = null, store = n
 
 			// The glide. Three seconds of a straight line with a dip in the middle, which is what a bird looks
 			// like from a long way off, and the bird's own attitude is a nose down on the way out.
+			let spread = 0;
 			if (flight) {
 				flight.t = Math.min(1, flight.t + delta / 3);
 				const t = flight.t;
@@ -260,15 +244,21 @@ export function buildRaven(scene, mats, { ground = null, sound = null, store = n
 					mix(flight.from[1], flight.to[1]) + dip,
 					mix(flight.from[2], flight.to[2])
 				);
-				bird.root.rotation.y = Math.atan2(flight.from[0] - flight.to[0], flight.from[2] - flight.to[2]);
+				const heading = Math.atan2(flight.to[0] - flight.from[0], flight.to[2] - flight.from[2]);
+				bird.root.rotation.y = heading;
+				spread = Math.min(1, (flight.in ? 1 - t : t) * 6);
 				bird.root.rotation.x = flight.in ? 0.12 : -0.2;
 				// Four beats a second, hinged at the shoulder so the wings rise off the body and not out of their
 				// own middle. A gliding shape is a shape moving; a flapping one is a bird.
-				const beat = Math.sin(elapsed * 25) * 0.85;
-				for (const w of bird.wings) w.node.rotation.z = w.side * (0.16 + beat);
+				if (!bird.pose) {
+					const beat = Math.sin(elapsed * 25) * 0.85;
+					for (const w of bird.wings) w.node.rotation.z = w.side * (0.16 + beat);
+				}
 				if (t >= 1) {
 					bird.root.rotation.x = 0;
-					for (const w of bird.wings) w.node.rotation.z = w.side * 0.16;
+					if (!bird.pose) {
+						for (const w of bird.wings) w.node.rotation.z = w.side * 0.16;
+					}
 					if (flight.in && perch) {
 						bird.root.position.set(perch[0], perch[1], perch[2]);
 						// Face roughly out over the yard, so the bird is looking at the visitor's half of the garden.
@@ -283,7 +273,8 @@ export function buildRaven(scene, mats, { ground = null, sound = null, store = n
 			if (Math.abs(headAt - headTo) < 0.03) headTo = (rand() - 0.5) * 1.7;
 			headAt += (headTo - headAt) * Math.min(1, delta * 2.4);
 			bird.head.rotation.y = headAt;
-			bird.head.rotation.x = -lift * 0.55;
+			bird.head.rotation.x = -lift * (bird.pose ? 0.36 : 0.55);
+			if (bird.pose) bird.pose(elapsed, Math.sin(lift * Math.PI), spread);
 			bird.tail.rotation.x = -0.06 + Math.sin(elapsed * 0.7) * 0.05;
 
 			if (perch && !flight) {
