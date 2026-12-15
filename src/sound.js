@@ -76,6 +76,9 @@ export const RECORDINGS = {
 	// that where the loop is cut matters — so `loopVoice` looks for quiet places to cut at instead of running
 	// the file end to end.
 	trickle: { file: "sounds/stream-trickle.mp3", slice: [1.0, 3.0], trim: 1 },
+	// Five short splashes mixed with five softer sloshes, each pair faded to silence.
+	// Nox_Sound, Footsteps_Walk.wav, CC0. https://freesound.org/people/Nox_Sound/sounds/490951/
+	wade: { file: "sounds/wade.flac", slice: [0.5, 0.5], steps: 5 },
 };
 
 /** The file behind each recording, for a tool that wants to weigh it without waking the ear. */
@@ -148,6 +151,7 @@ export const LEVEL = {
 	// band-passed hiss is a hiss and never was water. So the water has a TRICKLE, small and borrowed, heard only
 	// from the bank, and `M` takes it away with the frogs and the gecko as it takes away everything else.
 	trickle: 0.12,
+	wade: 0.16,
 };
 
 /** No more of these at once. A pond full of frogs all starting together is a wall of buzz. */
@@ -155,6 +159,7 @@ const MAX_VOICES = 14;
 
 export function buildSound(camera) {
 	const rand = randomGenerator(9);
+	const stepRand = randomGenerator(211); // A walk through the stream leaves the animal calls alone.
 	let ctx = null;
 	let master = null;
 	let voices = 0;
@@ -364,7 +369,7 @@ export function buildSound(camera) {
 			voices += 1;
 			// A recording if there is one, and the shape of the animal if there is not.
 			const stop = recordings[what]
-				? clip(recordings[what], recordingSpec(what), head, rand)
+				? clip(recordings[what], recordingSpec(what), head, what === "wade" ? stepRand : rand)
 				: VOICES[what](ctx, head, rand);
 			// The voice is given back when the sound it made has run out. `onended` cannot do this: it belongs to
 			// the oscillators, which are buried inside the voice and out of reach here, and a gain node never
@@ -391,7 +396,29 @@ export function buildSound(camera) {
 	return state;
 }
 
-/** The slice lengths asked for by name are in `RECORDINGS`; `recordingSpec` hands them out. */
+// Choose a complete footfall, skipping the previous one. The file has equal
+// lengths so the start of the splash stays aligned with the foot landing.
+function footfall(rec, steps, out, rand) {
+	const ctx = out.context;
+	const length = rec.buffer.duration / steps;
+	const index = rec.lastStep === undefined
+		? Math.floor(rand() * steps)
+		: (rec.lastStep + 1 + Math.floor(rand() * (steps - 1))) % steps;
+	rec.lastStep = index;
+
+	const source = ctx.createBufferSource();
+	source.buffer = rec.buffer;
+	source.playbackRate.value = 0.93 + rand() * 0.12;
+	const level = ctx.createGain();
+	level.gain.value = rec.gain * (0.91 + rand() * 0.15);
+	source.connect(level);
+	level.connect(out);
+	const at = ctx.currentTime + 0.005;
+	const duration = length / source.playbackRate.value;
+	source.start(at, index * length);
+	source.stop(at + duration);
+	return duration;
+}
 
 /**
  * Play a piece of a recording into the gain it was given, and say how many seconds it will take.
@@ -400,7 +427,8 @@ export function buildSound(camera) {
  * like five animals rather than one animal on a loop — and it is faded in and out over a few tens of
  * milliseconds, because an AudioBufferSourceNode stopped mid-waveform is a click you can hear through a wall.
  */
-export function clip(rec, { slice, trim = 1 }, out, rand) {
+export function clip(rec, { slice, trim = 1, steps }, out, rand) {
+	if (steps) return footfall(rec, steps, out, rand);
 	const ctx = out.context;
 	// `slice` is a range of LENGTHS, not a start and an end: a frog chorus is long and any piece of it is a frog,
 	// so the piece is drawn from between the two numbers and thrown in at a random place in the file. A file that
