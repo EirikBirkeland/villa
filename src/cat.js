@@ -1,14 +1,14 @@
 // The cat: one, ginger, who naps on a cushion in the sala and follows the visitor about.
 //
 // The owner asked for a resident animal, a cat that naps in the sala and follows the visitor. So it has two
-// lives. Asleep, it lies curled on the north cushion of the sala. Come within about three and a half metres and it
+// lives. Asleep, it lies curled on the south cushion of the sala. Come within about three and a half metres and it
 // wakes, stretches up, turns to look, and comes after you: trotting when you are far off, walking when you are
 // near, until it is a pace and a half away, where it sits and watches you. Stand still for a long time and it lies
 // down again where it is; it wakes when you move off and come back. Go right away for half a minute and it walks
 // home to its cushion.
 //
 // It walks where a visitor may walk and keeps out of the water, because it asks the same ground (src/ground.js)
-// with a narrower body, so it goes through doors and round pots. The shape is the Workbench cat in
+// with a narrower body, so it goes through doors and round pots. The tabby is drawn in
 // models/cat-propworkbench.js. In the address, ?cat=34 sets its height in centimetres sitting up, and ?cat=0 leaves it out.
 
 import { build as buildCatModel, pose as catPose, TALL as CAT_MODEL_TALL } from '../models/cat-propworkbench.js';
@@ -16,11 +16,7 @@ import { build as buildCatModel, pose as catPose, TALL as CAT_MODEL_TALL } from 
 /** Its height sitting up, in centimetres. A real cat is about thirty; this one is shown a little larger so it is found. */
 export const CAT_SHOWN_CM = 34;
 
-/** Where it sleeps: the north cushion in the sala, facing the steps. seat is the thickness of the cushion. */
-// The SOUTH cushion of the sala, not the north one. On the north cushion the cat lay behind the sala's own low table from every
-// place a person stands in the room: measured, it painted 3 pixels from the middle of the floor and none at all from the sala's
-// standing camera. On the south cushion it paints 1,960 from the middle of the floor, 24 from that camera, and is still visible
-// from the steps and from the west side of the table. A cat nobody can see is not a resident animal.
+/** Where it sleeps: the south cushion in the sala, facing the steps. The seat height is measured from the deck. */
 export const CAT_HOME = { x: 10.6, z: 6.25, face: -2.3, seat: 0.16 };
 
 /**
@@ -114,7 +110,7 @@ export function makeCat(scene, mats, { tall, ground, join, visitor = null, home 
 		state: 'nap', next: null, seen: null,
 		awake: 0, walk: 0, gait: 0, speed: 0,
 		sat: 0, cool: 0, lonely: 0, bias: 1, stuck: 0, lastX: home.x, lastZ: home.z,
-		phase: 1.7,
+		phase: 1.7, look: 0, turn: 0,
 	};
 }
 
@@ -260,7 +256,10 @@ export function catAbout(c, time, delta) {
 	c.walk += ((pace > 0.2 ? 1 : 0) - c.walk) * Math.min(1, delta * 6);
 	const rate = (c.state === 'nap' ? 0.5 : 0.8) * delta;
 	c.awake += Math.max(-rate, Math.min(rate, (c.state === 'nap' ? 0 : 1) - c.awake));
-	c.gait += c.speed * delta * 11;
+	// Match a full step cycle to the distance covered, lengthening the stride at a trot.
+	if (c.walk < 0.0001) c.walk = 0;
+	const stride = (0.29 + Math.max(0, Math.min(1, (c.speed - 0.82) / 0.6)) * 0.086) * c.scale;
+	c.gait += (2 * Math.PI * pace * delta) / stride;
 	// Whether the cat is on its cushion is asked HERE, after it has moved, and not reused from `atHome` at the top of the frame,
 	// which is measured before the step. Measured both ways, the two give the same picture — a cat walking home approaches at floor
 	// height and has nothing to sink from — so this is a tidy and not a cure: the height of the thing it stands on should follow
@@ -271,6 +270,19 @@ export function catAbout(c, time, delta) {
 	c.root.position.set(c.x, c.y, c.z);
 	c.root.rotation.y = c.heading;
 	const clock = time + c.phase;
-	const since = clock % 4;
-	catPose(c.nodes, { time: clock, awake: c.awake, walk: c.walk, gait: c.gait, shut: since > 3.7 && since < 3.9 ? 1 : 0 });
+	// Follow the visitor with the eyes and head. The feet can take their time turning.
+	const watching = here && gap < 7 && c.state !== 'home';
+	let look = 0, turn = 0;
+	if (watching) {
+		look = Math.min(0.64, Math.atan2(here.y - c.y - 0.25 * c.scale, gap)) * (1 - c.walk * 0.63);
+		const offset = wrapAngle(Math.atan2(here.x - c.x, here.z - c.z) - c.heading);
+		turn = Math.max(-0.72, Math.min(0.72, offset));
+	}
+	c.look += (look - c.look) * Math.min(1, delta * 5);
+	c.turn += (turn - c.turn) * Math.min(1, delta * 7);
+	const blink = Math.max(0, 1 - Math.abs(clock % 4.33 - 3.82) / 0.13);
+	catPose(c.nodes, {
+		time: clock, awake: c.awake, walk: c.walk, gait: c.gait, shut: blink,
+		look: c.look, turn: c.turn, speed: c.speed,
+	});
 }

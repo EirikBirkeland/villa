@@ -30,9 +30,5 @@ Credit as the licence asks, wherever the Villa's credits are read:
 
 ## `cat-propworkbench.js` — the sala cat
 
-- A ginger cat sculpted in code, 45 cm sitting up, in our own `../PropWorkbench` (`props/cutecat/sculpted.js`), which was
-  drawn from the owner's own PropLathe cat (`/work/PropLathe/props/cat`, step 37). Copied here with the names changed from
-  `cc…` to `cat…`, the squash built into each sphere, the small parts and the tail built coarser (the tail is 16 spheres,
-  not 60), the four legs and the head hung from joints of their own, and the Workbench's idle and cheer replaced by `pose`
-  (asleep or awake, walking, blinking).
-- No outside model is used. Used by `src/cat.js` for the cat that naps in the sala.
+- A procedural ginger tabby, 34 cm sitting up. Its face, torso, limbs and tail are built here from curved cross sections.
+- The original PropWorkbench cat remains in the Villa through v0.192.0. Both are original models with no outside assets.
