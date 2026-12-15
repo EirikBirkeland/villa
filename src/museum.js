@@ -35,7 +35,7 @@
 // tank with the shark in it; the frog's terrarium and the raven's cage; the fireflies' case; and at the
 // far end, in a row of three, the koi in their tanks.
 
-import { box, plane, cylinder, sphere, crumple, revolve } from "./mesh.js";
+import { box, plane, cylinder, sphere, crumple, revolve, poly } from "./mesh.js";
 import { texture, plateCanvas } from "./textures.js";
 import { randomGenerator } from "./noise.js";
 import { makeButterfly, makeCockroach, makeFrog, makeTurtle, scurry, croak, bask, joinParts } from "./creatures.js";
@@ -67,7 +67,68 @@ function within(x, z, at = 0) {
 	return x > HALL.x0 + at && x < HALL.x1 - at && z > HALL.z0 + at && z < HALL.z1 - at;
 }
 
-const rand = randomGenerator(4211);
+// A soft patch of shade on the gravel, under the broad part of the body.
+// The museum uses diffuse light and has no outdoor shadow map.
+function reefShadow(scene, mats, floorY) {
+	const positions = [0, 0, 0], indices = [], colors = [1, 1, 1, 1];
+	for (let i = 0; i < 32; i++) {
+		const a = i * Math.PI / 16;
+		positions.push(0.245 * Math.sin(a), 0, 0.675 * Math.cos(a));
+		colors.push(1, 1, 1, 0);
+		indices.push(0, 1 + (i + 1) % 32, i + 1);
+	}
+	const shade = poly(scene, "museumReefShade", { positions, indices, mat: mats.museShadow, updatable: false });
+	shade.setVerticesData(BABYLON.VertexBuffer.ColorKind, new Float32Array(colors));
+	shade.hasVertexAlpha = true;
+	shade.isPickable = false;
+	return s => {
+		shade.position.set(s.x, floorY + 0.006, s.z);
+		shade.rotation.y = s.yaw;
+	};
+}
+
+// Keep the middle of the exhibit open for the blacktip to turn in.
+function reefCorners(scene, mats, floorY) {
+	const rand = randomGenerator(4211);
+	const positions = [], indices = [], colors = [];
+	for (const [cx, cz] of [[15, -8.15], [18.97, -5.63], [15.12, -5.68], [18.75, -8.17]]) {
+		for (let i = 0; i < 9; i++) {
+			const radius = 0.05 + 0.13 * rand();
+			const angle = 2.4 * i;
+			const rock = sphere(scene, "museumReefStone", {
+				diameterX: 2 * radius, diameterY: 1.17 * radius, diameterZ: 1.42 * radius, segments: 8,
+				px: cx + 0.205 * Math.sin(angle), py: floorY + 0.18 * radius, pz: cz + 0.20 * Math.cos(angle),
+				ry: angle, mat: mats.pondStone, tile: 0.5,
+			});
+			crumple(rock, { at: 0.11, seed: i + 5, lobes: 3 });
+		}
+		// Arch individual ribbon leaves outwards from a crown between the stones.
+		for (let i = 0; i < 37; i++) {
+			const angle = i * 2.4 + 0.3 * rand();
+			const x = Math.sin(angle), z = Math.cos(angle);
+			const length = 0.16 + 0.4 * rand();
+			const reach = 0.05 + 0.18 * rand();
+			const width = 0.008 + 0.012 * rand();
+			const green = 0.1 + 0.18 * rand();
+			for (let j = 0; j <= 10; j++) {
+				const t = j / 10;
+				const spread = reach * (0.32 + t * t);
+				const half = width * Math.sqrt(1 - t ** 4);
+				const h = length * Math.sin(t * 1.8);
+				const k = positions.length / 3;
+				for (const side of [-1, 1]) {
+					positions.push(cx + x * spread + side * z * half + 0.062 * t, floorY + h,
+						cz + z * spread - side * x * half);
+					const brightness = (0.2 + t) * (1 + side * 0.22);
+					colors.push(0.046 * brightness, green * brightness, 0.057 * brightness, 1);
+				}
+				if (j) indices.push(k - 2, k, k - 1, k - 1, k, k + 1);
+			}
+		}
+	}
+	const leaves = poly(scene, "museumReefGrass", { positions, indices, mat: mats.reefGrass, updatable: false });
+	leaves.setVerticesData(BABYLON.VertexBuffer.ColorKind, new Float32Array(colors));
+}
 
 /**
  * Builds the Museum and hands back what `main.js` needs: the key's `enter`/`leave`, a ground for the
@@ -393,7 +454,7 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null, bi
 	// The same furniture as a case with water in it: a masonry base, a slate bottom, glass all round and a
 	// brass rim you can put a hand on. The water is a box and not a sheet, which is what gives the surface
 	// its own thickness where the glass meets it.
-	function tankOf({ x0, x1, z0, z1, base, waterTop, rim = 0.16, waterBottom = 0.08 }) {
+	function tankOf({ x0, x1, z0, z1, base, waterTop, rim = 0.16, waterBottom = 0.08, reef = false }) {
 		const n = `museumTank${Math.round(x0 * 10)}${Math.round(z0 * 10)}`;
 		const wide = x1 - x0;
 		const deep = z1 - z0;
@@ -404,20 +465,22 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null, bi
 			x: wide + 0.14, y: base, z: deep + 0.14, px: mx, py: F + base / 2, pz: mz, mat: mats.musePlinth, tile: 0.8,
 		}));
 		list.push(box(scene, `${n}Floor`, {
-			x: wide, y: 0.06, z: deep, px: mx, py: F + base + 0.03, pz: mz, mat: mats.museSlate, tile: 0.6,
+			x: wide, y: 0.06, z: deep, px: mx, py: F + base + 0.03, pz: mz, mat: reef ? mats.reefBed : mats.museSlate, tile: 0.6,
 		}));
 		list.push(box(scene, `${n}Glass`, {
 			x: wide, y: waterTop + rim - base, z: deep, px: mx, py: F + (base + waterTop + rim) / 2, pz: mz,
-			mat: mats.museGlass,
+			mat: reef ? mats.reefGlass : mats.museGlass,
 		}));
 		list.push(box(scene, `${n}Water`, {
 			x: wide - 0.04, y: waterTop - base - waterBottom, z: deep - 0.04,
-			px: mx, py: F + (base + waterBottom + waterTop) / 2, pz: mz, mat: mats.museWater, tile: 0.5,
+			px: mx, py: F + (base + waterBottom + waterTop) / 2, pz: mz, mat: reef ? mats.reefWater : mats.museWater, tile: 0.5,
 		}));
+		const trim = reef ? 0.028 : 0.08;
+		const thickness = reef ? trim : 0.07;
 		for (const [dx, dz] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
 			list.push(box(scene, `${n}Rim${dx}${dz}`, {
-				x: dx === 0 ? wide + 0.16 : 0.08, y: 0.07, z: dz === 0 ? deep + 0.16 : 0.08,
-				px: mx + dx * (wide / 2), py: F + waterTop + rim + 0.035, pz: mz + dz * (deep / 2), mat: mats.brass,
+				x: dx === 0 ? wide + 2 * trim : trim, y: thickness, z: dz === 0 ? deep + 2 * trim : trim,
+				px: mx + dx * (wide / 2), py: F + waterTop + rim + thickness / 2, pz: mz + dz * (deep / 2), mat: mats.brass,
 			}));
 		}
 		block(x0 - 0.07, x1 + 0.07, z0 - 0.07, z1 + 0.07);
@@ -625,7 +688,7 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null, bi
 		// nearly three-quarters of a metre over the surface and looks DOWN through it, which is how a public
 		// aquarium is built and the reason you can see the fish in one. The depth is kept by dropping the base as
 		// well: the shark still has more than half a metre of water to lie in.
-		const t = tankOf({ x0: 14.6, x1: 19.4, z0: -8.6, z1: -5.2, base: 0.24, waterTop: 0.92, rim: 0.16, waterBottom: 0.06 });
+		const t = tankOf({ reef: true, x0: 14.6, x1: 19.4, z0: -8.6, z1: -5.2, base: 0.24, waterTop: 0.92, rim: 0.16, waterBottom: 0.06 });
 		// The shark is given no word of where the visitor stands, which is the one difference between this
 		// animal and the one in the pool. Upstairs it coils, comes in and snaps at your boots, and a bite is a
 		// knock and a red ring at the edges of the sight; here it would do the same thing to a plate of glass
@@ -635,29 +698,20 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null, bi
 		const shark = buildShark(scene, mats, { ...t.plan, visitor: () => null }, { seed: 29 });
 		plate({
 			x: 17, y: F + 1.35, z: -3.9, from: { x: 17, z: -1 }, wide: 0.9, high: 0.28,
-			title: "The Shark", note: "it lives in the swimming pool and bites at boots",
+			title: "Blacktip reef shark", note: "look for the pale band beneath its black fin tip",
 		});
 		block(16.2, 17.8, -4.9, -4.3);
-		// Two water plants, so the tank has a green thing in it and the shark has somewhere to go behind.
-		for (const [px, pz] of [[15.1, -8.0], [18.9, -5.7], [15.4, -5.6]]) {
-			const root = new TransformNode(`museumWeed${px}${pz}`, scene);
-			root.position.set(px, t.plan.floorY, pz);
-			for (let i = 0; i < 5; i++) {
-				cylinder(scene, `museumWeedStalk${px}${pz}${i}`, {
-					diameter: 0.02, diameterTop: 0.05, height: 0.7 + rand() * 0.3, tessellation: 5,
-					px: (rand() - 0.5) * 0.16, py: 0.35, pz: (rand() - 0.5) * 0.16,
-					rx: (rand() - 0.5) * 0.3, rz: (rand() - 0.5) * 0.3, mat: mats.bushEdge, parent: root, tile: 0.3,
-				});
-			}
-		}
-		// A stone at the bottom, sunk in the silt.
-		const rock = sphere(scene, "museumTankRock", {
-			diameterX: 0.5, diameterY: 0.26, diameterZ: 0.4, segments: 7,
-			px: 18.4, py: t.plan.floorY + 0.02, pz: -8.1, mat: mats.pondStone, tile: 0.5,
+		reefCorners(scene, mats, t.plan.floorY);
+		const ripples = plane(scene, "museumReefLight", {
+			width: 4.76, height: 3.36, px: 17, py: t.plan.floorY + 0.004, pz: -6.9,
+			mat: mats.caustics, rx: Math.PI / 2, tile: 1.05,
 		});
-		crumple(rock, { at: 0.09, seed: 5, lobes: 3 });
-		rock;
-		beasts.push((time, delta) => shark.animate(time, delta));
+		ripples.visibility = 0.22;
+		const shade = reefShadow(scene, mats, t.plan.floorY);
+		beasts.push((time, delta) => {
+			shark.animate(time, delta);
+			shade(shark.shark);
+		});
 	}
 
 	// ---- 7. the frog's terrarium ---------------------------------------------

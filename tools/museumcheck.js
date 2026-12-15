@@ -393,12 +393,8 @@ if (torch[0] > lights.budget) {
 // twenty-five parts lying in the grass under the east lawn. Nothing in the source says so, and no picture of the
 // bench says so. So this weighs the birds where they are actually hung.
 //
-// There are two of them now. The master looked at three candidates on a table and chose, so the table is gone:
-// the bird that won — the one Claude Fable 5.2 modelled — is what `buildBird` makes, and it is caged by the
-// museum door; the stone candidate was kept as an art piece on the alcove shelf inside the house.
-//
-// It does NOT ask whether a bird is good-looking. That is the master's call and the builder cannot see. This only
-// says that each bird is complete, in one piece, and standing where it is meant to stand.
+// The caged raven shares its model with the bird on the roof. The stone
+// candidate stands on the shelf in the house.
 const birds = await page.evaluate(() => {
 	const V = window.__villa;
 	const out = { caged: null, alcove: null, loose: [] };
@@ -422,7 +418,17 @@ const birds = await page.evaluate(() => {
 		let low = Infinity;
 		for (const m of parts) low = Math.min(low, m.getBoundingInfo().boundingBox.minimumWorld.y);
 		const nodes = root.getChildTransformNodes(false);
-		out.caged = { parts: parts.length, low: +low.toFixed(3), dist: +best.toFixed(2),
+		// The current model batches the feathers into meshes. Check every
+		// named group on the bird in the cage, including both wings.
+		const expected = [
+			"Breast", "Bib", "Crown", "Cap", "Hackles", "Cheeks", "LowerBill", "Bill",
+			"Nape", "Mantle", "TailFan", "Shanks", "Claws", "Thighs",
+			...["Rim", "Iris", "Pupil", "Shoulder", "Coverts", "Primaries", "Flight"]
+				.flatMap(name => [name + "-1", name + "1"]),
+		];
+		const present = new Set(parts.filter(m => m.getTotalVertices() > 0).map(m => m.name));
+		const missing = expected.filter(name => !present.has("museumRavenAstra" + name));
+		out.caged = { parts: parts.length, missing, low: +low.toFixed(3), dist: +best.toFixed(2),
 			nodes: ["ravenBody", "ravenHead", "ravenTail", "ravenWing1", "ravenWing-1"].filter((n) => nodes.some((t) => t.name === n)).length };
 	}
 	// The stone bird on the alcove shelf, and the shelf it stands on. The shelf is asked of the PICKER, because a
@@ -441,7 +447,7 @@ const birds = await page.evaluate(() => {
 	}
 	// Anything built by either bird builder that belongs to no bird.
 	for (const m of V.scene.meshes) {
-		if (!/^ravenFable|^ravenStone/.test(m.name)) continue;
+		if (!/^(museumRavenAstra|ravenAstra|ravenFable|ravenStone)/.test(m.name)) continue;
 		let p = m.parent, owned = false;
 		while (p) { if (p.name === "raven" || /^ravenFable/.test(p.name) || /^ravenStone/.test(p.name)) { owned = true; break; } p = p.parent; }
 		if (!owned) out.loose.push(m.name);
@@ -454,7 +460,7 @@ if (birds.cagedMissing) {
 	faults.push(`there is no bird within 3 m of the museum cage at x 20.5, z -11.2 — ${birds.cagedMissing.roots} node(s) named "raven" exist, the nearest is ${birds.cagedMissing.nearest} m away, so the cage has NOT been checked`);
 } else {
 	say(`caged bird: ${birds.caged.parts} parts, ${birds.caged.nodes}/5 animation nodes (body, head, tail, two wings), lowest y ${birds.caged.low}, ${birds.caged.dist} m from the middle of the cage`);
-	if (birds.caged.parts < 40) faults.push(`the caged bird has only ${birds.caged.parts} parts — pieces of it have been left behind`);
+	if (birds.caged.missing.length) faults.push("Missing raven meshes in the cage: " + birds.caged.missing.join(", "));
 	// The bird flies and flaps, and it flies by turning nodes. If any is missing the bird is a lump.
 	if (birds.caged.nodes < 5) faults.push(`the caged bird has only ${birds.caged.nodes} of its 5 animation nodes — it cannot turn its head, cock its tail or flap`);
 }
