@@ -6,7 +6,7 @@
 // state as it happens, and taking the picture on the frame the bite lands.
 //
 //   node tools/bite.js pictures/bite.png
-//   node tools/bite.js pictures/bite.png --at -3,2.4 --for 60
+//   node tools/bite.js pictures/bite.png --at -3,2.04 --for 60
 //   node tools/bite.js pictures/bite.png --pitch 0.6
 //
 // `--at x,z` is where the sight stands, in metres of the garden (the pool runs x -5..5, z 2.1..7.1). `--for`
@@ -33,17 +33,17 @@ function readFlag(name, argv) {
 
 const argv = process.argv.slice(2);
 const out = argv.find((a) => !a.startsWith("--")) || "pictures/bite.png";
-const at = (readFlag("at", argv) || "0,1.5").split(",").map(Number);
+const at = (readFlag("at", argv) || "0,2.06").split(",").map(Number);
 const forSeconds = Number(readFlag("for", argv) || 45);
 const height = Number(readFlag("eye", argv) || 1.6);
-const pitch = Number(readFlag("pitch", argv) || 0.5);
+const pitch = Number(readFlag("pitch", argv) || 1.1);
 const size = readFlag("size", argv) || "900x600";
 const width = Number(size.split("x")[0]);
 const tall = Number(size.split("x")[1]);
 // Looking at the water at its feet: the animal comes to the edge where the boots are, so this is where the
 // bite has to happen and where the picture has to be taken from.
 const view = `${at[0]},${height},${at[1]},0,${pitch}`;
-const url = `http://localhost:8090/villa/index.html?float=1&view=${view}`;
+const url = `http://localhost:8090/villa/index.html?view=${view}`;
 
 const browser = await chromium.launch({ executablePath: "/usr/bin/chromium", args: [...flags, `--window-size=${width},${tall}`] });
 const page = await browser.newPage();

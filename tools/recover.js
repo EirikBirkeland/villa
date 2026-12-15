@@ -107,7 +107,11 @@ async function hold(key, ms) {
 
 /** Back to the coping, where the animal can reach the boot. */
 async function backToTheEdge() {
-	await hold("s", 700);
+	// Equal keypress times can land a frame or two short of the edge.
+	// The pool collision stops the visitor on the coping.
+	await hold("s", 1050);
+	const feet = await page.evaluate(() => window.__villa.walk.feet());
+	console.log("Waiting on the coping at", feet);
 }
 
 /**
@@ -357,7 +361,7 @@ const bitten = await page.evaluate(async (seconds) => {
 				last = s.state;
 			}
 			if (s.bites > start) {
-				clearInterval(tick);
+				clearInterval(timer);
 				resolve({ bit: true, states: seen.join(" → "), at: (() => { const p = s.snout.absolutePosition; return { x: p.x, y: p.y, z: p.z }; })() });
 			}
 		};
