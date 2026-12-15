@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.197.0 — 2026-12-16
+
+Morning sunlight filters through the palms. Mist drifts over the koi pond at dawn and after rain.
+Two layers of cloud move across the sky. The lamps glow in the evening air and the paving shows through shallow puddles.
+Open compare.html?scene=shafts and press V to switch between the two versions of the light.
+Try Dawn mist, Sunset, Blue hour and Pool lights too. Add ?air=0 to the walk for the previous atmosphere.
+
 ## 0.196.0 — 2026-12-16
 
 Walk straight up onto the veranda or the sala. Walk off an open edge and you drop to the ground.

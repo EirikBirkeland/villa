@@ -2,6 +2,13 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-16 — v0.197.0
+
+The morning view now shows gaps in the bamboo in the light on the lawn. At dawn the mist stays low enough to see the villa beyond the koi pond.
+The 5090 held about 59 fps in a short turn through the bamboo at 1080p, against 60 before. See pictures/perf197-*.png and pictures/atmos-*.png.
+Checked the five comparisons, resizing, walking, the doors and the afternoon shower. A held hour now reuses the reflections. The white discs on the wet path are gone.
+The distant ridges still look like cutouts. Vary the canopy along them next.
+
 ## 2026-12-16 — v0.196.0
 
 Walked from the veranda through the hall and down the rear steps. The 5090 views show the brass pulls and the garden beyond both openings. The shelf raven is in place. The store lantern now clears your head.
