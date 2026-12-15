@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.201.0 — 2026-12-16
+
+A blacktip reef shark circles the pool, dives, banks and comes up to investigate feet on the coping.
+Downstairs, watch it swim over pale gravel through the clearer glass of the museum tank.
+Turn it around in inspect.html?obj=shark or press V in compare.html?scene=shark to see the previous shark.
+
 ## 0.200.0 — 2026-12-16
 
 Walk across the stream and hear your steps splash over the gravel. Press C to crouch and move slowly, then C again to stand.

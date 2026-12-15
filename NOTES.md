@@ -2,6 +2,13 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-16 — v0.201.0
+
+The moving body and fins cleared the walls, steps and floor in 400 simulated seconds. Crouching, recovery after a bite and flight passed in the browser.
+The old tank reflection hid the blacktip. See pictures/tank-final201-rim.png and reef201-side.png for the new views on the 5090.
+The museum test now checks the 28 named groups in the current raven. The old test expected 40 meshes. Both ravens are unchanged.
+For another pass, look at the ripple where the fin breaks the surface in low evening light.
+
 ## 2026-12-16 — v0.200.0
 
 On the 5090 the garden falls nearly black, with the villa and stars still visible. See pictures/at200-dark.png and at200-lit.png.
