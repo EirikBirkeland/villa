@@ -1,5 +1,6 @@
 import { randomGenerator } from "./noise.js";
 import { LIGHT_SLOTS } from "./materials.js";
+import { buildBasket, buildBanana, layInBasket } from "./basket.js";
 // Bananas on the garden's own banana plants: a bunch that ripens, drops its fruit one at a time, and can be picked up.
 //
 // The edict asks for fruit trees "whose fruit ripens, drops, and can be picked". The garden already grows banana plants
@@ -70,14 +71,12 @@ export function buildFruit(scene, mats, { ground, daySeconds = 360, tops = null,
 		skin.maxSimultaneousLights = LIGHT_SLOTS;
 		const bananas = [];
 		for (let k = 0; k < 6; k++) {
-			// A hand of bananas: two rows of three, each one a short bent finger. A squashed sphere reads as a banana at
-			// the distance a plant is seen from, and a tube would cost more than it is worth on a 12 cm fruit.
 			const angle = (k / 6) * Math.PI * 2;
-			const out = 0.05 + (k % 3) * 0.035;
-			const fruit = MeshBuilder.CreateSphere(`bananaFruit${i}${k}`, { diameterX: 0.045, diameterY: 0.13, diameterZ: 0.045, segments: 6 }, scene);
+			const out = 0.045 + (k % 2) * 0.035;
+			const name = `bananaFruit${i}${k}`;
+			const fruit = k ? bananas[0].mesh.clone(name) : buildBanana(scene, name, skin);
 			fruit.position.set(Math.sin(angle) * out, -0.06 - (k % 3) * 0.02, Math.cos(angle) * out);
-			fruit.rotation.z = Math.sin(angle) * 0.3;
-			fruit.rotation.x = Math.cos(angle) * 0.3;
+			fruit.rotation.set(0.22, angle, 0);
 			fruit.material = skin;
 			fruit.parent = root;
 			cast(fruit);
@@ -132,9 +131,9 @@ export function buildFruit(scene, mats, { ground, daySeconds = 360, tops = null,
 			}
 		}
 		const foot = ground ? ground.heightAt(bx, bz) : 0;
-		const basket = MeshBuilder.CreateCylinder(`bananaBasket${i}`, { diameterTop: 0.4, diameterBottom: 0.3, height: 0.2, tessellation: 12 }, scene);
+		const name = `bananaBasket${i}`;
+		const basket = i ? bunches[0].basket.clone(name) : buildBasket(scene, name);
 		basket.position.set(bx, foot + 0.1, bz);
-		basket.material = mats.pot;
 		// Pickable like everything else the Villa builds: a basket a pick cannot name is a basket no tool can find.
 		basket.receiveShadows = true;
 		cast(basket);
@@ -169,17 +168,11 @@ export function buildFruit(scene, mats, { ground, daySeconds = 360, tops = null,
 			b.mesh.setEnabled(false);
 			// Into the basket of the plant it fell from, heaped a little higher with each one.
 			const bunch = bunches.find((one) => one.bananas.includes(b));
-			if (bunch && bunch.inBasket.length < 14) {
-				const pile = bunch.inBasket.length;
-				const fruit = MeshBuilder.CreateSphere(`bananaBasketFruit${bunch.basket.name}-${pile}`, { diameterX: 0.045, diameterY: 0.1, diameterZ: 0.045, segments: 5 }, scene);
-				const angle = pile * 2.4;
-				const out = 0.04 + (pile % 3) * 0.03;
-				fruit.position.set(bunch.basket.position.x + Math.sin(angle) * out, bunch.foot + 0.16 + Math.floor(pile / 4) * 0.035, bunch.basket.position.z + Math.cos(angle) * out);
-				fruit.rotation.set(Math.PI / 2.4, angle, 0);
-				fruit.material = bunch.skin;
-				bunch.inBasket.push(fruit);
-				cast(fruit);
-			}
+			const fruit = b.mesh.clone(`bananaBasketFruit${bunch.basket.name}-${bunch.inBasket.length}`);
+			layInBasket(fruit, bunch);
+			fruit.setEnabled(true);
+			bunch.inBasket.push(fruit);
+			cast(fruit);
 			let left = 0;
 			for (const bunch of bunches) for (const other of bunch.bananas) if (other.state === "fallen") left++;
 			return { took: 1, left };
@@ -234,7 +227,7 @@ export function buildFruit(scene, mats, { ground, daySeconds = 360, tops = null,
 				for (const b of bunch.bananas) {
 					if (b.state !== "falling") continue;
 					b.fall += delta;
-					const floor = (ground ? ground.heightAt(b.x, b.z) : 0) + 0.02;
+					const floor = (ground ? ground.heightAt(b.x, b.z) : 0) + 0.022;
 					const y = b.mesh.position.y - 4.5 * delta;
 					if (y <= floor) {
 						b.mesh.position.y = floor;
