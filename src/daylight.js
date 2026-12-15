@@ -560,6 +560,9 @@ export function buildDayCycle(scene, rig) {
 		const fillNow = 1 - 0.5 * w;
 		const envNow = 1 - 0.5 * w;
 		const sunNow = 1 + 0.28 * w;
+		const evening = Math.exp(-(((s.hour - 18.9) / 1.06) ** 2));
+		const dawn = Math.exp(-(((s.hour - 6.1) / 1.07) ** 2));
+		const twilight = rig.newAir ? evening + dawn : 0;
 
 		light.direction.set(-dir.x, -dir.y, -dir.z);
 		if (!lock.sun) light.intensity = s.sun * sunNow;
@@ -581,6 +584,17 @@ export function buildDayCycle(scene, rig) {
 		// cloud — has to shade from the day's own value and not from whatever the lamp happens to be holding,
 		// because multiplying the live number every frame compounds: with a cloud overhead for a minute the sun
 		// arrives at nothing at all, which is what was measured before this line was written.
+		if (rig.newAir) {
+			// Open shade takes its colour from the sky, while the direct
+			// light remains warm. Let the last moonlit detail survive at night.
+			if (!lock.hemi) hemi.intensity *= 1 + 0.26 * s.night;
+			hemi.diffuse.b *= 1.11 + 0.13 * twilight;
+			hemi.diffuse.g *= 1.04 + 0.12 * s.night;
+			hemi.groundColor.r *= 0.86;
+			hemi.groundColor.b *= 1.14;
+			if (!lock.bounce) bounce.intensity *= 0.84;
+			if (!lock.sun) light.intensity *= 1 - 0.28 * twilight;
+		}
 		state.lamps = { sun: light.intensity, hemi: hemi.intensity, bounce: bounce.intensity };
 
 		sky.luminance = lock.sky ? sky.luminance : s.lum;
@@ -622,6 +636,14 @@ export function buildDayCycle(scene, rig) {
 				blue + 0.17 + 0.018 * s.night,
 			);
 			dryDensity = s.fogD * (1.43 + 0.74 * s.night);
+			if (rig.newAir) {
+				scene.fogColor.set(
+					red - 0.021 + 0.15 * s.night + 0.09 * twilight,
+					green + 0.046 + 0.107 * s.night + 0.022 * twilight,
+					blue + 0.255 - 0.024 * s.night + 0.011 * twilight
+				);
+				dryDensity *= 0.84 + 0.12 * dawn;
+			}
 			scene.fogDensity = dryDensity;
 		}
 		// A small skylight fill still separates the two ridges on the unlit side of the valley.
@@ -660,12 +682,13 @@ export function buildDayCycle(scene, rig) {
 		// stands in the queue for the six slots any one surface is given, which is how the visitor's flashlight
 		// once stole the sky's fill light off the back wall. Measured here: with two dark lanterns left enabled,
 		// the room at ten in the morning fell from a mean of 120 to 117 while nothing else moved.
+		const burn = rig.newAir ? n * (1.76 - 0.48 * n) : n;
 		(rig.nightLamps || []).forEach((l, i) => {
 			// The two lanterns on the back wall can be turned up from the address bar, because they are the only
 			// light on that wall and the only lever on its black. `?back=2` doubles them; see `?lantern=` in
 			// `src/main.js` for the sala's lantern, which is the same kind of dial.
 			const gain = l.name.indexOf("backLantern") === 0 ? (rig.backGain === undefined ? 1 : rig.backGain) : 1;
-			const flame = off.flame[i] * n * gain;
+			const flame = off.flame[i] * burn * gain;
 			l.intensity = flame;
 			const want = flame > 0.02;
 			if (l.isEnabled() !== want) l.setEnabled(want);

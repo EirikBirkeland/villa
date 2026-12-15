@@ -598,7 +598,7 @@ function hedgeCrest(scene, mats, runs, crestAt, rand) {
  *     drinks the whole of it, the sun's disc included, which is how one stretch of one ridge goes to
  *     near-white while the stretch beside it stays a wood.
  */
-export function buildDistance(scene, mats, { env = 1, slope = 1 } = {}) {
+export function buildDistance(scene, mats, { env = 1, slope = 1, rounded = true } = {}) {
 	const rand = seededRandom(4242);
 	const meshes = [];
 
@@ -846,7 +846,7 @@ export function buildDistance(scene, mats, { env = 1, slope = 1 } = {}) {
 	// Keep the back of the wood low enough to see both ridges from the pool.
 	// A continuous canopy behind the loose stands closes gaps at ground level.
 	const beltHigh = skylineBand(scene, mats.jungleFar, "jungleHighBelt", {
-		centre: hedgeCentre,
+		centre: hedgeCentre, rounded,
 		half: [hedgeHalf[0] + 34, hedgeHalf[1] + 32],
 		step: 0.125,
 		spread: 11,
@@ -933,7 +933,7 @@ export function buildDistance(scene, mats, { env = 1, slope = 1 } = {}) {
 	// the two is doing the painting.
 	for (const mat of [mats.farTree, mats.ridgeFar]) mat.environmentIntensity *= env;
 	const far = skylineBand(scene, mats.farTree, "farBelt", {
-		centre: hedgeCentre,
+		centre: hedgeCentre, rounded,
 		half: [116, 106],
 		step: 0.25,
 		spread: 16,
@@ -996,7 +996,7 @@ export function buildDistance(scene, mats, { env = 1, slope = 1 } = {}) {
 	// Beyond the first ridge the valley rises in longer folds with less contrast.
 	// Let the peaks through in a few places, leaving the lower intervening saddles.
 	const ridgeFar = skylineBand(scene, mats.ridgeFar, "ridgeFarBand", {
-		centre: hedgeCentre,
+		centre: hedgeCentre, rounded,
 		half: [176, 164],
 		step: 0.50,
 		spread: 24,
@@ -1075,7 +1075,7 @@ export function buildDistance(scene, mats, { env = 1, slope = 1 } = {}) {
  * each crown the way a tree's head would take it: out here the pattern is not leaf, it is which part of
  * the ridge is in shade.
  */
-function skylineBand(scene, mat, name, { centre, half, step = 3, spread = 16, low = 24, high = 44, tile = 30, vTile = 0, base = -4, seed = 61, waves = [[46, 0.55, 0], [13, 0.28, 11], [4.5, 0.17, 23]], warp = 0, slopes = 0, haze = 0, tone = [0.62, 0.72] }) {
+function skylineBand(scene, mat, name, { centre, half, rounded, step = 3, spread = 16, low = 24, high = 44, tile = 30, vTile = 0, base = -4, seed = 61, waves = [[46, 0.55, 0], [13, 0.28, 11], [4.5, 0.17, 23]], warp = 0, slopes = 0, haze = 0, tone = [0.62, 0.72] }) {
 	const [cx, cz] = centre;
 	// How far up one repeat of the pattern reaches. Left alone it is the same as `tile`, which is right for
 	// a band whose pattern is as tall as it is wide, and wrong for one whose pattern is a strip of hillside
@@ -1098,8 +1098,17 @@ function skylineBand(scene, mat, name, { centre, half, step = 3, spread = 16, lo
 
 	const edge = walk.map((p) => {
 		const push = (groundNoise(p.x, p.z, 70, seed + 3) - 0.5) * 2 * spread + (groundNoise(p.x, p.z, 19, seed + 41) - 0.5) * 5;
-		const x = p.x + p.nx * push;
-		const z = p.z + p.nz * push;
+		let x = p.x + p.nx * push;
+		let z = p.z + p.nz * push;
+		if (rounded) {
+			// A push along a rectangle's normal jumps at each corner. Lay the
+			// same samples on a rounded contour and displace them radially.
+			const dx = p.x - cx;
+			const dz = p.z - cz;
+			const scale = ((dx / hx) ** 4 + (dz / hz) ** 4) ** -0.25 + push / Math.hypot(dx, dz);
+			x = cx + scale * dx;
+			z = cz + scale * dz;
+		}
 		// The height of the edge, as a weighted walk over the ring at three or four wavelengths. `waves`
 		// is [wavelength in metres, weight, seed offset] and its weights sum to about one, so `low` and
 		// `high` are metres and not fractions of a guess.
@@ -1163,6 +1172,11 @@ function skylineBand(scene, mat, name, { centre, half, step = 3, spread = 16, lo
 		indices.push(n, n + 2, n + 1, n + 1, n + 2, n + 3);
 		u += across * squeeze;
 	}
+	if (rounded) {
+		// Bring the last repeat back to the first at the join.
+		const fit = Math.round(u / tile) / (u / tile);
+		for (let index = 0; index < uvs.length; index += 2) uvs[index] *= fit;
+	}
 	const mesh = poly(scene, name, { positions, indices, uvs, mat });
 	// Which part of the ridge is stands of one kind of tree and which another: light and dark patches of
 	// thirty metres, eleven and four, multiplied in at the corners. A hundred metres out this is most of
@@ -1210,7 +1224,7 @@ function skylineBand(scene, mat, name, { centre, half, step = 3, spread = 16, lo
 	// It is a cheat and it is the right cheat: the geometry is a curtain, the shading is a hillside, and
 	// what the eye gets out of it — bright flanks where the low sun finds a shoulder, dark coombs where
 	// it does not — is what a ridge at that distance actually shows.
-	if (slopes > 0) {
+	if (slopes > 0 || rounded) {
 		const nrm = mesh.getVerticesData(VertexBuffer.NormalKind);
 		for (let i = 0; i < edge.length; i++) {
 			const a = edge[i];
@@ -1223,8 +1237,9 @@ function skylineBand(scene, mat, name, { centre, half, step = 3, spread = 16, lo
 			const tip = 0.42 + (groundNoise(wx, wz, 31, seed + 307) - 0.5) * 2 * slopes;
 			const o = i * 12;
 			// The face the geometry actually made, which is inward with the ring's own tilt in it.
-			let nx = nrm[o],
-				nz = nrm[o + 2];
+			// Keep the lighting continuous across the narrow vertical strips.
+			let nx = rounded ? cx - wx : nrm[o];
+			let nz = rounded ? cz - wz : nrm[o + 2];
 			const flat = Math.hypot(nx, nz) || 1;
 			nx /= flat;
 			nz /= flat;
@@ -1242,6 +1257,12 @@ function skylineBand(scene, mat, name, { centre, half, step = 3, spread = 16, lo
 				nrm[o + k * 3] = vx;
 				nrm[o + k * 3 + 1] = vy;
 				nrm[o + k * 3 + 2] = vz;
+			}
+		}
+		if (rounded) {
+			for (let index = 0; index < nrm.length; index += 12) {
+				const next = (index + 12) % nrm.length;
+				nrm.copyWithin(index + 6, next, next + 6);
 			}
 		}
 		mesh.setVerticesData(VertexBuffer.NormalKind, nrm, true);

@@ -30,6 +30,7 @@ import { buildFlashlight } from "./flashlight.js";
 import { buildMuseum } from "./museum.js";
 import { installWaterAlpha } from "./water.js";
 import { patchToneCurve } from "./tone.js";
+import { lightInAir } from "./air.js";
 import { tuneLeaves } from "./leaf-light.js";
 import { buildLampAir } from "./lamp-air.js";
 import { installOcclusion } from "./occlusion.js";
@@ -334,7 +335,13 @@ function boot() {
 	shadowMap.refreshRate = Math.max(0, Math.round(dial("shadowevery", still ? 0 : 2)));
 
 	const mats = createMaterials(scene);
-	if (isNewAir) tuneLeaves(mats);
+	if (isNewAir) {
+		tuneLeaves(mats);
+		// A sharp image of the setting sun on the glass can read as a
+		// glowing spot on the far wall. Broaden that reflection a little.
+		mats.glass.roughness = 0.145;
+		mats.glass.environmentIntensity = 0.21;
+	}
 
 	// The water's alpha follows the angle you look at it from, which is the one thing the library's
 	// transparent PBR cannot do and the one thing that says "water" and not "glass over a tank".
@@ -440,7 +447,7 @@ function boot() {
 	// The two far bands are lit by the sky's cube and by nothing else, and both of those levers are here so
 	// that `tools/ladder.js` can weigh them: `?ridgeenv=` scales the cube's share of the two materials and
 	// `?ridgeslope=` scales how far their faces are tipped into it. Both at 1 is what ships.
-	const distanceParts = buildDistance(scene, mats, { env: dial("ridgeenv", 1), slope: dial("ridgeslope", 1) });
+	const distanceParts = buildDistance(scene, mats, { rounded: isNewAir, env: dial("ridgeenv", 1), slope: dial("ridgeslope", 1) });
 	const villaParts = buildVilla(scene, mats, shadows);
 	window.addEventListener("keydown", event => {
 		if (event.code !== "KeyE" || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -1204,6 +1211,7 @@ function boot() {
 	// overnight gets its coin overnight, which is what a bird would have done.
 	let lastHour = dial("hour", 17.5);
 	const day = buildDayCycle(scene, {
+		newAir: isNewAir,
 		sky, light, hemi, bounce, mats,
 		// The dry surfaces' mirror and the paint paid back for it, handed to the day so they can fade out at
 		// night. `src/materials.js` says what the two numbers are for; `?dryshine=` and `?drylift=` weigh others.
@@ -1301,7 +1309,10 @@ function boot() {
 		onHour: (hour) => { if (plate) plate.textContent = `a Thai pool villa, ${hourWords(hour)}`; },
 	});
 	day.set(day.hour);
-
+	const air = isNewAir && !switches.has("nofog") ? lightInAir(scene, camera, shadows, day, {
+		strength: dial("mist", 1),
+		samples: Math.max(8, Math.min(64, Math.round(dial("airsamples", 32)))),
+	}) : null;
 	// The afternoon shower. It follows the visitor, dims the garden while it falls, and leaves a number behind
 	// for how wet the ground is: `?rain=1` rains now, `?rain=0` never, and nothing means an afternoon downfall.
 	rain = buildRain(scene, {
@@ -1480,6 +1491,7 @@ function boot() {
 		// else: it recomputes from the material's own base every time, so asking again cannot drift. Only when it
 		// has actually moved, which is a handful of times in a shower.
 		const wetNow = rain ? rain.wetness : 0;
+		if (air) air.update(still ? 0 : time, wetNow);
 		if (lampAir) lampAir.update(day.state.night, wetNow, still ? 0 : time);
 		if (Math.abs(wetNow - wetPainted) > 0.05) {
 			wetPainted = wetNow;
@@ -1564,7 +1576,7 @@ function boot() {
 	// visitor asks for it with `B`, which is long after this line runs, so a plain copy here would freeze the `null`
 	// of that moment and a tool would read "no Museum" forever — measured, a sweep of the keys pressed `B`, went down,
 	// and was told by `__villa.museum` that nothing had happened. A getter reads the live one.
-	window.__villa = { engine, scene, camera, mats, planting, fruit, visitor, sun, sunLight: light, hemi, bounce, ground, footing, walk, pipeline, tone, occlusion, rain, creatures, koi, shark, pond, pool, stream, duck, fireflies, day, sound, geckos, raven, gun, launcher, flashlight, get museum() { return museum; }, clouds };
+	window.__villa = { engine, scene, camera, mats, planting, fruit, visitor, sun, sunLight: light, hemi, bounce, ground, footing, walk, pipeline, tone, occlusion, air, rain, creatures, koi, shark, pond, pool, stream, duck, fireflies, day, sound, geckos, raven, gun, launcher, flashlight, get museum() { return museum; }, clouds };
 	// The two numbers a bite leaves, for the tools. Read them to see what the animal left behind; write them to
 	// pose a flinch, because a jolt that lasts a third of a second is not something a picture can wait for.
 	window.__villa.bite = {

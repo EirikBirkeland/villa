@@ -468,8 +468,10 @@ export function installOcclusion(scene, camera, settings = {}) {
 		if (s.head === 1) {
 			at = 0;
 		} else if (s.head !== 2) {
-			const tone = camera._postProcesses.findIndex((entry) => /image ?processing|tone/i.test(entry?.name || ""));
-			at = tone >= 0 ? tone : camera._postProcesses.length;
+			// Shade the surfaces before adding light in the air, including
+			// when a resize builds a fresh set of occlusion passes.
+			const next = camera._postProcesses.findIndex(entry => /gardenAir|image ?processing|tone/i.test(entry.name));
+			if (next >= 0) at = next;
 		}
 		for (let i = 0; i < passes.length; i++) camera.attachPostProcess(passes[i], at + i);
 	}
