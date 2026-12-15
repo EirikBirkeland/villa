@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.196.0 — 2026-12-16
+
+Walk straight up onto the veranda or the sala. Walk off an open edge and you drop to the ground.
+Both villa doors start open. Press E nearby to slide them shut or open from either side.
+The bench has a level stone landing, the banana baskets fill as you pick fruit, and the cheese boards now have Swiss cheese with holes, brie, blue cheese and grapes.
+Try compare.html?scene=entrance for the walk, or choose Cheese board, Garden bench or Banana basket.
+
 ## 0.195.0 — 2026-12-16
 
 The three teak sunbeds now have braced, slatted backs at different angles.

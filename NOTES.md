@@ -2,6 +2,12 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-16 — v0.196.0
+
+Walked from the veranda through the hall and down the rear steps. The 5090 views show the brass pulls and the garden beyond both openings. The shelf raven is in place. The store lantern now clears your head.
+tools/faceup.js checks 27 edge crossings both ways, doors and a walk through the house. tools/feet.js checks the furniture and thresholds.
+The four bench feet sit on stone and the Swiss wedge has hollow pockets on three faces. See pictures/compare196-*.png. The indoor chairs and sofa still look quite square up close.
+
 ## 2026-12-16 — v0.195.0
 
 From the side, the seat and back now meet cleanly. From behind, the stays rest on the rear crossbar.
