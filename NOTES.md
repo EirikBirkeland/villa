@@ -2,6 +2,12 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-16 — v0.198.0
+
+Checked the marigolds from above, from below and at dusk on the 5090. The stems meet the flower heads and the jar sits in shade at the foot. See pictures/final198-*.png.
+The rim used to cover the soil on the west deck. You can now see it darken as you water, and the leaves open from the stem as it grows. Checked planting, watering and picking in the browser.
+The wider garden still needs more varied tree outlines on the distant ridges.
+
 ## 2026-12-16 — v0.197.0
 
 The morning view now shows gaps in the bamboo in the light on the lawn. At dawn the mist stays low enough to see the villa beyond the koi pond.

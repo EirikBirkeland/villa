@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.198.0 — 2026-12-16
+
+The clay jar beside the sala now holds nine marigolds with branching stems, buds and ruffled petals.
+The four pots on the west deck grow the same flowers. Pick one and its petals keep their shape and colour in the dish.
+Open compare.html?scene=marigolds and press V for the old view.
+
 ## 0.197.0 — 2026-12-16
 
 Morning sunlight filters through the palms. Mist drifts over the koi pond at dawn and after rain.
