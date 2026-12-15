@@ -20,6 +20,8 @@ const rooms = {
 };
 const views = {
 	walk: ["Free walk", "hour=17.5"],
+	carp: ["Carp pond", "hour=15&rain=0&fly=1&view=-20.18,1.02,16.81,-3.084,0.51&fov=0.81"],
+	strider: ["Water strider", "hour=15&rain=0&skate=1&fly=1&view=-20.28,0.67,15.75,-3.0262,0.808&fov=0.685"],
 	...rooms,
 	...atmosphere,
 	midnight: ["Midnight", "hour=0&rain=0&view=-24,1.6,20,2.3962,-0.011&fov=0.9"],
@@ -59,6 +61,8 @@ const shelf = new URL(released ? "../" : "releases/", address);
 const baseline = new URL("v0.192.0/", shelf);
 const previousViews = {
 	...Object.fromEntries(Object.keys(rooms).map(key => [key, new URL("v0.201.0/", shelf)])),
+	carp: new URL("v0.202.1/", shelf),
+	strider: new URL("v0.202.1/", shelf),
 	shark: new URL("v0.200.0/", shelf),
 	midnight: new URL("v0.199.0/", shelf),
 	stream: new URL("v0.199.0/", shelf),

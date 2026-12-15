@@ -30,8 +30,8 @@ const height = Number(opt("height", 720));
 const wait = Number(opt("wait", 16000));
 const fov = opt("fov", "0.85");
 // The fish is frozen where it starts (`still=1`), which is no good for judging a fin that only shows when it
-// is swung over. `--phase` is the animal's own swim angle in radians, set after the build and applied with a
-// zero-length step: the tail goes wherever that phase puts it and stays there to be photographed.
+// is swung over. `--phase` is the animal's own swim angle in radians, set after the build and applied directly.
+// With the fish still, the tail goes wherever that phase puts it and stays there to be photographed.
 const phase = opt("phase", "");
 // `--live` lets the fish swim. `still=1` freezes every creature in the garden, which is the right thing for a
 // picture of a SHAPE and the wrong thing for a picture of a SWIM: a tail fin that only shows when it is
@@ -65,14 +65,10 @@ const report = await page.evaluate(({ which, off, round, up, bank, phase, live }
 	k.root.computeWorldMatrix(true);
 	if (phase !== "") {
 		k.phase = Number(phase);
-		v.koi.animate(0, 0);
+		k.pose(k);
 	}
 	k.root.computeWorldMatrix(true);
 	const V3 = BABYLON.Vector3;
-	// The fish's own ruler, for the table below: a unit vector along its back and the tail tip it is measured
-	// from, both in the world.
-	const fwdU = V3.Normalize(V3.TransformNormal(new V3(0, 0, 1), k.root.getWorldMatrix()));
-	const tail = k.rear ? k.rear.getAbsolutePosition() : k.root.getAbsolutePosition();
 	// Stand off the fish at the asked distance and bearing. Done as a function because in live mode it has to
 	// be done again every frame: the animal swims, turns and rolls, and an eye pinned in one place loses it
 	// inside a second.
@@ -100,51 +96,46 @@ const report = await page.evaluate(({ which, off, round, up, bank, phase, live }
 		};
 		window.__koiFollow = requestAnimationFrame(aim);
 	}
-	// What the fish is, and what each of its pieces is made of.
-	const meshes = k.root.getChildMeshes();
-	let tris = 0;
-	const parts = [];
-	for (const m of meshes) {
-		tris += (m.getIndices() ? m.getIndices().length : 0) / 3;
-		const box = m.getBoundingInfo().boundingBox;
-		// The world middle of the piece, NOT its origin: a fin built by `fin` sits at the origin of the node it
-		// hangs from and carries its shape in its own vertices, so the origin prints as the node and tells you
-		// nothing — which is exactly how a fin thirty centimetres behind the tail looked like a fin on it.
-		// `where` is the box middle and `at` is where it falls along the fish: 0 at the tail tip, 1 at the snout,
-		// and anything outside 0..1.3 is a piece floating in the water.
-		const c = V3.TransformCoordinates(box.center, m.getWorldMatrix());
-		const size = box.extendSize;
-		const at = V3.Dot(c.subtract(tail), fwdU) / k.long;
-		parts.push({
-			name: m.name.replace(`koi${which}`, ""),
-			mat: m.material ? m.material.name : "-",
-			where: [c.x, c.y, c.z].map((n) => n.toFixed(2)),
-			at: at.toFixed(2),
-			house: [size.x, size.y, size.z].map((n) => n.toFixed(3)),
-		});
-	}
-	// Where the three body lofts lie in the world, so a fin that has wandered off the animal can be caught.
-	let lo = null;
-	let hi = null;
-	for (const m of meshes.filter((m) => /Fore|Mid|Rear/.test(m.name))) {
-		const b = m.getBoundingInfo().boundingBox;
-		for (const c of [b.minimum, b.maximum]) {
-			const w = V3.TransformCoordinates(c, m.getWorldMatrix());
-			if (!lo) lo = w.clone();
-			if (!hi) hi = w.clone();
-			lo = V3.Minimize(lo, w);
-			hi = V3.Maximize(hi, w);
+	// Skin and fins deform in place. The box used by the renderer includes
+	// room for a full tail stroke, so measure the vertices of this pose.
+	const world = k.root.getWorldMatrix();
+	const bounds = (mesh, side = 0) => {
+		const vertices = mesh.getVerticesData("position");
+		let lo = new V3(Infinity, Infinity, Infinity);
+		let hi = lo.negate();
+		for (let i = 0; i < vertices.length; i += 3) {
+			if (side && vertices[i] * side < 0) continue;
+			const v = V3.FromArray(vertices, i);
+			lo.minimizeInPlace(v);
+			hi.maximizeInPlace(v);
 		}
-	}
-	// Where the marked pieces land on the picture, so a critic can go and read the actual pixels of an eye
-	// instead of guessing which bright blob is which.
+		return new BABYLON.BoundingInfo(lo, hi, world).boundingBox;
+	};
+	const body = bounds(k.body);
+	const lo = body.minimumWorld, hi = body.maximumWorld;
+	const tail = bounds(k.parts.TailFin).minimum.z;
+	let tris = 0;
+	const parts = k.root.getChildMeshes().map(m => {
+		tris += m.getTotalIndices() / 3;
+		const b = bounds(m);
+		return {
+			name: m.name.slice(k.root.name.length),
+			mat: m.material.name,
+			where: b.centerWorld.asArray().map(n => n.toFixed(2)),
+			at: ((b.center.z - tail) / k.long).toFixed(2),
+			house: b.extendSize.asArray().map(n => n.toFixed(3)),
+		};
+	});
 	const marks = [];
-	for (const m of meshes.filter((m) => /Eye|Mouth|Pec|Dorsal|Tail/.test(m.name))) {
-		const p = V3.Project(m.getAbsolutePosition(), BABYLON.Matrix.Identity(),
+	function mark(name, side = 0) {
+		const centre = bounds(k.parts[name], side).centerWorld;
+		const p = V3.Project(centre, BABYLON.Matrix.Identity(),
 			v.camera.getViewMatrix().multiply(v.camera.getProjectionMatrix()),
 			v.camera.viewport.toGlobal(v.engine.getRenderWidth(), v.engine.getRenderHeight()));
-		marks.push({ name: m.name.replace(`koi${which}`, ""), x: Math.round(p.x), y: Math.round(p.y) });
+		marks.push({ name: name + (side ? String(side) : ""), x: Math.round(p.x), y: Math.round(p.y) });
 	}
+	for (const name of ["Lips", "Dorsal", "TailFin"]) mark(name);
+	for (const side of [-1, 1]) mark("pupil", side);
 	return {
 		long: k.long, wide: k.wide, deep: k.deep, parts, tris, marks,
 		bodyLo: [lo.x, lo.y, lo.z].map((n) => n.toFixed(2)),

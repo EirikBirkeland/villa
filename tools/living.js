@@ -151,11 +151,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 	if (!thrown.at || thrown.left <= 0) {
 		fault(`K at the pond threw nothing: ${thrown.left} seconds of food at ${JSON.stringify(thrown.at)}`);
 	} else {
-		// What the mechanism actually promises (`src/koi.js`): while the food is live every fish re-aims at a spot
-		// within about half a metre of the crumbs, once a second or so, at its own slow speed. A fish starting at the
-		// far rim of a five-metre pond cannot get there inside the fourteen seconds the crumbs last, so "arrives" is
-		// the wrong rule — it faults a healthy shoal that happened to be on the wrong side. What has to be true is
-		// that the shoal closes on the crumbs and answers them at all.
+		// Once the first pellets are eaten the closest fish can already be
+		// leaving. Check actual bites as well as the school responding.
 		const watch = await page.evaluate(async (where) => {
 			const v = window.__villa;
 			const samples = [];
@@ -179,13 +176,14 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 				first: { mean: +first.mean.toFixed(2), nearest: +first.nearest.toFixed(2) },
 				last: { mean: +last.mean.toFixed(2), nearest: +last.nearest.toFixed(2) },
 				bestNearest: +Math.min(...samples.map((s) => s.nearest)).toFixed(2),
+				eaten: v.koi.food.eaten,
 				mostFeeding: Math.max(...samples.map((s) => s.feeding)),
 				frames: samples.length,
 			};
 		}, thrown.at);
-		say(`feeding: crumbs at (${thrown.at.x}, ${thrown.at.z}), ${thrown.left}s of interest in them; over twelve seconds the shoal of ${byPond.fish} came from ${watch.first.mean} m off on average to ${watch.last.mean}, the closest any fish got was ${watch.bestNearest} m (from ${watch.first.nearest}), and ${watch.mostFeeding} of them were in their feeding state at the busiest moment`);
+		say(`feeding: crumbs at (${thrown.at.x}, ${thrown.at.z}), ${thrown.left}s of interest in them; over twelve seconds the shoal of ${byPond.fish} came from ${watch.first.mean} m off on average to ${watch.last.mean}, ${watch.eaten} pellets eaten, the closest any fish got was ${watch.bestNearest} m (from ${watch.first.nearest}), and ${watch.mostFeeding} of them were in their feeding state at the busiest moment`);
 		if (watch.frames < 10) fault(`only ${watch.frames} readings of the shoal in twelve seconds — nothing was really weighed`);
-		if (watch.bestNearest > watch.first.nearest - 0.4) fault(`no fish came for the crumbs: the nearest was ${watch.first.nearest} m off when they landed and got no closer than ${watch.bestNearest} m`);
+		if (!watch.eaten) fault("no carp reached the surface to eat a pellet");
 		if (watch.mostFeeding < Math.max(1, Math.ceil(byPond.fish / 2))) fault(`the shoal did not answer the crumbs: ${watch.mostFeeding} of ${byPond.fish} fish were in their feeding state at the busiest moment`);
 	}
 

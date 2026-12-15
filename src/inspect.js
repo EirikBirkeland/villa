@@ -9,6 +9,7 @@
 // WHAT IS ON IT
 //   ?obj=gecko        what the Villa builds — `src/gecko.js`'s own body builder, the same function, so what is
 //                     on the bench is what walks the walls. `OBJECTS` below is the list; the console prints it.
+//   ?obj=koi&fish=1   choose one of the four carp. Pause the fins with spin=0.
 //   ?obj=shark        the swimming blacktip reef shark. Hold a pose with ?spin=0&phase=1.2&open=0.6.
 //   ?obj=roach        the live cockroach. ?obj=roachvilla shows the original in the same light.
 //   ?model=models/x.glb
@@ -47,6 +48,8 @@ import { buildGeckoBody } from "./gecko.js";
 import { makeCat } from "./cat.js";
 import { pose as catPose } from "../models/cat-propworkbench.js";
 import { makeFrog, makeTurtle, joinParts, makeCockroach } from "./creatures.js";
+import { makeCarp } from "./carp.js";
+import { koiSpecs } from "./koi.js";
 import { buildShark } from "./shark.js";
 import { buildBird } from "./raven.js";
 import { buildRavenStone } from "./raven-stone.js";
@@ -94,6 +97,21 @@ const num = (name, at) => {
 // What can be stood on the bench. Add to this list and it can be looked at; each builder gets the materials,
 // the real length in metres and a parent node, and it is put down with its belly on the plinth's top.
 const OBJECTS = {
+	koi: (scene, mats, long, parent) => {
+		const carp = makeCarp(scene, { ...koiSpecs[fishIndex], long }, fishIndex + 1);
+		carp.root.parent = parent;
+		carp.root.position.y = long * 0.22;
+		let time = 0;
+		const phase = num("phase", 0);
+		const open = num("open", -1);
+		function swim(delta) {
+			time += delta;
+			const gulp = open < 0 ? 0.9 * Math.max(0, Math.cos(time * 1.47 - 3)) ** 32 : Math.min(open, 1);
+			carp.pose({ phase: phase + time * 5.7, beat: 0.57, bend: 0, breath: time * 4.8, gulp });
+		}
+		swim(0);
+		return { root: carp.root, carp, swim };
+	},
 	shark: (scene, mats, long, parent) => {
 		const swimmer = buildShark(scene, mats, { x0: -4, x1: 4, z0: -3, z1: 3, waterY: 0, floorY: -1.5 });
 		const { root } = swimmer.shark;
@@ -174,9 +192,12 @@ const OBJECTS = {
 
 const WANT = (query.get("obj") || "gecko").toLowerCase();
 const inspectingShark = WANT === "shark";
+const fishIndex = Math.max(0, Math.min(koiSpecs.length - 1, Math.round(num("fish", 1)) - 1));
+const swimming = inspectingShark || WANT === "koi";
 const inspectingRoach = WANT === "roach" || WANT === "roachvilla";
 const inspectingRaven = ["raven", "ravenastra", "ravenfable"].includes(WANT);
 const defaults = {
+	koi: { cm: koiSpecs[fishIndex].long * 100, el: 0.29, az: 0.34 },
 	shark: { cm: 148, el: 0.12, az: 0.36 },
 	roach: { cm: 14, el: 0.65, az: 0.55 },
 	cat: { cm: 34, el: 0.22, az: 1.1 },
@@ -185,7 +206,7 @@ const defaults = {
 const subject = inspectingRaven ? "raven" : inspectingRoach ? "roach" : WANT;
 const start = defaults[subject] || { cm: 15, el: -0.18, az: 0.55 };
 const CM = num("cm", start.cm);
-const HOUR = num("hour", inspectingRaven || inspectingShark ? 15 : 18.6);
+const HOUR = num("hour", inspectingRaven || swimming ? 15 : 18.6);
 const engine = new Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true, antialias: true });
 const scene = new Scene(engine);
 engine.enableSmoothFrameRate = true;
@@ -322,7 +343,7 @@ const plinth = box(scene, "plinth", {
 plinth.receiveShadows = true;
 const floor = plane(scene, "benchFloor", { width: 12, height: 12, py: -PLINTH.y, rx: Math.PI / 2, mat: benchFloor, bothSides: true });
 floor.receiveShadows = true;
-if (inspectingShark) {
+if (swimming) {
 	// Leave a clear view up into the mouth when the camera swings underneath.
 	floor.setEnabled(false);
 	dome.setEnabled(false);
@@ -459,7 +480,7 @@ if (has("lamp") || day.night > 0.5) {
 // ---- putting the eye where the thing is -----------------------------------------------------
 /** Put the eye back where the address bar asked for, centred on what is on the plinth. */
 function frame() {
-	if (inspectingShark) turn.rotation.y = 0;
+	if (swimming) turn.rotation.y = 0;
 	// The world matrices have not been worked out yet the first time this runs — nothing has been drawn — so do
 	// it by hand, or the bounds come back as whatever the meshes carried before they were placed and the eye
 	// frames a goose egg.
@@ -472,9 +493,9 @@ function frame() {
 	camera.setTarget(target);
 	// An address-bar distance is taken literally; without one the thing is framed at about twice its own size.
 	camera.radius = query.has("dist") ? START.dist : Math.max(0.06, span * (inspectingRaven ? 1.38 : 1.9));
-	if (inspectingShark && !has("wall")) {
+	if (swimming && !has("wall")) {
 		// A moving tail should never pull the centre of the view along with it.
-		camera.setTarget(new Vector3(0, 0.30 * CM / 148, 0));
+		camera.setTarget(new Vector3(0, WANT === "koi" ? CM * 0.0022 : 0.30 * CM / 148, 0));
 		if (!query.has("dist")) {
 			const aspect = Math.min(1.55, engine.getAspectRatio(camera));
 			const halfAngle = Math.atan(aspect * Math.tan(camera.fov / 2));
@@ -490,7 +511,7 @@ frame();
 const speed = num("spin", 14);
 let spinning = speed;
 let wire = has("wire");
-let gridOn = num("grid", inspectingShark ? 0 : 1) > 0;
+let gridOn = num("grid", swimming ? 0 : 1) > 0;
 let nightNow = HOUR >= 19.2 || HOUR < 5.6;
 plinth.setEnabled(gridOn && !has("wall"));
 
@@ -533,7 +554,8 @@ function setHour(hour) {
 	skyMat.turbidity = s.turb;
 	skyMat.sunPosition = dir.scale(skyMat.distance);
 	if (lamp) lamp.intensity = (nightNow ? num("lamp", 1.2) : num("lamp", 0.25));
-	const name = inspectingShark ? "blacktip reef shark" : WANT;
+	const names = ["Kohaku", "Lacery", "Gold", "Pearl"];
+	const name = inspectingShark ? "blacktip reef shark" : WANT === "koi" ? names[fishIndex] + " koi" : WANT;
 	nameLine.textContent = `${name} · ${CM} cm · ${hour.toFixed(1)} h`;
 }
 setHour(HOUR);
@@ -563,7 +585,7 @@ engine.runRenderLoop(() => {
 	const delta = engine.getDeltaTime() / 1000;
 	if (spinning) {
 		turn.rotation.y += (spinning * Math.PI / 180) * delta;
-		if (inspectingShark) things[0].built.swim(delta);
+		if (swimming) things[0].built.swim(delta);
 	}
 	scene.render();
 });
