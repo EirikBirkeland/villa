@@ -1074,13 +1074,14 @@ function boot() {
 	// and the answer to the master's "discoverable, not obvious". One is on the west wall between the shuttered
 	// windows for whoever walks the west path, and one on the east wall over the store room's end.
 	let geckos = null;
-	if (dial("gecko", 1) > 0 && sound) {		geckos = buildGeckos(scene, mats, {
+	if (dial("gecko", 1) > 0 && sound) {
+		geckos = buildGeckos(scene, mats, {
 			sound,
 			spots: [
-				{ x: -2.95, y: 2.42, z: -3.9, face: [0, 0, 1], seed: 11 },
-				{ x: 4.25, y: 1.6, z: -3.9, face: [0, 0, 1], seed: 23 },
-				{ x: -7.05, y: 1.95, z: -6.3, face: [-1, 0, 0], seed: 37 },
-				{ x: 7.05, y: 2.12, z: -6.9, face: [1, 0, 0], seed: 53 },
+				{ x: -2.95, y: 2.42, z: -3.9194, face: [0, 0, 1], seed: 11 },
+				{ x: 4.25, y: 1.6, z: -3.9194, face: [0, 0, 1], seed: 23 },
+				{ x: -6.8806, y: 1.95, z: -6.3, face: [-1, 0, 0], seed: 37 },
+				{ x: 7.0256, y: 2.12, z: -6.7, face: [1, 0, 0], seed: 53 },
 			],
 		});
 	}
