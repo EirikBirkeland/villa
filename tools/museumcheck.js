@@ -75,8 +75,6 @@ const hold = async (key, ms) => {
 
 const first = await state();
 const HALL = await page.evaluate(() => window.__villa.museum.hall);
-// One of the cases, so the collision test walks at a thing that is really there.
-const CASE = await page.evaluate(() => window.__villa.museum.blocks[0]);
 say(`arrived at (${first.x}, ${first.y}, ${first.z}), inside: ${first.inside}`);
 if (!first.inside) faults.push("the visitor did not arrive inside the hall");
 if (Math.abs(first.y - (HALL.floorY + 1.6)) > 0.25) faults.push(`the arrival floor is ${first.y}, want about ${(HALL.floorY + 1.6).toFixed(2)}`);
@@ -113,12 +111,31 @@ await page.keyboard.press("b");
 await new Promise((r) => setTimeout(r, 900));
 const down = await state();
 if (!down.inside) faults.push("the second B did not bring the visitor down again");
+if (Math.abs(down.y - HALL.floorY - 1.6) > 0.02) faults.push(`B left the visitor above or below the gallery floor at y=${down.y}`);
 say(`after B again: (${down.x}, ${down.y}, ${down.z}), inside: ${down.inside}`);
 await page.keyboard.press("r");
 await new Promise((r) => setTimeout(r, 200));
 const reset = await state();
 if (reset.inside) faults.push("R left the visitor in the Museum, and the start is upstairs");
 say(`after R: (${reset.x}, ${reset.y}, ${reset.z}), inside: ${reset.inside}`);
+
+// Enter from flight and verify both the floor and the exact flight altitude on return.
+const roundTrip = await page.evaluate(() => {
+	const { camera, walk, museum } = __villa;
+	walk.fly(true);
+	camera.position.y = 8.4;
+	museum.toggle();
+	const arrivalY = camera.position.y;
+	museum.toggle();
+	const height = camera.position.y;
+	const flying = walk.flying();
+	walk.fly(false);
+	walk.settle();
+	return { arrivalY, height, flying };
+});
+if (Math.abs(roundTrip.arrivalY - HALL.floorY - 1.6) > 0.02 || !roundTrip.flying || Math.abs(roundTrip.height - 8.4) > 0.01) {
+	faults.push("Entering the museum from flight lost the floor or the return altitude");
+}
 
 // 4. Every plate must look out into the hall and not at the thing it names. A card is drawn on one face, so a
 // card turned the wrong way is a blank sheet of bronze, and the eye misses it in a crowded picture. This

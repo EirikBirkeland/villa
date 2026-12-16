@@ -114,7 +114,7 @@ function boot() {
 	//                          of these that is written wins over the day's table (see `locks` below), or a
 	//                          tool that weighs a lamp by switching it off would be weighing the table
 	//   ?room=20                 the lamps inside the house, seen through the front glass
-	//   ?hall=1.15               the six lamps of the Museum, all together (see src/museum.js); 1 is what ships
+	//   ?hall=1.15               the lamps of the Museum, all together (see src/museum.js); 1 is what ships
 	//   ?lantern=60              the lamp hanging in the sala (see src/villa.js); 0 puts it out
 	//   ?back=2                  the two lanterns on the back wall, as a fraction of their flame; 0 puts them out
 	//                            (they are the only light on that wall, and the dial its black is weighed with)
@@ -1132,14 +1132,8 @@ function boot() {
 		window.addEventListener("keyup", (event) => flashHeld.delete("KeyF"));
 		window.addEventListener("blur", () => flashHeld.clear());
 	}
-	// The Museum (`src/museum.js`): a hall of cases under the east lawn, with one of every animal in this
-	// garden in it, reached by `B` and by nothing else. It is built the first time the key is pressed and not
-	// before, because it is four hundred and sixty meshes, nine more animals and eleven text plates that a
-	// visitor who never goes downstairs never sees — measured, the hall cost 83 ms of the boot and most of
-	// that was spent while the visitor was still standing in the garden. It is still built after the pool's
-	// mirror cube has been filled and after every lamp above ground exists, which is where it stood before;
-	// the only thing that has changed is WHEN. `?museum=0` leaves it out of the build, for a page that wants
-	// the garden and nothing else; `?down=1` builds it at once, which is how a picture of it is taken.
+	// Build the collection on first entry, after the villa lighting and
+	// pool reflections are in place. A garden-only visit skips it entirely.
 	if (dial("museum", 1) > 0) {
 		const raiseTheHall = () => museum || (museum = buildMuseum(scene, mats, { camera, walk, sound, birdBuilder }));
 		if (switches.has("down")) raiseTheHall().toggle();
@@ -1658,7 +1652,7 @@ function setupWalking(ground, { wantLock, hourOf, splash }) {
 		hour >= 19.5 || hour < 4.5 ? "at night" : hour < 6.5 ? "at dawn" : hour < 11 ? "in the morning" : hour < 13 ? "around midday" : hour < 17 ? "in the afternoon" : "at dusk";
 	const setNote = () => {
 		if (!note) return;
-		const text = flying ? FLOWN_NOTE : `${WALKED_NOTE}, ${timeWords(hourOf())}`;
+		const text = museum && museum.inside() ? "the natural history gallery" : flying ? FLOWN_NOTE : `${WALKED_NOTE}, ${timeWords(hourOf())}`;
 		// Written only when it differs: this is called every frame now, and replacing a text node the same size as the
 		// last one costs layout for nothing.
 		if (note.textContent !== text) note.textContent = text;
