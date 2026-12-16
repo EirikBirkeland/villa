@@ -47,6 +47,64 @@ class Planting {
 		}
 	}
 
+	gingerLeaf(base, angle, reach, rise, arch, width, tint, twist) {
+		const {sin, PI} = Math;
+		const veins = [-1, -0.78, -0.46, -0.14, -0.025, 0, 0.025, 0.14, 0.46, 0.78, 1];
+		const stride = veins.length;
+		for (let row = 0; row <= 32; row++) {
+			const t = row / 32;
+			const middle = around(base, angle, t * reach, t * (rise + 4 * arch * (1 - t)));
+			const half = width * (0.012 + sin(PI * t) ** 0.79);
+			const first = this.positions.length / 3;
+			veins.forEach((u, col) => {
+				const edge = Math.abs(u);
+				const wave = 0.048 * sin(34 * t + 4 * u + angle) * edge ** 3;
+				const fold = 0.24 * sin(edge * PI) - 0.19 * edge + twist * t * u;
+				const rib = edge < 0.03;
+				const point = around(middle, angle + PI / 2, half * u, half * (fold + wave + (u === 0 ? 0.04 : 0)));
+				const light = (0.51 + 0.49 * Math.sqrt(t)) * (rib ? 1.4 : 1 - 0.17 * edge);
+				this.point(point, t, 0.5 + 0.49 * u, rib ? [1.42,1.05,0.63] : tint, light);
+				if (!row || col === 0) return;
+				const a = first + col;
+				this.indices.push(a-stride-1,a-1,a, a-stride-1,a,a-stride);
+			});
+		}
+	}
+
+	// Each bract wraps around the cone, then opens out at the lip.
+	// Older outer bracts curl further and shade the base of the next whorl.
+	gingerSpike(base, az, size) {
+		const { sin, cos, PI } = Math;
+		for (let layer = 0; layer < 42; layer++) {
+			const age = 1 - layer / 42;
+			const angle = az + layer * turn;
+			const heart = around(base, az, size * 0.034 * (1 - age) ** 2, size * 0.138 * (1 - age));
+			const scale = size * (0.45 + 0.55 * Math.sqrt(age));
+			const flush = 0.5 + 0.5 * sin(layer * 13.7);
+			for (let row = 0; row <= 9; row++) {
+				const t = row / 9;
+				const spread = 0.036 * Math.sin(PI * (0.14 + 0.86 * t)) ** 0.62;
+				const reach = 0.034 * sin(t * 2.2) + 0.006 * t ** 5 + age ** 3 * 0.035 * t ** 4;
+				const start = this.positions.length / 3;
+				for (let col = -4; col <= 4; col++) {
+					const u = col / 4;
+					const rim = Math.abs(u) ** 4;
+					const lift = t * (0.068 - 0.029 * age ** 4 * t * t) + spread * 0.24 * u * u;
+					const fold = spread * (0.46 * u * u + 0.045 * cos(PI * u * 3));
+					const front = around(heart, angle, scale * (reach - fold), lift * scale);
+					const point = around(front, angle + PI / 2, scale * u * spread, 0);
+					const blush = t ** 4 + rim * 0.38;
+					const color = [0.68 + flush * 0.36, 0.028 + blush * 0.43, 0.032 + blush * 0.095];
+					this.point(point, u, t, color, 0.26 + 0.74 * t);
+					if (row && col < 4) {
+						const a = start + col + 4;
+						this.indices.push(a-9,a,a+1, a-9,a+1,a-8);
+					}
+				}
+			}
+		}
+	}
+
 	stem(path, radius, tint) {
 		const sides = 6;
 		path.forEach((centre, row) => {
@@ -132,20 +190,17 @@ export function plantUnderstory(scene, mats) {
 			const root = around(p, az, rand() * 0.11 * size, 0);
 			const neck = around(root, az, run * 0.28, h * 0.46);
 			stems.stem([root, neck], size * 0.01, tint);
-			foliage.blade(neck, az, run * 0.72, h * 0.54, size * (0.07 + age * 0.18),
-				(0.065 + rand() * 0.06) * size, tint, 8, rand() - 0.5);
+			const width = (0.054 + rand() * 0.038) * size;
+			const blade = [neck, az, run * 0.72, h * 0.54, size * (0.07 + age * 0.18), width, tint];
+			if (flowers) foliage.gingerLeaf(...blade, rand() - 0.5);
+			else foliage.blade(...blade, 8, rand() - 0.5);
 		}
 		for (let i = 0; i < flowers; i++) {
 			const az = phase + i * turn;
-			const tip = around(p, az, size * (0.22 + rand() * 0.25), size * (0.58 + 0.31 * rand()));
-			stems.stem([p, around(tip, az, 0, size * 0.13)], 0.008 * size, [0.7, 0.55, 0.42]);
-			for (let petal = 0; petal < 13; petal++) {
-				const angle = az + petal * turn;
-				const t = petal / 13;
-				const bud = around(tip, angle, 0, size * t * 0.13);
-				const tint = [1.15, 0.04 + t * 0.42, 0.1];
-				blossoms.blade(bud, angle, size * (0.06 - t * 0.048), 0.078 * size, -0.011 * size, size * 0.032, tint, 4);
-			}
+			const tip = around(p, az, size * (0.22 + rand() * 0.25), size * (0.74 + 0.21 * rand()));
+			const neck = around(p, az, size * (0.15 + 0.035 * i), size * 0.46);
+			stems.stem([p, neck, tip, around(tip, az, size * 0.031, size * 0.132)], 0.012 * size, [0.9, 0.79, 0.47]);
+			blossoms.gingerSpike(tip, az, size);
 		}
 	}
 
@@ -189,7 +244,7 @@ export function plantUnderstory(scene, mats) {
 	const groups = [
 		[-23.7, 13.9, 1.2], [-22.7, 11.1, 1.8], [-21.6, 12.15, 1.05],
 		[-17.1, 12.2, 1.7], [-16.2, 11.7, 1.25], [-16.6, 8.6, 2],
-		[-16.7, 15.1, 0.85], [-17.6, 17.2, 0.7], [-24.9, 16.5, 1.3],
+		[-16.65, 15.96, 0.85], [-17.6, 17.2, 0.7], [-24.9, 16.5, 1.3],
 		[-14.6, 3.7, 1.1], [-15.9, 1, 1.45], [-13, -16, 1.5],
 		[-10.5, 17.2, 1.2], [8.8, 17.8, 1.45], [15.8, 8.5, 1.5], [14.1, -4.3, 1.2],
 		[-6.8, 3, 0.9], [6.8, 2.75, 0.84],
@@ -227,7 +282,7 @@ export function plantUnderstory(scene, mats) {
 	for (const bed of beds.values()) {
 		meshes.push(bed.foliage.mesh(scene, "gingerLeaves", mats.bananaLeaf));
 		if (bed.stems.positions.length) meshes.push(bed.stems.mesh(scene, "gingerStems", mats.stalk));
-		if (bed.blossoms.positions.length) meshes.push(bed.blossoms.mesh(scene, "gingerFlowers", mats.marigold));
+		if (bed.blossoms.positions.length) meshes.push(bed.blossoms.mesh(scene, "gingerFlowers", mats.gingerBloom));
 	}
 	meshes.push(...hedgeBorder(scene, mats, rand));
 	return meshes;

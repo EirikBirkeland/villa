@@ -1,3 +1,5 @@
+import { roofPavilion } from "./roof-pavilion.js";
+import { tileRoof } from "./roof-tiles.js";
 // The house: a low pavilion of pale plaster and teak behind the pool, with a big tiled roof
 // that hangs out over the terrace, and a front of glass.
 
@@ -526,42 +528,19 @@ export function buildVilla(scene, mats, shadows) {
 
 	// ---- the roof ---------------------------------------------------------
 	const eave = 4.2;
-	const ridge = 6.75;
-	const roof = hipRoof(scene, "roof", { x0: -8.8, x1: 8.8, z0: -13.4, z1: -2.2, yBase: eave, yTop: ridge, ridgeHalf: 3.5, mat: mats.roof });
+	const ridge = 6.02;
+	const roof = hipRoof(scene, "roof", { x0: -8.8, x1: 8.8, z0: -13.4, z1: -2.2, yBase: eave, yTop: ridge, ridgeHalf: 3.5, mat: mats.roofBronze });
 	roof.receiveShadows = true;
 	add(roof);
 
-	// The boards along the eaves and along the ridge. The ridge wears the roof's own tiles, not the
-	// dark plaster it used to wear: a hip roof's ridge is a run of half tiles, and the plaster read
-	// (180,138,93) in the sun — pale sand laid along the top of orange tiles.
-	//
-	// It used to be a box 7.5 m long, 0.42 deep and 0.22 tall, and a box is a plank: measured at 14 m
-	// off (`pictures/s59-ridge-before.png`) it came out (247,115,85) L141 while the tiles at its foot
-	// were (85,35,16) L44, so the brightest thing on the roof was a salmon board with a black line
-	// under it where it shadowed the slope, and it hung 0.25 m past the end of the ridge at both ends.
-	// A box's faces also carry the pattern wrong: 11.2 m of the tile canvas smeared across 0.42 m of
-	// box is no pattern at all, only the canvas's average colour, which is why it blew out.
-	//
-	// So it is a low crest now, built by the same `hipRoof` as the roof it caps: four shallow faces at
-	// about 46 degrees and a ridge of its own, 0.72 m across and standing 0.12 m proud of the roof —
-	// the shape a row of curved pan tiles makes. Its ends are hips that land on the roof's own hips,
-	// so nothing hangs in the air, and its own light and shade are the roof's: one face catches the
-	// south sun, the other falls away dark, and there is no flat top drinking the whole sky.
-	//
-	// The tiles are sized from the ground up, not from the mesh: the roof maps 17.6 m onto one repeat
-	// of the pattern in x and 11.2 m in z (times the material's own 5), and `groundUVs` lays the crest
-	// on that same world grid, so a tile is 0.28 m across on the crest as it is on the slope.
-	const ridgeCap = hipRoof(scene, "ridgeCap", {
-		x0: -3.5, x1: 3.5, z0: -8.16, z1: -7.44, yBase: ridge - 0.25, yTop: ridge + 0.12, ridgeHalf: 3.14, mat: mats.roof,
-	});
-	groundUVs(ridgeCap, [17.6, 11.2]);
-	ridgeCap.receiveShadows = true;
+	const tiles = tileRoof(scene, mats, "villa", 0, -7.8, 8.8, 5.6, eave, ridge, 3.5, { stop: 0.51 });
+	tiles.push(...roofPavilion(scene, mats));
+	add(...tiles);
 	const fascia = [
-		box(scene, "fasciaSouth", { x: 17.9, y: 0.3, z: 0.18, px: 0, py: eave - 0.1, pz: -2.24, mat: mats.plaster }),
-		box(scene, "fasciaNorth", { x: 17.9, y: 0.3, z: 0.18, px: 0, py: eave - 0.1, pz: -13.36, mat: mats.plaster }),
-		box(scene, "fasciaWest", { x: 0.18, y: 0.3, z: 11.1, px: -8.76, py: eave - 0.1, pz: -7.8, mat: mats.plaster }),
-		box(scene, "fasciaEast", { x: 0.18, y: 0.3, z: 11.1, px: 8.76, py: eave - 0.1, pz: -7.8, mat: mats.plaster }),
-		ridgeCap,
+		box(scene, "fasciaSouth", { x: 17.9, y: 0.3, z: 0.18, px: 0, py: eave - 0.1, pz: -2.24, mat: mats.beam }),
+		box(scene, "fasciaNorth", { x: 17.9, y: 0.3, z: 0.18, px: 0, py: eave - 0.1, pz: -13.36, mat: mats.beam }),
+		box(scene, "fasciaWest", { x: 0.18, y: 0.3, z: 11.1, px: -8.76, py: eave - 0.1, pz: -7.8, mat: mats.beam }),
+		box(scene, "fasciaEast", { x: 0.18, y: 0.3, z: 11.1, px: 8.76, py: eave - 0.1, pz: -7.8, mat: mats.beam }),
 	];
 	add(...fascia);
 
@@ -575,15 +554,28 @@ export function buildVilla(scene, mats, shadows) {
 	soffit.applyFog = true;
 	add(soffit);
 
-	// Posts holding up the roof over the terrace. They stand under the eave, in the line of the side
-	// walls: four posts out at the front edge of the deck held up nothing at all, since the roof ends
-	// 2.65 m behind them, and a row of posts carrying the sky reads as broken geometry from the side.
-	// The tops reach 4.3 so they meet the slope of the roof and not the air under it.
+	// The front beam sits under the drip edge. The brackets and their
+	// brass collars are above head height, outside the walking geometry.
 	const posts = [];
+	const joinery = [
+		box(scene, "terraceLintel", { x: 17.42, y: 0.19, z: 0.39, px: 0, py: eave - 0.374, pz: -2.19, mat: mats.beam }),
+	];
 	for (const px of [-6.85, -2.2, 2.2, 6.85]) {
-		posts.push(box(scene, `post${px}`, { x: 0.3, y: eave - 0.4, z: 0.3, px, py: 0.5 + (eave - 0.4) / 2, pz: -2.05, mat: mats.teakWall }));
+		const height = eave - 0.93;
+		posts.push(box(scene, `post${px}`, { x: 0.3, y: height, z: 0.3, px, py: 0.5 + height / 2, pz: -2.05, mat: mats.teakWall }));
 		posts.push(box(scene, `postFoot${px}`, { x: 0.46, y: 0.16, z: 0.46, px, py: 0.58, pz: -2.05, mat: mats.stone }));
+		for (const [drop, size, depth, mat] of [
+			[0.485,0.53,0.088,mats.beam], [0.54,0.46,0.024,mats.roofGold],
+			[0.598,0.4,0.095,mats.roofBronze], [0.66,0.36,0.026,mats.roofGold],
+		]) {
+			joinery.push(box(scene, "postCapital", { x: size, y: depth, z: size, px, py: eave - drop, pz: -2.05, mat }));
+		}
+		for (const sign of [-1,1]) {
+			joinery.push(box(scene,"teakBrace", { x: 0.84, y: 0.11, z: 0.15,
+				px: px + sign*0.441, py: eave - 0.696, pz: -2.104, rz: sign*0.67, mat: mats.beam }));
+		}
 	}
+	add(...joinery);
 	posts.forEach((p) => (p.checkCollisions = true));
 	add(...posts);
 
@@ -617,7 +609,7 @@ export function buildVilla(scene, mats, shadows) {
 	const salaRidgeY = 5.75;
 	const salaRoof = hipRoof(scene, "salaRoof", {
 		x0: salaX - 3.7, x1: salaX + 3.7, z0: salaZ - 3.7, z1: salaZ + 3.7,
-		yBase: salaEave, yTop: salaRidgeY, ridgeHalf: 0.9, mat: mats.roof, uvScale: 1.97,
+		yBase: salaEave, yTop: salaRidgeY, ridgeHalf: 0.9, mat: mats.roofBronze, uvScale: 1.97,
 		thickness: 0.14, underMat: mats.soffit,
 	});
 	salaRoof.underside.receiveShadows = true;
@@ -657,15 +649,7 @@ export function buildVilla(scene, mats, shadows) {
 	for (const dx of [-salaPlateReach, salaPlateReach]) {
 		salaPlate.push(box(scene, "salaPlateHip", { x: 0.14, y: 0.16, z: 7.06, px: salaX + dx, py: salaCeil - 0.08, pz: salaZ, mat: mats.beam }));
 	}
-	// The sala's ridge, the same crest on a smaller roof: 0.6 m across, 0.1 m proud, its hips landing
-	// on the sala roof's own hips. Its slope is laid on the same ground grid as the roof it sits on —
-	// 3.75 m to a pattern repeat, which is a tile of 0.75 m — so a tile on the crest is the size of a
-	// tile on the slope.
-	const salaRidge = hipRoof(scene, "salaRidge", {
-		x0: salaX - 0.9, x1: salaX + 0.9, z0: salaZ - 0.3, z1: salaZ + 0.3, yBase: salaRidgeY - 0.3, yTop: salaRidgeY + 0.1, ridgeHalf: 0.6, mat: mats.roof,
-	});
-	groundUVs(salaRidge, [3.75, 3.75]);
-	salaRidge.receiveShadows = true;
+	const salaTiles = tileRoof(scene, mats, "sala", salaX, salaZ, 3.7, 3.7, salaEave, salaRidgeY, 0.9);
 
 	// ---- what holds the ceiling up, and what hangs from it -----------------
 	//
@@ -727,7 +711,7 @@ export function buildVilla(scene, mats, shadows) {
 	salaLamp.baseIntensity = 60;
 	scene.nightLamps = (scene.nightLamps || []).concat([salaLamp]);
 
-	add(salaBase, salaFloor, ...salaPosts, salaRoof, salaRoof.underside, salaSoffit, ...salaFascia, ...salaPlate, salaRidge, ...salaBeams, ...salaLantern);
+	add(salaBase, salaFloor, ...salaPosts, salaRoof, salaRoof.underside, salaSoffit, ...salaFascia, ...salaPlate, ...salaTiles, ...salaBeams, ...salaLantern);
 
 	// Three shallow rises on the west side. The edges between the posts are open.
 	const salaSteps = [
@@ -750,8 +734,11 @@ export function buildVilla(scene, mats, shadows) {
 		storePlinth,
 		...storeShell,
 		roof,
+		...tiles,
+		...salaTiles,
 		...fascia,
 		...posts,
+		...joinery,
 		salaBase,
 		salaFloor,
 		...salaPosts,

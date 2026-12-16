@@ -1,7 +1,15 @@
+import { ixora } from "./ixora.js";
+import { plantBorders } from "./borders.js";
+import { gardenWalk, onWalk } from "./garden-walk.js";
+import { dressRock } from "./river-rock.js";
 // The garden: coconut palms, shrubs, banana plants, pots, and the lamps and string
 // lights that come on as the sun goes.
 
 import { box, cylinder, plane, sphere, poly, revolve, blocker, patternMetres, crumple, fracture, facet, shearTop, skinTint, massTint, skinAnchors } from "./mesh.js";
+import { growGrove } from "./grove.js";
+import { growGrass } from "./turf.js";
+import { makePalm } from "./palms.js";
+export { makePalm };
 import { gardenLantern } from "./garden-lantern.js";
 import { makeGround } from "./ground.js";
 import { courtBeds, bedTop, courtEdge } from "./court.js";
@@ -32,267 +40,6 @@ const LAMP_POST_FLAME = (() => {
 	const n = asked === null ? 12 : Number(asked);
 	return Number.isFinite(n) && n >= 0 ? n : 12;
 })();
-
-/**
- * One coconut palm: a trunk that leans as it rises, a crown of fronds, and a few nuts.
- * The parts are merged into two meshes, so a palm costs the browser two draws.
- * Exported, because the far palms out on the horizon are the same tree at a bigger scale and
- * there is no reason for two ideas of what a coconut palm's head looks like.
- */
-export function makePalm(scene, mats, { x, z, height = 6.5, lean = 0.5, twist = 0, seed = 1, scale = 1, nuts = 3, foot = true, frondsNear = 13, stationsNear = 16, segmentsNear = 2 }) {
-	const rand = randomGenerator(seed);
-	const trunkParts = [];
-
-	// Nine segments and not six: the lean is put on a bit at a time, and six left a knuckle at every
-	// joint — a step in the silhouette where one frustum met the next. A dark, finely banded trunk hid
-	// it; a pale smooth one shows it at once (`pictures/s58-trunk-pair.png`, the left half, has three of
-	// the knuckles in it). The top of the trunk is the same thickness it was: the taper step goes down
-	// with the segment count, and the trunk is 4,680 triangles instead of about 3,100 — 0.7% of the Villa.
-	const segments = 9;
-	const taper = 0.02 * scale;
-	const segHeight = height / segments;
-	let baseX = 0;
-	let baseY = 0;
-	let baseZ = 0;
-	for (let i = 0; i < segments; i++) {
-		// the trunk leans a little more with every segment, all in one direction
-		const angle = lean * ((i + 0.5) / segments);
-		const climb = Math.cos(angle) * segHeight;
-		const drift = Math.sin(angle) * segHeight;
-		const bottom = (0.34 - i * taper) * scale;
-		const segment = cylinder(scene, "trunk", {
-			diameter: bottom,
-			diameterTop: bottom - taper,
-			height: segHeight * 1.05,
-			tessellation: 10,
-			px: baseX + (Math.sin(twist) * drift) / 2,
-			py: baseY + climb / 2,
-			pz: baseZ + (Math.cos(twist) * drift) / 2,
-			mat: mats.palmBark,
-		});
-		segment.rotation.z = -Math.sin(twist) * angle;
-		segment.rotation.x = Math.cos(twist) * angle;
-		trunkParts.push(segment);
-		baseX += Math.sin(twist) * drift;
-		baseY += climb;
-		baseZ += Math.cos(twist) * drift;
-	}
-
-	const crownY = baseY;
-	const crownX = baseX;
-	const crownZ = baseZ;
-	// The crown: a bud with a ring of fronds arching out of it. See `palmCrown` for what a frond is.
-	const leafMesh = palmCrown(scene, mats, {
-		px: crownX,
-		py: crownY,
-		pz: crownZ,
-		scale,
-		seed,
-		fronds: frondsNear,
-		stations: stationsNear,
-		segments: segmentsNear,
-	});
-	// three coconuts hanging under the crown, close enough to read as one cluster and far enough apart to
-	// see as three balls. They wear the trunk's bark and not the flower-pots' clay: a coconut is a brown
-	// husk, and on the terracotta material three of them came out as three pink lumps in the middle of the
-	// crown (`pictures/s52-palm-02.png`). Folded into `trunkParts` because they share `mats.palmBark`, so a
-	// palm truly costs two draws (trunk + crown) rather than five.
-	for (let i = 0; i < nuts; i++) {
-		trunkParts.push(
-			sphere(scene, "nut", {
-				diameter: 0.22 * scale,
-				segments: 6,
-				px: crownX + Math.cos((i / Math.max(1, nuts)) * Math.PI * 2) * 0.17 * scale,
-				py: crownY - 0.3 * scale,
-				pz: crownZ + Math.sin((i / Math.max(1, nuts)) * Math.PI * 2) * 0.17 * scale,
-				mat: mats.palmBark,
-			}),
-		);
-	}
-
-	// Fold the hierarchy into flat meshes: bark, and everything green.
-	for (const mesh of trunkParts) mesh.computeWorldMatrix(true);
-	const trunkMesh = Mesh.MergeMeshes(trunkParts, true, true, undefined, false, false);
-	if (trunkMesh) {
-		trunkMesh.material = mats.palmBark;
-		trunkMesh.name = "palmTrunk";
-	}
-
-	const meshes = [leafMesh, trunkMesh].filter(Boolean);
-	for (const mesh of meshes) {
-		mesh.position.x += x;
-		mesh.position.z += z;
-		mesh.receiveShadows = true;
-	}
-	// The trunk leans, so it is the foot of it that a person would bump into: a small square there,
-	// rather than the trunk mesh itself, whose bounding box takes in the whole lean. A palm nobody
-	// can walk to — the eight on the horizon — does not need one.
-	if (foot) blocker(scene, "palmFoot", { x: 0.75, y: 1.5, z: 0.75, px: x, pz: z });
-	return meshes;
-}
-
-/**
- * The crown of a coconut palm: a bud with a ring of fronds arching out of it, every frond a stalk with a
- * row of leaflets standing off it.
- *
- * Every version of this in the Villa's history has been a flat card with a feather painted on it, and
- * every version has read as a green table-top (`pictures/s52-palm-before2.png`: eleven flat paddles stuck
- * in one point like a pinwheel, each one in one plane, its leaflets belonging to the paint and not to the
- * tree). A coconut leaf is a hundred and more separate leaflets on a stalk that leaves the bud pointing up
- * and hangs below the horizontal before it is three metres out — so that is what is built here, the same
- * lesson the belt's near rank, the hedge's crest and the shrub's outside leaf learnt, one size smaller:
- * **the thing a visitor sees is geometry, and the picture on it is only the inside of the thing.**
- *
- * A frond is marched station by station along its own arc: `rise` radians above the horizontal at the bud,
- * bending down to `fall` below it at the tip, with a roll about its own length so the leaflets of two
- * neighbouring fronds are never in the same plane. At each station two leaflets stand, one either side,
- * swept forward off the stalk, lifted out of the frond's own plane into the V a leaflet is folded in, and
- * drooping at their own tips as they go.
- *
- * The ages are mixed round the crown on purpose. `age` runs 0 to 1 over the fronds and it sets all four of
- * a frond's lengths and angles: a young leaf is short, pale and stands nearly upright in the middle of the
- * crown; an old one is long, dark and hangs down past the horizontal. They are laid out by the golden angle
- * so the young and the old are next to one another all the way round, which is what gives a crown its bulk
- * and, from a long way off, its ragged edge.
- *
- * `fronds`, `stations` and `segments` are knobs because a palm eighty metres out has no leaf a visitor can
- * count, and this crown is the heaviest thing in the garden: near ones are 13 fronds x 30 leaflets x 4
- * quads, and the ones on the horizon take a third of it.
- */
-function palmCrown(scene, mats, { px, py, pz, scale = 1, seed = 1, fronds = 13, stations = 16, segments = 2 }) {
-	const rand = randomGenerator(seed * 17 + 11);
-	const positions = [];
-	const uvs = [];
-	const normals = [];
-	const tones = [];
-	const indices = [];
-
-	const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-	const norm = (a) => {
-		const l = Math.hypot(a[0], a[1], a[2]) || 1;
-		return [a[0] / l, a[1] / l, a[2] / l];
-	};
-	const addv = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
-	const mulv = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
-
-	/** One card: four corners, one normal, one tone. Corners go (u0,v0), (u1,v0), (u0,v1), (u1,v1). */
-	const quad = (c, n, uv, tone) => {
-		const at = positions.length / 3;
-		for (let k = 0; k < 4; k++) {
-			positions.push(c[k][0], c[k][1], c[k][2]);
-			normals.push(n[0], n[1], n[2]);
-			uvs.push(uv[k][0], uv[k][1]);
-			tones.push(tone);
-		}
-		// The winding and the normal buffer are one fact and not two: wound the other way, half of every
-		// crown's leaflets are lit by the opposite of the normal they were given (fault 47).
-		indices.push(at, at + 1, at + 2, at + 1, at + 3, at + 2);
-	};
-
-	for (let f = 0; f < fronds; f++) {
-		const age = (f + 0.4) / fronds;
-		const azimuth = f * GOLD + (rand() - 0.5) * 0.35;
-		const rx = Math.cos(azimuth);
-		const rz = Math.sin(azimuth);
-		const rise = 1.0 - 1.7 * age + (rand() - 0.5) * 0.25;
-		const fall = 0.65 + 1.0 * age + rand() * 0.35;
-		const length = (1.4 + 2.0 * age + rand() * 0.4) * scale;
-		const roll0 = (rand() - 0.5) * 1.1;
-		const rollTwist = (rand() - 0.5) * 1.6;
-		const frondTone = 1.1 - 0.3 * age + (rand() - 0.5) * 0.12;
-		const ds = length / stations;
-		let sx = px + rx * 0.1 * scale;
-		let sy = py - 0.06 * scale;
-		let sz = pz + rz * 0.1 * scale;
-		let last = null;
-		for (let i = 0; i <= stations; i++) {
-			const t = i / stations;
-			// the arc: up out of the bud, over the top, down past the horizontal at the tip
-			const th = rise - (rise + fall) * Math.pow(t, 1.3);
-			const T = norm([rx * Math.cos(th), Math.sin(th), rz * Math.cos(th)]);
-			// the frond's own frame: along it, across it, and out of its face; then rolled about its length
-			const P0 = norm(cross(T, [0, 1, 0]));
-			const N0 = cross(T, P0);
-			const roll = roll0 + rollTwist * t;
-			const cr = Math.cos(roll);
-			const sr = Math.sin(roll);
-			const P = addv(mulv(P0, cr), N0, sr);
-			const N = addv(mulv(N0, cr), P0, -sr);
-			const sw = (0.05 - 0.032 * t) * scale;
-			const p = [sx, sy, sz];
-			const sky = norm([N[0], N[1] + 0.6, N[2]]);
-			// the stalk, inked from the rib band of the very same canvas the leaflets wear
-			if (last) {
-				const u0 = (i - 1) / stations;
-				const u1 = i / stations;
-				quad([addv(last.p, last.P, -last.sw), addv(p, P, -sw), addv(last.p, last.P, last.sw), addv(p, P, sw)], sky, [[u0, 0.47], [u1, 0.47], [u0, 0.53], [u1, 0.53]], frondTone * 0.86);
-			}
-			// two leaflets at this station, one either side, none at the bud and none at the very tip
-			if (i > 0 && i < stations) {
-				const shape = Math.max(0.18, Math.sin(Math.PI * (0.16 + 0.76 * t)));
-				const leafLen = shape * 0.78 * scale * (0.85 + rand() * 0.3);
-				const half = leafLen * 0.085;
-				const sweep = 1.02 + 0.5 * t;
-				const lift = 0.3 + rand() * 0.35;
-				const tone = frondTone * (0.86 + rand() * 0.3);
-				for (const side of [-1, 1]) {
-					const D = norm(addv(mulv(T, Math.cos(sweep)), mulv(P, side * Math.sin(sweep))));
-					const d = norm(addv(mulv(D, Math.cos(lift)), mulv(N, Math.sin(lift))));
-					const A = norm(cross(d, N));
-					const nA = norm(addv(N, mulv(A, -0.55), 1).map((v, k) => (k === 1 ? v + 0.4 : v)));
-					const nB = norm(addv(N, mulv(A, 0.55), 1).map((v, k) => (k === 1 ? v + 0.4 : v)));
-					// march the leaflet: a midrib line that droops, with the two edges of the V standing up off it
-					let mid = addv(p, mulv(P, side * sw * 0.6));
-					let dir = d;
-					const rows = [];
-					for (let j = 0; j <= segments; j++) {
-						const s2 = j / segments;
-						const w = half * Math.max(0.14, Math.sin(Math.PI * (0.24 + 0.7 * s2)));
-						const raise = w * 0.6;
-						rows.push([mid, addv(addv(mid, mulv(A, w)), mulv(N, raise)), addv(addv(mid, mulv(A, -w)), mulv(N, raise))]);
-						if (j < segments) {
-							// the leaflet droops as it goes: a coconut's own leaves hang, they do not stand out
-							// stiff as a comb's teeth, and the whole softness of a crown comes from that
-							dir = norm([dir[0], dir[1] - 0.9, dir[2]]);
-							mid = addv(mid, mulv(dir, leafLen / segments));
-						}
-					}
-					for (let j = 0; j < segments; j++) {
-						const u0 = j / segments;
-						const u1 = (j + 1) / segments;
-						const [m0, a0, b0] = rows[j];
-						const [m1, a1, b1] = rows[j + 1];
-						quad([m0, m1, a0, a1], nA, [[u0, 0.5], [u1, 0.5], [u0, 0.0], [u1, 0.0]], tone);
-						quad([m0, m1, b0, b1], nB, [[u0, 0.5], [u1, 0.5], [u0, 1.0], [u1, 1.0]], tone);
-					}
-				}
-			}
-			last = { p, P, sw };
-			sx += T[0] * ds;
-			sy += T[1] * ds;
-			sz += T[2] * ds;
-		}
-	}
-
-	if (!positions.length) return null;
-	let mean = 0;
-	for (const t of tones) mean += t;
-	mean /= tones.length;
-	const colours = [];
-	for (const t of tones) {
-		const l = t / mean;
-		// A lit card is a young leaf and a little redder for it; a shaded one is an old one and a little
-		// bluer. Normalised to a mean of one, so this shapes a crown and does not repaint the garden.
-		const r = l * (1 + 0.05 * (l - 1));
-		const b = l * (1 - 0.07 * (l - 1));
-		// four corners to a card, and a colour for every one of them (fault 48)
-		for (let k = 0; k < 4; k++) colours.push(r, l, b, 1);
-	}
-	const mesh = poly(scene, "palmLeaves", { positions, indices, uvs, mat: mats.palmLeaf });
-	mesh.setVerticesData(VertexBuffer.NormalKind, normals, true);
-	mesh.setVerticesData(VertexBuffer.ColorKind, colours, true);
-	return mesh;
-}
 
 /**
  * The golden angle, in radians. Walking round a crown by this much each step puts N things at even
@@ -790,7 +537,7 @@ function bananaCrown(scene, mats, { px, py, pz, scale = 1, seed = 1, leaves = 9,
 		const half = (young ? 0.13 + rand() * 0.06 : 0.4 + rand() * 0.12) * scale;
 		// a young leaf curls up at the margins and an old one hangs: one number, and its sign does it
 		const sag = young ? -0.5 : 0.32 + rand() * 0.22;
-		const stations = young ? 7 : 11;
+		const stations = young ? 10 : 19;
 		const tone0 = (young ? 1.22 : 1.06) - 0.3 * age + (rand() - 0.5) * 0.14;
 		const ribLift = (young ? 0.012 : 0.024) * scale;
 		const ds = length / stations;
@@ -836,24 +583,24 @@ function bananaCrown(scene, mats, { px, py, pz, scale = 1, seed = 1, leaves = 9,
 				// across a blade that is only 15 cm between stations is a hole, not a tear — the leaf came out
 				// punched (`pictures/s64-grass-bud.png`). What a leaf the wind has had is a handful of slits of
 				// different depths, and depth is the only thing that needs varying.
-				const torn = young ? 0.05 : 0.09 + 0.1 * age;
+				const torn = young ? 0.04 : 0.08 + 0.22 * age;
 				if (r < torn) cut = 0.26 + rand() * 0.46;
 			}
-			cuts.push(cut);
+			cuts.push({ cut, tornSide: rand() < 0.5 ? -1 : 1 });
 		}
 		const point = (row, f) => {
 			const a = Math.abs(f);
 			const d = f * half * shape(row.t) * (1 + row.wob * a * a);
 			// the blade turns down off the rib in a shallow V, and the rib itself stands proud of it
 			const cup = f === 0 ? ribLift : ribLift * (0.65 - 0.65 * Math.min(1, a / 0.25));
-			return [row.p[0] + row.P[0] * d, row.p[1] + cup - sag * Math.abs(d), row.p[2] + row.P[2] * d];
+			return [row.p[0] + row.P[0] * d, row.p[1] + cup - sag * Math.abs(d) * (0.55 + 0.67 * a + 0.24 * Math.sin(row.t * 16 + az) * f), row.p[2] + row.P[2] * d];
 		};
 		const vAt = (f, side) => 0.5 + side * f * 0.5;
 
 		for (let s = 0; s < stations; s++) {
 			const t0 = rows[s].t;
 			const t1 = rows[s + 1].t;
-			const cut = cuts[s];
+			const { cut, tornSide } = cuts[s];
 			const tone = tone0 * (0.86 + rand() * 0.28);
 			const r0 = point(rows[s], -RIB);
 			const r1 = point(rows[s + 1], -RIB);
@@ -862,7 +609,7 @@ function bananaCrown(scene, mats, { px, py, pz, scale = 1, seed = 1, leaves = 9,
 			quad([r0, r1, r2, r3], skyward(r0, r1, r2, r3), [[t0, 0.465], [t1, 0.465], [t0, 0.535], [t1, 0.535]], tone * 1.02);
 			for (const side of [-1, 1]) {
 				for (const [f0, f1] of bands) {
-					if (f1 > cut) continue;
+					if (side === tornSide && f1 > cut) continue;
 					const a0 = point(rows[s], side * f0);
 					const a1 = point(rows[s + 1], side * f0);
 					const b0 = point(rows[s], side * f1);
@@ -1205,7 +952,7 @@ function makePotGreenery(scene, mats, { kind = "mass", x, z, y, size = 1, seed =
 		return [
 			makeTufts(scene, mats, [
 				{
-					x, y, z, size: size * 0.72, seed: seed + 3, ry: rand() * Math.PI, age: 0.86,
+					x, y, z, potted: true, size: size * 0.72, seed: seed + 3, ry: rand() * Math.PI, age: 0.86,
 					tint: [sward[0] * 1.14, sward[1] * 1.05, sward[2] * 0.76],
 				},
 			]),
@@ -1349,13 +1096,10 @@ function makeTufts(scene, mats, spots) {
 		// plantation. The age sets how wide and how tall its sheets are and how far they lean out; the
 		// old ones get a fourth sheet, because a wide star of three thins to nothing when it turns.
 		const age = s.age === undefined ? rand() : s.age;
-		// The painted square is about four fifths of a clump across and eleven twelfths of it tall, so
-		// these are the clump's own width and height once the paint's own margins are allowed for. A
-		// young crown is a tight spike; an old one is a low wide fountain. Long grass by a wall stands
-		// 15 to 30 cm high and about as wide again: anything taller is a ornamental grass and not the
-		// stuff a mower went past.
-		const wide = s.size * (0.72 + age * 0.2 + rand() * 0.14);
-		const tall = s.size * (0.56 - age * 0.06 + rand() * 0.16);
+		// Keep the verge just above the shorter blades on the mown lawn.
+		const wide = s.size * (s.potted ? 0.72 + age * 0.2 + rand() * 0.14 : 0.66 + age * 0.17 + rand() * 0.09);
+		const tall = s.size * (s.potted ? 0.56 - age * 0.06 + rand() * 0.16 : 0.2 - age * 0.05 + rand() * 0.14);
+		const tint = s.potted ? s.tint : [s.tint[0] * 1.39, s.tint[1] * 1.2, s.tint[2] * 1.35];
 		const leanOf = 0.04 + age * 0.2 + rand() * 0.1;
 		// FOUR sheets and not three. Three crossed cards are six arms of a star, and a browser looking
 		// down on the mown lawn from the west saw every one of them: the scattered clumps came out as
@@ -1430,7 +1174,7 @@ function makeTufts(scene, mats, spots) {
 			uvs.push(u0, vFoot, u1, vFoot, u0, vTip, u1, vTip);
 			indices.push(base, base + 2, base + 3, base, base + 3, base + 1);
 			for (let k = 0; k < 4; k++) normals.push(nX, nY, nZ);
-			for (let k = 0; k < 4; k++) colours.push(s.tint[0], s.tint[1], s.tint[2], 1);
+			for (let k = 0; k < 4; k++) colours.push(tint[0], tint[1], tint[2], 1);
 		}
 	}
 	const mesh = poly(scene, "grassTufts", { positions, indices, uvs, mat: mats.tuft });
@@ -1452,7 +1196,7 @@ function makeTufts(scene, mats, spots) {
  * and two, three, four more crowded in beside it, then leaves the next place bare. Two metres of long
  * grass, two metres of close-cropped edge, the way a mower actually misses a kerb.
  */
-function makeTuftPlan(scene, feet = []) {
+function makeTuftPlan(soil, feet = []) {
 	const spots = [];
 	// What a clump is coloured by. It wears the tone of the ground it actually stands on — a dry place
 	// of the lawn grows dry grass and a lush one grows lush grass, which is the whole answer to "a tuft
@@ -1645,9 +1389,9 @@ function makeTuftPlan(scene, feet = []) {
 	// in soil, and a clump that lands on cut stone is dropped instead of built. The beds at the foot of the
 	// wall stand 5 cm proud of the lawn and pass; the pool paving at 14 and the terrace at 54 do not.
 	// `tools/tuftfoot.js` asks the same question from outside, for when this filter is broken.
-	const soil = makeGround(scene);
 	return spots.filter(
 		(s) =>
+			!onWalk(s.x, s.z, 0.1) &&
 			soil.heightAt(s.x, s.z) <= 0.05 &&
 			!inPond(s.x, s.z) &&
 			!inPondStone(s.x, s.z) &&
@@ -1756,25 +1500,28 @@ export function buildGarden(scene, mats, shadows, { clip = SHRUB_CLIP } = {}) {
 		// garden does — and they were moved out to the lawn that frames the stone. `tools/planted.js` names
 		// any plant whose foot finds paving under it, and it names none.
 		{ x: -17.4, z: 9.6, height: 7.6, lean: 0.7, twist: 0.4, seed: 3, scale: 1.1 },
-		{ x: -17.0, z: 0.6, height: 6.2, lean: 0.5, twist: 2.1, seed: 5, scale: 0.95 },
+		{ x: -17.0, z: 0.6, height: 6.2, lean: 0.5, kind: "areca", twist: 2.1, seed: 5, scale: 0.95 },
 		{ x: 17.2, z: 11.4, height: 8.2, lean: 0.8, twist: 1.2, seed: 8, scale: 1.15 },
-		{ x: 13.4, z: -2.5, height: 6.6, lean: 0.6, twist: 3.4, seed: 12, scale: 1 },
+		{ x: 13.4, z: -2.5, height: 6.6, lean: 0.6, kind: "fan", twist: 3.4, seed: 12, scale: 1 },
 		{ x: -9.5, z: -6.5, height: 7, lean: 0.55, twist: 5.1, seed: 15, scale: 1.05 },
-		{ x: 7.6, z: 21.4, height: 5.8, lean: 0.65, twist: 0.9, seed: 19, scale: 0.9 },
+		{ x: 7.6, z: 21.4, height: 5.8, lean: 0.65, kind: "areca", twist: 0.9, seed: 19, scale: 0.9 },
 		{ x: -3.7, z: 17.9, height: 6.4, lean: 0.45, twist: 2.6, seed: 23, scale: 1 },
 		{ x: 15.5, z: 5.5, height: 7.2, lean: 0.7, twist: 4.2, seed: 27, scale: 1.05 },
 	];
 	for (const spec of palms) add(...makePalm(scene, mats, spec));
+	add(...growGrove(scene, mats));
 
 	// Shrubs along the walls and the hedge — and, as with the palms, in soil and not on the stone: eight
 	// of these stood on the pool court and two were growing up through the teak terrace, their tops
 	// poking above the boards a visitor walks on.
+	// The ixora takes the place of shrub 45. Keep the remaining garden seeds.
+	add(...ixora(scene, mats, -7.4, 17.6));
 	const shrubSpots = [
 		[-16.2, 1.4, 1.1], [-16.6, 4.8, 0.9], [-16.0, 7.8, 1.2], [16.6, 2.4, 1],
-		[16.4, 6.6, 1.2], [-7.4, 17.6, 1], [7.2, 17.8, 1.1], [-16.8, 12.8, 1.3],
+		[16.4, 6.6, 1.2], [7.2, 17.8, 1.1], [-16.8, 12.8, 1.3],
 		[10.4, -4.4, 1.1], [-11.2, -9.6, 1.2], [9.6, -3.4, 0.75], [-9.6, -3.4, 0.8],
 	];
-	shrubSpots.forEach((s, i) => add(...makeShrub(scene, mats, { x: s[0], z: s[1], size: s[2], seed: 40 + i, clip })));
+	shrubSpots.forEach((s, i) => add(...makeShrub(scene, mats, { x: s[0], z: s[1], size: s[2], seed: i < 5 ? 40 + i : 41 + i, clip })));
 
 	// Banana plants behind the sala and beside the drive.
 	// The bananas by the pool stood on the stone too, like the palms and the shrubs (see above).
@@ -1878,8 +1625,8 @@ export function buildGarden(scene, mats, shadows, { clip = SHRUB_CLIP } = {}) {
 
 	add(...makeBanana(scene, mats, { x: -9.6, z: -14.2, seed: 71 }));
 	add(...makeBanana(scene, mats, { x: 10.8, z: -13.4, seed: 74, scale: 1.05 }));
-	add(...makePalm(scene, mats, { x: -13.4, z: -16.2, height: 7.2, lean: 0.6, twist: 1.1, seed: 41, scale: 1.05 }));
-	add(...makePalm(scene, mats, { x: 13.8, z: -17, height: 6.4, lean: 0.5, twist: 2.7, seed: 44 }));
+	add(...makePalm(scene, mats, { x: -13.4, z: -16.2, height: 7.2, lean: 0.6, kind: "areca", twist: 1.1, seed: 41, scale: 1.05 }));
+	add(...makePalm(scene, mats, { x: 13.8, z: -17, height: 6.4, lean: 0.5, kind: "fan", twist: 2.7, seed: 44 }));
 
 	// The south border. Turn around from the pool and this is what you are looking at, so it is
 	// planted: shrubs along the foot of the hedge, palms and bananas behind them, and a path
@@ -1892,10 +1639,10 @@ export function buildGarden(scene, mats, shadows, { clip = SHRUB_CLIP } = {}) {
 		[5.4, 23.6, 1.2, 0.85], [9, 24.6, 0.85, 0.6], [12.8, 24.2, 1.3, 1], [16.4, 24.4, 1.05, 0.75],
 	];
 	southBorder.forEach((s, i) => add(...makeShrub(scene, mats, { x: s[0], z: s[1], size: s[2], seed: 120 + i, clip: s[3] })));
-	add(...makePalm(scene, mats, { x: -11, z: 21.4, height: 7.4, lean: 0.6, twist: 1.7, seed: 31, scale: 1.05 }));
+	add(...makePalm(scene, mats, { x: -11, z: 21.4, height: 7.4, lean: 0.6, kind: "fan", twist: 1.7, seed: 31, scale: 1.05 }));
 	add(...makePalm(scene, mats, { x: 11.2, z: 22, height: 6.8, lean: 0.7, twist: 4.6, seed: 34, scale: 1 }));
-	add(...makePalm(scene, mats, { x: 24.6, z: 19.4, height: 6, lean: 0.5, twist: 2.9, seed: 37, scale: 0.95 }));
-	add(...makeBanana(scene, mats, { x: -5.6, z: 20.8, seed: 66 }));
+	add(...makePalm(scene, mats, { x: 24.6, z: 19.4, height: 6, lean: 0.5, kind: "areca", twist: 2.9, seed: 37, scale: 0.95 }));
+	add(...makeBanana(scene, mats, { x: -5.6, z: 21.45, seed: 66 }));
 	add(...makeBanana(scene, mats, { x: 5.6, z: 21.2, seed: 67, scale: 1.05 }));
 
 	// The court's two borders — the dirt the court was cut for (see `courtBeds` in src/court.js). Dirt
@@ -1947,15 +1694,17 @@ export function buildGarden(scene, mats, shadows, { clip = SHRUB_CLIP } = {}) {
 		}
 	}
 	const lampSpots = [
-		[-8.4,12.6,0.14], [8.4,12.6,0.14], [-11.1,5.4,0.14], [11.1,2.53,0.14],
-		...lawnPads, [-6.9,1.6,bedTop], [6.9,1.6,bedTop],
+		[-8.4,12.6,0.14,"lotus"], [8.4,12.6,0.14,"peacock"],
+		[-11.1,5.4,0.14,"koi"], [11.1,2.53,0.14,"elephant"],
+		[...lawnPads[0],"butterfly"], [...lawnPads[1],"sun"],
+		[-6.9,1.6,bedTop,"orchid"], [6.9,1.6,bedTop,"flame"],
 	];
 	const lantern = gardenLantern(scene, mats);
 	const shade = lampSpots.map(([x,z,y]) => [x,y,z,0.154]);
 	for (const [x,z] of lawnPads) shade.push([x,0,z,0.25]);
 	add(potShadows(scene, shade));
-	lampSpots.forEach(([x,z,y],i) => {
-		add(...lantern(x,y,z,i));
+	lampSpots.forEach(([x,z,y,design],i) => {
+		add(...lantern(x,y,z,i,design));
 		lightLantern(scene,x,y,z,i);
 		blocker(scene, `lampBlock${i}`, { x:0.5, y:1.624, z:0.5, px:x, py:y, pz:z });
 	});
@@ -2031,6 +1780,7 @@ export function buildGarden(scene, mats, shadows, { clip = SHRUB_CLIP } = {}) {
 		// cone; see the note on it in src/mesh.js.
 		fracture(rock, { at: height * (0.2 + rand() * 0.2), lean: 0.1 + rand() * 0.22, seed: 9300 + i });
 		facet(rock);
+		dressRock(rock);
 		rock.receiveShadows = true;
 		add(rock);
 		// A stone you walk through is the worst of all: block it, and square the block to cover the
@@ -2045,7 +1795,11 @@ export function buildGarden(scene, mats, shadows, { clip = SHRUB_CLIP } = {}) {
 	// it throws no shadow: these are leaves a hand wide, and a shadow map full of them would cost more
 	// than the whole of the villa's furniture and buy a darkening nobody can point at.
 	const tuftFeet = palms.map((p, i) => ({ x: p.x, z: p.z, seed: 300 + i })).concat(rockFeet);
-	built.push(makeTufts(scene, mats, makeTuftPlan(scene, tuftFeet)));
+	const soil = makeGround(scene);
+	built.push(makeTufts(scene, mats, makeTuftPlan(soil, tuftFeet)));
+	growGrass(scene, mats.shortGrass, soil);
+	add(...gardenWalk(scene, mats));
+	add(...plantBorders(scene,mats));
 	add(...plantUnderstory(scene, mats));
 
 	return built;

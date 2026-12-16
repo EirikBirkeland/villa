@@ -25,10 +25,72 @@ const collection = {
 	turtle: ["Box turtle", "obj=turtle&cm=20&az=0.77&el=0.26&dist=0.28&hour=15&key=0.78&spin=0"],
 };
 const lanterns = {
-	lantern: ["Lotus lantern", "hour=19.46&rain=0&fly=1&view=8.899,1.412,13.68,-2.70877,0.06296&fov=0.919"],
+	lantern: ["Garden lantern", "hour=19.46&rain=0&fly=1&view=8.899,1.412,13.68,-2.70877,0.06296&fov=0.919"],
 	lanternWalk: ["Garden lanterns", "hour=19.75&rain=0&view=9.5,1.74,14.12,-2.51515,0.39398&fov=1.037"],
 };
+const exterior = {
+	"roofs":["Pool terrace","hour=19.39&view=4,1.6,21,3.30,-0.095&fov=1.01"],
+	"tiles":["Sala roof","hour=16.7&fly=1&view=4.85,5.55,12.85,2.47,0.195&fov=0.91"],
+	"ginger":["Flowering ginger","hour=16&fly=1&view=8.95,1.64,19.15,3.25,0.39&fov=0.82"],
+	"deck":["West terrace","hour=18.98&view=-6.2,1.74,13.6,-1.57,0.51&fov=1.04"]
+};
+const details = {
+	chofa: ["Chofa", "hour=16&fly=1&view=8.75,6.35,8.1,2.875,0.015&fov=0.68"],
+	corner: ["Hip finial", "hour=16&fly=1&view=8.4,3.9,11.3,-2.56,0.045&fov=0.59"],
+	villaRidge: ["Villa ridge", "hour=17.4&fly=1&view=1.8,6.45,1.4,3.32,0.015&fov=0.67"],
+	peacock: ["Peacock lantern", "hour=19.7&fly=1&view=8.4,1.249,13.186,3.14159,0&fov=0.82"],
+	lotus: ["Lotus lantern", "hour=19.7&fly=1&view=-8.4,1.249,13.186,3.14159,0&fov=0.82"],
+	koi: ["Koi lantern", "hour=19.7&fly=1&view=-11.1,1.249,5.986,3.14159,0&fov=0.82"],
+	elephant: ["Elephant lantern", "hour=19.7&fly=1&view=11.1,1.249,3.116,3.14159,0&fov=0.82"],
+	butterfly: ["Butterfly lantern", "hour=19.7&fly=1&view=-2.7,1.229,22.986,3.14159,0&fov=0.82"],
+	sun: ["Sun lantern", "hour=19.7&fly=1&view=2.7,1.229,22.986,3.14159,0&fov=0.82"],
+	orchid: ["Orchid lantern", "hour=19.7&fly=1&view=-6.9,1.154,2.186,3.14159,0&fov=0.82"],
+	flame: ["Flame lantern", "hour=19.7&fly=1&view=6.9,1.154,2.186,3.14159,0&fov=0.82"],
+};
+const lanternRoofs = {
+	crown: ["Lantern tiers", "hour=16&fly=1&view=8.66,1.61,13.37,-2.82,0.073&fov=0.71"],
+	finial: ["Lantern chofa", "hour=16&fly=1&view=8.378,1.50,13.014,2.363,0.055&fov=0.415"],
+	lanternDusk: ["Lantern at dusk", "hour=19.48&fly=1&view=8.72,1.39,13.52,-2.81,0.008&fov=0.99"],
+};
+const lotusViews = {
+	bloom: ["Pink lotus", "hour=15.5&rain=0&fly=1&view=-22.08,0.245,14.035,3.056,0.48&fov=0.65"],
+	lotusEast: ["Lotus by the falls", "hour=15.5&rain=0&fly=1&view=-19.04,0.49,15.24,3.078,0.389&fov=0.65"],
+	lotusBud: ["Lotus bud", "hour=15.5&rain=0&fly=1&view=-19.5,0.165,15.13,2.74,0.34&fov=0.59"],
+	ivory: ["Blush lotus", "hour=15.5&rain=0&fly=1&view=-21.62,0.28,15.94,-2.65,0.55&fov=0.81"],
+	lotusBank: ["Pond bank", "hour=15.5&rain=0&fly=1&view=-20.1,1.62,17.3,3.31,0.52&fov=0.93"],
+};
+const plantingViews = {
+	gardenAir: ["Garden above the pond", "hour=15.45&rain=0&fly=1&view=-19.8,14.6,30.6,2.65,0.395&fov=0.82"],
+	coconut: ["Coconut palms", "hour=15.45&rain=0&fly=1&view=-10,4.8,15.3,-2.02,-0.29&fov=1.03"],
+	fanPalm: ["Fan palm", "hour=15.45&rain=0&fly=1&view=8.9,2.05,-5.3,1.16,-0.56&fov=1.1"],
+	lawn: ["West lawn", "hour=15.45&rain=0&fly=1&view=-13.5,0.64,13.8,-2.72,0.43&fov=1.0"],
+	jungle: ["Garden canopy", "hour=15.45&rain=0&fly=1&view=2.0,7.2,-8.6,3.02,0.07&fov=1.04"],
+	poolDay: ["Poolside", "hour=15.45&rain=0&fly=1&view=4,1.6,21,3.3,-0.095&fov=1.01"],
+};
+const landscapeViews = {
+	overlook: ["Water garden", "hour=15.5&rain=0&fly=1&view=-12,6.8,22,-2.5,0.69&fov=0.96"],
+	pondWalk: ["Koi pond walk", "hour=15.5&rain=0&fly=1&view=-6.8,2.05,19.65,-1.84,0.27&fov=0.96"],
+	fork: ["From the terrace", "hour=15.5&rain=0&fly=1&view=-12.27,1.56,13.25,-1.07,0.28&fov=0.96"],
+	bankSide: ["Stream banks", "hour=15.5&rain=0&fly=1&view=-21.4,1.36,4.3,3.0,0.27&fov=0.96"],
+	pondRim: ["Pond edge", "hour=15.5&rain=0&fly=1&view=-20.1,1.62,17.9,3.31,0.52&fov=0.97"],
+	fallStone: ["Granite by the falls", "hour=15.5&rain=0&fly=1&view=-19.65,0.55,14.5,3.57,0.21&fov=1.11"],
+	lily: ["Spider lilies", "hour=15.5&rain=0&fly=1&view=-5.84,0.69,6.24,3.55,0.4&fov=0.96"],
+};
+const pavilionViews = {
+	front212: ["Villa from the pool", "hour=15.55&rain=0&fly=1&view=0,1.65,18,3.14,-0.138&fov=0.79"],
+	roofAir: ["Tiered roofs", "hour=15.55&rain=0&fly=1&view=-14,11.7,15,2.59,0.245&fov=0.83"],
+	gable: ["Teak gable", "hour=15.55&rain=0&fly=1&view=0,5.6,8,3.14,-0.05&fov=0.82"],
+	ixora: ["Dwarf ixora", "hour=15.55&rain=0&fly=1&view=-8.03,1.12,18.65,2.6,0.48&fov=0.83"],
+	seal: ["Seal of the spring", "hour=16.7&rain=0&fly=1&view=0,1.74,15.23,3.14159,0.72&fov=0.92"],
+};
 const views = {
+	...pavilionViews,
+	...landscapeViews,
+	...plantingViews,
+	...lotusViews,
+	...lanternRoofs,
+	...details,
+	...exterior,
 	walk: ["Free walk", "hour=17.5"],
 	...lanterns,
 	...collection,
@@ -72,6 +134,13 @@ const released = /\/releases\/v[\d.]+\//.test(address.pathname);
 const shelf = new URL(released ? "../" : "releases/", address);
 const baseline = new URL("v0.192.0/", shelf);
 const previousViews = {
+	...Object.fromEntries(Object.keys(pavilionViews).map(key => [key, new URL("v0.211.0/", shelf)])),
+	...Object.fromEntries(Object.keys(landscapeViews).map(key => [key, new URL("v0.210.0/", shelf)])),
+	...Object.fromEntries(Object.keys(plantingViews).map(key => [key, new URL("v0.209.0/", shelf)])),
+	...Object.fromEntries(Object.keys(lotusViews).map(key => [key, new URL("v0.208.0/", shelf)])),
+	...Object.fromEntries(Object.keys(lanternRoofs).map(key => [key, new URL("v0.207.0/", shelf)])),
+	...Object.fromEntries(Object.keys(details).map(key => [key, new URL("v0.206.0/", shelf)])),
+	...Object.fromEntries(Object.keys(exterior).map(key => [key, new URL("v0.205.0/", shelf)])),
 	...Object.fromEntries(Object.keys(lanterns).map(key => [key, new URL("v0.204.0/", shelf)])),
 	...Object.fromEntries(Object.keys(collection).map(key => [key, new URL("v0.203.0/", shelf)])),
 	...Object.fromEntries(Object.keys(rooms).map(key => [key, new URL("v0.201.0/", shelf)])),

@@ -1,8 +1,9 @@
 // Two swept hips. Follow one valley from eave to ridge, then
 // carry it up at each corner so the silhouette reads against the sky.
-import { faces, curve } from "./lantern-casting.js";
+import { carveFinial } from "./chofa.js";
+import { faces } from "./lantern-casting.js";
 
-function tier({bronze,gold,tile}, bottom, span, neck, rise, lift) {
+function tier({bronze,gold,tile,enamel}, bottom, span, neck, rise, lift) {
 	faces(face => {
 		function roof(u,t,offset = 0, shade = 1) {
 			const r = span+(neck-span)*t;
@@ -61,19 +62,16 @@ function tier({bronze,gold,tile}, bottom, span, neck, rise, lift) {
 			});
 		}
 
-		// A tapered, upswept fin at the tip. Two faces meet on a keel.
-		const top = bottom+lift;
-		const h = lift*2.47;
-		const outside = curve([span,top-17],[span+7,top-9],[span+12,top+0.52*h],[span+24,top+h]);
-		const inside = curve([span-31,top-5],[span+9,top+11],[span-5,top+0.46*h],[span+24,top+h]);
-		for (const side of [-1,1]) {
-			gold.sheet(4,12,(u,v) => {
-				const [a,b] = outside(v), [c,d] = inside(v);
-				const r = a+(c-a)*u;
-				const width = 7*Math.sin(Math.PI*u)**0.5*(1-v**2)*side;
-				return face(r-width,b+(d-b)*u,r+width,0.8+0.4*Math.sin(Math.PI*u));
-			},false,side<0);
+		// One chofa on each diagonal hip. Set the bronze socket into
+		// the cap and turn the hooked beak away from the lantern.
+		const size = lift * 3.5;
+		function corner(reach, height, cross, light) {
+			const distance = (reach + 0.09*height) * size * Math.SQRT1_2;
+			const sideways = cross * size * Math.SQRT1_2;
+			const r = span - 3 + distance;
+			return face(r - sideways, bottom + lift + height*size, r + sideways, light*1.5);
 		}
+		carveFinial(corner, gold, bronze, enamel, true);
 	});
 }
 

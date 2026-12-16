@@ -436,9 +436,10 @@ function swardCrowd(canvas, { crowns = 16000, perCrown = 11, seed = 411, lay, ra
 	};
 	// What v is painted at one place. The lawn's ramp is straight in green, so the green byte that is
 	// already in the buffer says what light the blade has to stand in.
+	const roots = data.slice();
 	const vAt = (x, y) => {
 		const o = (((y | 0) % size) * size + ((x | 0) % size)) * 4;
-		return Math.min(1, Math.max(0, (data[o + 1] - 86) / 68));
+		return Math.min(1, Math.max(0, (roots[o + 1] - 91) / 46));
 	};
 	// Crowns go on a jittered grid and not on plain salt: thrown at random they clump and leave smooth
 	// ground between the clumps, which is the one thing a crowd may not do. One crown to a cell, tossed
@@ -507,78 +508,19 @@ function swardCrowd(canvas, { crowns = 16000, perCrown = 11, seed = 411, lay, ra
 	return canvas;
 }
 
-/**
- * Lawn. One tile is about six metres across, so everything in it is sized to still be there when
- * you are twenty metres off: mown bands a metre wide, bare soil a metre and a half across, broad
- * tonal patches of three metres, and blades only for when you stand on it. The old pattern was all
- * speckle and no scale — 32 cells of green across nine metres, which the engine averaged into one
- * flat green sheet, and a garden that reads as one flat colour reads as nothing at all.
- *
- * The second fault was the opposite of the first, and was found by looking: measured twenty metres
- * off, a 60 x 60 patch of this lawn ran from L43 to L228, with the brightest pixels of it at
- * (233,247,78) — at the ceiling of the picture, where the tone curve has taken the colour out of
- * them. So close to a sunlit lawn the eye sees no grass at all, only a glowing pale sheet with
- * black speckles in it, which is a fair thing to call translucent. Three things were wrong: the
- * fine field was washed on at 0.42 across a 94-point range (19 cm blobs, about two pixels at twenty
- * metres: shimmer, not pattern); nothing was painted at the half-metre scale a person steps over;
- * and the pattern's own top end started at (180,196,84), which leaves the sun nowhere to go.
- * So now: clumps at half a metre, a fine field kept narrow and weak, and a top end stopped at
- * about (150,168,84) with more blue in the whole of it, so the green is grass and not highlighter.
- *
- * The third fault was the opposite again, and it only shows when you are standing ON the lawn: the
- * wash and the fields above are soft at every size, so a person at eye height looking down at grass
- * two metres off saw softness — a printed sheet, and not one blade (`pictures/s48-grass.png`, and the
- * tile itself in `pictures/s48-tile-grass-3x.png`: soft blobs and nothing crisp, the same fault the
- * far rank of the belt was caught with). Two layers fix it, and the tile is painted at 1024 for their
- * sake, where a texel is six millimetres of ground: `swardCrowd`, the crowd of separate blades a person
- * two to five metres off is actually shown, and `swardGrain`, the flock of lit tips between them.
- */
-export function grassCanvas(size = 1024, { seed = 5, crowns = 16000, perCrown = 11 } = {}) {
+// The ground tile supplies fine blades beyond the reach of the live grass.
+export function grassCanvas(size = 1536, { seed = 5, crowns = 17500, perCrown = 10 } = {}) {
 	const canvas = canvasOfSize(size);
-	const broad = noiseField(size, 4, 2, 11);
-	// The clumps a person could step over: thick grass here, thin and strawy there, half a metre
-	// across — the scale that was missing, and the one a lawn is actually read at outdoors.
-	const clump = noiseField(size, 9, 2, 97);
-	const thin = noiseField(size, 5, 3, 71);
-	const fine = noiseField(size, 26, 2, 23);
-	// Which way the blades lie. A mower lays a sward down in families, and a real lawn points in half
-	// a dozen directions across a garden; one shear across the whole tile is a comb and not a crowd.
-	const layField = noiseField(size, 6, 2, 611);
-	// v near 0 -> deep shade green, v near 1 -> sunlit yellow-green. The blue is lifted through the
-	// whole of it: a lawn ten metres away has sky in it, and a green with no blue in it is a paint chart.
-	paintField(canvas, broad, (v) => [44 + v * 58, 86 + v * 68, 46 + v * 34]);
-	mownBands(canvas, 6, 0.16);
-	// Thick sward keeps its shade; thin sward shows the pale roots and goes strawy at the same time.
-	mixByField(canvas, clump, [46, 88, 54], [150, 158, 88], 0.34);
-	// The grass itself, kept narrow: wide and strong here it is only static at a distance.
-	wash(canvas, fine, [56, 94, 46], [136, 160, 78], 0.24);
-	// Where the grass is thin the soil comes through: red-brown laterite, the ground under a Thai lawn.
-	// This used to be a spill. At 0.6-0.8 of the field and 0.86 strength the bare places took a fifth of
-	// the lawn, and the sun lifted the colour to (193,133,42) — a glowing rust the eye reads as a stain
-	// and not as earth (`pictures/1014-grass.png`, read at those patches with `tools/pixels.js --at`).
-	// The ramp now starts high up the field, so bare ground is a rarity and not a pattern; the colour is
-	// a third darker and stands more red than orange; and it lies at two-thirds, so the thin sward still
-	// shows through the thin place it is under.
-	barePatch(canvas, thin, 0.72, 0.94, [92, 62, 40], 0.66);
-	// and a little grit in the bare places, so dirt is not one flat brown
-	barePatch(canvas, fine, 0.78, 0.96, [118, 94, 66], 0.24);
-	// The grain of the sward goes over all of it: the tips of the blades, half of them catching the
-	// sun. Kept weak on purpose now — it is the tooth between the blades, and the crowd below is the
-	// shape. At 0.46 it combed the whole tile in one direction and read as brushed velvet.
-	swardGrain(canvas, { length: 9, shear: 0.55, second: 3, depth: 0.26, seed: 77 });
-
-	// ---- the sward: the crowd itself -----------------------------------------
-	//
-	// The last layer and the biggest: about a hundred and eighty thousand separate blades, in crowns of a
-	// dozen, each with its own shadow under it. See `swardCrowd` for why the strokes this replaces could
-	// not do the work. The ramp is the lawn's own, the same bytes `paintField` laid down at the top of this
-	// function: the crowd is a shape change and not a colour one, and it is paid for out of that
-	// same average and measured to stay there.
+	const lay = noiseField(size, 7, 2, 611);
+	const clump = noiseField(size, 13, 3, 97);
+	const fine = noiseField(size, 54, 2, 23);
+	paintField(canvas, clump, v => [65+v*36, 91+v*46, 51+v*26]);
+	wash(canvas, fine, [48,74,39], [139,149,87], 0.26);
+	swardGrain(canvas, { length: 12, shear: 0.34, second: 4, depth: 0.19, seed: 77 });
 	swardCrowd(canvas, {
-		crowns,
-		perCrown,
-		seed,
-		lay: layField,
+		crowns, perCrown, seed, lay,
+		ramp: v => [52+v*60, 79+v*63, 38+v*44],
+		spread: 0.62, crownSpread: 0.23, lift: 0.035, ink: 0.85, shadeInk: 0.54,
 	});
 	return canvas;
 }
@@ -3806,18 +3748,27 @@ export function cockroachCanvas(size = 128, { seed = 91, base = [74, 44, 24] } =
 	return canvas;
 }
 
-/**
- * The top of a lily pad: a green disc, paler at the rim, with veins running out from the middle.
- *
- * The pad is laid on the water as a flat disc, and the engine maps a disc's top face with the middle
- * of the picture at the middle of the disc — so the veins are drawn radially from the centre, which is
- * how a pad grows, and the notch a pad wears like a bitten edge is left out: at forty centimetres
- * across and seen from five metres, a notch is two pixels and a lie costs more than it buys.
- */
-// The pad's green, and it is lighter than the water it lies on. The first canvas was [44,86,40], and a
-// browser showed what that means at six metres: a pad measured L47 against water at L73 — a crowd of dark
-// holes on the surface. A pad is a leaf, lying flat and top side up in the sun: it is one of the brightest
-// greens on the pond, and the dark of the water is what sets it off.
+// Fine longitudinal striations in a petal, with a pale central rib.
+export function lotusPetalCanvas() {
+	const canvas = canvasOfSize(256);
+	const ctx = context2d(canvas);
+	const rand = randomGenerator(981);
+	ctx.fillStyle = "#fff5ef";
+	ctx.fillRect(0,0,256,256);
+	for (let line=0; line<128; line++) {
+		const x = line*2+rand();
+		ctx.strokeStyle = line%4 ? "#bd417218" : "#a83c642e";
+		ctx.lineWidth = 0.4+rand()*1.3;
+		ctx.beginPath();
+		ctx.moveTo(x,0);
+		ctx.bezierCurveTo(x,80,x+(x-128)*0.09,140,x,256);
+		ctx.stroke();
+	}
+	ctx.fillStyle = "#ffffff70";
+	ctx.fillRect(126,0,4,256);
+	return canvas;
+}
+
 export function lilyPadCanvas(size = 128, { seed = 812, base = [88, 134, 66] } = {}) {
 	const canvas = canvasOfSize(size);
 	const ctx = context2d(canvas);
@@ -3825,18 +3776,32 @@ export function lilyPadCanvas(size = 128, { seed = 812, base = [88, 134, 66] } =
 	ctx.fillRect(0, 0, size, size);
 	const blot = noiseField(size, 5, 3, seed);
 	wash(canvas, blot, [base[0] - 16, base[1] - 22, base[2] - 14], [base[0] + 30, base[1] + 34, base[2] + 18], 0.6);
-	const rand = randomGenerator(seed + 3);
-	// The veins: twelve to sixteen spokes out of the middle, paler than the pad, widening as they go.
-	const spokes = 13 + Math.floor(rand() * 4);
-	for (let i = 0; i < spokes; i++) {
-		const a = (i / spokes) * Math.PI * 2 + rand() * 0.16;
-		ctx.strokeStyle = `rgba(${base[0] + 46},${base[1] + 58},${base[2] + 34},0.5)`;
-		ctx.lineWidth = size * 0.014;
+	// A midrib divides into successively shorter forks near the margin.
+	const rand = randomGenerator(seed+3);
+	ctx.save();
+	ctx.translate(size/2,size/2);
+	ctx.scale(size/2,size/2);
+	ctx.lineCap = "round";
+	function vein(x,y,angle,length,width,depth) {
+		const dx = length*Math.cos(angle), dy = length*Math.sin(angle);
+		ctx.strokeStyle = depth===2 ? "rgba(197,214,120,.31)" : "rgba(202,225,146,.24)";
+		ctx.lineWidth = width;
 		ctx.beginPath();
-		ctx.moveTo(size * 0.5, size * 0.5);
-		ctx.lineTo(size * 0.5 + Math.cos(a) * size * 0.5, size * 0.5 + Math.sin(a) * size * 0.5);
+		ctx.moveTo(x,y);
+		ctx.quadraticCurveTo(x+dx*0.42-dy*0.035,y+dy*0.42+dx*0.035,x+dx,y+dy);
 		ctx.stroke();
+		if (depth===0) return;
+		const count = depth===2 ? 13 : 5;
+		for (let branch=0; branch<count; branch++) {
+			const t = 0.19+(branch+rand()*0.32)*0.74/count;
+			const side = branch%2 ? 1 : -1;
+			const slant = angle+side*(0.47+0.39*rand());
+			const reach = length*(depth===2 ? 0.36 : 0.52)*Math.min(t*1.5,1.2-t);
+			vein(x+dx*t,y+dy*t,slant,reach,width*0.49,depth-1);
+		}
 	}
+	for (let rib=0; rib<18; rib++) vein(0,0,(rib+0.19*rand())*Math.PI/9,0.94,0.008,2);
+	ctx.restore();
 	// The rim is paler and the middle dark, which is how a pad sits in the water: old in the middle.
 	const ring = ctx.createRadialGradient(size * 0.5, size * 0.5, size * 0.1, size * 0.5, size * 0.5, size * 0.5);
 	ring.addColorStop(0, `rgba(${base[0] - 22},${base[1] - 26},${base[2] - 16},0.55)`);

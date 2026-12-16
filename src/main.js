@@ -1,3 +1,4 @@
+import { springSeal } from "./spring-seal.js";
 // The Villa, assembled: engine, scene, sky, house, pool, garden, and the visitor's own two feet.
 // Everything the browser loads is in this folder. Nothing is fetched from anywhere else.
 
@@ -176,7 +177,7 @@ function boot() {
 	//   ?shadowpx=4096              the sun's shadow map, in pixels across
 	//   ?dpr=1                      render at this pixel density instead of the screen's own (0.25 to 4)
 	//   ?monk=0                     leave the dawn visitor off his path (see src/visitor.js)
-	//   ?pots=0  ?fruit=0           leave the planting pots or the bananas out of the garden
+	//   ?pots=1  ?fruit=0           enable the old planting row or hide the bananas
 	//   ?rain=1                     it rains now, and 0 never rains; left out, two showers a day
 	//                               (see src/rain.js)
 	//   ?shadowq=high|pcss|poisson  how that map is read: crisp or soft (see src/world.js)
@@ -545,7 +546,9 @@ function boot() {
 	// pot in this garden does (see `potBlock` in src/garden.js). They have to be fenced HERE and not where they are built,
 	// because the walking ground above is read off the scene once, and anything solid made after this line is invisible to
 	// it — a blocker built with the pots themselves would have changed nothing at all.
-	if (dial("pots", 1) > 0) {
+	const wantPots = dial("pots", 0) > 0;
+	if (wantPots) document.getElementById("plantHelp").hidden = false;
+	if (wantPots) {
 		for (const [i, at] of POTS.entries()) {
 			blocker(scene, `plantPotBlock${i}`, { x: 0.38, y: 0.9, z: 0.38, px: at.x, pz: at.z, py: 0.14 });
 		}
@@ -897,6 +900,7 @@ function boot() {
 		nearestFree: (x, z) => (museum && museum.inside() ? museum.ground.nearestFree(x, z) : ground.nearestFree(x, z)),
 	};
 	const sound = dial("sound", 1) > 0 ? buildSound(camera) : null;
+	const guardian = springSeal(scene, camera, mats, sound, pool, switches, pipeline);
 	// The hour is handed to the walking code as a question rather than a number, because the plate's one line says what
 	// time of day it is and the day cycle is not built yet at this point in the boot. Asked later, it is answered later.
 	const walk = setupWalking(footing, {
@@ -1356,7 +1360,6 @@ function boot() {
 	// nothing at all, because a plant keeps no clock but the Villa's.
 	// `?pots=0` and `?fruit=0` leave them out entirely, which is the convention every other addition here follows (?duck, ?shark,
 	// ?stream, ?monk): a thing that cannot be taken away cannot be weighed.
-	const wantPots = dial("pots", 1) > 0;
 	const wantFruit = dial("fruit", 1) > 0;
 	const planting = wantPots ? buildPlanting(scene, mats, { ground, daySeconds: still ? 0 : dial("daylen", 360), shadows }) : null;
 
@@ -1448,6 +1451,7 @@ function boot() {
 		const delta = engine.getDeltaTime() / 1000;
 		time += delta;
 		if (!pinned) walk.step(delta);
+		guardian.step(delta);
 		for (const door of scene.slidingDoors) {
 			if (door.step(delta, camera.position) && shadowMap.refreshRate === 0) shadowMap.resetRefreshCounter();
 		}
@@ -1602,7 +1606,7 @@ function boot() {
 	// visitor asks for it with `B`, which is long after this line runs, so a plain copy here would freeze the `null`
 	// of that moment and a tool would read "no Museum" forever — measured, a sweep of the keys pressed `B`, went down,
 	// and was told by `__villa.museum` that nothing had happened. A getter reads the live one.
-	window.__villa = { engine, scene, camera, mats, planting, fruit, visitor, sun, sunLight: light, hemi, bounce, ground, footing, walk, pipeline, tone, occlusion, air, rain, creatures, koi, shark, pond, pool, stream, duck, fireflies, day, sound, geckos, raven, gun, launcher, flashlight, get museum() { return museum; }, clouds };
+	window.__villa = { guardian, engine, scene, camera, mats, planting, fruit, visitor, sun, sunLight: light, hemi, bounce, ground, footing, walk, pipeline, tone, occlusion, air, rain, creatures, koi, shark, pond, pool, stream, duck, fireflies, day, sound, geckos, raven, gun, launcher, flashlight, get museum() { return museum; }, clouds };
 	// The two numbers a bite leaves, for the tools. Read them to see what the animal left behind; write them to
 	// pose a flinch, because a jolt that lasts a third of a second is not something a picture can wait for.
 	window.__villa.bite = {

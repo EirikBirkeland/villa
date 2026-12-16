@@ -1,3 +1,4 @@
+import { dressRock } from "./river-rock.js";
 // The pond in the west lawn: a shallow basin of still water, stone at its edge, and the frogs' home.
 //
 // The EDICT asked for a pond in an empty part of the yard. This is that part: the lawn between the
@@ -24,7 +25,8 @@
 // width a heron could stand in the middle of. Half a metre deep, because a pond that deep holds water in
 // a Thai March and one half as deep does not.
 
-import { blocker, cylinder, facet, fracture, plane, poly, slab, sphere, crumple, skinTint, groundUVs } from "./mesh.js";
+import { blocker, cylinder, facet, fracture, plane, slab, sphere, crumple, skinTint, groundUVs } from "./mesh.js";
+import { makeFlower, makePad } from "./pond-lotus.js";
 import { randomGenerator } from "./noise.js";
 import { streamMouth, mouthGap } from "./stream.js";
 
@@ -88,53 +90,6 @@ export function inPondStone(x, z) {
  * stone is turned — so the frogs can be put on real stone at their own scale without ever being told
  * where the pond is.
  */
-/**
- * One lily pad: a disc with a slit cut from its rim to its middle, which is what a water lily's leaf is.
- *
- * The first version was a squashed cylinder — a coin laid flat on the water — and a browser at two metres
- * told me what was wrong with it: ten perfect circles, level as billiard balls, wearing the same painted
- * veins at the same angle (pictures/s80-pond-standing-c.png). A real pad is a circle with a wedge out of
- * it, its rim dips and swells a little all the way round, and it rides the water tilted and not level.
- *
- * Built about its own middle, so the mesh's own position and rotation are the pad's place on the pond and
- * its tilt on the water. There is no underside: a pad is a millimetre of leaf, and a pad seen through a
- * sheet of water from underneath is better left undrawn than drawn as a dark plate.
- *
- * The winding is the one thing about a hand-cut disc that cannot be eyeballed. Wound the other way the
- * engine computes a normal pointing at the bottom of the basin, the face is culled from above, and every
- * pad in the pond vanishes without a word — no error, no dark patch, nothing in any picture at all, while
- * a projection of their own positions went on naming their pixels cheerfully. The fan therefore runs
- * centre, rim at step i, rim at step i+1, and the pads are seen.
- */
-function makePad(scene, mats, { x, z, across, y, seed, name = "pondLily" }) {
-	const rand = randomGenerator(seed);
-	const notch = 0.3 + rand() * 0.3; // the slit, in radians
-	const start = rand() * Math.PI * 2; // where the slit points: the plant this pad grew from
-	const steps = 26;
-	const r = across / 2;
-	// Two slow wobbles round the rim, so it is a scalloped circle and not a polygon.
-	const w1 = rand() * Math.PI * 2;
-	const w2 = rand() * Math.PI * 2;
-	const cut = Math.max(2, Math.round((notch / (Math.PI * 2)) * steps));
-	const last = steps - cut;
-	const positions = [0, 0, 0];
-	const uvs = [0.5, 0.5];
-	const indices = [];
-	for (let i = 0; i <= last; i++) {
-		const a = start + (i / last) * (Math.PI * 2 - notch);
-		const rr = r * (1 + 0.06 * Math.sin(a * 3 + w1) + 0.04 * Math.sin(a * 5 + w2));
-		positions.push(Math.cos(a) * rr, 0, Math.sin(a) * rr);
-		uvs.push(0.5 + (Math.cos(a) * rr) / across, 0.5 + (Math.sin(a) * rr) / across);
-	}
-	for (let i = 0; i < last; i++) indices.push(0, i + 1, i + 2);
-	const pad = poly(scene, name, { positions, indices, uvs, mat: mats.lilyPad });
-	pad.position.set(x, y, z);
-	// One edge in the water and the far one dry: a pad floats with its crown where the stalk holds it up.
-	pad.rotation.x = (rand() - 0.5) * 0.16;
-	pad.rotation.z = (rand() - 0.5) * 0.16;
-	return pad;
-}
-
 /** Whether a point on the pond's edge lies where the stream's mouth comes in, and so wears no stone. */
 function inStreamMouth(p) {
 	return Math.abs(p.x - streamMouth.x) < mouthGap / 2 + 0.35 && Math.abs(p.z - streamMouth.z) < 1.5;
@@ -401,7 +356,8 @@ export function buildPond(scene, mats, shadows) {
 			// of paper plates. Vertex tone took the edge off it and did not hide it, so the material went back and the
 			// shape stayed.
 			skinTint(stone, worked, { at: 0.3, low: 0.55, tone });
-			facet(stone); // the same broken faces as the corner boulders: a rim of rolled pebbles is a path, a rim of broken stone is an edge
+			facet(stone);
+			dressRock(stone); // the same broken faces as the corner boulders: a rim of rolled pebbles is a path, a rim of broken stone is an edge
 			stone.refreshBoundingInfo();
 			stone.receiveShadows = true;
 			stone.checkCollisions = true; // something to stand on, at the height its crown is at
@@ -444,6 +400,8 @@ export function buildPond(scene, mats, shadows) {
 			chink.rotation.z = (rand() - 0.5) * 0.2;
 			const workedSmall = crumple(chink, { at: 0.34, seed: 6300 + n * 7, lobes: 4 });
 			skinTint(chink, workedSmall, { at: 0.3, low: 0.55 });
+			facet(chink);
+			dressRock(chink);
 			chink.refreshBoundingInfo();
 			chink.receiveShadows = true;
 			built.push(chink);
@@ -477,7 +435,7 @@ export function buildPond(scene, mats, shadows) {
 			// folded napkin, and at eight they are so many that the flat shading disappears into a gradient
 			// again. Eight was tried on the strength of the cart-wheel look below and was worse: the extra
 			// cuts, with a rough fold, gouged the struck face into a pumice of black wedges.
-			segments: 6,
+			segments: 12,
 			px: corner.x,
 			py: tall * 0.34,
 			pz: corner.z,
@@ -499,6 +457,7 @@ export function buildPond(scene, mats, shadows) {
 		// — bulged, and shaded as smoothly as a ball, which is the half of a coconut that was left over
 		// after the size was fixed (pictures/s81-boulder-before-c.png).
 		facet(boulder);
+		dressRock(boulder);
 		boulder.refreshBoundingInfo();
 		boulder.receiveShadows = true;
 		add(boulder);
@@ -530,111 +489,33 @@ export function buildPond(scene, mats, shadows) {
 		{ x: CX - 1.5, z: CZ + 1.0, across: 0.38 },
 		{ x: CX - 0.88, z: CZ + 1.24, across: 0.25 },
 	];
-/**
- * One water lily in flower: a star of petals and a ball of yellow in the middle of them, standing
- * above a pad. The garden has no other white thing in it, and at six metres a pond with a flower on it
- * is a garden pond while a pond of pads alone is a puddle with leaves in it. `open` is how far the
- * petals are fanned: 1 for the full flower, 0.15 for a bud that has not gone out yet.
- */
-function makeFlower(scene, mats, { x, z, y, seed, open = 1, name = "pondLilyFlower" }) {
-	const root = new BABYLON.TransformNode(name, scene);
-	const rand = randomGenerator(seed);
-	const parts = [];
-	const petalParts = [];
-	const arms = [];
-	// Two rings of petals and not one: a water lily's outer petals are splayed nearly flat on the water
-	// and the inner ones come up over the middle. One ring at one angle came out as a white tulip standing
-	// in a saucer (pictures/s88-pond-c.png), which is a cut flower in a vase and not a lily on a pond.
-	const rings = [
-		{ count: 7 + Math.floor(rand() * 2), len: 0.085 + rand() * 0.02, tilt: 0.3 + open * 0.2 },
-		{ count: 5 + Math.floor(rand() * 2), len: 0.055 + rand() * 0.015, tilt: 0.75 + open * 0.3 },
+	const blooming = [
+		{ pad: 0, open: 1, seed: 41 },
+		{ pad: 4, open: 0.85, seed: 42 },
+		{ pad: 8, blush: 0.42, open: 1, seed: 43 },
+		{ pad: 6, open: 0.12, seed: 44 },
 	];
-	for (const ring of rings) {
-	const petals = ring.count;
-	const len = ring.len;
-	for (let i = 0; i < petals; i++) {
-		const tilt = ring.tilt + rand() * 0.12;
-		// One arm out of the middle, turned round the clock, and a petal laid along it and tipped up.
-		// The arms do the turning so the petals only have to lie flat and be lifted: two angles that each
-		// mean one thing, instead of one rotation that has to mean three.
-		const arm = new BABYLON.TransformNode(`${name}Arm${i}`, scene);
-		arm.rotation.y = (i / petals) * Math.PI * 2 + rand() * 0.3;
-		const petal = plane(scene, `${name}Petal${i}`, {
-			width: 0.028 + len * 0.34,
-			height: len,
-			mat: mats.lilyFlower,
-			bothSides: true,
-			parent: arm,
-		});
-		// A plane lies in its own X Y face, so a quarter turn about x lays it down; take a little of that
-		// turn back and the petal rides up over its neighbours instead of lying flat on the pad.
-		petal.rotation.x = Math.PI / 2 - tilt;
-		petal.position.set(0, len * 0.42 * Math.sin(tilt) + 0.006, len * 0.42 * Math.cos(tilt));
-		petal.computeWorldMatrix(true);
-		petalParts.push(petal);
-		arms.push(arm);
-	}
-	}
-	const petalMesh = BABYLON.Mesh.MergeMeshes(petalParts, true, true);
-	for (const arm of arms) arm.dispose();
-	if (petalMesh) {
-		petalMesh.name = `${name}Petal`;
-		petalMesh.material = mats.lilyFlower;
-		petalMesh.parent = root;
-		parts.push(petalMesh);
-	}
-	root.position.set(x, y, z);
-	// The stamen. Small, and the warmest colour on the water.
-	const heart = sphere(scene, `${name}Heart`, {
-		diameter: 0.034,
-		diameterY: 0.02,
-		segments: 8,
-		py: 0.014,
-		mat: mats.lilyHeart,
-		parent: root,
-	});
-	parts.push(heart);
-	return { root, parts };
-}
-
 	for (let i = 0; i < lilySpots.length; i++) {
 		const s = lilySpots[i];
 		// A pad floats a centimetre or two proud of the surface it lies on, and each on its own beat
 		// afterwards, in `animate` below.
-		const pad = makePad(scene, mats, {
+		const {pad,drops} = makePad(scene, mats, {
 			x: s.x,
 			z: s.z,
 			across: s.across,
+			shade: blooming.some($_ => $_.pad === i) ? 0.7 : 0.08,
 			y: WATER_Y + 0.012,
 			seed: 907 + i * 31,
 			name: `pondLily${i}`,
 		});
 		pads.push(pad);
-		built.push(pad);
+		built.push(pad,drops);
 	}
 
-	// Flowers on the biggest pads, and a bud on a little one a hand away: a lily does not spend every
-	// pad it has, and one bud among two flowers is what a clump that is really growing looks like. They
-	// are parented to their pad, so they bob with it and no separate clock is needed.
-	const blooming = [
-		{ pad: 0, open: 1, seed: 41 },
-		{ pad: 4, open: 0.85, seed: 42 },
-		{ pad: 8, open: 1, seed: 43 },
-		{ pad: 6, open: 0.12, seed: 44 },
-	];
 	for (const b of blooming) {
 		const pad = pads[b.pad];
 		if (!pad) continue;
-		const flower = makeFlower(scene, mats, {
-			x: 0,
-			z: 0,
-			// A water lily lies ON the water, its petals all but touching it: three centimetres of air
-			// under the star and the flower looked pinned to a stick above the pad.
-			y: 0.012,
-			seed: b.seed,
-			open: b.open,
-			name: `pondLilyFlower${b.pad}`,
-		});
+		const flower = makeFlower(scene, mats, { ...b, name: `pondLilyFlower${b.pad}` });
 		flower.root.parent = pad;
 		// A pad is built about its own middle, so the flower rides where the pad is built to ride; and the
 		// pad is tilted a little to one side, so the flower leans with it. Undo the tilt about the flower's

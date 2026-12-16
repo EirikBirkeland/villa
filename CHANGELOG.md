@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.212.0 — 2026-12-17
+
+A forest god bound the Warden of the Spring beneath the garden. Step on the bronze scorpion seal by the pool or press J to wake it. An original rock and harpsichord score accompanies its rise. J dismisses it and M mutes the sound.
+
+The villa has a second tier of swept tiles and a carved teak gable over the terrace. A dwarf ixora with coral flowers grows beside the bench.
+
+## 0.211.0 — 2026-12-17
+
+A curved stone walk links the bench and pool terrace to the koi pond. White spider lilies grow among low leaves and rounded cobbles. The granite around the falls has fine quartz seams and patches of lichen, with darker stone at the waterline. The water breaks into finer spray where it meets the pond.
+
+## 0.210.0 — 2026-12-17
+
+Coconut palms bend over the garden alongside pleated fan palms and clusters of slender arecas. Twelve shade trees spread over bird’s nest ferns around the garden edges. Banana leaves curl and split along the veins. Short blades rise from the lawn as you walk across it.
+
+## 0.209.0 — 2026-12-17
+
+Pink and blush lotuses open over the koi pond. Each bloom has four layers of veined petals around a golden seed head and a ring of stamens. A closed bud rises beside the falls. Beads of spray rest on the curled leaves.
+
+## 0.208.0 — 2026-12-17
+
+Each corner of both lantern roofs now carries a miniature chofa with a curved brass beak, bronze foot and teal enamel inlay. The eight panel designs are unchanged.
+
+## 0.207.0 — 2026-12-17
+
+Eight lanterns, eight panels. Look for a lotus, peacock, koi, elephant, butterfly, sun, orchid and flame in brass and enamel against the silk glass.
+The house and sala now have gilded chofa with hooked profiles, bronze feet and blue-green inlays.
+
+## 0.206.0 — 2026-12-17
+
+The house and sala have overlapping blue-green tiles, bronze ridge caps, swept gold tips and lotus borders. Look under the house eaves for the new teak brackets.
+Red ginger blooms among curled leaves. The four pots and lids beside the west lantern are gone. Open with `?pots=1` to garden in the original pots.
+
 ## 0.205.0 — 2026-12-16
 
 Eight Thai-inspired garden lanterns light the paths at dusk. Look under the two tiers of blue-green tiles for brass lotus petals against warm patterned glass.

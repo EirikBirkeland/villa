@@ -1,3 +1,4 @@
+import { dressRock } from "./river-rock.js";
 // The stream: water that comes in at the back hedge and runs straight down the garden to the pond.
 //
 // WHAT IT IS. A shallow stone-lined channel, one metre and three quarters of water between coping stones,
@@ -441,7 +442,7 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 	const soilBend = (x, z) => [0.13 * Math.sin(z * 0.71), 0.13 * Math.sin(x * 0.63)];
 	for (const m of [wallSouth, wallNorth, bankSouth, bankNorth, wetSouth, wetNorth]) groundUVs(m, 0.8, soilBend);
 	groundUVs(bed, 1.32, soilBend);
-	for (const m of [apronSouth, apronNorth]) groundUVs(m, 6);
+	for (const m of [apronSouth, apronNorth]) groundUVs(m, 2.85);
 
 	// ---- the water -------------------------------------------------------------
 	//
@@ -627,7 +628,8 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 		}
 		const worked = crumple(stone, { at: blade ? 0.045 : quarried ? 0.055 : 0.3, seed: 2200 + stones.length * 11, lobes: 4 });
 		skinTint(stone, worked, { at: 0.3, low: 0.55 });
-		if (quarried) facet(stone); // the broken faces: a chipped edge on a struck face wants flat shading or it irons out
+		facet(stone);
+		dressRock(stone); // the broken faces: a chipped edge on a struck face wants flat shading or it irons out
 		settle(
 			stone,
 			bankAt(s, off),
@@ -782,6 +784,8 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 		boulder.rotation.z = (rand() - 0.5) * 0.5;
 		const workedBig = crumple(boulder, { at: 0.34, seed: 6100 + i * 17, lobes: 5 });
 		skinTint(boulder, workedBig, { at: 0.3, low: 0.55 });
+		facet(boulder);
+		dressRock(boulder);
 		settle(boulder, ground, 0.1 + rand() * 0.14);
 		boulder.refreshBoundingInfo();
 		boulder.receiveShadows = true;
@@ -825,8 +829,9 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 	const veilPositions = [];
 	const veilUvs = [];
 	const veilIndices = [];
-	const rows = 10;
-	const cols = 10;
+	const veilColors = [];
+	const rows = 18;
+	const cols = 26;
 	function tongue(left, right, reach, phase) {
 		const first = veilPositions.length / 3;
 		for (let row = 0; row <= rows; row++) {
@@ -840,6 +845,9 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 				const y = mouth.waterY + 0.008 + ripple * 0.16 - veilDrop * t * t;
 				veilPositions.push(mouth.x + mouth.nx * side + along(out), y, mouth.z + mouth.nz * side + alongZ(out));
 				veilUvs.push(a, t * 0.72);
+				const edge = Math.min(1, u*12, (1-u)*12);
+				const density = 0.78 + 0.18*Math.sin(131*a+phase) + 0.1*Math.sin(245*a);
+				veilColors.push(1,1,1,edge*density);
 				if (!row || !col) continue;
 				const d = first + row * (cols + 1) + col;
 				const c = d - 1;
@@ -859,6 +867,8 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 		positions: veilPositions, uvs: veilUvs, indices: veilIndices, mat: mats.streamFall,
 	});
 	// Draw over the pond surface right down to the splash line.
+	fall.setVerticesData(BABYLON.VertexBuffer.ColorKind,veilColors);
+	fall.hasVertexAlpha = true;
 	fall.alphaIndex = 1;
 	fall.isPickable = false;
 	built.push(fall);
@@ -868,17 +878,19 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 	const sprayRand = randomGenerator(8495);
 	const foamPoints = [];
 	const foamFaces = [];
+	const foamColors = [];
 	const foamUvs = [];
-	for (let i = 0; i < 150; i++) {
+	for (let i = 0; i < 630; i++) {
 		const off = (sprayRand() * 2 - 1) * veilHalf * 0.86;
 		const out = 0.2 + sprayRand() * 0.28;
 		const x = mouth.x + mouth.nx * off + along(out);
 		const z = mouth.z + mouth.nz * off + alongZ(out);
-		const radius = 0.01 + sprayRand() * 0.036;
+		const radius = 0.005 + sprayRand() ** 2 * 0.032;
 		const u = sprayRand();
 		const v = sprayRand();
 		const start = foamPoints.length / 3;
-		foamPoints.push(x, -0.025 + radius * (0.2 + sprayRand()), z);
+		foamPoints.push(x, -0.029 + radius * (0.12 + sprayRand()*0.41), z);
+		foamColors.push(1,1,1,0.96);
 		foamUvs.push(u, v);
 		for (let edge = 0; edge < 6; edge++) {
 			const phi = edge * Math.PI / 3;
@@ -886,10 +898,13 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 			const dz = Math.sin(phi) * radius;
 			foamPoints.push(x + dx, -0.034, z + dz);
 			foamUvs.push(u + dx, v + dz);
+			foamColors.push(1,1,1,0);
 			foamFaces.push(start, start + 1 + edge, start + 1 + (edge + 1) % 6);
 		}
 	}
 	const foam = poly(scene, "streamFoam", { positions: foamPoints, indices: foamFaces, uvs: foamUvs, mat: mats.streamFall });
+	foam.setVerticesData(BABYLON.VertexBuffer.ColorKind,foamColors);
+	foam.hasVertexAlpha = true;
 	foam.alphaIndex = 2;
 	foam.isPickable = false;
 	built.push(foam);
@@ -992,6 +1007,8 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 		fracture(bed, { at: thick * (0.3 + rand() * 0.12), lean: 0.04 + rand() * 0.08, seed: 6700 + i * 7, rough: 0.07 });
 		const workedCrest = crumple(bed, { at: 0.05, seed: 7100 + i * 5, lobes: 3 });
 		skinTint(bed, workedCrest, { at: 0.3, low: 0.55 });
+		facet(bed);
+		dressRock(bed);
 		bed.receiveShadows = true;
 		if (shadows) shadows.addShadowCaster(bed);
 		built.push(bed);
@@ -1023,6 +1040,8 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 		pinch.rotation.z = (rand() - 0.5) * 0.4;
 		const workedMouth = crumple(pinch, { at: 0.32, seed: 7300 + i * 13, lobes: 5 });
 		skinTint(pinch, workedMouth, { at: 0.3, low: 0.55 });
+		facet(pinch);
+		dressRock(pinch);
 		settle(pinch, bankAt(mouth, off), 0.1 + rand() * 0.12);
 		pinch.refreshBoundingInfo();
 		pinch.receiveShadows = true;
@@ -1058,6 +1077,8 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 			rock.rotation.z = (rand() - 0.5) * 0.35;
 			const workedRock = crumple(rock, { at: 0.3, seed: 8600 + k * 7 + side, lobes: 5 });
 			skinTint(rock, workedRock, { at: 0.3, low: 0.55 });
+			facet(rock);
+			dressRock(rock);
 			settle(rock, bankAt(s, off), 0.1 + rand() * 0.1);
 			rock.refreshBoundingInfo();
 			rock.receiveShadows = true;
@@ -1075,7 +1096,7 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 			const height = (0.74 + rockRand() * 0.35) * (1 - 0.29 * Math.floor(i / 3));
 			const stone = sphere(scene, `streamLedge${side}_${i}`, {
 				diameterX: 0.46 + rockRand() * 0.36, diameterY: height, diameterZ: 0.4 + rockRand() * 0.34,
-				segments: 6, px: mouth.x + mouth.nx * off + along(forward),
+				segments: 11, px: mouth.x + mouth.nx * off + along(forward),
 				py: height * 0.11 - 0.025, pz: mouth.z + mouth.nz * off + alongZ(forward),
 				mat: i % 3 === 1 ? mats.lawnStone : mats.pondStone, ry: rockRand() * Math.PI,
 			});
@@ -1083,6 +1104,7 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 			skinTint(stone, relief, { at: 0.3, low: 0.62 });
 			fracture(stone, { at: height * 0.37, lean: 0.24, seed: 8400 + i * 5 + side });
 			facet(stone);
+			dressRock(stone);
 			stone.receiveShadows = true;
 			if (shadows) shadows.addShadowCaster(stone);
 			built.push(stone);
@@ -1103,6 +1125,8 @@ export function buildStream(scene, mats, shadows, { pond = null } = {}) {
 	});
 	const workedLanding = crumple(landing, { at: 0.3, seed: 8100, lobes: 5 });
 	skinTint(landing, workedLanding, { at: 0.28, low: 0.55 });
+	facet(landing);
+	dressRock(landing);
 	landing.refreshBoundingInfo();
 	landing.receiveShadows = true;
 	built.push(landing);

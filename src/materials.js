@@ -1,8 +1,9 @@
+import { riverRock } from "./river-rock.js";
 // The materials of the Villa: what every surface is made of.
 // Each one is a physically based material built from a painted canvas pattern, so no surface
 // in the Villa is a single flat colour.
 
-import { texture, citrusLeafCanvas, bumpCanvas, blueCheeseCanvas, grassCanvas, paverCanvas, poolTileCanvas, plasterCanvas, teakCanvas, roofTileCanvas, palmBarkCanvas, palmBladeCanvas, bananaBladeCanvas, stalkCanvas, bushCanvas, bushEdgeCanvas, bushClusterCanvas, tuftAtlasCanvas, clothCanvas, cushionCanvas, copingCanvas, poolWaterCanvas, causticsCanvas, rippleCanvas, hedgeCanvas, canopyClusterCanvas, canopyAtlas, farCanopyCanvas, farRidgeCanvas, greyNoiseCanvas, bumpFromCanvas, timberCanvas, terracottaCanvas, rockCanvas, soilCanvas, gravelCanvas, rugCanvas, butterflyWingCanvas, cockroachCanvas, lilyPadCanvas, rippleRingCanvas, bloodCanvas, royalCoinCanvas, puffCanvas, flashCanvas, smokeCanvas, ringCanvas, streakCanvas } from "./textures.js";
+import { texture, citrusLeafCanvas, bumpCanvas, blueCheeseCanvas, grassCanvas, paverCanvas, poolTileCanvas, plasterCanvas, teakCanvas, roofTileCanvas, palmBarkCanvas, palmBladeCanvas, bananaBladeCanvas, stalkCanvas, bushCanvas, bushEdgeCanvas, bushClusterCanvas, tuftAtlasCanvas, clothCanvas, cushionCanvas, copingCanvas, poolWaterCanvas, causticsCanvas, rippleCanvas, hedgeCanvas, canopyClusterCanvas, canopyAtlas, farCanopyCanvas, farRidgeCanvas, greyNoiseCanvas, bumpFromCanvas, timberCanvas, terracottaCanvas, rockCanvas, soilCanvas, gravelCanvas, rugCanvas, butterflyWingCanvas, cockroachCanvas, lilyPadCanvas, lotusPetalCanvas, rippleRingCanvas, bloodCanvas, royalCoinCanvas, puffCanvas, flashCanvas, smokeCanvas, ringCanvas, streakCanvas } from "./textures.js";
 import { reefSkin } from "./reef-skin.js";
 import { firedClay } from "./ginger-jar.js";
 import { frogMaterials } from "./frog-skin.js";
@@ -304,29 +305,16 @@ export function createMaterials(scene) {
 	const mats = {};
 
 	// ---- ground and paving -------------------------------------------------
-	mats.lawn = pbr(scene, "lawn", { roughness: 0.95 });
-	// The lawn's texture coordinates are baked in metres, so these materials tile once.
-	//
-	// One canvas, at 1024, for the colour, and drawn down to 512 for the relief: one tile is six metres
-	// of ground, so a texel here is six millimetres and a blade of grass is a texel or three across,
-	// which is as fine as a pattern can be painted. It used to be two canvases — 512 for the colour, 256
-	// for the bump — and at those sizes the blade a person sees from a metre or two off was in neither of
-	// them. The bump is drawn down rather than painted again, because a blade's relief does not need a
-	// million pixels and the boot of the Villa is paid for every one of them.
-	const lawnTile = grassCanvas(1024);
-	mats.lawn.albedoTexture = texture(scene, lawnTile, { name: "grass", scale: 1 });
-	mats.lawn.roughnessTexture = roughTexture(scene, { cells: 20, seed: 311, low: 0.62, high: 1 });
-	mats.lawn.bumpTexture = texture(scene, bumpFromCanvas(lawnTile, 60, 512), { name: "lawnBump", scale: 1, gamma: false });
-	// A tenth and a half, and not the quarter it was. The bump is a field of random tilts over a sheet of
-	// ground that is otherwise flat: close to, that is grass, and at twenty metres it is a glittering
-	// sheet with no colour of its own in it. Measured on the sward 7.6 m off (`tools/lawnbump.json`):
-	// at 0.35 it stands at L151, at 0.25 at L155, at 0.15 at L160 and with the bump switched clean off
-	// L161 — so the last tenth and a half costs one point of light and keeps all of the relief, which is
-	// the trade the earlier sessions made on the old coarse bump (0.5 → 0.25, then L141 → L153) and is
-	// made again here because the bump is a different map now: fine blades, drawn down from the colour
-	// canvas, and a blurred bump eats a great deal more light than a crisp one. The same fault was found
-	// on the teak floor (NOTES, fault 4) and the same knob fixed it there: 0.3.
-	mats.lawn.bumpTexture.level = 0.15;
+	mats.lawn = pbr(scene, "lawn", { roughness: 0.94 });
+	const lawnTile = grassCanvas(1536);
+	mats.lawn.albedoTexture = texture(scene, lawnTile, { name: "grass" });
+	mats.lawn.roughnessTexture = roughTexture(scene, { cells: 20, seed: 311, low: 0.72, high: 1 });
+	mats.lawn.bumpTexture = texture(scene, bumpFromCanvas(lawnTile, 36, 1024), { name: "lawnBump", gamma: false });
+	mats.lawn.bumpTexture.level = 0.10;
+	mats.shortGrass = pbr(scene, "shortGrass", { roughness: 0.93 });
+	mats.shortGrass.albedoColor = paint([142,156,98]);
+	mats.shortGrass.specularIntensity = 0.08;
+	mats.shortGrass.backFaceCulling = false;
 
 	mats.paver = pbr(scene, "paver", { color: [140, 134, 124], roughness: 0.72 });
 	// As with the lawn: the paving's texture coordinates are in metres.
@@ -672,6 +660,17 @@ export function createMaterials(scene) {
 	mats.soffit = pbr(scene, "soffit", { roughness: 0.76, pattern: 1.8 });
 	mats.soffit.albedoTexture = texture(scene, teakCanvas(512, 9, { wood: "structure", grain: "cross" }), { name: "soffit", scale: 1 });
 
+	mats.celadon = pbr(scene, "celadon", { roughness: 0.42 });
+	mats.celadon.albedoColor = paint([31, 97, 103]);
+	mats.roofBronze = pbr(scene, "roofBronze", { roughness: 0.48, metalness: 0.36 });
+	mats.roofBronze.albedoColor = paint([91, 52, 29]);
+	mats.roofGold = pbr(scene, "roofGold", { roughness: 0.32, metalness: 0.56 });
+	mats.roofGold.albedoColor = paint([219, 153, 58]);
+	for (const finish of [mats.celadon, mats.roofBronze, mats.roofGold]) {
+		finish.backFaceCulling = false;
+		finish.twoSidedLighting = true;
+	}
+
 	mats.roof = pbr(scene, "roof", { roughness: 0.62 });
 	mats.roof.albedoTexture = texture(scene, roofTileCanvas(512), { name: "roof", scale: 5 });
 	mats.roof.bumpTexture = texture(scene, bumpFromCanvas(roofTileCanvas(256), 40), { name: "roofBump", scale: 5, gamma: false });
@@ -688,8 +687,8 @@ export function createMaterials(scene) {
 	// Half of it stays: the scars are still ridges where a hand would feel them, and the trunk is not a
 	// painted pole.
 	mats.palmBark = pbr(scene, "palmBark", { roughness: 0.8, pattern: 0.45 });
-	mats.palmBark.albedoTexture = texture(scene, palmBarkCanvas(256), { name: "bark", scale: 1 });
-	mats.palmBark.bumpTexture = texture(scene, bumpFromCanvas(palmBarkCanvas(128), 40), { name: "barkBump", scale: 1, gamma: false });
+	mats.palmBark.albedoTexture = texture(scene, palmBarkCanvas(512), { name: "bark", scale: 1 });
+	mats.palmBark.bumpTexture = texture(scene, bumpFromCanvas(palmBarkCanvas(512), 40), { name: "barkBump", scale: 1, gamma: false });
 	mats.palmBark.bumpTexture.level = 0.45;
 
 	// ---- leaves: painted with a transparent background, then alpha tested --
@@ -796,7 +795,7 @@ export function createMaterials(scene) {
 	// and the material has no cut: `palmBladeCanvas` is leaf from edge to edge, and the ragged outline a crown
 	// shows against the sky is the outline of the leaflets themselves and not a bitten edge. It is still a
 	// sheet: one card has one winding and both faces of it must be drawn and lit.
-	const bladeTexture = texture(scene, palmBladeCanvas(256), { name: "palmLeaf" });
+	const bladeTexture = texture(scene, palmBladeCanvas(512), { name: "palmLeaf" });
 	mats.palmLeaf = pbr(scene, "palmLeaf", { roughness: 0.55 });
 	mats.palmLeaf.albedoTexture = bladeTexture;
 	// A leaf is not a board: the sun comes through it. A little of its own pattern, sent back out as
@@ -1238,6 +1237,12 @@ export function createMaterials(scene) {
 	// The stems, leaves and petals of potted plants carry colour per vertex.
 	mats.plant = sheet(pbr(scene, "plant", { roughness: 0.86, environmentalIntensity: 0.88 }));
 	mats.plant.specularIntensity = 0.14;
+	mats.gingerBloom = pbr(scene, "gingerBloom", { roughness: 0.64 });
+	mats.gingerBloom.albedoColor = paint([214, 145, 162]);
+	mats.gingerBloom.backFaceCulling = false;
+	mats.gingerBloom.twoSidedLighting = true;
+	mats.gingerBloom.emissiveColor = new Color3(0.035, 0.009, 0.008);
+
 	mats.marigold = pbr(scene, "marigold", { roughness: 0.62, environmentalIntensity: 0.7 });
 	mats.marigold.albedoColor = paint([224, 126, 18]);
 	mats.marigold.emissiveColor = new Color3(0.072, 0.04, 0.006);
@@ -1350,34 +1355,20 @@ export function createMaterials(scene) {
 	mats.stone.bumpTexture = texture(scene, bumpFromCanvas(rockCanvas(128), 24), { name: "rockBump", scale: 1, gamma: false });
 	mats.stone.bumpTexture.level = 0.4;
 
-	// The six lumps in the west lawn. They wore `mats.stone`, which is granite in ninety-centimetre
-	// blocks: at the size of these (up to a metre and a half) the pattern was so fine that the whole lump
-	// came out the colour of a bread crust, stippled and smooth as an egg (pictures/
-	// s81-lawnrocks-before-c.png). A coarser repeat of the same rock, and grey weathered granite rather
-	// than biscuit: shade in a Thai afternoon does a warming, the material need not try it.
-	mats.lawnStone = pbr(scene, "lawnStone", { roughness: 0.88, environmentalIntensity: 0.5, pattern: 0.55 });
-	mats.lawnStone.albedoTexture = texture(scene, rockTile, { name: "lawnStone skin", scale: 1 });
-	// Measured: at (0.46, 0.44, 0.4) the struck faces came out at L51..88 on grass sitting at L110..141,
-	// which is a heap of wet coal. Sunlit granite is LIGHTER than the grass around it, not darker.
-	mats.lawnStone.albedoColor = new Color3(0.63, 0.61, 0.56);
-	mats.lawnStone.bumpTexture = mats.stone.bumpTexture; // one texture, two materials
-	mats.lawnStone.emissiveColor = new Color3(0.022, 0.021, 0.018);
-	mats.lawnStone.specularIntensity = 0.1;
-
-	// The stones the pond is rimmed with. The garden's boulders wear `mats.stone`, which is granite laid
-	// in ninety-centimetre blocks and is right for a lump a man could sit on; a pond's edging stones are
-	// thirty centimetres across, and the same pattern at that size came out (155,155,156) in the shade —
-	// the brightest thing in its corner of the picture, and the colour of a concrete kerb. So: the same
-	// rock laid four times finer, taken down two fifths, and given back a little of the warmth the damp
-	// takes out. The bump is the boulders' own, shared and not repainted.
-	mats.pondStone = pbr(scene, "pondStone", { roughness: 0.86, environmentalIntensity: 0.45, pattern: 0.34 });
-	mats.pondStone.albedoTexture = texture(scene, rockTile, { name: "pondStone skin", scale: 1 });
-	// Grey and not biscuit. The first rim came out the colour of a baked crust against the green
-	// (pictures/s80-pond-gutter-c.png); these are wet stones out of a bank, and shade does the warming.
-	mats.pondStone.albedoColor = new Color3(0.44, 0.44, 0.43);
-	mats.pondStone.bumpTexture = mats.stone.bumpTexture; // the same bump, level and all: two materials, one texture
-	mats.pondStone.emissiveColor = new Color3(0.02, 0.02, 0.017);
-	mats.pondStone.specularIntensity = 0.12;
+	// Share both maps between the garden stones and the wet stream edge.
+	const granite = riverRock();
+	const surface = texture(scene, granite.tile, { name: "river granite" });
+	const relief = texture(scene, granite.normal, { name: "river grain", gamma: false });
+	relief.level = 0.54;
+	for (const [name, damp] of [["lawnStone", false], ["pondStone", true]]) {
+		const mat = pbr(scene, name, { roughness: damp ? 0.78 : 0.84, environmentalIntensity: 0.54, pattern: 0.82 });
+		mat.albedoTexture = surface;
+		mat.bumpTexture = relief;
+		mat.albedoColor = damp ? new Color3(0.32, 0.37, 0.425) : new Color3(0.62, 0.60, 0.58);
+		mat.emissiveColor = new Color3(0.018, 0.019, 0.018);
+		mat.specularIntensity = damp ? 0.17 : 0.12;
+		mats[name] = mat;
+	}
 
 	// ---- the garden's greenwork, taken off its own glare --------------------
 	// Fifteen surfaces, every one of them rough, dry and green, earthen or unglazed clay: none of them is
@@ -1393,40 +1384,8 @@ export function createMaterials(scene) {
 	// that glare in them, and moving the house and the garden in one session would have told us nothing
 	// about which of the two moved what. See the house block below.
 	for (const [name, lift, sheen] of [
-		// The two swards: see `matte` for the ladder. A sheet of grass turned square at the sky and raked
-		// by the eye is the worst mirror in the Villa, so the shine comes off nearly clean and almost all
-		// of what it carried is paid back as the grass's own colour.
-		//
-		// The three numbers came down from [4.2, 3.6, 2.4], which spent the glare on red and took it out of
-		// blue, and a browser said the garden was the colour of pond scum: on the `grass` camera the lawn
-		// painted (121,155,31) and on the sunlit `westlawn` (123,161,34) — a green whose blue is a
-		// twenty-second of its green, which is not evening warmth but acid. Measured with `tools/tint.js
-		// --fresh` on those two cameras, the ladder was:
-		//
-		//   [4.2, 3.6, 2.4] (as it was)   grass (121,155,31) L139   westlawn (123,161,34) L144
-		//   [3.78, 3.6, 2.88]             grass (112,154,36) L137   westlawn (115,160,40) L142
-		//   [3.44, 3.6, 3.36]  <- written  grass (105,153,42) L135   westlawn (108,160,47) L141
-		//
-		// The last line is the one kept, and the middle one was looked at as well and was still yellow: the
-		// third is the first that reads as a lawn and not as a stain. It is NOT back to a flat lift — the
-		// fortieth session went off to printer's green at (114,175,70), a blue two fifths of its green, and
-		// this is still under a third of it, with the sun's own (1,0.71,0.46) eating part of that again. The
-		// brightest sunlit blade on the west lawn went (156,197,35) -> (136,199,53): warm, and grass.
-		//
-		// And it was still mint a long way off, which is what this session chased. Read ten metres out on the
-		// south border camera the sward painted (117,194,79): its green stood seventy-seven points over its
-		// red, where a lawn that far off in a photograph is nearer forty. Most of that gap is the grass's own
-		// bytes and not the sky's mirror — the mirror was measured by switching `sheen` off clean and watching
-		// the same place fall to (44,119,38), where the green stands SEVENTY-FIVE over the red. The mirror is
-		// what whitens the lawn; the acid is the grass itself, and taking the mirror away costs ten times the
-		// light it saves in colour (`tools/lawnmint2.json` and `lawnmint3.json` are those two ladders, and
-		// both were refused). So the grass's own bytes moved instead: red up a quarter, green down an
-		// eighth, and the whole of it taken down eighteen points of light, because a lawn that is the
-		// brightest thing in the frame under the sky reads as neon however warm its hue is
-		// (`tools/lawnlight.json`: nine tenths, eight two, seven five — the second was kept). That place is
-		// now (119,160,70) L145 — a sward, with the mirror still in it, twenty-four points of green lighter
-		// than it was and twenty-four of light poorer, which is the trade a mown lawn actually asks for.
-		["lawn", [3.7, 2.51, 2.79], 0.08],
+		// Keep the ground under the blades a shade darker than their tips.
+		["lawn", [2.42, 1.76, 2.68], 0.06],
 		// The clumps stand at every angle, so far less of their light is the sky: measured on its own at
 		// sheen 0.08 a clump fell (106,143,49) L128 → (94,131,43) L117, and it is paid back only so far as
 		// to stay under the sward it stands in. The same shift as the sward's, so a clump cannot read as a
@@ -1736,10 +1695,10 @@ export function createMaterials(scene) {
 	mats.streamFall.albedoColor = paint([206, 218, 222]);
 	// The alpha of the water AND its foam, out of one picture: thick in the threads, nearly nothing between
 	// them, and washed a little across all of it. The same canvas lights the sheet and thins it, which is the
-	// truth of it — where there is no water there is neither opacity nor sparkle. Seventy threads, running whole
+	// truth of it — where there is no water there is neither opacity nor sparkle. Short overlapping threads, running
 	// from lip to plunge, blurred so they are rivulets and not a comb of hard white slats, which is what the
 	// first narrow unblurred version minified into when it was seen from the far bank.
-	const fallSkin = texture(scene, streakCanvas(256, { threads: 70, seed: 611, breaks: 0, haze: 0.5, thin: 1.4, soft: 3 }), {
+	const fallSkin = texture(scene, streakCanvas(512, { threads: 108, seed: 611, breaks: 1, haze: 0.38, thin: 2.1, soft: 2 }), {
 		name: "stream fall",
 		scale: 1,
 	});
@@ -1752,7 +1711,7 @@ export function createMaterials(scene) {
 	mats.streamFall.emissiveColor = new Color3(0.17, 0.21, 0.24);
 	mats.streamFall.transparencyMode = 2; // blend
 	mats.streamFall.backFaceCulling = false;
-	mats.streamFall.specularIntensity = 0.7;
+	mats.streamFall.specularIntensity = 0.42;
 	// A bump of its own, drawn out along the fall: water going over a lip is ribbed lengthways, and a flat sheet
 	// of it is a board.
 	mats.streamFall.bumpTexture = texture(scene, rippleCanvas(256, { strength: 9, seed: 617 }), {
@@ -1811,22 +1770,30 @@ export function createMaterials(scene) {
 
 	// A lily pad: a waxy disc lying on the water. It keeps a little of the water's own glass — a bead of
 	// rain sits on a pad for a whole morning — but not much, and none of it in the middle of the pad.
+	mats.lotusDew = pbr(scene,"lotusDew",{roughness:0.14,metalness:0.06,environmentalIntensity:0.42});
+	mats.lotusDew.albedoColor = paint([42,67,54]);
+	mats.lotusDew.specularIntensity = 0.46;
+	mats.lotusDew.clearCoat.isEnabled = true;
+	mats.lotusDew.clearCoat.roughness = 0.07;
+	mats.lotusDew.clearCoat.intensity = 0.42;
 	mats.lilyPad = pbr(scene, "lilyPad", { roughness: 0.52, environmentalIntensity: 0.7, pattern: 0.38 });
-	mats.lilyPad.albedoTexture = texture(scene, lilyPadCanvas(128), { name: "lilyPad skin", scale: 1 });
+	mats.lilyPad.albedoTexture = texture(scene, lilyPadCanvas(512, { base: [72, 127, 77] }), { name: "lilyPad skin", scale: 1 });
 	mats.lilyPad.emissiveTexture = mats.lilyPad.albedoTexture;
 	mats.lilyPad.emissiveColor = new Color3(0.022, 0.05, 0.02);
-	mats.lilyPad.specularIntensity = 0.4;
-	mats.lilyPad.roughness = 0.44;
-	// A water lily's flower: white with a pink back, and a breath of its own light so it does not go black
-	// when the pad it stands on is in the shade of a palm. It is the smallest bright thing in the garden and
-	// the only white one, which is the whole reason to have it.
-	mats.lilyFlower = pbr(scene, "lilyFlower", { roughness: 0.42, environmentalIntensity: 0.9 });
-	mats.lilyFlower.albedoColor = paint([246, 232, 232]);
-	mats.lilyFlower.emissiveColor = new Color3(0.1, 0.085, 0.082);
-	// The stamen: the ball of yellow in the middle of the flower, and the warmest thing on the water.
-	mats.lilyHeart = pbr(scene, "lilyHeart", { roughness: 0.6, environmentalIntensity: 0.6 });
-	mats.lilyHeart.albedoColor = paint([236, 196, 84]);
-	mats.lilyHeart.emissiveColor = new Color3(0.16, 0.12, 0.03);
+	mats.lilyPad.specularIntensity = 0.24;
+	mats.lilyPad.roughness = 0.57;
+	mats.lilyFlower = pbr(scene, "lilyFlower", { roughness: 0.63, environmentalIntensity: 0.73 });
+	mats.lilyFlower.albedoTexture = texture(scene,lotusPetalCanvas(),{name:"Lotus veins",clamp:true});
+	mats.lilyFlower.albedoColor = paint([244,231,228]);
+	mats.lilyFlower.emissiveColor = new Color3(0.045,0.018,0.019);
+	mats.lilyFlower.specularIntensity = 0.23;
+	mats.lilyHeart = pbr(scene, "lilyHeart", { roughness: 0.68, environmentalIntensity: 0.61 });
+	mats.lilyHeart.albedoColor = paint([244,200,109]);
+	for (const material of [mats.lilyPad,mats.lilyFlower,mats.lilyHeart]) {
+		material.backFaceCulling = false;
+		material.twoSidedLighting = true;
+	}
+	mats.lilyHeart.emissiveColor = new Color3(0.036, 0.018, 0.002);
 
 	// A ring of disturbance on the pond, drawn where a frog goes in. It lights itself and takes no
 	// part in the scene\u2019s lighting: the water under it is the darkest thing in the garden, and a ring

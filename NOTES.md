@@ -2,6 +2,40 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-17 — v0.212.0
+
+src/spring-seal.js owns the poolside seal, J toggle, score and water effects. Walking onto the seal triggers it once per crossing. Use ?summon=1&view=0,1.74,14.86,3.14159,-0.135&fov=0.97 to start facing the pool, or ?warden=preview to hold the beast at nine seconds. src/spring-warden.js builds 1,043,476 triangles on demand and reuses them. tools/spring-score.py renders the original 168 BPM score for sounds/root-well.mp3. The forest god and the binding are Baan Kaew folklore.
+
+src/roof-pavilion.js makes the upper roof and central gable. The lower roof stops under the raised section. src/ixora.js replaces only the old shrub by the bench. See pictures/212-stage7.png and pictures/212-roofAir.png. Compare front212, roofAir, gable, ixora and seal with v0.211.0.
+
+## 2026-12-17 — v0.211.0
+
+The two routes in src/garden-walk.js share a landing near the pond. Use the adjacent points for the end tangents. The interpolated tangent turned the last edge through a right angle. Checked all 142 centre points against the walking ground. Shifted one banana and one ginger clump clear of the walk. The pond and stream share matching 1024 px colour and normal maps from src/river-rock.js. See pictures/211-overlook.png, 211-fork.png and 211-fallStone.png.
+
+Headless 5090 at 1350 × 860, 120 frames per view. Before and after were 48.5 and 49.4 FPS overhead, 60 and 59.9 on the walk, 58.2 and 55.7 by the pond, 55 and 56.8 poolside.
+
+## 2026-12-17 — v0.210.0
+
+The palms keep their old planting positions. The shade trees in src/grove.js share the distant forest’s leaf atlas through src/canopy.js. The lawn uses one repeated patch of short blades within 4.3 metres of the camera. Checked the garden and the V switch against 0.209.0 headlessly on the 5070 Ti. Verified the final views on the 5090. A 120-frame sample on the 5070 Ti at 1350 × 860 gave 37.8 → 37.5 FPS overhead, 56.4 → 59.3 on the lawn and 42.4 → 45.5 poolside. See pictures/210-gardenAir.png and 210-lawn.png. The low resolution on some pond stones remains for a separate pass.
+
+## 2026-12-17 — v0.209.0
+
+Rebuilt the pond flowers and leaves in src/pond-lotus.js. The first pass hid the centre behind the near petals. Lowering the inner whorl revealed the stamens. Kept the old positions and bobbing. Checked the new comparison views headlessly on the 5070 Ti. See pictures/209-bloom.png and 209-lotusEast.png. Next look at the bright water falling behind them.
+
+## 2026-12-17 — v0.208.0
+
+The lanterns share the house chofa profile in src/chofa.js. Smaller castings use fewer subdivisions and the existing metal and enamel meshes. Checked daylight, dusk and the path headlessly on the 5070 Ti. See pictures/208-crown.png and 208-dusk.png. The finial, crown and lanternDusk comparison views use 0.207.0.
+
+## 2026-12-17 — v0.207.0
+
+Kept the lantern frames and lights. Each post has its own bronze and brass panel on four sides. Check pictures/207-lanterns.jpg for the full set at dusk. Rounded the joints and separated the lotus from the upper pendant.
+The roof tips now turn back over a beak. See pictures/207-chofa.png and 207-corner.png. The new comparison views use 0.206.0. Next check glare on the gilt ridges at noon.
+
+## 2026-12-17 — v0.206.0
+
+Tiled both roofs, fitted the front posts under the trim and rebuilt the flowering ginger. Kept the ridge height for the raven. The west terrace is clear unless opened with ?pots=1.
+Checked the 5090 views in pictures/206-*.png. V returns to 0.205.0 for roofs, tiles, ginger and deck. The first pool view ran into a palm. Keep the camera at x=4. Next check the roof highlights in midday rain.
+
 ## 2026-12-16 — v0.205.0
 
 Rebuilt the eight lamps around their original light height. Put stone pads under the two lawn posts and moved the one sunk into the sala 87 cm onto the paving.
