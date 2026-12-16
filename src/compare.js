@@ -18,8 +18,15 @@ const rooms = {
 	kitchen: ["Kitchen", "hour=15&rain=0&view=1.74,2.2,-6.31,2.6548,0.0735&fov=1.05"],
 	pantry: ["Tea pantry", "hour=16&rain=0&view=5.6,2.2,-10.38,3.1416,0.1085&fov=0.94"],
 };
+const collection = {
+	museum: ["Museum", "hour=16&rain=0&down=1&fov=1.04"],
+	gecko: ["House gecko", "obj=gecko&cm=16.6&az=0.61&el=0.44&dist=0.194&hour=15&key=0.21&spin=0"],
+	frog: ["Pond frog", "obj=frog&cm=13&az=0.86&el=0.24&dist=0.223&hour=15&key=0.37&spin=0"],
+	turtle: ["Box turtle", "obj=turtle&cm=20&az=0.77&el=0.26&dist=0.28&hour=15&key=0.78&spin=0"],
+};
 const views = {
 	walk: ["Free walk", "hour=17.5"],
+	...collection,
 	carp: ["Carp pond", "hour=15&rain=0&fly=1&view=-20.18,1.02,16.81,-3.084,0.51&fov=0.81"],
 	strider: ["Water strider", "hour=15&rain=0&skate=1&fly=1&view=-20.28,0.67,15.75,-3.0262,0.808&fov=0.685"],
 	...rooms,
@@ -60,6 +67,7 @@ const released = /\/releases\/v[\d.]+\//.test(address.pathname);
 const shelf = new URL(released ? "../" : "releases/", address);
 const baseline = new URL("v0.192.0/", shelf);
 const previousViews = {
+	...Object.fromEntries(Object.keys(collection).map(key => [key, new URL("v0.203.0/", shelf)])),
 	...Object.fromEntries(Object.keys(rooms).map(key => [key, new URL("v0.201.0/", shelf)])),
 	carp: new URL("v0.202.1/", shelf),
 	strider: new URL("v0.202.1/", shelf),
@@ -145,6 +153,17 @@ function switchView(event) {
 frame.addEventListener("load", () => {
 	const inside = frame.contentWindow;
 	if (inside.location.href === "about:blank") return;
+	// A moved cabinet may occupy the saved spot in the other layout.
+	if (params.has("down") && params.has("view") && !params.has("fly") && inside.__villa) {
+		const { camera, museum, walk } = inside.__villa;
+		const { x, z } = camera.position;
+		if (!museum.ground.free(x, z)) {
+			const clear = museum.ground.nearestFree(x, z);
+			camera.position.x = clear.x;
+			camera.position.z = clear.z;
+			walk.settle();
+		}
+	}
 	// The walk settles the camera onto the paving on load, even in flight.
 	if (params.has("fly") && inside.__villa) {
 		const [, height] = params.get("view").split(",").map(Number);

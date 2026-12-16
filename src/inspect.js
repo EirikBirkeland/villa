@@ -47,7 +47,8 @@ import { skyAt } from "./daylight.js";
 import { buildGeckoBody } from "./gecko.js";
 import { makeCat } from "./cat.js";
 import { pose as catPose } from "../models/cat-propworkbench.js";
-import { makeFrog, makeTurtle, joinParts, makeCockroach } from "./creatures.js";
+import { poseFrog } from "./frog.js";
+import { makeFrog, makeTurtle, bask, joinParts, makeCockroach } from "./creatures.js";
 import { makeCarp } from "./carp.js";
 import { koiSpecs } from "./koi.js";
 import { buildShark } from "./shark.js";
@@ -197,6 +198,9 @@ const swimming = inspectingShark || WANT === "koi";
 const inspectingRoach = WANT === "roach" || WANT === "roachvilla";
 const inspectingRaven = ["raven", "ravenastra", "ravenfable"].includes(WANT);
 const defaults = {
+	turtle: {cm:20, el:0.26, az:0.77},
+	frog: {cm:13, el:0.24, az:0.86},
+	gecko: {cm:16.6, el:0.44, az:0.61},
 	koi: { cm: koiSpecs[fishIndex].long * 100, el: 0.29, az: 0.34 },
 	shark: { cm: 148, el: 0.12, az: 0.36 },
 	roach: { cm: 14, el: 0.65, az: 0.55 },
@@ -206,7 +210,8 @@ const defaults = {
 const subject = inspectingRaven ? "raven" : inspectingRoach ? "roach" : WANT;
 const start = defaults[subject] || { cm: 15, el: -0.18, az: 0.55 };
 const CM = num("cm", start.cm);
-const HOUR = num("hour", inspectingRaven || swimming ? 15 : 18.6);
+const HOUR = num("hour", inspectingRaven || swimming || ["gecko","turtle","frog"].includes(WANT) ? 15 : 18.6);
+const keyLight = { gecko:0.21, frog:0.37, turtle:0.78 }[WANT] || 1;
 const engine = new Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true, antialias: true });
 const scene = new Scene(engine);
 engine.enableSmoothFrameRate = true;
@@ -234,7 +239,7 @@ hemi.groundColor = new Color3(...day.hemiG);
 bounce.intensity = day.bounce;
 bounce.diffuse = new Color3(...day.bounceD);
 for (const dialName of ["key"]) {
-	const mul = num(dialName, 1);
+	const mul = num(dialName, keyLight);
 	if (mul !== 1) {
 		light.intensity *= mul;
 		hemi.intensity *= mul;
@@ -493,6 +498,10 @@ function frame() {
 	camera.setTarget(target);
 	// An address-bar distance is taken literally; without one the thing is framed at about twice its own size.
 	camera.radius = query.has("dist") ? START.dist : Math.max(0.06, span * (inspectingRaven ? 1.38 : 1.9));
+	if (!query.has("dist") && !has("wall") && ["turtle","frog","gecko"].includes(WANT)) {
+		const radius = {gecko:1.17, frog:1.71, turtle:1.4}[WANT];
+		camera.radius = CM * radius / 100 * Math.max(1,1.21/engine.getAspectRatio(camera));
+	}
 	if (swimming && !has("wall")) {
 		// A moving tail should never pull the centre of the view along with it.
 		camera.setTarget(new Vector3(0, WANT === "koi" ? CM * 0.0022 : 0.30 * CM / 148, 0));
@@ -543,12 +552,12 @@ function setHour(hour) {
 	nightNow = hour >= 19.2 || hour < 5.6;
 	const dir = sunDirection(s.az, s.el);
 	light.direction = dir.scale(-1);
-	light.intensity = s.sun * num("key", 1);
+	light.intensity = s.sun * num("key", keyLight);
 	light.diffuse = new Color3(...s.sunD);
-	hemi.intensity = s.hemi * num("key", 1);
+	hemi.intensity = s.hemi * num("key", keyLight);
 	hemi.diffuse = new Color3(...s.hemiD);
 	hemi.groundColor = new Color3(...s.hemiG);
-	bounce.intensity = s.bounce * num("key", 1);
+	bounce.intensity = s.bounce * num("key", keyLight);
 	skyMat.luminance = s.lum;
 	skyMat.rayleigh = s.rayl;
 	skyMat.turbidity = s.turb;
@@ -581,11 +590,19 @@ window.__bench = {
 window.__villa = { engine, scene, camera, mats, sun: light, hemi, bounce, pipeline: null, walk: null, bench: true };
 console.log(`bench: objects [${Object.keys(OBJECTS).join(", ")}], showing "${WANT}"${MODEL ? ` plus ${MODEL}` : ""}`);
 
+let poseTime = 0;
 engine.runRenderLoop(() => {
 	const delta = engine.getDeltaTime() / 1000;
 	if (spinning) {
+		poseTime += delta;
 		turn.rotation.y += (spinning * Math.PI / 180) * delta;
 		if (swimming) things[0].built.swim(delta);
+		if (WANT === "gecko") things[0].built.animate(delta);
+		if (WANT === "turtle") bask(things[0].built, poseTime, delta);
+		if (WANT === "frog") {
+			const pulse = Math.max(0, Math.sin(poseTime * 1.4));
+			poseFrog(things[0].built, poseTime, delta, 0.87 * pulse ** 5);
+		}
 	}
 	scene.render();
 });
