@@ -1,8 +1,9 @@
+import { loadSalaLight } from "./sala.js";
 import { springSeal } from "./spring-seal.js";
 // The Villa, assembled: engine, scene, sky, house, pool, garden, and the visitor's own two feet.
 // Everything the browser loads is in this folder. Nothing is fetched from anywhere else.
 
-import { createMaterials, DRY_SHINE, DRY_LIFT, MOON_WASH, paintDry } from "./materials.js";
+import { materialStages, DRY_SHINE, DRY_LIFT, MOON_WASH, paintDry } from "./materials.js";
 import { sunDirection, buildSky, buildLights, buildFog, buildGround, buildBoundary, buildDistance } from "./world.js";
 import { buildClouds, GLOW_LOBE, BELT_LOBE, BELT_CROWN, SHADE_MIX } from "./clouds.js";
 import { buildVilla } from "./villa.js";
@@ -29,7 +30,7 @@ import { buildShark } from "./shark.js";
 import { buildWeapon } from "./weapon.js";
 import { buildRocket } from "./rocket.js";
 import { buildFlashlight } from "./flashlight.js";
-import { buildMuseum } from "./museum.js";
+import { buildMuseum, ARRIVAL } from "./museum.js";
 import { installWaterAlpha } from "./water.js";
 import { patchToneCurve } from "./tone.js";
 import { lightInAir } from "./air.js";
@@ -92,14 +93,11 @@ let stingShown = false;
 let pinned = false;
 let time = 0;
 
-try {
-	boot();
-} catch (error) {
-	reportFailure(error);
-	throw error;
-}
+window.villaReady = boot().catch(reportFailure);
 
-function boot() {
+async function boot() {
+	const { advance, close } = window.villaLoading;
+	await advance(11, "Lighting the sky");
 	// Small switches, for looking at the Villa while it is being built. A visitor never sees them.
 	//   ?noshadow=1  ?nofog=1  ?float=1   turn a thing off (the reflected sky is not a `no` switch: `?env=0`)
 	//   ?lock=0                    drag to look instead of the sight taking the mouse (a lock is the default)
@@ -339,7 +337,18 @@ function boot() {
 	const shadowMap = shadows.getShadowMap();
 	shadowMap.refreshRate = Math.max(0, Math.round(dial("shadowevery", still ? 0 : 2)));
 
-	const mats = createMaterials(scene);
+	const sound = dial("sound", 1) > 0 ? buildSound(camera) : null;
+	const decoder = sound ? new OfflineAudioContext(2, 1, 48000) : null;
+	const recordings = sound && sound.loadRecordings(decoder);
+	const salaLight = await loadSalaLight();
+	const stages = materialStages(scene);
+	let result = stages.next();
+	while (!result.done) {
+		await advance(...result.value);
+		result = stages.next();
+	}
+	const mats = result.value;
+	await advance(42, "Gathering daylight");
 	if (isNewAir) {
 		tuneLeaves(mats);
 		// A sharp image of the setting sun on the glass can read as a
@@ -445,7 +454,7 @@ function boot() {
 	scene.environmentIntensity = dial("env", 0.4);
 	// Soften the cube by roughness, which is what PBR reflections want. Finished in the first frames.
 	const hdrFilter = new HDRFiltering(engine, { lodGenerationScale: 0.8, lodGenerationOffset: -0.5 });
-	hdrFilter.prefilter(envCube).catch(() => {});
+	const daylight = hdrFilter.prefilter(envCube).catch(() => {});
 
 	const groundParts = buildGround(scene, mats);
 	const boundaryParts = buildBoundary(scene, mats);
@@ -453,6 +462,7 @@ function boot() {
 	// that `tools/ladder.js` can weigh them: `?ridgeenv=` scales the cube's share of the two materials and
 	// `?ridgeslope=` scales how far their faces are tipped into it. Both at 1 is what ships.
 	const distanceParts = buildDistance(scene, mats, { rounded: isNewAir, env: dial("ridgeenv", 1), slope: dial("ridgeslope", 1) });
+	await advance(47, "Raising the villa");
 	const villaParts = buildVilla(scene, mats, shadows);
 	window.addEventListener("keydown", event => {
 		if (event.code !== "KeyE" || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -480,6 +490,7 @@ function boot() {
 	pool = buildPool(scene, mats, shadows);
 	// The pond in the west lawn, built before the garden and before the walk is read: its rim stones are
 	// something to stand on, and the water is a place to keep off (`src/pond.js` has the whole account).
+	await advance(52, "Filling the waters");
 	const pond = buildPond(scene, mats, shadows);
 	// The stream: water running in from the north-east hedge and ending in the pond, built straight after the
 	// pond because its mouth is handed the pond's own splash rings and the two must agree about where the
@@ -526,9 +537,11 @@ function boot() {
 		duck = buildDuck(scene, mats, pool.bounds, { x: dial("duckx", -1.9), z: dial("duckz", 4.6), shadows });
 		duck.animate(0);
 	}
+	await advance(56, "Planting the garden");
 	const gardenParts = buildGarden(scene, mats, shadows, { clip: dial("clip", SHRUB_CLIP) });
 	const lampAir = isNewAir ? buildLampAir(scene) : null;
-	const propParts = buildProps(scene, mats, shadows, { clip: dial("clip", SHRUB_CLIP) });
+	await advance(63, "Furnishing the rooms");
+	const propParts = buildProps(scene, mats, shadows, { salaLight, clip: dial("clip", SHRUB_CLIP) });
 
 	// The sala's lantern lights the pavilion and nothing else. A point light throws in every direction and
 	// casts no shadow, so left to itself it shines straight through the tiled roof and paints the leaves of
@@ -649,6 +662,7 @@ function boot() {
 	// Colour, tone, and a touch of bloom and grain: the difference between a render and a picture.
 	// There is no separate glow layer: the bloom below does the lamps' work, and the pictures are
 	// steadier for one compositing pass fewer.
+	await advance(68, "Filtering the light");
 	const pipeline = new DefaultRenderingPipeline("post", true, scene, [camera]);
 	pipeline.fxaaEnabled = true;
 	// Four samples of multisampling on top of FXAA, which is what the master asked for and which is not a
@@ -902,7 +916,7 @@ function boot() {
 		// same as out in the garden, so the search has to answer for the tiles as well as for the lawn.
 		nearestFree: (x, z) => (museum && museum.inside() ? museum.ground.nearestFree(x, z) : ground.nearestFree(x, z)),
 	};
-	const sound = dial("sound", 1) > 0 ? buildSound(camera) : null;
+	await advance(71, "Waking the garden");
 	const guardian = springSeal(scene, camera, mats, sound, pool, switches, pipeline);
 	// The hour is handed to the walking code as a question rather than a number, because the plate's one line says what
 	// time of day it is and the day cycle is not built yet at this point in the boot. Asked later, it is answered later.
@@ -1137,16 +1151,15 @@ function boot() {
 		window.addEventListener("keyup", (event) => flashHeld.delete("KeyF"));
 		window.addEventListener("blur", () => flashHeld.clear());
 	}
-	// Build the collection on first entry, after the villa lighting and
-	// pool reflections are in place. A garden-only visit skips it entirely.
 	if (dial("museum", 1) > 0) {
-		const raiseTheHall = () => museum || (museum = buildMuseum(scene, mats, { camera, walk, sound, birdBuilder }));
-		if (switches.has("down")) raiseTheHall().toggle();
+		await advance(74, "Opening the gallery");
+		museum = buildMuseum(scene, mats, { camera, walk, sound, birdBuilder });
+		if (switches.has("down")) museum.toggle();
 		const keyHeld2 = new Set();
 		window.addEventListener("keydown", (event) => {
 			if (event.code === "KeyB") {
 				// One tap, one journey: a held B would send a visitor up and down forty times a second.
-				if (!keyHeld2.has("KeyB")) raiseTheHall().toggle();
+				if (!keyHeld2.has("KeyB")) museum.toggle();
 				keyHeld2.add("KeyB");
 				return;
 			}
@@ -1230,6 +1243,7 @@ function boot() {
 	// the day clock only knows the hour. It ticks when the hour goes past midnight, and so a page left open
 	// overnight gets its coin overnight, which is what a bird would have done.
 	let lastHour = startHour;
+	await advance(76, "Setting the sun");
 	const day = buildDayCycle(scene, {
 		newAir: isNewAir,
 		sky, light, hemi, bounce, mats,
@@ -1448,8 +1462,64 @@ function boot() {
 	// Whether the last frame left the day's lamps shaded by a cloud. Outside the loop, because inside it the
 	// flag would be born again every frame and the branch that puts the light back would never be reached.
 	let litShaded = false;
+	// Draw behind the opaque arrival screen. The first draw also bakes the pool cube.
+	function draw() {
+		engine.beginFrame();
+		scene.render();
+		engine.endFrame();
+	}
+	async function warmView() {
+		draw();
+		await scene.whenReadyAsync();
+		draw();
+	}
+
+	await advance(80, "Preparing reflections");
+	await Promise.all([daylight, recordings]);
+	await advance(83, "Preparing the first view");
+	await warmView();
+	if (museum && !museum.inside()) {
+		await advance(86, "Lighting the gallery");
+		const position = camera.position.clone();
+		const rotation = camera.rotation.clone();
+		try {
+			camera.position.set(ARRIVAL.x, museum.hall.floorY + 1.6, ARRIVAL.z);
+			camera.rotation.set(ARRIVAL.pitch, ARRIVAL.yaw, 0);
+			await warmView();
+		} finally {
+			camera.position.copyFrom(position);
+			camera.rotation.copyFrom(rotation);
+		}
+	}
+	await advance(90, "Bringing the water to life");
+	await guardian.prepare(decoder, () => raven ? raven.prepare(warmView) : warmView());
+	await advance(96, "Settling the light");
+	// The gallery stays resident for instant entry. Keep its hidden meshes out
+	// of Babylon's per-frame walk upstairs, while leaving ray picks intact.
+	if (museum) {
+		const gallery = new Set(museum.meshes);
+		const allCandidates = scene.getActiveMeshCandidates.bind(scene);
+		let garden = null;
+		const invalidate = () => { garden = null; };
+		scene.onNewMeshAddedObservable.add(invalidate);
+		scene.onMeshRemovedObservable.add(invalidate);
+		scene.getActiveMeshCandidates = () => {
+			if (museum.inside() || camera.position.y < -1.5) return allCandidates();
+			if (!garden) {
+				const data = scene.meshes.filter(mesh => !gallery.has(mesh));
+				garden = { data, length: data.length };
+			}
+			return garden;
+		};
+	}
+	engine.resize();
+	await warmView();
+	await advance(100, "Welcome");
+	scene.onAfterRenderObservable.addOnce(close);
+	let firstFrame = true;
 	engine.runRenderLoop(() => {
-		const delta = engine.getDeltaTime() / 1000;
+		const delta = firstFrame ? 0 : engine.getDeltaTime() / 1000;
+		firstFrame = false;
 		time += delta;
 		if (!pinned) walk.step(delta);
 		guardian.step(delta);
@@ -1603,11 +1673,7 @@ function boot() {
 	// A tool that asks `ground` about a place in the Museum is asking the wrong ground and gets an answer about
 	// the lawn six metres above — which is how a check of this file came to be written against the wrong floor.
 	//
-	// And `museum` is asked for rather than handed over, for the same kind of reason. The hall is not built until a
-	// visitor asks for it with `B`, which is long after this line runs, so a plain copy here would freeze the `null`
-	// of that moment and a tool would read "no Museum" forever — measured, a sweep of the keys pressed `B`, went down,
-	// and was told by `__villa.museum` that nothing had happened. A getter reads the live one.
-	window.__villa = { guardian, engine, scene, camera, mats, planting, fruit, visitor, sun, sunLight: light, hemi, bounce, ground, footing, walk, pipeline, tone, occlusion, air, rain, creatures, koi, shark, pond, pool, stream, duck, fireflies, day, sound, geckos, raven, gun, launcher, flashlight, get museum() { return museum; }, clouds };
+	window.__villa = { guardian, engine, scene, camera, mats, planting, fruit, visitor, sun, sunLight: light, hemi, bounce, ground, footing, walk, pipeline, tone, occlusion, air, rain, creatures, koi, shark, pond, pool, stream, duck, fireflies, day, sound, geckos, raven, gun, launcher, flashlight, museum, clouds };
 	// The two numbers a bite leaves, for the tools. Read them to see what the animal left behind; write them to
 	// pose a flinch, because a jolt that lasts a third of a second is not something a picture can wait for.
 	window.__villa.bite = {

@@ -176,6 +176,18 @@ export function buildRaven(scene, mats, { ground = null, sound = null, store = n
 	};
 
 	return {
+		// Draw the flight feathers during startup without scheduling an arrival.
+		async prepare(render) {
+			bird.root.setEnabled(true);
+			// A blink scales the eyes unevenly, which needs a second shader variant.
+			if (bird.pose) bird.pose(4.8, 0, 1);
+			try {
+				await render();
+			} finally {
+				if (bird.pose) bird.pose(0, 0, 0);
+				bird.root.setEnabled(false);
+			}
+		},
 		get abroad() { return !!perch || !!flight; },
 		get perched() { return !!perch; },
 		get days() { return Math.floor(days); },

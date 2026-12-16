@@ -302,10 +302,18 @@ function roughTexture(scene, { cells = 24, seed = 301, low = 0.6, high = 1 } = {
 }
 
 export function createMaterials(scene) {
+	const stages = materialStages(scene);
+	let result = stages.next();
+	while (!result.done) result = stages.next();
+	return result.value;
+}
+
+export function* materialStages(scene) {
 	const mats = {};
 
 	// ---- ground and paving -------------------------------------------------
 	mats.lawn = pbr(scene, "lawn", { roughness: 0.94 });
+	yield [14, "Growing the lawn"];
 	const lawnTile = grassCanvas(1536);
 	mats.lawn.albedoTexture = texture(scene, lawnTile, { name: "grass" });
 	mats.lawn.roughnessTexture = roughTexture(scene, { cells: 20, seed: 311, low: 0.72, high: 1 });
@@ -316,6 +324,7 @@ export function createMaterials(scene) {
 	mats.shortGrass.specularIntensity = 0.08;
 	mats.shortGrass.backFaceCulling = false;
 
+	yield [20, "Cutting stone and tile"];
 	mats.paver = pbr(scene, "paver", { color: [140, 134, 124], roughness: 0.72 });
 	// As with the lawn: the paving's texture coordinates are in metres.
 	mats.paver.albedoTexture = texture(scene, paverCanvas(1024), { name: "paver", scale: 1 });
@@ -601,6 +610,7 @@ export function createMaterials(scene) {
 	// a band of six boards every 1.8 m across them, so a board is 30 cm wide. The weather the floors get
 	// (silvered out in the sun, oiled under a roof) is not in this pattern at all: it comes in at the
 	// floor's own corners, and src/teak.js is the reason.
+	yield [26, "Finishing the teak"];
 	mats.teakFloor = pbr(scene, "teakFloor", { roughness: 0.75 });
 	mats.teakFloor.albedoTexture = texture(scene, teakCanvas(512, 6, { wood: "deck" }), { name: "teakFloor", scale: 1 });
 	// The same noise the uprights wear, asked for with the same seed and the same numbers — which means it was being
@@ -706,6 +716,7 @@ export function createMaterials(scene) {
 	// the same canvas sent back as relief so each leaf throws its own little shade. The bushes used to
 	// wear the boundary hedge's pattern, which is a metre and a tenth to a repeat: on a bush a metre
 	// across that is one clump and a half, and the whole bush came out striped like a watermelon.
+	yield [29, "Painting leaves"];
 	const bushTile = bushCanvas(256);
 	mats.bush = pbr(scene, "bush", { roughness: 0.86, pattern: 0.44 });
 	mats.bush.albedoTexture = texture(scene, bushTile, { name: "bush", scale: 1 });
@@ -878,6 +889,7 @@ export function createMaterials(scene) {
 	// which is eleven hundred leaves of four to seven centimetres. See `hedgeCanvas` for why the two noise
 	// washes this used to wear came out as a knitted stocking and not a hedge.
 	mats.hedge = pbr(scene, "hedge", { roughness: 0.9, pattern: 1.4 });
+	yield [32, "Growing the hedges"];
 	const hedgePattern = texture(scene, hedgeCanvas(512), { name: "hedge", scale: 1 });
 	mats.hedge.albedoTexture = hedgePattern;
 	// Same trick as the fronds: light through the leaf, following the leaf pattern.
@@ -1185,6 +1197,7 @@ export function createMaterials(scene) {
 	// is eight centimetres to a shade and is nothing at the ten metres a lounger is looked at from, so the
 	// pad wears a pattern at the size of its own panels: puffed in the middle, stitched at the joins, and
 	// drifting softly over the whole of it, so a sunlit cushion is not the flattest white thing in view.
+	yield [35, "Weaving fabrics"];
 	mats.cushion = pbr(scene, "cushion", { roughness: 0.88, pattern: 0.62 });
 	// A cloth is not a mirror. `specularIntensity` ships at 1, which is the shine of polished steel, and on a
 	// rough canvas pad at roughness 0.88 it is a broad white glare from the sun and nothing else: it was what
@@ -1722,6 +1735,7 @@ export function createMaterials(scene) {
 	mats.streamFall.bumpTexture.level = 0.35;
 
 	// The basin: a liner of damp silt and stone, dark, and it wants nothing of the sky's mirror.
+	yield [38, "Lining the pond"];
 	mats.pondSilt = pbr(scene, "pondSilt", { roughness: 0.92, environmentalIntensity: 0.55, pattern: 0.55 });
 	// Damp gravel, and not a void. The first band was fitted at paint([46,44,34]) on the reasoning that a
 	// pond's lining is shade itself, and what a browser showed was a black gutter all round the water: the

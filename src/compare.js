@@ -83,7 +83,13 @@ const pavilionViews = {
 	ixora: ["Dwarf ixora", "hour=15.55&rain=0&fly=1&view=-8.03,1.12,18.65,2.6,0.48&fov=0.83"],
 	seal: ["Brass inlay", "hour=16.7&rain=0&fly=1&view=0,1.74,15.23,3.14159,0.72&fov=0.92"],
 };
+const salaViews = {
+	sala: ["Tea by the pool", "hour=10&rain=0&fly=1&view=12.39,1.66,6.02,-1.904,0.224&fov=1.03"],
+	salaTea: ["Fruit and celadon", "hour=9&rain=0&fly=1&view=9.74,1.91,5.65,1.857,0.741&fov=0.83"],
+	salaEvening: ["Evening in the sala", "hour=19.1&rain=0&fly=1&view=8.1,2.05,5.45,1.59,0.345&fov=1.02"],
+};
 const views = {
+	...salaViews,
 	monk: ["Morning alms", "hour=5.8&rain=0&fly=1&view=0.28,1.10,21.6886,3.2705,0.048&fov=0.89"],
 	...pavilionViews,
 	...landscapeViews,
@@ -135,6 +141,7 @@ const released = /\/releases\/v[\d.]+\//.test(address.pathname);
 const shelf = new URL(released ? "../" : "releases/", address);
 const baseline = new URL("v0.192.0/", shelf);
 const previousViews = {
+	...Object.fromEntries(Object.keys(salaViews).map(key => [key, new URL("v0.215.1/", shelf)])),
 	monk: new URL("v0.212.2/", shelf),
 	...Object.fromEntries(Object.keys(pavilionViews).map(key => [key, new URL("v0.211.0/", shelf)])),
 	...Object.fromEntries(Object.keys(landscapeViews).map(key => [key, new URL("v0.210.0/", shelf)])),
@@ -227,9 +234,13 @@ function switchView(event) {
 	show(!old);
 }
 
-frame.addEventListener("load", () => {
+frame.addEventListener("load", async () => {
 	const inside = frame.contentWindow;
 	if (inside.location.href === "about:blank") return;
+	if (inside.villaReady) {
+		still.hidden = true;
+		await inside.villaReady;
+	}
 	// A moved cabinet may occupy the saved spot in the other layout.
 	if (params.has("down") && params.has("view") && !params.has("fly") && inside.__villa) {
 		const { camera, museum, walk } = inside.__villa;

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.216.0 — 2026-12-17
+
+The sala has a carved teak tea table, triangular Thai bolsters, woven cushions and a rush mat. The celadon service sits beside a fresh coconut, mango, mangosteen and dragon fruit. Soft, ray-traced shadows deepen under the furniture as the pendant lights up. The cat still naps on the south cushion.
+
+## 0.215.1 — 2026-12-17
+
+บ้านแก้ว now appears beside Baan Kaew on the loading screen, in the garden and in the browser tab.
+
+## 0.215.0 — 2026-12-17
+
+A gold loading bar follows the work of building the villa. The garden, gallery, reflections and sounds are prepared before the first walk. Sound still waits for a gesture.
+
 ## 0.214.0 — 2026-12-17
 
 Faceted green crystals catch the changing sky. Thin lime highlights and a softer shimmer on the water replace the broad green glow.

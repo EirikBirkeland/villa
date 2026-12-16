@@ -1,3 +1,4 @@
+import { salaBoards } from "./sala.js";
 import { roofPavilion } from "./roof-pavilion.js";
 import { tileRoof } from "./roof-tiles.js";
 // The house: a low pavilion of pale plaster and teak behind the pool, with a big tiled roof
@@ -584,6 +585,8 @@ export function buildVilla(scene, mats, shadows) {
 	const salaZ = 5.4;
 	const salaBase = box(scene, "salaBase", { x: 4.4, y: 0.62, z: 4.4, px: salaX, py: 0.31, pz: salaZ, mat: mats.plaster });
 	const salaFloor = teakFloor(scene, "salaFloor", { x: 4, z: 4, px: salaX, pz: salaZ, py: 0.62, mats });
+	salaFloor.material = salaBoards(scene);
+	groundUVs(salaFloor, [4, 4]);
 	salaBase.checkCollisions = true;
 	const salaPosts = [];
 	for (const dx of [-1.8, 1.8]) {

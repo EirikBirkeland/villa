@@ -2,6 +2,28 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-17 — v0.216.0
+
+The owner requested ray tracing after the first version of the sala looked flat. The room uses an offline CPU ray tracer for the stationary furniture. At 269,912 vertices it samples 192 hemisphere directions, 64 towards the pool opening and up to 64 across the pendant. The fourth channel stores lamp visibility. The vertex shader fades the shadow with the actual lamp. The moving cat has a separate approximate contact shadow and its old seat height. The sun still uses the scene shadow map. The cheese board by the loungers stays.
+
+After changing geometry or the order of materials in src/sala.js, regenerate assets/sala-light.bin before publishing. The commands at the head of tools/sala-light.cpp use tools/sala-geometry.mjs and a running villa server. The exporter reads the local sala module so a new shape can be baked before it goes live. A length check catches changed vertex counts only.
+
+Compare sala, salaTea and salaEvening with v0.215.1. See pictures/219-10pool.png, 219-10food.png, 219-21entry.png, 219-catwalk.png and 219-comparesala-before.png.
+
+## 2026-12-17 — v0.215.1
+
+The owner chose บ้านแก้ว beside Baan Kaew. Keep normal Thai letter spacing. See pictures/218-loading.png and 218-phone.png.
+
+## 2026-12-17 — v0.215.0
+
+The villa draws behind an opaque loading screen until the first playable frame. Percentages mark work stages, not elapsed time or bytes. The material generator lets the browser paint between batches. The inspection page keeps the synchronous wrapper. Compare waits for villaReady on new pages and still supports older releases.
+
+Bake the pool reflection before warming the Warden. Its 1,032,860 triangles, shell maps, particles and music now load before play. A hidden view draws the model and effects, restores the camera and draws the garden again. The score and five recordings use an offline decoder. Playback still needs a gesture. Keep the trigger secret.
+
+Warm the flight feathers with both wings extended and the eyes mid-blink. On the headless RTX 5090 at 1080p there were no new shader compilations or requests during the first 13 seconds of the encounter. The longest frame during emergence was 31 ms. Skip the 642 gallery meshes in the outdoor render candidate list. Rebuild that list when the scene adds or removes a mesh. Entry, exit and picks still use the complete scene.
+
+See pictures/217-loading217.png, 217-mobile217.png, 217-opening217.png, 217-secret7.png and 217-quietEnd.png.
+
 ## 2026-12-17 — v0.214.0
 
 src/spring-crystal.js builds cut stones, grouped by moving joint. The shader reflects the garden sky cube and approximates the back of each crystal with a rounded surface for refraction. The eyes use a second, shallow layer for the iris and pupil so the silhouette stays legible through the facets. All of this loads with the Warden. The complete model is 1,032,860 triangles. Keep the trigger secret.

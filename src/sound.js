@@ -16,9 +16,7 @@
 // and borrowed from freesound.org under a CC-BY licence; `sounds/CREDITS.md` says so, and the Villa says so too.
 // A recording is worth having where a shape is not enough, and a frog chorus is the case: three hundred animals
 // arguing on a pond is not five oscillators. So the frog's call is now a slice of the real thing, and the
-// recording is FETCHED ONLY AFTER THE EAR IS ARMED — the first picture is drawn and the first step taken with no
-// sound file asked for at all. Until the file has been read, and if it cannot be read at all, the garden falls
-// back on the synthesised croak above, so a missing file costs a shade of realism and nothing else.
+// recording is decoded during loading. A missing recording falls back to a synthesised croak.
 //
 // WHY A SLICE AND NOT THE WHOLE THIRTY-FOUR SECONDS. The scheduler in `src/creatures.js` places a call at a
 // stone, at a distance, and the whole pleasure of a placed sound is that it is somewhere: a thirty-four second
@@ -186,8 +184,6 @@ export function buildSound(camera) {
 			master.gain.value = muted ? 0 : 0.9;
 			master.connect(ctx.destination);
 			armedBy = how || "click";
-			// And now, and not before, the recording is asked for: after the first picture, after the first
-			// gesture, and never at all if the ear was never woken.
 			state.loadRecordings();
 			return ctx;
 		},
@@ -197,17 +193,18 @@ export function buildSound(camera) {
 		 * A file that will not come, or audio that will not decode, is written into `loadError` and the garden
 		 * goes on making its own shapes instead.
 		 */
-		loadRecordings() {
-			if (!ctx || loading) return loading;
-			loading = Promise.all(
+		loadRecordings(decoder = ctx) {
+			if (!decoder || loading) return loading;
+			loading = Promise.allSettled(
 				Object.entries(RECORDINGS).map(async ([name, spec]) => {
 					const res = await fetch(spec.file);
 					if (!res.ok) throw new Error(`${spec.file} -> ${res.status}`);
-					const buffer = await ctx.decodeAudioData(await res.arrayBuffer());
+					const buffer = await decoder.decodeAudioData(await res.arrayBuffer());
 					recordings[name] = { buffer, gain: recordingGain(buffer), seconds: buffer.duration };
 				})
-			).catch((error) => {
-				loadError = String(error && error.message ? error.message : error);
+			).then(results => {
+				const failure = results.find(result => result.status === "rejected");
+				if (failure) loadError = String(failure.reason);
 			});
 			return loading;
 		},
@@ -319,9 +316,6 @@ export function buildSound(camera) {
 			// Multiplying by the recording's gain a second time — which is what this line used to do — left the bed
 			// standing at 1.1 against a master of 0.9: a clipped wash over the garden.
 			if (rec) return attach(loopVoice(ctx, master, rec));
-			// The recording has not finished arriving: the ear is woken by the first touch and the file is asked
-			// for at the same moment. So the bed joins when its samples do, and the garden is not silent while it
-			// waits — the frogs and the gecko are already there.
 			Promise.resolve(loading)
 				.then(() => {
 					const late = recordings[file];

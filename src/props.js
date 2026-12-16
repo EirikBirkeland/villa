@@ -1,7 +1,8 @@
+import { salaFurniture, lightSala } from "./sala.js";
 // Things people use: loungers by the water, a low table in the sala, and the platter
 // that goes with it. Nothing in the pool, mind you — the platter stays poolside.
 
-import { box, cylinder, sphere, plane, blocker } from "./mesh.js";
+import { box, cylinder, blocker } from "./mesh.js";
 import { makePlatter } from "./platter.js";
 import { makeBench } from "./bench.js";
 import { makeLounger } from "./lounger.js";
@@ -46,32 +47,16 @@ function makeDeckChair(scene, mats, { x, z, y = 0, ry = 0 }) {
 }
 
 /** Cushions and a low table inside the sala, laid on the teak floor. */
-function makeSalaFurniture(scene, mats, { x, z, floorY }) {
-	const parts = [];
-	// The table is furniture, not carpentry: it wears the oiled furniture wood and not the wood of the
-	// posts and boards it stands on (see `timberCanvas` in src/textures.js for the three woods).
-	parts.push(box(scene, "salaTable", { x: 1.5, y: 0.1, z: 0.9, px: x, py: floorY + 0.32, pz: z, mat: mats.wood }));
-	for (const dx of [-0.6, 0.6]) {
-		for (const dz of [-0.32, 0.32]) {
-			parts.push(box(scene, "salaTableLeg", { x: 0.09, y: 0.28, z: 0.09, px: x + dx, py: floorY + 0.14, pz: z + dz, mat: mats.wood }));
-		}
-	}
-	// cushions at either end
-	for (const dz of [-0.85, 0.85]) {
-		parts.push(box(scene, "salaCushion", { x: 1.1, y: 0.16, z: 0.6, px: x, py: floorY + 0.08, pz: z + dz, mat: mats.cloth }));
-		parts.push(box(scene, "salaCushionBack", { x: 1.1, y: 0.14, z: 0.34, px: x, py: floorY + 0.3, pz: z + dz + (dz > 0 ? 0.22 : -0.22), mat: mats.clothStripe }));
-	}
-	// the platter, on the table, out of the water where it belongs
-	parts.push(...makePlatter(scene, mats, { x: x + 0.2, y: floorY + 0.37, z: z - 0.1, sala: true }));
-	// a coconut with a straw, because it is hot
-	parts.push(sphere(scene, "coconut", { diameter: 0.14, segments: 8, px: x - 0.4, py: floorY + 0.44, pz: z + 0.12, mat: mats.pot }));
-	parts.push(cylinder(scene, "straw", { diameter: 0.014, height: 0.22, tessellation: 5, px: x - 0.4, py: floorY + 0.56, pz: z + 0.12, rz: 0.25, mat: mats.cloth }));
+function makeSalaFurniture(scene, lighting, { x, z, floorY }) {
 	// the low table is solid; the cushions beside it are meant to be climbed on
 	blocker(scene, "salaTableBlock", { x: 1.62, y: 0.95, z: 1.02, px: x, pz: z, py: floorY });
+	const parts = salaFurniture(scene, { x, z, floorY });
+	// Geometry-only tools build the room without a light map.
+	if (lighting) lightSala(parts, lighting, scene.getLightByName("salaLanternLight"));
 	return parts;
 }
 
-export function buildProps(scene, mats, shadows, { clip = SHRUB_CLIP } = {}) {
+export function buildProps(scene, mats, shadows, { clip = SHRUB_CLIP, salaLight } = {}) {
 	const built = [];
 	const add = (...meshes) => {
 		for (const mesh of meshes) {
@@ -109,7 +94,7 @@ export function buildProps(scene, mats, shadows, { clip = SHRUB_CLIP } = {}) {
 	// The platter, on the side table between the loungers — out of the water where it belongs, as it
 	// always was; it and its table simply moved together, and both went down 14 cm less into the stone.
 	add(...makePlatter(scene, mats, { x: 6.8, y: 0.675, z: 9.2 }));
-	add(...makeSalaFurniture(scene, mats, { x: 10.6, z: 5.4, floorY: 0.66 }));
+	add(...makeSalaFurniture(scene, salaLight, { x: 10.6, z: 5.4, floorY: 0.66 }));
 
 	// The seat faces the pool from a short extension of the stone court.
 	add(...makeBench(scene, mats, { x: -3.95, y: 0.14, z: 17.04 }));

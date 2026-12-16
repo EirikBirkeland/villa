@@ -1,3 +1,4 @@
+import { buildWarden } from "./spring-warden.js";
 // The story of this spring belongs to Baan Kaew.
 const { Vector3, Color3, MeshBuilder, StandardMaterial, DynamicTexture } = BABYLON;
 const turn = Math.PI * 2;
@@ -188,47 +189,48 @@ export function springSeal(scene, camera, mats, sound, pool, switches, pipeline)
 		inside = false;
 	const preview = switches.get("warden") === "preview";
 	const fixed = switches.has("still");
-	let generation = 0;
-	let building;
-	async function wake() {
+	async function prepare(decoder, render) {
+		const track = decoder && fetch(new URL("../sounds/root-well.mp3", import.meta.url))
+			.then(response => response.arrayBuffer())
+			.then(data => decoder.decodeAudioData(data))
+			.catch(error => console.warn("Spring score", error));
+		model = await buildWarden(scene);
+		effects = well(scene, pool);
+		const position = camera.position.clone();
+		const rotation = camera.rotation.clone();
+		try {
+			camera.position.set(0, 1.74, 14.86);
+			camera.rotation.set(-0.135, Math.PI, 0);
+			model.root.position.set(0, 0, 4.47);
+			model.root.setEnabled(true);
+			model.animate(9, 0);
+			effects.begin();
+			effects.step(9, 1);
+			await render();
+		} finally {
+			model.root.setEnabled(false);
+			effects.end();
+			camera.position.copyFrom(position);
+			camera.rotation.copyFrom(rotation);
+		}
+		score = await track;
+		if (preview) wake();
+	}
+	function wake() {
 		if (state !== "rest") return;
-		const request = ++generation;
-		state = "calling";
 		hintDisplay = hint.style.display;
 		hint.style.display = "none";
-		const ctx = sound && !preview ? sound.arm("seal") : null;
-		if (ctx) {
-			ctx.resume();
-			if (!score)
-				score = fetch(new URL("../sounds/root-well.mp3", import.meta.url))
-					.then((response) => response.arrayBuffer())
-					.then((data) => ctx.decodeAudioData(data))
-					.catch((error) => {
-						console.warn("Spring score", error);
-						score = null;
-						return null;
-					});
-		}
 		try {
-			const { buildWarden } = await import("./spring-warden.js");
-			if (generation !== request) return;
-			if (!building) building = buildWarden(scene).catch(error => {
-				building = null;
-				throw error;
-			});
-			model = await building;
-			if (generation !== request) return;
-			const track = await score;
-			if (generation !== request) return;
-			if (!effects) effects = well(scene, pool);
+			const ctx = sound && !preview ? sound.arm("seal") : null;
+			if (ctx) ctx.resume();
 			lighting = image.onBeforeRenderObservable.add(shadeSpring);
 			effects.begin();
 			clock = preview ? 9 : 0;
 			state = "awake";
 			ring = 0;
-			if (track) {
+			if (ctx && score) {
 				source = ctx.createBufferSource();
-				source.buffer = track;
+				source.buffer = score;
 				gain = ctx.createGain();
 				gain.gain.value = 0.74;
 				source.connect(gain);
@@ -239,7 +241,6 @@ export function springSeal(scene, camera, mats, sound, pool, switches, pipeline)
 				source.start();
 			}
 		} catch (error) {
-			if (generation !== request) return;
 			console.warn("Spring guardian", error);
 			sleep();
 		}
@@ -247,7 +248,6 @@ export function springSeal(scene, camera, mats, sound, pool, switches, pipeline)
 	function sleep() {
 		if (state === "rest") return;
 		hint.style.display = hintDisplay;
-		generation++;
 		state = "rest";
 		if (model) model.root.setEnabled(false);
 		if (effects) effects.end();
@@ -276,7 +276,6 @@ export function springSeal(scene, camera, mats, sound, pool, switches, pipeline)
 		sleep();
 		window.removeEventListener("keydown", key);
 	});
-	if (preview) wake();
 	const smooth = (t) => {
 		const x = Math.min(1, Math.max(0, t));
 		return x * x * (3 - 2 * x);
@@ -292,7 +291,6 @@ export function springSeal(scene, camera, mats, sound, pool, switches, pipeline)
 			pad.emissiveColor.set(0.16, 0.11, 0.055);
 			return;
 		}
-		if (state === "calling") return;
 		if (!preview) {
 			if (source && source.context.state === "running") clock = source.context.currentTime - startedAt;
 			else clock += Math.min(dt, 0.25);
@@ -326,6 +324,7 @@ export function springSeal(scene, camera, mats, sound, pool, switches, pipeline)
 		}
 	}
 	return {
+		prepare,
 		step,
 		get state() {
 			return state;

@@ -3,7 +3,7 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<title>Baan Kaew — a Thai pool villa</title>
+		<title>Baan Kaew บ้านแก้ว — a Thai pool villa</title>
 		<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%231d2b23'/%3E%3Crect x='2' y='9' width='12' height='5' fill='%232f9fb0'/%3E%3Cpath d='M8 2 14 8H2z' fill='%23b3552f'/%3E%3C/svg%3E" />
 		<link rel="stylesheet" href="src/style.css" />
 	</head>
@@ -11,7 +11,7 @@
 		<canvas id="view" aria-label="A three-dimensional Thai pool villa you can walk around in"></canvas>
 
 		<div id="plate">
-			<span class="name">Baan Kaew</span>
+			<span class="name">Baan Kaew <span lang="th">บ้านแก้ว</span></span>
 			<span class="line"></span>
 			<span class="note">a Thai pool villa, in the morning</span>
 		</div>
@@ -34,9 +34,53 @@
 
 		<div id="oops" hidden></div>
 
-		<script src="vendor/babylon/babylon.js"></script>
+		<div id="arrival">
+			<div>
+				<svg viewBox="0 0 240 116" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+					<circle cx="120" cy="52" r="40" stroke-opacity=".35"/>
+					<circle cx="120" cy="52" r="36" fill="#ebae5820" stroke-opacity=".15"/>
+					<g id="wing">
+						<path d="M120 2 Q117 28 79 51 Q74 53 71 43 Q72 56 80 55 Q107 40 120 19" fill="#102824" stroke-width="1.6"/>
+						<path d="M120 27 Q105 49 91 57 L120 57 M98 55 L98 83 M102 60 V83 M112 83 V65 H120"/>
+						<path d="M86 52 L48 52 Q46 52 42 45 Q43 56 49 56 H80 L58 69 H36 Q31 68 27 61 Q29 73 37 73 H93 L83 54" fill="#102824"/>
+						<path d="M50 56 L38 69 M47 73 V83 M51 73 V83 M82 73 V83 M40 83 H120 M31 87 H120"/>
+						<path d="M8 87 H23 M57 93 H109 M91 99 H120 M107 105 H120 M50 35 H71 M64 30 H80" opacity=".6"/>
+						<path d="M120 53 Q109 51 108 44 Q116 44 120 53 Q114 44 120 37"/>
+					</g>
+					<use href="#wing" transform="translate(240 0) scale(-1 1)"/>
+				</svg>
+				<h1>Baan Kaew <span lang="th">บ้านแก้ว</span></h1>
+				<div role="progressbar" aria-label="Loading villa" aria-valuenow="0"><span></span></div>
+				<div class="stage"><span>Opening the villa</span><span>0%</span></div>
+			</div>
+		</div>
+		<script>
+			const arrival = document.getElementById("arrival");
+			const meter = arrival.querySelector('[role="progressbar"]');
+			const [stage, percent] = arrival.querySelectorAll(".stage span");
+			const blockInput = event => event.stopImmediatePropagation();
+			window.addEventListener("keydown", blockInput, true);
+			window.addEventListener("pointerdown", blockInput, true);
+			window.villaLoading = {
+				async advance(value, label) {
+					stage.textContent = label;
+					percent.textContent = value + "%";
+					meter.setAttribute("aria-valuenow", value);
+					meter.firstElementChild.style.transform = "scaleX(" + value / 100 + ")";
+					// Give the browser time to paint between synchronous batches.
+					await new Promise(resolve => setTimeout(resolve, value === 100 ? 200 : 18));
+				},
+				close() {
+					window.removeEventListener("keydown", blockInput, true);
+					window.removeEventListener("pointerdown", blockInput, true);
+					arrival.remove();
+				}
+			};
+			new MutationObserver(() => window.villaLoading.close()).observe(document.getElementById("oops"), { attributes: true });
+		</script>
+		<script src="vendor/babylon/babylon.js" onload="villaLoading.advance(4, 'Opening the villa')"></script>
 		<script src="vendor/materials/babylonjs.materials.min.js"></script>
-		<script src="vendor/loaders/babylonjs.loaders.min.js"></script>
+		<script src="vendor/loaders/babylonjs.loaders.min.js" onload="villaLoading.advance(8, 'Gathering the plans')"></script>
 		<script>
 			// If the Villa's own code cannot be fetched, nothing else will say so. `src/main.js` carries the report of a
 			// failure to stand up, but that report lives IN the file that failed to arrive, so a visitor gets a blank canvas
@@ -58,9 +102,9 @@
 					var box = document.getElementById("oops");
 					if (!box) return;
 					box.hidden = false;
-					box.textContent = "The Villa did not stand up: the browser would not load its own code"
-						+ (location.protocol === "file:" ? " because this page was opened as a file" : ".")
-						+ ". The Villa has to be served rather than opened as a file: put this folder on a web server and open it from there.";
+					box.textContent = location.protocol === "file:"
+						? "Open the villa through a web server so the browser can load its modules."
+						: "The villa could not load its code. Please reload the page.";
 				}, true);
 			})();
 		</script>

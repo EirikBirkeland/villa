@@ -116,3 +116,58 @@ body {
 		bottom: 10px;
 	}
 }
+
+#arrival {
+	position: fixed;
+	inset: 0;
+	z-index: 100;
+	display: grid;
+	place-items: center;
+	background: radial-gradient(ellipse at 50% 44%, #183c35, #0b201e 55%, #061312);
+	color: #e5ba78;
+	text-align: center;
+}
+#arrival > div { width: min(78vw, 340px); }
+#arrival svg { width: 62%; max-height: 32vh; }
+#arrival h1 {
+	color: #f6e8ce;
+	font-size: clamp(16px, 6vw, 27px);
+	font-weight: normal;
+	letter-spacing: .21em;
+	padding-left: .21em;
+	text-transform: uppercase;
+	margin: .45em 0 1.55em;
+}
+#arrival [role="progressbar"] { height: 3px; background: #efcf952e; }
+#arrival [role="progressbar"] span {
+	display: block;
+	height: 100%;
+	background: linear-gradient(90deg, #bd894b, #ffe0a2);
+	box-shadow: 0 0 10px #ffc66b66;
+	transform-origin: left;
+	transform: scaleX(0);
+}
+#arrival .stage {
+	display: flex;
+	justify-content: space-between;
+	margin-top: 13px;
+	font-size: 15px;
+	font-variant-numeric: tabular-nums;
+}
+#arrival .stage span:first-child { color: #e4dac5; font-style: italic; }
+@media (prefers-reduced-motion: no-preference) {
+	#arrival [role="progressbar"] span { transition: transform .18s ease-out; }
+}
+
+#plate .name, #arrival h1 { white-space: nowrap; }
+#plate [lang="th"], #arrival [lang="th"] {
+	font-family: "Noto Serif Thai", "Th Sarabun New", Tahoma, serif;
+	letter-spacing: normal;
+	color: #f1cf94;
+	font-size: .92em;
+}
+@media (max-width: 560px) {
+	#plate { flex-direction: column; gap: 0; max-width: calc(100vw - 62px); }
+	#plate .line { display: none; }
+	#plate .name { font-size: min(6vw, 21px); }
+}
