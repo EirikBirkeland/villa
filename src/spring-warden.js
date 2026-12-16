@@ -1,3 +1,4 @@
+import { Stones, crystalMaterial } from "./spring-crystal.js";
 import { greyNoiseCanvas, bumpFromCanvas, texture } from "./textures.js";
 // A fictional guardian of the spring. Coordinates are metres, forward is +Z.
 // Each moving section carries a single sculpted shell and its own luminous seams.
@@ -14,7 +15,7 @@ const shell = [0.042, 0.092, 0.083],
 const gold = [0.79, 0.395, 0.088],
 	bronze = [0.31, 0.137, 0.042],
 	horn = [0.58, 0.42, 0.212];
-const acid = [0.32, 1, 0.024],
+const acid = [0.57, 0.97, 0.22],
 	moss = [0.058, 0.132, 0.029];
 
 function joint(scene, name, parent, position) {
@@ -25,6 +26,7 @@ function joint(scene, name, parent, position) {
 }
 
 function sculpt(scene, parent, materials, rand, jobs) {
+	const stones = new Stones();
 	const solid = new Plant(),
 		light = new Plant();
 	// Vary the mineral bloom over the plates. Fine cut lines follow the
@@ -39,7 +41,10 @@ function sculpt(scene, parent, materials, rand, jobs) {
 				const [p, tone] = point(t, a);
 				const patch = sin(9 * p.x + phase) * cos(12 * p.z + phase) + sin(18 * p.y + 5 * p.z) + 0.35 * sin(35 * p.x - 29 * p.y);
 				const tarnish = patch > 1.39 && (color === shell || color === bronze || color === jade);
-				const strength = color === acid ? 1 : tone * (0.81 + 0.21 * rand() + 0.074 * patch);
+				const strength =
+					color === acid
+						? 0.32 + 0.52 * (0.5 + 0.5 * sin(37 * t + phase + 2 * patch))
+						: tone * (0.81 + 0.21 * rand() + 0.074 * patch);
 				const u = p.x * 0.79 + p.z * 0.56,
 					w = p.y * 0.84 - p.z * 0.48;
 				batch.point(p, tarnish ? moss : color, strength, u, w);
@@ -106,6 +111,7 @@ function sculpt(scene, parent, materials, rand, jobs) {
 		);
 	}
 	function finish() {
+		stones.mount(scene, parent, materials.crystal);
 		for (const [batch, mat] of [
 			[solid, materials.shell],
 			[light, materials.glow],
@@ -118,8 +124,11 @@ function sculpt(scene, parent, materials, rand, jobs) {
 		}
 	}
 	// Keep the original draw order and random sequence across yields.
-	const defer = draw => (...args) => jobs.push(() => draw(...args));
-	return { oval: defer(oval), sweep: defer(sweep), crest: defer(crest), finish: defer(finish) };
+	const defer =
+		(draw) =>
+		(...args) =>
+			jobs.push(() => draw(...args));
+	return { gem: stones.cut.bind(stones), oval: defer(oval), sweep: defer(sweep), crest: defer(crest), finish: defer(finish) };
 }
 
 function carapace(body) {
@@ -148,6 +157,18 @@ function carapace(body) {
 			for (let bump = 0; bump < 11; bump++) {
 				const a = bump * 0.137;
 				const at = v(side * w * sin(a), y + 0.8 * cos(a), z + 0.112);
+				// Mineral growth follows the ridges of each abdominal plate.
+				if (bump === 2 || bump === 4 || bump === 7) {
+					const scale = 1 - 0.056 * plate;
+					body.gem(
+						at.add(v(side * 0.09 * sin(a), 0.13 * cos(a), -0.09)),
+						[0.094 * scale, (0.25 + 0.06 * sin(plate * 7 + bump)) * scale, 0.115],
+						-side * a,
+						0,
+						6,
+						true
+					);
+				}
 				const axis = v(side * sin(a), cos(a), 0);
 				sweep(
 					bump % 4 === 1 ? bronze : jade,
@@ -169,12 +190,12 @@ function carapace(body) {
 		const p = (x, y, z) => v(side * x, y, z);
 		oval(bronze, p(0.57, 1.96, 1.88), [0.53, 0.29, 0.265], side * 0.34, 54, 0.029);
 		oval(dark, p(0.56, 1.94, 2.015), [0.46, 0.238, 0.211], side * 0.34, 46);
-		oval(acid, p(0.52, 1.95, 2.087), [0.353, 0.158, 0.175], side * 0.34, 44);
-		oval(dark, p(0.47, 1.94, 2.245), [0.049, 0.145, 0.032], side * 0.12, 30);
+		body.gem(p(0.52, 1.95, 2.135), [0.373, 0.174, 0.171], side * 0.34, side, 28);
+
 		for (let eye = 0; eye < 3; eye++) {
 			const at = p(0.91 + 0.124 * eye, 1.66 + 0.09 * eye, 1.84 - 0.18 * eye);
 			oval(dark, at, [0.135, 0.134, 0.135], 0, 24);
-			oval(acid, at.add(p(0.048, 0.02, 0.076)), [0.064, 0.069, 0.07], 0, 18);
+			body.gem(at.add(p(0.05, 0.02, 0.096)), [0.079, 0.08, 0.077]);
 		}
 		for (let scale = 0; scale < 9; scale++) {
 			const t = scale / 8;
@@ -235,16 +256,15 @@ function carapace(body) {
 	}
 	crest(v(0, 2.28, 1.44), 1.58, 0, -0.52);
 	for (const side of [-1, 1]) {
-		const axis = v(side * 0.12, 1.55, 2.16);
+		body.gem(v(side * 0.218, 1.467, 2.277), [0.037, 0.067, 0.043], side * 0.53, 0, 8, true);
 		for (let row = 0; row < 5; row++) {
 			const x = 0.12 + row * 0.082;
 			const at = v(side * x, 1.51, 2.218 - row * 0.018);
 			sweep(horn, [at, at.add(v(0, -0.18, 0.122)), at.add(v(-side * 0.068, -0.33, 0.14))], [0.061, 0.045, 0.002], 20, 16);
 		}
-		sweep(acid, [axis, v(side * 0.22, 1.45, 2.29), v(side * 0.41, 1.37, 2.27)], [0.034, 0.024, 0.001], 12, 16);
 	}
 	oval(gold, v(0, 2.31, 2.02), [0.216, 0.37, 0.13], 0, 38, 0.056);
-	oval(acid, v(0, 2.32, 2.111), [0.12, 0.222, 0.084], 0, 30);
+	body.gem(v(0, 2.32, 2.164), [0.132, 0.226, 0.107], 0, 0, 12);
 	body.finish();
 }
 
@@ -253,10 +273,10 @@ async function shellMaps() {
 	try {
 		worker = new Worker(new URL("./spring-grain.js", import.meta.url), { type: "module" });
 		const maps = await new Promise((resolve, reject) => {
-			worker.onmessage = event => resolve(event.data);
+			worker.onmessage = (event) => resolve(event.data);
 			worker.onerror = reject;
 		});
-		return maps.map(map => {
+		return maps.map((map) => {
 			const canvas = document.createElement("canvas");
 			canvas.width = canvas.height = map.width;
 			canvas.getContext("2d").putImageData(map, 0, 0);
@@ -274,7 +294,11 @@ async function shellMaps() {
 export async function buildWarden(scene) {
 	const root = joint(scene, "SpringWarden", null, v(0, 0, 0));
 	const rand = randomGenerator(8615);
-	const materials = { shell: new PBRMaterial("Chitin", scene), glow: new StandardMaterial("Fissures", scene) };
+	const materials = {
+		crystal: crystalMaterial(scene),
+		shell: new PBRMaterial("Chitin", scene),
+		glow: new StandardMaterial("Fissures", scene),
+	};
 	materials.shell.metallic = 0.34;
 	root.setEnabled(false);
 	const jobs = [];
@@ -308,7 +332,7 @@ export async function buildWarden(scene) {
 			shoulder.sweep(jade, [bend, Vector3.Lerp(bend, knee, 0.6), knee], [0.18, 0.32, 0.146], 36, 28, 0.076);
 			shoulder.oval(bronze, knee, [0.26, 0.254, 0.246], 0, 36, 0.088);
 			shoulder.crest(knee, 0.58, side * 0.58, -0.5);
-			shoulder.oval(acid, knee.add(p(0.03, 0, 0.203)), [0.116, 0.104, 0.072], 0, 18);
+			shoulder.gem(knee.add(p(0.03, 0, 0.226)), [0.125, 0.119, 0.089], side * 0.32);
 			shoulder.finish();
 			const shin = joint(scene, "Shin", hip, knee);
 			const blade = model(shin);
@@ -388,10 +412,18 @@ export async function buildWarden(scene) {
 				const q = PI * (k / 12 - 0.5);
 				return palm.add(p(0.856 * cos(q) * cos(a), 0.69 * cos(q) * sin(a), 0.856 * sin(q)));
 			});
-			claw.sweep(ridge === 3 ? acid : bronze, band, [0.018, 0.064, 0.018], 12, 30);
+			claw.sweep(ridge === 3 ? acid : bronze, band, [0.018, ridge === 3 ? 0.032 : 0.064, 0.018], 12, 30);
 		}
 		for (let i = 0; i < 5; i++)
 			claw.crest(palm.add(p(0.57 - 0.09 * i, 0.32, 0.44 - i * 0.23)), 0.59 - i * 0.057, side * 0.79, -0.49);
+		for (let row = 0; row < 3; row++) {
+			for (let k = 0; k < 5; k++) {
+				const angle = 0.25 + k * 0.44 + 0.13 * row;
+				const lat = 0.36 + row * 0.22;
+				const point = palm.add(p(0.91 * sin(angle) * cos(lat), 0.734 * cos(angle) * cos(lat), 0.904 * sin(lat)));
+				claw.gem(point, [0.105, 0.149 + 0.045 * sin(k * 7), 0.126], -side * angle, 0, 7, true);
+			}
+		}
 		const hinge = palm.add(p(-0.2, 0.08, 0.41));
 		const digit = joint(scene, "Dactyl", arm, hinge);
 		const movable = model(digit);
@@ -506,6 +538,7 @@ export async function buildWarden(scene) {
 				16,
 				22
 			);
+			tail.gem(v(side * r * 0.75, length * 0.52, r * 0.74), [r * 0.26, r * 0.57, r * 0.27], -side * 0.38, 0, 8, true);
 			tail.crest(v(side * r * 0.72, length * 0.55, -0.05), 0.49, side * 0.85, -0.27);
 		}
 		for (let ring = 0; ring < 3; ring++) {
@@ -535,7 +568,7 @@ export async function buildWarden(scene) {
 	const sting = joint(scene, "Telson", parent, socket);
 	const tip = model(sting);
 	tip.oval(bronze, v(0, 0.33, 0), [0.42, 0.64, 0.44], 0, 60, 0.06);
-	tip.oval(acid, v(0, 0.37, 0.236), [0.315, 0.48, 0.268], 0, 45);
+	tip.gem(v(0, 0.37, 0.305), [0.318, 0.485, 0.289], 0, 0, 18);
 	tip.sweep(
 		shell,
 		[v(0, 0.71, 0), v(0, 1.13, 0.12), v(0, 1.43, 0.61), v(0, 1.38, 1.24)],
@@ -552,7 +585,7 @@ export async function buildWarden(scene) {
 		draw();
 		if (performance.now() < deadline) continue;
 		if (globalThis.scheduler?.yield) await scheduler.yield();
-		else await new Promise(resolve => setTimeout(resolve, 0));
+		else await new Promise((resolve) => setTimeout(resolve, 0));
 		if (scene.isDisposed) return null;
 		deadline = performance.now() + 5;
 	}
@@ -598,8 +631,10 @@ export async function buildWarden(scene) {
 			trunk.position.y = 0.08 * sin(t * 2.14) + 0.18 * surge;
 			trunk.rotation.x = -0.028 * sin(t * 2.14) - 0.073 * surge;
 			for (const move of motions) move(t, surge);
-			halo.alpha = 0.29 + 0.21 * surge + 0.07 * sin(t * 4);
-			materials.glow.emissiveColor.set(0.51 + 0.16 * sin(t * 4), 3.14 + surge, 0.068);
+			halo.alpha = 0.055 + 0.066 * surge + 0.022 * sin(t * 4);
+			const pulse = 0.83 + 0.12 * sin(t * 2.7) + 0.28 * surge;
+			materials.crystal.setFloat("pulse", pulse);
+			materials.glow.emissiveColor.set(0.49 * pulse, 0.86 * pulse, 0.19 * pulse);
 		},
 	};
 }

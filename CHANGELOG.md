@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.214.0 — 2026-12-17
+
+Faceted green crystals catch the changing sky. Thin lime highlights and a softer shimmer on the water replace the broad green glow.
+
 ## 0.213.0 — 2026-12-17
 
 The dawn monk walks barefoot along the south path. He carries a lidded alms bowl in both hands, with a folded saffron robe that moves with each step. Morning alms in the comparison menu shows him up close.

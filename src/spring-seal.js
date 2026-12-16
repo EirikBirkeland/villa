@@ -90,7 +90,7 @@ function well(scene, pool) {
 		[0, "#020909f8"],
 		[0.42, "#031817f0"],
 		[0.63, "#296515cb"],
-		[0.77, "#75cd2272"],
+		[0.77, "#6db45252"],
 		[1, "#22440000"],
 	]) {
 		sheen.addColorStop(t, value);
@@ -99,7 +99,7 @@ function well(scene, pool) {
 	ctx.fillRect(-256, -256, 512, 512);
 	for (let i = 0; i < 369; i++) {
 		ctx.beginPath();
-		ctx.strokeStyle = i % 4 ? "#97ff464a" : "#beff73a6";
+		ctx.strokeStyle = i % 4 ? "#bbef6740" : "#beff73a6";
 		ctx.lineWidth = 0.25 + (i % 7) * 0.137;
 		const a = i * 2.4;
 		ctx.arc(0, 0, 119 + 113 * (0.5 + 0.5 * Math.sin(12 * i)), a, a + 0.04 + 0.123 * Math.sin(i) ** 2);
@@ -108,7 +108,7 @@ function well(scene, pool) {
 	tile.hasAlpha = true;
 	tile.update();
 	foam.diffuseTexture = tile;
-	foam.emissiveColor = new Color3(0.65, 1, 0.5);
+	foam.emissiveColor = new Color3(0.58, 0.76, 0.5);
 	foam.backFaceCulling = false;
 	foam.disableLighting = true;
 	foam.useAlphaFromDiffuseTexture = true;
@@ -130,11 +130,11 @@ function well(scene, pool) {
 	motes.maxEmitBox = new Vector3(3.8, 0, 1.8);
 	motes.direction1 = new Vector3(-0.38, 1, -0.32);
 	motes.direction2 = new Vector3(0.38, 1, 0.32);
-	motes.color1 = new BABYLON.Color4(0.63, 1, 0.05, 0.9);
-	motes.color2 = new BABYLON.Color4(0.1, 0.9, 0.48, 0.85);
+	motes.color1 = new BABYLON.Color4(0.74, 1, 0.29, 0.64);
+	motes.color2 = new BABYLON.Color4(0.12, 0.66, 0.49, 0.55);
 	motes.colorDead = new BABYLON.Color4(0.28, 0.62, 0, 0);
 	motes.minSize = 0.022;
-	motes.maxSize = 0.15;
+	motes.maxSize = 0.081;
 	motes.minLifeTime = 0.6;
 	motes.maxLifeTime = 2.3;
 	motes.minEmitPower = 0.51;

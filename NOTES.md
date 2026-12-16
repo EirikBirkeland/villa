@@ -2,6 +2,12 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-17 — v0.214.0
+
+src/spring-crystal.js builds cut stones, grouped by moving joint. The shader reflects the garden sky cube and approximates the back of each crystal with a rounded surface for refraction. The eyes use a second, shallow layer for the iris and pupil so the silhouette stays legible through the facets. All of this loads with the Warden. The complete model is 1,032,860 triangles. Keep the trigger secret.
+
+Checked the eyes and armour headlessly on the RTX 5090 in morning light, at noon, in the afternoon and at night. See pictures/216-nearEye.png, 216-mask.png, 216-sides.png and 216-midnightFace.png. To repeat the close view use ?warden=preview&still=1&hour=16.7&fly=1&view=0.36,2.37,8.42,3.17,0.02&fov=1.07.
+
 ## 2026-12-17 — v0.213.0
 
 src/alms.js makes the morning visitor in seven meshes, 189,140 triangles. The visitor follows the original path from 05:30 to 06:54. A new visit still starts at 07:00. Use compare.html?scene=monk for the close view and V for v0.212.2. The robe and shins move with distance travelled so a paused clock holds a pose. The body eases down the paving edge while each foot samples its own landing height. The old visitor jumped back to the path entrance while leaving.
