@@ -24,8 +24,13 @@ const collection = {
 	frog: ["Pond frog", "obj=frog&cm=13&az=0.86&el=0.24&dist=0.223&hour=15&key=0.37&spin=0"],
 	turtle: ["Box turtle", "obj=turtle&cm=20&az=0.77&el=0.26&dist=0.28&hour=15&key=0.78&spin=0"],
 };
+const lanterns = {
+	lantern: ["Lotus lantern", "hour=19.46&rain=0&fly=1&view=8.899,1.412,13.68,-2.70877,0.06296&fov=0.919"],
+	lanternWalk: ["Garden lanterns", "hour=19.75&rain=0&view=9.5,1.74,14.12,-2.51515,0.39398&fov=1.037"],
+};
 const views = {
 	walk: ["Free walk", "hour=17.5"],
+	...lanterns,
 	...collection,
 	carp: ["Carp pond", "hour=15&rain=0&fly=1&view=-20.18,1.02,16.81,-3.084,0.51&fov=0.81"],
 	strider: ["Water strider", "hour=15&rain=0&skate=1&fly=1&view=-20.28,0.67,15.75,-3.0262,0.808&fov=0.685"],
@@ -67,6 +72,7 @@ const released = /\/releases\/v[\d.]+\//.test(address.pathname);
 const shelf = new URL(released ? "../" : "releases/", address);
 const baseline = new URL("v0.192.0/", shelf);
 const previousViews = {
+	...Object.fromEntries(Object.keys(lanterns).map(key => [key, new URL("v0.204.0/", shelf)])),
 	...Object.fromEntries(Object.keys(collection).map(key => [key, new URL("v0.203.0/", shelf)])),
 	...Object.fromEntries(Object.keys(rooms).map(key => [key, new URL("v0.201.0/", shelf)])),
 	carp: new URL("v0.202.1/", shelf),
