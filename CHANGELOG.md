@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.205.0 — 2026-12-16
+
+Eight Thai-inspired garden lanterns light the paths at dusk. Look under the two tiers of blue-green tiles for brass lotus petals against warm patterned glass.
+Open compare.html?scene=lantern for a close look or compare.html?scene=lanternWalk to stand by the pool. Press V for the old globes.
+
 ## 0.204.0 — 2026-12-16
 
 Press B to visit the new gallery under the garden. A vaulted teak ceiling spans the reef tank, planted cases and the three carp tanks.

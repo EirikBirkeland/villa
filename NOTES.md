@@ -2,6 +2,12 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-16 — v0.205.0
+
+Rebuilt the eight lamps around their original light height. Put stone pads under the two lawn posts and moved the one sunk into the sala 87 cm onto the paving.
+All eight lights line up with the glass and fade with the day. Checked all bases, close-ups and V on the 5090. See pictures/lotus205-valley.png, lotus205-newpost.png and lotus205-sala.png.
+The first halo hid the brass. It now fades at close range. Next look at the empty pots beside the west lantern.
+
 ## 2026-12-16 — v0.204.0
 
 Rebuilt the museum and three animals. The raven and sound recordings are unchanged. B now lands on the tiles and returns a flying visitor to the same altitude.
