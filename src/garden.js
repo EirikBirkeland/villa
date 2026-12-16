@@ -2,6 +2,7 @@
 // lights that come on as the sun goes.
 
 import { box, cylinder, plane, sphere, poly, revolve, blocker, patternMetres, crumple, fracture, facet, shearTop, skinTint, massTint, skinAnchors } from "./mesh.js";
+import { gardenLantern } from "./garden-lantern.js";
 import { makeGround } from "./ground.js";
 import { courtBeds, bedTop, courtEdge } from "./court.js";
 import { lawnTone } from "./lawn.js";
@@ -1659,79 +1660,18 @@ function makeTuftPlan(scene, feet = []) {
 	);
 }
 
-/** A garden lamp: a short post with a warm bulb, thrown into the dusk. `y` is the ground it stands on.
- *
- * `lamp` is the flame behind the bead, and for eighty-four sessions it was not there at all: the eight posts
- * round the terrace wore `lampGlow` and threw not one ray (`tools/lamplight.js` still counts the painted ones).
- * Six strengths were tried on them, from 9 units to 4000, and every one of them measured as no change at all
- * (session eighty-four's fifth stretch). Two things have happened since that experiment:
- *
- *   1. every material now answers eight lights instead of six (`LIGHT_SLOTS` in `src/materials.js`);
- *   2. an instrument exists that says whether the thing being lit is in the picture at all (`tools/inframe.js`).
- *
- * That second one is the one that matters here, and it is not kind to the old experiment: of the eight posts,
- * the `home` stand sees ONE, `sala` sees two and `pool`, `west` and `grass` one apiece. A lamp standing 4 m from
- * the camera and 40 degrees outside a 0.85 radian eye moves no pixel of the frame it is being measured in.
- * So the law for these, and for anything else lamp-shaped: `tools/inframe.js` first, `tools/lampgain.js`
- * second, and never the other way about.
- *
- * Twelve units, weighed at the `lampwalk` stand (`./tools/postset.sh 12`): black in that frame 10.4% out,
- * 10.4% at 6, 8.2% at 9 and 6.4% at 12, with the money view gaining a little and losing nothing — which it did
- * NOT do until the lamps were taught their own reach in `src/main.js`, and at 6 the pool was too faint to see
- * from where a person stands. The shade is a mushroom's, so the bulb is out of a visitor's eye from above and
- * what shows is a cap of brass over a warm ring of ground.
- */
-function makeLamp(scene, mats, { x, z, height = 1.05, y = 0, lamp = 0, tag = "" } = {}) {
-	const parts = [];
-	parts.push(
-		cylinder(scene, "lampPost", {
-			diameter: 0.09,
-			height,
-			tessellation: 8,
-			px: x,
-			py: y + height / 2,
-			pz: z,
-			mat: mats.darkMetal,
-		}),
-	);
-	parts.push(
-		sphere(scene, "lampBulb", {
-			diameter: 0.22,
-			segments: 8,
-			px: x,
-			py: y + height + 0.06,
-			pz: z,
-			mat: mats.lampGlow,
-		}),
-	);
-	parts.push(
-		sphere(scene, "lampShade", {
-			diameterX: 0.44,
-			diameterY: 0.2,
-			diameterZ: 0.44,
-			segments: 8,
-			px: x,
-			py: y + height + 0.16,
-			pz: z,
-			mat: mats.brass,
-		}),
-	);
-	if (lamp > 0) {
-		// Hung at the bead itself, which sits on the underside of the shade: a metre and a bit above the ground
-		// the light is for, and not under the roof like the festoon. That height is why the flame is a fifth of
-		// the sala lantern's — see the note on the sconce law in `src/villa.js`.
-		const light = new BABYLON.PointLight(`lampPostLight${tag}`, new BABYLON.Vector3(x, y + height + 0.06, z), scene);
-		light.diffuse = new Color3(1, 0.66, 0.36); // the amber the bulb is painted to at night
-		light.specular = new Color3(0.12, 0.09, 0.05);
-		light.range = 5; // metres of reach, and it only means anything because of the law on the next line
-		light.falloffType = 3; // heard only before the surfaces are compiled: see src/villa.js
-		light.intensity = lamp;
-		light.baseIntensity = lamp;
-		// The day cycle owns it from here: dark by day, and taken out of the scene entirely while dark, so a dead
-		// bulb does not spend one of a surface's eight light chairs (`src/daylight.js`).
-		scene.nightLamps = (scene.nightLamps || []).concat(light);
-	}
-	return parts;
+// The light stays in the centre of the diffuser. Keep the existing
+// falloff and range so each lamp still serves the same patch of paving.
+function lightLantern(scene, x, y, z, tag) {
+	if (LAMP_POST_FLAME <= 0) return;
+	const light = new BABYLON.PointLight(`lampPostLight${tag}`, new BABYLON.Vector3(x, y + 1.11, z), scene);
+	light.diffuse = new Color3(1, 0.66, 0.36);
+	light.specular = new Color3(0.12, 0.09, 0.05);
+	light.range = 5;
+	light.falloffType = 3;
+	light.intensity = LAMP_POST_FLAME;
+	light.baseIntensity = LAMP_POST_FLAME;
+	scene.nightLamps = (scene.nightLamps || []).concat(light);
 }
 
 /** A string of bulbs slung between two points, sagging in the middle.
@@ -1798,7 +1738,8 @@ function makeStringLights(scene, mats, a, b, bulbs = 9, sag = 0.7, { lamp = 0 } 
 	return parts;
 }
 
-export function buildGarden(scene, mats, shadows, { clip = SHRUB_CLIP } = {}) {	const built = [];
+export function buildGarden(scene, mats, shadows, { clip = SHRUB_CLIP } = {}) {
+	const built = [];
 	const add = (...meshes) => {
 		for (const mesh of meshes) {
 			if (!mesh) continue;
@@ -1992,22 +1933,31 @@ export function buildGarden(scene, mats, shadows, { clip = SHRUB_CLIP } = {}) {	
 		blocker(scene, `potBlock${p.seed}`, { x: 0.95 * p.size, y: 0.9, z: 0.95 * p.size, px: p.x, pz: p.z, py: 0.14 });
 	}
 
-	// Lamps along the paving edge, on the path out, and one at the head of each of the court's two
-	// borders. The outer pair stands 0.8 m inside the court's new edge (see src/court.js): it used to
-	// be at ±13.2, which was the stone then and is lawn now, and a lamp post sunk in grass with its
-	// bulb at a person's chest is a trip and not a lamp. The pair that used to stand at (±6.4, −0.6) was standing on the teak terrace: the
-	// terrace's face is at z = 0.7 and its boards came over them, so both posts came up through the
-	// deck a visitor walks on. They are in the dirt at the north end of each border now, which is where
-	// a garden lamp belongs and where the string of bulbs already reaches.
+	// Keep the eastern post clear of the sala foundation at z = 3.2.
+	// The last two lamps sit on stone pads in the lawn beyond the path.
+	const lawnPads = [[-2.7,22.4,0.12],[2.7,22.4,0.12]];
+	for (const [x,z,y] of lawnPads) {
+		for (const [width,base,top] of [[0.427,-0.035,0.033],[0.37,0.033,0.091],[0.396,0.091,y]]) {
+			const pad = box(scene,"lanternFooting",{
+				x:width, y:top-base, z:width, px:x, py:(base+top)/2, pz:z, mat:mats.lawnStone, tile:0.24,
+			});
+			pad.checkCollisions = true;
+			pad.receiveShadows = true;
+			add(pad);
+		}
+	}
 	const lampSpots = [
-		[-8.4, 12.6, 0.14], [8.4, 12.6, 0.14], [-11.1, 5.4, 0.14], [11.1, 3.4, 0.14],
-		[-2.7, 22.4, 0.12], [2.7, 22.4, 0.12], // the path out is 0.12 up, not 0.14
-		[-6.9, 1.6, bedTop], [6.9, 1.6, bedTop], // the head of each border
+		[-8.4,12.6,0.14], [8.4,12.6,0.14], [-11.1,5.4,0.14], [11.1,2.53,0.14],
+		...lawnPads, [-6.9,1.6,bedTop], [6.9,1.6,bedTop],
 	];
-	lampSpots.forEach(([x, z, y], i) => {
-		// The flame is `LAMP_POST_FLAME`, which the address bar can change (`?posts=0` puts the eight out).
-		add(...makeLamp(scene, mats, { x, z, y, lamp: LAMP_POST_FLAME, tag: i }));
-		blocker(scene, `lampBlock${i}`, { x: 0.5, y: 1.2, z: 0.5, px: x, pz: z });
+	const lantern = gardenLantern(scene, mats);
+	const shade = lampSpots.map(([x,z,y]) => [x,y,z,0.154]);
+	for (const [x,z] of lawnPads) shade.push([x,0,z,0.25]);
+	add(potShadows(scene, shade));
+	lampSpots.forEach(([x,z,y],i) => {
+		add(...lantern(x,y,z,i));
+		lightLantern(scene,x,y,z,i);
+		blocker(scene, `lampBlock${i}`, { x:0.5, y:1.624, z:0.5, px:x, py:y, pz:z });
 	});
 
 	// Strings of bulbs along the front of the terrace and away to the sala.

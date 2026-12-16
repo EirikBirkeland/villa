@@ -7,6 +7,7 @@ precision highp float;
 attribute vec3 position;
 attribute vec2 uv;
 attribute vec2 uv2; // glass radius and depth from the centre to its face
+attribute vec2 uv3; // intensity and distance at which the halo reaches full intensity
 uniform mat4 view, projection;
 uniform sampler2D depthMap;
 uniform float wet, night, density;
@@ -45,7 +46,9 @@ void main() {
     }
     float haze = density * distanceToLamp;
     strength = (lit / 9.0) * night * exp(-haze * haze);
-    strength *= smoothstep(0.25, 1.3, distanceToLamp);
+    // Broad diffusers need a faint veil from across the pool. Up close
+    // the luminous glass provides the glow within the metal screen.
+    strength *= uv3.x * smoothstep(0.25, uv3.y, distanceToLamp);
 
     // Each corner is in bulb radii. The hardware depth test clips the halo
     // itself against nearer surfaces. Keep the centre on the glass.
@@ -76,22 +79,25 @@ export function buildLampAir(scene) {
 	data.positions = [];
 	data.uvs = [];
 	data.uvs2 = [];
+	data.uvs3 = [];
 	data.indices = [];
 	for (const mesh of scene.meshes) {
-		if (mesh.material?.name !== "lampGlow") continue;
+		const silk = mesh.material?.name === "Lantern silk";
+		if (!silk && mesh.material?.name !== "lampGlow") continue;
 		mesh.computeWorldMatrix(true);
 		const { centerWorld, extendSizeWorld } = mesh.getBoundingInfo().boundingBox;
 		const first = data.positions.length / 3;
 		for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
 			data.positions.push(centerWorld.x, centerWorld.y, centerWorld.z);
 			data.uvs.push(x, y);
-			data.uvs2.push(extendSizeWorld.x, extendSizeWorld.z);
+			data.uvs2.push(extendSizeWorld.x, silk ? 0.186 : extendSizeWorld.z);
+			data.uvs3.push(silk ? 0.36 : 1, silk ? 3.5 : 1.3);
 		}
 		data.indices.push(first, first + 1, first + 2, first, first + 2, first + 3);
 	}
 
 	const material = new ShaderMaterial("lampAir", scene, { vertexSource, fragmentSource }, {
-		attributes: ["position", "uv", "uv2"],
+		attributes: ["position", "uv", "uv2", "uv3"],
 		uniforms: ["view", "projection", "wet", "night", "density"],
 		samplers: ["depthMap"],
 		needAlphaBlending: true,

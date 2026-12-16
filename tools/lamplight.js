@@ -10,11 +10,11 @@
 import { launchBrowser, settle } from "./browser.js";
 
 const HOUR = process.argv[2] || "22";
-const GLOW = ["lampGlow", "poolLamp", "lanternGlass"];
+const GLOW = ["Lantern silk", "lampGlow", "poolLamp", "lanternGlass"];
 
 const { browser: browser } = await launchBrowser();
 const page = await browser.newPage({ viewport: { width: 320, height: 200 } });
-await page.goto(`http://localhost:8090/villa/index.html?hour=${HOUR}&still=1`, { waitUntil: "domcontentloaded" });
+await page.goto(`http://localhost:8090/villa/index.html?hour=${HOUR}&still=1&fold=0`, { waitUntil: "domcontentloaded" });
 await page.waitForFunction(() => window.__villa && window.__villa.scene.isReady(), null, { timeout: 120000 });
 await settle(page);
 
@@ -27,7 +27,10 @@ const report = await page.evaluate((names) => {
 	for (const m of S.meshes) {
 		const mat = m.material;
 		if (!mat || !names.includes(mat.name)) continue;
-		const p = m.getAbsolutePosition();
+		// The origin of a fixture can be at its foot. Measure the actual
+		// luminous surface before the garden combines neighbouring meshes.
+		m.computeWorldMatrix(true);
+		const p = m.getBoundingInfo().boundingBox.centerWorld;
 		let best = null;
 		for (const l of lights) {
 			if (l.name === "flashlight") continue;
