@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.204.0 — 2026-12-16
+
+Press B to visit the new gallery under the garden. A vaulted teak ceiling spans the reef tank, planted cases and the three carp tanks.
+Look for buff house geckos on the villa glass after dark. The pond frogs have moving throats and webbed feet, and the striped box turtles draw into their shells.
+Open compare.html?scene=museum, frog, turtle or gecko and press V to switch versions. Space starts the turntable in the animal views.
+
 ## 0.203.0 — 2026-12-16
 
 Four newly modelled koi glide between the lilies, nose through the silt and rise to take a water strider. Sometimes it gets away.

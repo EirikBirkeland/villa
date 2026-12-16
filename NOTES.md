@@ -2,6 +2,12 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-16 — v0.204.0
+
+Rebuilt the museum and three animals. The raven and sound recordings are unchanged. B now lands on the tiles and returns a flying visitor to the same altitude.
+The first lights lost the raven against the wall. A painted sunrise behind the perch and angled case lights bring it out. See pictures/final204-arrival.png, final204-perch.png and portrait204-gecko.png.
+Checked 22 gallery angles on the 5090, the three turntables and the V switch. Museum, movement and living checks passed. Next look at toe contact on steep pond stones and the east turtle through the leaves.
+
 ## 2026-12-16 — v0.203.0
 
 Rebuilt all four fish and the swimming motion for the garden and the museum. The strider is enlarged to show its strokes from the bank.
