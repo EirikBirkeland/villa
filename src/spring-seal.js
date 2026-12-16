@@ -161,22 +161,23 @@ function well(scene, pool) {
 
 export function springSeal(scene, camera, mats, sound, pool, switches, pipeline) {
 	const image = pipeline.imageProcessing;
-	let effects, look;
+	let effects, lighting;
+	let strength = 0;
+
+	// Changing the pipeline configuration each frame rebuilds post-processing
+	// during the rise and retreat. Override just the two uniforms after Babylon
+	// binds its defaults. Removing the observer restores the live garden lighting.
+	function shadeSpring(effect) {
+		const { r, g, b } = image.vignetteColor;
+		effect.setFloat("exposureLinear", image.exposure * (1 - 0.29 * strength));
+		if (image.vignetteEnabled) {
+			effect.setFloat4("vignetteSettings2", r, g, b, -2 * (image.vignetteWeight + 1.3 * strength));
+		}
+	}
 	const pad = seal(scene, mats);
 	const hint = document.getElementById("hint");
 	let hintDisplay = "",
 		startedAt = 0;
-	const caption = document.createElement("div");
-	caption.style.cssText =
-		"position:fixed;bottom:10%;left:50%;transform:translateX(-50%);font:clamp(14px,1.3vw,22px) Georgia,serif;color:#ffedc6;text-align:center;background:linear-gradient(90deg,transparent,#0a120ee8 12% 88%,transparent);padding:14px 6vw;max-width:95%;width:max-content;pointer-events:none;z-index:6;letter-spacing:.035em";
-	caption.hidden = true;
-	document.body.append(caption);
-	function say(text) {
-		if (caption.textContent === text) return;
-		caption.textContent = text;
-		caption.style.bottom = state === "rest" ? "78%" : "10%";
-		caption.hidden = !text;
-	}
 	let state = "rest",
 		model,
 		score,
@@ -184,20 +185,17 @@ export function springSeal(scene, camera, mats, sound, pool, switches, pipeline)
 		clock = 0,
 		source,
 		ring = 0,
-		near = false,
 		inside = false;
 	const preview = switches.get("warden") === "preview";
-	let invitation = switches.has("summon");
 	const fixed = switches.has("still");
 	let generation = 0;
+	let building;
 	async function wake() {
 		if (state !== "rest") return;
 		const request = ++generation;
 		state = "calling";
-		invitation = false;
 		hintDisplay = hint.style.display;
 		hint.style.display = "none";
-		if (!preview) say("A forest god bound a guardian to this spring.");
 		const ctx = sound && !preview ? sound.arm("seal") : null;
 		if (ctx) {
 			ctx.resume();
@@ -214,12 +212,16 @@ export function springSeal(scene, camera, mats, sound, pool, switches, pipeline)
 		try {
 			const { buildWarden } = await import("./spring-warden.js");
 			if (generation !== request) return;
-			if (!model) model = buildWarden(scene);
-			model.root.setEnabled(false);
+			if (!building) building = buildWarden(scene).catch(error => {
+				building = null;
+				throw error;
+			});
+			model = await building;
+			if (generation !== request) return;
 			const track = await score;
 			if (generation !== request) return;
 			if (!effects) effects = well(scene, pool);
-			look = { exposure: image.exposure, vignette: image.vignetteWeight };
+			lighting = image.onBeforeRenderObservable.add(shadeSpring);
 			effects.begin();
 			clock = preview ? 9 : 0;
 			state = "awake";
@@ -237,6 +239,7 @@ export function springSeal(scene, camera, mats, sound, pool, switches, pipeline)
 				source.start();
 			}
 		} catch (error) {
+			if (generation !== request) return;
 			console.warn("Spring guardian", error);
 			sleep();
 		}
@@ -248,10 +251,10 @@ export function springSeal(scene, camera, mats, sound, pool, switches, pipeline)
 		state = "rest";
 		if (model) model.root.setEnabled(false);
 		if (effects) effects.end();
-		if (look) {
-			image.exposure = look.exposure;
-			image.vignetteWeight = look.vignette;
-			look = null;
+		if (lighting) {
+			image.onBeforeRenderObservable.remove(lighting);
+			lighting = null;
+			strength = 0;
 		}
 		if (source) {
 			const end = source.context.currentTime + 0.28;
@@ -259,7 +262,6 @@ export function springSeal(scene, camera, mats, sound, pool, switches, pipeline)
 			source.stop(end);
 			source = null;
 		}
-		say("");
 	}
 	function key(e) {
 		if (e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -272,7 +274,6 @@ export function springSeal(scene, camera, mats, sound, pool, switches, pipeline)
 	window.addEventListener("keydown", key);
 	scene.onDisposeObservable.add(() => {
 		sleep();
-		caption.remove();
 		window.removeEventListener("keydown", key);
 	});
 	if (preview) wake();
@@ -283,13 +284,11 @@ export function springSeal(scene, camera, mats, sound, pool, switches, pipeline)
 	function step(dt) {
 		const pos = camera.position;
 		const distance = Math.hypot(pos.x - centre.x, pos.z - centre.z);
-		near = pos.y > 0.22 && pos.y < 2.1 && distance < 2.45;
-		const contact = near && distance < 0.63;
+		const contact = pos.y > 0.22 && pos.y < 2.1 && distance < 0.63;
 		if (contact && !inside && !fixed && state === "rest") wake();
 		inside = contact;
 		if (pos.y < -1 && state !== "rest") sleep();
 		if (state === "rest") {
-			if (!fixed) say((near || invitation) && pos.y > 0 ? "Seal of the Spring   ·   J to awaken the guardian" : "");
 			pad.emissiveColor.set(0.16, 0.11, 0.055);
 			return;
 		}
@@ -303,26 +302,12 @@ export function springSeal(scene, camera, mats, sound, pool, switches, pipeline)
 			sleep();
 			return;
 		}
-		if (!preview)
-			say(
-				t < 2.9
-					? "A forest god bound a guardian to this spring."
-					: t < 5.4
-					? "You have broken the seal."
-					: t < 9
-					? "WARDEN OF THE SPRING    ·    J to dismiss"
-					: t > 44
-					? "The spring falls silent."
-					: ""
-			);
 		pad.emissiveColor.set(0.7, 1.6 + 0.4 * Math.sin(5 * t), 0.17);
 		const lift = smooth((t - 2.25) / 3.6) * (1 - smooth((t - 42.7) / 3.7));
 		// The lead enters after four bars at 168 beats per minute.
 		const beat = (t * 168) / 60;
 		const surge = Math.pow(Math.max(0, Math.cos((beat * turn) / 16)), 5);
-		const strength = smooth(t / 2.85) * (1 - smooth((t - 44) / 4));
-		image.exposure = look.exposure * (1 - 0.29 * strength);
-		image.vignetteWeight = look.vignette + 1.3 * strength;
+		strength = smooth(t / 2.85) * (1 - smooth((t - 44) / 4));
 		effects.step(t, strength);
 		const root = model.root;
 		root.setEnabled(lift > 0);

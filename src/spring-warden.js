@@ -24,7 +24,7 @@ function joint(scene, name, parent, position) {
 	return node;
 }
 
-function sculpt(scene, parent, materials, rand) {
+function sculpt(scene, parent, materials, rand, jobs) {
 	const solid = new Plant(),
 		light = new Plant();
 	// Vary the mineral bloom over the plates. Fine cut lines follow the
@@ -117,7 +117,9 @@ function sculpt(scene, parent, materials, rand) {
 			mesh.receiveShadows = false;
 		}
 	}
-	return { oval, sweep, crest, finish };
+	// Keep the original draw order and random sequence across yields.
+	const defer = draw => (...args) => jobs.push(() => draw(...args));
+	return { oval: defer(oval), sweep: defer(sweep), crest: defer(crest), finish: defer(finish) };
 }
 
 function carapace(body) {
@@ -246,28 +248,49 @@ function carapace(body) {
 	body.finish();
 }
 
-export function buildWarden(scene) {
+async function shellMaps() {
+	let worker;
+	try {
+		worker = new Worker(new URL("./spring-grain.js", import.meta.url), { type: "module" });
+		const maps = await new Promise((resolve, reject) => {
+			worker.onmessage = event => resolve(event.data);
+			worker.onerror = reject;
+		});
+		return maps.map(map => {
+			const canvas = document.createElement("canvas");
+			canvas.width = canvas.height = map.width;
+			canvas.getContext("2d").putImageData(map, 0, 0);
+			return canvas;
+		});
+	} catch (error) {
+		console.warn("Painting shell on main thread", error);
+		const patina = greyNoiseCanvas(1024, 57, 728, 0.31, 1.04);
+		return [patina, bumpFromCanvas(patina, 11)];
+	} finally {
+		if (worker) worker.terminate();
+	}
+}
+
+export async function buildWarden(scene) {
 	const root = joint(scene, "SpringWarden", null, v(0, 0, 0));
 	const rand = randomGenerator(8615);
 	const materials = { shell: new PBRMaterial("Chitin", scene), glow: new StandardMaterial("Fissures", scene) };
 	materials.shell.metallic = 0.34;
-	const patina = greyNoiseCanvas(1024, 57, 728, 0.31, 1.04);
-	materials.shell.albedoTexture = texture(scene, patina, { name: "Worn lacquer" });
-	materials.shell.bumpTexture = texture(scene, bumpFromCanvas(patina, 11), { name: "Shell grain", gamma: false });
-	materials.shell.bumpTexture.level = 0.26;
+	root.setEnabled(false);
+	const jobs = [];
+	const maps = shellMaps();
 	materials.shell.roughness = 0.5;
 	materials.shell.environmentIntensity = 0.39;
 	materials.shell.specularIntensity = 0.27;
 	materials.shell.directIntensity = 0.41;
 	materials.shell.albedoColor.set(0.52, 0.49, 0.46);
-	materials.glow.emissiveTexture = materials.shell.albedoTexture;
 	materials.shell.emissiveColor.set(0.012, 0.021, 0.013);
 	materials.shell.backFaceCulling = false;
 	materials.shell.twoSidedLighting = true;
 	materials.glow.disableLighting = true;
 	materials.glow.emissiveColor = new Color3(0.6, 1, 0.09);
 	materials.glow.backFaceCulling = false;
-	const model = (node) => sculpt(scene, node, materials, rand);
+	const model = (node) => sculpt(scene, node, materials, rand, jobs);
 	const trunk = joint(scene, "Shield", root, v(0, 0, 0));
 	carapace(model(trunk));
 	const motions = [];
@@ -522,6 +545,23 @@ export function buildWarden(scene) {
 		0.04
 	);
 	tip.finish();
+
+	// Allow input and rendering between small batches on the first visit.
+	let deadline = performance.now() + 5;
+	for (const draw of jobs) {
+		draw();
+		if (performance.now() < deadline) continue;
+		if (globalThis.scheduler?.yield) await scheduler.yield();
+		else await new Promise(resolve => setTimeout(resolve, 0));
+		if (scene.isDisposed) return null;
+		deadline = performance.now() + 5;
+	}
+	const [patina, grain] = await maps;
+	if (scene.isDisposed) return null;
+	materials.shell.albedoTexture = texture(scene, patina, { name: "Worn lacquer" });
+	materials.shell.bumpTexture = texture(scene, grain, { name: "Shell grain", gamma: false });
+	materials.shell.bumpTexture.level = 0.26;
+	materials.glow.emissiveTexture = materials.shell.albedoTexture;
 	// These tiny halos face the visitor, following the eyes and the venom sac.
 	const mist = new BABYLON.DynamicTexture("Radiance", 64, scene, true);
 	const ctx = mist.getContext();

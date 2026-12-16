@@ -81,9 +81,10 @@ const pavilionViews = {
 	roofAir: ["Tiered roofs", "hour=15.55&rain=0&fly=1&view=-14,11.7,15,2.59,0.245&fov=0.83"],
 	gable: ["Teak gable", "hour=15.55&rain=0&fly=1&view=0,5.6,8,3.14,-0.05&fov=0.82"],
 	ixora: ["Dwarf ixora", "hour=15.55&rain=0&fly=1&view=-8.03,1.12,18.65,2.6,0.48&fov=0.83"],
-	seal: ["Seal of the spring", "hour=16.7&rain=0&fly=1&view=0,1.74,15.23,3.14159,0.72&fov=0.92"],
+	seal: ["Brass inlay", "hour=16.7&rain=0&fly=1&view=0,1.74,15.23,3.14159,0.72&fov=0.92"],
 };
 const views = {
+	monk: ["Morning alms", "hour=5.8&rain=0&fly=1&view=0.28,1.10,21.6886,3.2705,0.048&fov=0.89"],
 	...pavilionViews,
 	...landscapeViews,
 	...plantingViews,
@@ -134,6 +135,7 @@ const released = /\/releases\/v[\d.]+\//.test(address.pathname);
 const shelf = new URL(released ? "../" : "releases/", address);
 const baseline = new URL("v0.192.0/", shelf);
 const previousViews = {
+	monk: new URL("v0.212.2/", shelf),
 	...Object.fromEntries(Object.keys(pavilionViews).map(key => [key, new URL("v0.211.0/", shelf)])),
 	...Object.fromEntries(Object.keys(landscapeViews).map(key => [key, new URL("v0.210.0/", shelf)])),
 	...Object.fromEntries(Object.keys(plantingViews).map(key => [key, new URL("v0.209.0/", shelf)])),

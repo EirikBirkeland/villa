@@ -2,6 +2,27 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-17 — v0.213.0
+
+src/alms.js makes the morning visitor in seven meshes, 189,140 triangles. The visitor follows the original path from 05:30 to 06:54. A new visit still starts at 07:00. Use compare.html?scene=monk for the close view and V for v0.212.2. The robe and shins move with distance travelled so a paused clock holds a pose. The body eases down the paving edge while each foot samples its own landing height. The old visitor jumped back to the path entrance while leaving.
+
+Checked the face, bowl, both sides and four phases of a stride in headless Chromium on the 5090. See pictures/215-monk.png and pictures/215-gait1.png. The hem uses a procedural bend and has no cloth collision solver.
+
+## 2026-12-17 — v0.212.2
+
+START_HOUR in src/daylight.js is 7. The explicit hour used for the release preview remains 17.5. The low basil basin at 5.1, 0.35 was buried inside the terrace with only its crown above the teak. Removed seed 72 and its blocker. The lemongrass pot now stands on the boards at 0.54. See pictures/214-fixed5.1.png and pictures/214-morning.png.
+
+The depth pass in src/occlusion.js now checks the camera frustum on each draw. Rain uses 1400 thin instances in a single updatable matrix buffer. tools/roofrain.js checks those positions and the old instance list. No drops under the roof at six test positions. The canvas handles looking directly, so Babylon skips mesh picking on pointer movement.
+
+Performance check before the terrace edit. Live clock, dry, headless RTX 5090 at 1920×1080, starting at 15.55. Each view settled for 32 frames then ran for 110. Against 0.212.1, front212 went from 38.5 to 41.0 FPS, gardenAir 29.6 to 31.9, gate 41.7 to 46.2, pondRim 36.3 to 42.6 and poolDay 35.9 to 42.9. Three still dry frame pairs matched exactly. In rain the front matched, with small differences along streaks in the pond and aerial pictures. The music and master channels both had a signal on entry and replay.
+
+## 2026-12-17 — v0.212.1
+
+Keep the trigger secret. The inlay has no prompt and the event has no captions. Leave the keyboard shortcut out of the controls. See pictures/213-quiet.png and pictures/213-secret7.png.
+
+Headless RTX 5090 at 1920×1080, looking across the pool from 0,1.74,14.86 at 16.7 with no rain. Holding the entrance at 2.2 seconds gave 37.8 FPS with spores and 36.8 without. Playing the changing light gave 7.2 FPS on both transitions in v0.212.0. Holding exposure and vignette fixed gave 37.4 and 38.1. src/spring-seal.js now writes the two shader uniforms after Babylon binds its defaults. Check exposureLinear and vignetteSettings2 if Babylon changes. The geometry is built in small batches and src/spring-grain.js paints the maps in a worker. Check first-use stalls separately from the music-timed entrance.
+Final uninterrupted walk onto the inlay at 1080p gave 39.3 FPS in the first 2.85 s, 39.8 as the creature surfaced, 41.0 above water and 41.4 on retreat. Worst frame before the music was 140 ms. Use onBeforeRenderObservable because Babylon binds the defaults after onApplyObservable.
+
 ## 2026-12-17 — v0.212.0
 
 src/spring-seal.js owns the poolside seal, J toggle, score and water effects. Walking onto the seal triggers it once per crossing. Use ?summon=1&view=0,1.74,14.86,3.14159,-0.135&fov=0.97 to start facing the pool, or ?warden=preview to hold the beast at nine seconds. src/spring-warden.js builds 1,043,476 triangles on demand and reuses them. tools/spring-score.py renders the original 168 BPM score for sounds/root-well.mp3. The forest god and the binding are Baan Kaew folklore.

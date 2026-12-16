@@ -333,6 +333,7 @@ const DAY = [
 // When the two cubemaps are redrawn. The sky cube is six draws of one box and can afford eight a day; the
 // pool cube is six draws of the whole garden and is only paid for four times, at the hours where a stale
 // mirror is a visible lie.
+export const START_HOUR = 7;
 const SKY_HOURS = [5.7, 6.6, 8.5, 12, 15.4, 17.5, 18.6, 19.1, 19.5, 20.2, 20.8, 0];
 const VIEW_HOURS = [5.9, 8.5, 18.8, 20.2];
 
@@ -498,7 +499,7 @@ export function buildDayCycle(scene, rig) {
 		room: 1.5,
 	};
 
-	let hour = rig.start === undefined ? 17.5 : rig.start;
+	let hour = rig.start === undefined ? START_HOUR : rig.start;
 	// The hour the mirrors were baked under. `src/main.js` renders the sky cube and prefilters it once while
 	// the sun still stands where `src/world.js` put it; if the day is then set to that same hour, the mirrors
 	// already agree and a second pass is pure loss — measured, because it was not believed: setting the hour

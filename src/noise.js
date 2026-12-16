@@ -185,8 +185,7 @@ export function ridgeField(size, baseCells, octaves, seed) {
 }
 
 /** Turns a 0..1 field into a grey bump map (heights -> slope), seamless. */
-export function bumpFromField(field, size, strength) {
-	const canvas = document.createElement("canvas");
+export function bumpFromField(field, size, strength, canvas = document.createElement("canvas")) {
 	canvas.width = canvas.height = size;
 	const ctx = canvas.getContext("2d");
 	const image = ctx.createImageData(size, size);

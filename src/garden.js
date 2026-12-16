@@ -1659,25 +1659,14 @@ export function buildGarden(scene, mats, shadows, { clip = SHRUB_CLIP } = {}) {
 	add(...makeBanana(scene, mats, { x: -6.95, z: 8.1, seed: 77, scale: 0.95, y: bedTop }));
 	add(...makeBanana(scene, mats, { x: 7.0, z: 7.6, seed: 78, scale: 0.8, y: bedTop }));
 
-	// Pots at the head of the court: a pair flanking the walkway that comes down from the terrace steps,
-	// and one at the sala's south-west corner. They stand on the paving, which is 0.14 up, so they are
-	// given that much ground under them; before that they sat 14 cm sunk in the stone. They used to all
-	// three crowd the court's north-east corner, where the borders now are; the stone landing at the
-	// foot of the sala's steps is kept clear, because a pot standing on it walls the sala in — which is
-	// exactly what the first version of this plan did, and `feet.js` said the sala could not be reached.
+	// The teak boards stand 40 cm above the court paving.
 	const potSpots = [
-		// A different plant and a different pot in each of them, which is what a terrace looks like when the
-		// pots were bought as they were needed and planted with what the kitchen and the altar wanted.
-		// They stand a metre nearer the pool than they did, and clear of the great pots' line: from the start
-		// place at the water's edge the two pairs were dead in line, and a small jar behind a big one at ten
-		// metres is not two pots but one pot wearing a bucket (`pictures/tmp-bare-pot-c.png`).
-		{ x: -5.1, z: 0.35, size: 1.05, seed: 71, shape: "urn", kind: "lemongrass" },
-		{ x: 5.1, z: 0.35, size: 1.0, seed: 72, shape: "basin", kind: "basil" },
-		{ x: 9.0, z: 8.6, size: 0.9, seed: 73, shape: "jar", kind: "marigold" },
+		{ x: -5.1, z: 0.15, y: 0.54, size: 1.05, seed: 71, shape: "urn", kind: "lemongrass" },
+		{ x: 9.0, z: 8.6, y: 0.14, size: 0.9, seed: 73, shape: "jar", kind: "marigold" },
 	];
 	for (const p of potSpots) {
-		add(...makePottedPlant(scene, mats, { x: p.x, z: p.z, size: p.size, seed: p.seed, y: 0.14, clip, shape: p.shape, kind: p.kind }));
-		blocker(scene, `potBlock${p.seed}`, { x: 0.95 * p.size, y: 0.9, z: 0.95 * p.size, px: p.x, pz: p.z, py: 0.14 });
+		add(...makePottedPlant(scene, mats, { ...p, clip }));
+		blocker(scene, `potBlock${p.seed}`, { x: 0.95 * p.size, y: 0.9, z: 0.95 * p.size, px: p.x, pz: p.z, py: p.y });
 	}
 
 	// Keep the eastern post clear of the sala foundation at z = 3.2.

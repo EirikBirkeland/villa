@@ -79,14 +79,17 @@ for (const stand of stands.slice(0, 6)) {
 	await new Promise((resolve) => setTimeout(resolve, 2200));
 	const count = await page.evaluate(([x, z, reach]) => {
 		const villa = window.__villa;
-		const field = villa.scene.meshes.find((m) => m.instances && m.instances.length > 100);
+		const field = villa.scene.getMeshByName("rainStreak");
 		if (!field) return { error: "no rain found to count" };
 		const roofs = villa.scene.meshes.filter((m) => /^(roof|salaRoof)$/.test(m.name) && m.isEnabled());
 		const camY = villa.camera.position.y;
 		const floor = villa.ground.heightAt(x, z);
 		let underRoof = 0, inReach = 0;
-		for (const inst of field.instances) {
-			const q = inst.position;
+		const positions = villa.rain.dropPositions
+			? villa.rain.dropPositions()
+			: [field.position, ...field.instances.map(instance => instance.position)];
+		if (positions.length !== 1400) return { error: "Expected 1400 drops, found " + positions.length };
+		for (const q of positions) {
 			const covered = roofs.some((m) => {
 				const bb = m.getBoundingInfo().boundingBox;
 				return q.x > bb.minimumWorld.x && q.x < bb.maximumWorld.x && q.z > bb.minimumWorld.z && q.z < bb.maximumWorld.z && q.y < bb.maximumWorld.y;
@@ -97,7 +100,7 @@ for (const stand of stands.slice(0, 6)) {
 		}
 		return { underRoof, inReach };
 	}, [stand.x, stand.z, REACH]);
-	if (count.error) { console.log(`  ${count.error}`); break; }
+	if (count.error) { problems.push(count.error); break; }
 	worst = Math.max(worst, count.underRoof);
 	console.log(`  standing at ${stand.x.toFixed(1)}, ${stand.z.toFixed(1)} under the ${stand.roof}: ${count.underRoof} drops in the air above the floor, ${count.inReach} within ${REACH} m of the visitor`);
 }

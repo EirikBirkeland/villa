@@ -124,7 +124,7 @@ export function buildRain(scene, { camera, hourNow, force = -1, ground = null, w
 	// The Villa's own cap, or these two would be lit by the four nearest lamps while everything beside them takes eight.
 	skin.maxSimultaneousLights = LIGHT_SLOTS;
 	streak.material = skin;
-	streak.rotation.z = 0.06; // the lean the wind gives every drop
+	streak.alwaysSelectAsActiveMesh = true; // The shower follows the camera.
 	streak.isPickable = false;
 	streak.receiveShadows = false;
 
@@ -138,13 +138,12 @@ export function buildRain(scene, { camera, hourNow, force = -1, ground = null, w
 			fall: FALL_MIN + rand() * (FALL_MAX - FALL_MIN),
 		});
 	}
-	const copies = [];
-	for (let i = 0; i < DROPS; i++) {
-		const m = i === 0 ? streak : streak.createInstance(`rainStreak${i}`);
-		m.isPickable = false;
-		m.receiveShadows = false;
-		copies.push(m);
-	}
+	// One matrix per streak. Only the translations change with the weather.
+	const matrices = new Float32Array(DROPS * 16);
+	const lean = BABYLON.Matrix.RotationZ(0.06);
+	for (let offset = 0; offset < matrices.length; offset += 16) lean.copyToArray(matrices, offset);
+	streak.thinInstanceSetBuffer("matrix", matrices, 16, false);
+	streak.setEnabled(false);
 
 	// ---- the puddles
 	//
@@ -205,6 +204,12 @@ export function buildRain(scene, { camera, hourNow, force = -1, ground = null, w
 			return wet;
 		},
 		state,
+		// World positions for tools/roofrain.js. Babylon caches the matrices
+		// returned by thinInstanceGetWorldMatrices across direct buffer updates.
+		dropPositions() {
+			if (!streak.isEnabled()) return [];
+			return drop.map((_, i) => BABYLON.Vector3.FromArray(matrices, 16 * i + 12));
+		},
 
 		animate(time, delta) {
 			const hour = hourNow();
@@ -234,7 +239,7 @@ export function buildRain(scene, { camera, hourNow, force = -1, ground = null, w
 			}
 
 			const live = strength > 0.01;
-			for (let i = 0; i < copies.length; i++) copies[i].setEnabled(live);
+			streak.setEnabled(live);
 			skin.alpha = 0.5 * strength;
 			if (!live) return;
 
@@ -255,7 +260,7 @@ export function buildRain(scene, { camera, hourNow, force = -1, ground = null, w
 			}
 
 			const cam = camera.position;
-			for (let i = 0; i < copies.length; i++) {
+			for (let i = 0; i < drop.length; i++) {
 				const d = drop[i];
 				d.y -= d.fall * delta;
 				d.x += WIND * delta;
@@ -277,13 +282,13 @@ export function buildRain(scene, { camera, hourNow, force = -1, ground = null, w
 				// on its own — hiding every other one of 1,400 changed the frame's bright pixels by 2%, which is the
 				// noise floor, not a hiding.
 				const over = roofOver(x, z);
-				if (over && d.y < over.top) {
-					d.y = TOP;
-					copies[i].position.set(x, d.y, z);
-					continue;
-				}
-				copies[i].position.set(x, d.y, z);
+				if (over && d.y < over.top) d.y = TOP;
+				const offset = i * 16;
+				matrices[offset + 12] = x;
+				matrices[offset + 13] = d.y;
+				matrices[offset + 14] = z;
 			}
+			streak.thinInstanceBufferUpdated("matrix");
 		},
 	};
 }

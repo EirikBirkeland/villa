@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.213.0 — 2026-12-17
+
+The dawn monk walks barefoot along the south path. He carries a lidded alms bowl in both hands, with a folded saffron robe that moves with each step. Morning alms in the comparison menu shows him up close.
+
+## 0.212.2 — 2026-12-17
+
+Visits start at seven in the morning. Garden views draw faster, with all 1,400 raindrops kept in a shower. The teak terrace is clear of the buried basil pot and the lemongrass pot stands on the boards.
+
+## 0.212.1 — 2026-12-17
+
+Lighting changes by the pool run more smoothly. The garden gives fewer hints about what you can discover.
+
 ## 0.212.0 — 2026-12-17
 
 A forest god bound the Warden of the Spring beneath the garden. Step on the bronze scorpion seal by the pool or press J to wake it. An original rock and harpsichord score accompanies its rise. J dismisses it and M mutes the sound.

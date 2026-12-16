@@ -396,6 +396,22 @@ export function installOcclusion(scene, camera, settings = {}) {
 			if (Math.hypot(dx, dy, dz) <= far) near.push(mesh);
 		}
 		map.renderList = near;
+		// A custom depth list bypasses Babylon’s normal camera culling. Recheck
+		// its bounds every frame, including turns in place and moving animals.
+		// Leave instanced groups intact because their source may be off camera.
+		const visible = [];
+		map.getCustomRenderList = (_, meshes, count) => {
+			visible.length = 0;
+			const planes = scene.frustumPlanes;
+			for (let i = 0; i < count; i++) {
+				const mesh = meshes[i];
+				if (!mesh.isEnabled() || !mesh.isVisible) continue;
+				if (mesh.alwaysSelectAsActiveMesh || mesh.hasInstances || mesh.hasThinInstances || mesh.isInFrustum(planes)) {
+					visible.push(mesh);
+				}
+			}
+			return visible;
+		};
 		sheet.cut = near.length;
 	}
 

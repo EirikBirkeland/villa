@@ -15,7 +15,7 @@ import { makeGround } from "./ground.js";
 import { blocker } from "./mesh.js";
 import { buildDuck } from "./duck.js";
 import { buildFireflies } from "./fireflies.js";
-import { buildDayCycle, hourWords, skyAt } from "./daylight.js";
+import { buildDayCycle, hourWords, skyAt, START_HOUR } from "./daylight.js";
 import { buildSound, LEVEL } from "./sound.js";
 import { buildCrickets } from "./crickets.js";
 import { buildGeckos } from "./gecko.js";
@@ -211,6 +211,8 @@ function boot() {
 	const pixelRatio = dial("dpr", window.devicePixelRatio || 1);
 	engine.setHardwareScalingLevel(1 / Math.max(0.25, pixelRatio));
 	scene = new Scene(engine);
+	// The villa handles looking around on the canvas. No mesh has hover actions.
+	scene.skipPointerMovePicking = true;
 	scene.autoClear = true;
 
 	camera = new FreeCamera("walk", START_POSITION.clone(), scene);
@@ -285,7 +287,8 @@ function boot() {
 	// baked once, here, and the day cycle does not redraw it when it is stood at the hour it was already
 	// baked under — so a cloud dome that was still wearing its boot colour would be painted into every
 	// glossy surface in the Villa for the whole visit.
-	if (clouds) clouds.paint(skyAt(dial("hour", 17.5)));
+	const startHour = dial("hour", START_HOUR);
+	if (clouds) clouds.paint(skyAt(startHour));
 	const { light, hemi, bounce, shadows } = buildLights(scene, sun, {
 		// The sun's shadow map: how big, how read, and whether a blur is laid over it. All three ride on the
 		// address bar (`?shadowpx=2048`, `?shadowq=high`, `?shadowblur=2`) so the question can be put to the
@@ -1067,9 +1070,7 @@ function boot() {
 	if (dial("bugs", 1) > 0) fireflies = buildFireflies(scene, mats, ground);
 	// The day (`src/daylight.js`). One number — the hour — moves the sun, the sky's fill, the bounce, the
 	// haze, the sky in the mirrors and every lamp in the garden, and it says who of the small living things
-	// is awake. It starts at half past five, which is where this Villa has always stood, and the row of the
-	// table it starts on is that Villa's numbers to the byte, so every picture in `pictures/` still means
-	// what it said. A whole day takes `?daylen` seconds — six minutes, so the light is visibly different
+	// is awake. A whole day takes `?daylen` seconds — six minutes, so the light is visibly different
 	// whenever a visitor looks up from one corner to another — and `?still=1` or `?daylen=0` pins it.
 	const plate = document.querySelector("#plate .note");
 	// The geckos on the villa walls (`src/gecko.js`): four of them, and every one of them on a face with a
@@ -1228,7 +1229,7 @@ function boot() {
 	// The day has to be counted and not merely told, because "every few days" is the whole of the raven's bill and
 	// the day clock only knows the hour. It ticks when the hour goes past midnight, and so a page left open
 	// overnight gets its coin overnight, which is what a bird would have done.
-	let lastHour = dial("hour", 17.5);
+	let lastHour = startHour;
 	const day = buildDayCycle(scene, {
 		newAir: isNewAir,
 		sky, light, hemi, bounce, mats,
@@ -1284,7 +1285,7 @@ function boot() {
 		// this is the dial its black is weighed with (`src/daylight.js`).
 		backGain: dial("back", 1),
 		poolLights: pool.lights,
-		start: dial("hour", 17.5),
+		start: startHour,
 		daySeconds: still ? 0 : dial("daylen", 360),
 		// How wet the garden is, so the day can keep the wet look when it repaints the dry surfaces on the hour.
 		wetness: () => (rain ? rain.wetness : 0),
