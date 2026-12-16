@@ -2,12 +2,12 @@
 // Each one is a physically based material built from a painted canvas pattern, so no surface
 // in the Villa is a single flat colour.
 
-import { texture, citrusLeafCanvas, bumpCanvas, blueCheeseCanvas, grassCanvas, paverCanvas, poolTileCanvas, plasterCanvas, teakCanvas, roofTileCanvas, palmBarkCanvas, palmBladeCanvas, bananaBladeCanvas, stalkCanvas, bushCanvas, bushEdgeCanvas, bushClusterCanvas, tuftAtlasCanvas, clothCanvas, cushionCanvas, copingCanvas, museumStoneCanvas, poolWaterCanvas, causticsCanvas, rippleCanvas, hedgeCanvas, canopyClusterCanvas, canopyAtlas, farCanopyCanvas, farRidgeCanvas, greyNoiseCanvas, bumpFromCanvas, timberCanvas, terracottaCanvas, rockCanvas, soilCanvas, gravelCanvas, rugCanvas, butterflyWingCanvas, cockroachCanvas, lilyPadCanvas, rippleRingCanvas, bloodCanvas, geckoSkinCanvas, royalCoinCanvas, puffCanvas, flashCanvas, smokeCanvas, ringCanvas, streakCanvas } from "./textures.js";
+import { texture, citrusLeafCanvas, bumpCanvas, blueCheeseCanvas, grassCanvas, paverCanvas, poolTileCanvas, plasterCanvas, teakCanvas, roofTileCanvas, palmBarkCanvas, palmBladeCanvas, bananaBladeCanvas, stalkCanvas, bushCanvas, bushEdgeCanvas, bushClusterCanvas, tuftAtlasCanvas, clothCanvas, cushionCanvas, copingCanvas, museumStoneCanvas, poolWaterCanvas, causticsCanvas, rippleCanvas, hedgeCanvas, canopyClusterCanvas, canopyAtlas, farCanopyCanvas, farRidgeCanvas, greyNoiseCanvas, bumpFromCanvas, timberCanvas, terracottaCanvas, rockCanvas, soilCanvas, gravelCanvas, rugCanvas, butterflyWingCanvas, cockroachCanvas, lilyPadCanvas, rippleRingCanvas, bloodCanvas, royalCoinCanvas, puffCanvas, flashCanvas, smokeCanvas, ringCanvas, streakCanvas } from "./textures.js";
 import { reefSkin } from "./reef-skin.js";
 import { firedClay } from "./ginger-jar.js";
-import { materials as frogMaterials } from "../models/frog-propworkbench.js";
+import { frogMaterials } from "./frog-skin.js";
 import { materials as catMaterials } from "../models/cat-propworkbench.js";
-import { materials as turtleMaterials } from "../models/turtle-propworkbench.js";
+import { materials as turtleMaterials } from "./turtle.js";
 
 const { PBRMaterial, StandardMaterial, Color3, Color4, Constants, Texture, ImageProcessingConfiguration } = BABYLON;
 
@@ -1841,31 +1841,9 @@ export function createMaterials(scene) {
 	mats.ripple.backFaceCulling = false;
 	mats.ripple.disableDepthWrite = true;
 
-	// The frog is the Workbench's own sculpt (`models/frog-propworkbench.js`) and it brings its own paints: an
-	// olive back, a paler flank, a cream belly, darker legs with brown mottling, a gold eye and a black pupil.
-	// They are taken in here so the frog is lit by the same lights as everything else in the garden. It is
-	// eight centimetres of real animal shown at thirteen, the same honesty as the cockroach (src/creatures.js).
-	Object.assign(mats, frogMaterials(scene, mats));
-	for (const name of ["frogSkin", "frogFlank", "frogBelly", "frogLeg", "frogMottle", "frogIris", "frogPupil", "frogMouth"]) {
-		mats[name].maxSimultaneousLights = LIGHT_SLOTS;
-		mats[name].environmentIntensity = 0.7;
-	}
-	// The small glow the old frog had, so one is still found on its stone after dark: a frog is the colour of a
-	// wet stone, and without it the pond at night is five dark lumps. Back, belly and eye only.
-	mats.frogSkin.emissiveColor = new Color3(0.026, 0.036, 0.016);
-	mats.frogBelly.emissiveColor = new Color3(0.05, 0.049, 0.038);
-	mats.frogIris.emissiveColor = new Color3(0.09, 0.06, 0.014);
+	Object.assign(mats, frogMaterials(scene));
 
-	// The pond turtles are the Workbench's too (`models/turtle-propworkbench.js`) and bring their own paints, taken
-	// in the same way. Shell and skin are dry, rough surfaces, so the dry-surface pass at the end of this function
-	// lifts them with the rest. A faint glow keeps one found at dusk, when it has its head in and is a dark stone.
 	Object.assign(mats, turtleMaterials(scene));
-	for (const name of ["turtleShell", "turtleShellDark", "turtleSkin", "turtleCream", "turtleWhite", "turtleBrown", "turtleBlack"]) {
-		mats[name].maxSimultaneousLights = LIGHT_SLOTS;
-		mats[name].environmentIntensity = 0.6;
-	}
-	mats.turtleShell.emissiveColor = new Color3(0.008, 0.024, 0.008);
-	mats.turtleSkin.emissiveColor = new Color3(0.02, 0.035, 0.012);
 
 	// The sala cat is the Workbench cat (models/cat-propworkbench.js), taken in the same way. Its coat is a dry rough
 	// surface, so the dry-surface pass at the end of this function lifts it with the rest. A faint glow keeps it found
@@ -1921,45 +1899,6 @@ export function createMaterials(scene) {
 	mats.sharkEye.albedoColor = paint([16, 15, 16]);
 	mats.sharkEye.emissiveColor = new Color3(0.012, 0.012, 0.013);
 	mats.sharkEye.specularIntensity = 0.27;
-	// The gecko (`src/gecko.js`): a palm of lizard on the villa wall at night. The skin is the animal's own
-	// protection — the colour of old plaster with rust on it — and the wall it lives on is old plaster, so the
-	// skin is held a shade darker and warmer than the plaster and the EYES are what gets found. A gecko in this
-	// country is found by torchlight on two beads and nothing else.
-	mats.geckoSkin = pbr(scene, "geckoSkin", { roughness: 0.82, environmentalIntensity: 0.75 });
-	mats.geckoSkin.albedoTexture = texture(scene, geckoSkinCanvas(128, { seed: 512 }), { name: "gecko skin", scale: 1 });
-	mats.geckoSkin.bumpTexture = texture(scene, bumpFromCanvas(geckoSkinCanvas(96, { seed: 512 }), 3), { name: "gecko skin bump", scale: 1, gamma: false });
-	// Barely there: it is after dark that these are looked at, and a matte animal in a lamp's spill still has
-	// to be a little bit seen. It is higher than it looks: a small animal on a pale card that is lit only by
-	// lamps it is not near paints a hole in the card, and the eye stops calling it an animal.
-	mats.geckoSkin.emissiveColor = new Color3(0.055, 0.05, 0.046);
-	// specularIntensity was 0.14 — "matte skin" — and that is what made the animal a silhouette. Measured in the
-	// Museum: the gecko's own texture averages (214,200,187) and its material multiplies it by (1,1,1), while the
-	// linen card behind it averages (223,215,197) multiplied by (0.75,0.69,0.56) — the ANIMAL is the brighter of
-	// the two by a third. Both take the same six lamps, and its normals point out. Yet it painted (118,106,93)
-	// against the card's (207,178,125). The whole of that gap is specular: the card takes the lamps at
-	// specularIntensity 1 and the gecko at 0.14, so the card shines and the animal does not, and a bright patch
-	// with a dark shape on it is a hole, not a gecko. Geckos are not glossy, but a matte thing under a lamp still
-	// gets a broad soft sheen, and it is the sheen that says the shape is solid and in front of the wall.
-	mats.geckoSkin.specularIntensity = 0.85;
-	mats.geckoSkin.specularColor = new Color3(0.42, 0.4, 0.37);
-	// The skin is a MID tone, and as much darker than its ground as the sheen leaves room for. Downstairs the pair
-	// hang on a pale card: at albedo (0.66,0.62,0.58) the animal measured (180,152,127) on a card at (205,177,123)
-	// — a difference of 25, which at two metres is a stain, not an exhibit. Each step down here buys edge on the
-	// card and costs the animal in the garden, where it sits on a LIT wall at night and is a silhouette already; the
-	// sheen is what keeps it from vanishing there, so it is not cut further than this.
-	mats.geckoSkin.albedoColor = new Color3(0.44, 0.41, 0.38);
-	// The eyes: amber, big for the head, and the only part of the animal with a wet shine on it. The emissive
-	// is small — a bead's worth, not a lamp's — but it is the difference between a wall with a mark on it and a
-	// wall with somebody home. Brighter and glossier than the first cut of this: at this size the two eyes are
-	// the whole of the animal's face, and a face is what the master asked for.
-	mats.geckoEye = pbr(scene, "geckoEye", { roughness: 0.12, environmentalIntensity: 1.4 });
-	mats.geckoEye.albedoColor = paint([248, 214, 130]);
-	mats.geckoEye.emissiveColor = new Color3(0.17, 0.115, 0.035);
-	mats.geckoEye.specularIntensity = 1.2;
-	// The pupil: a vertical slit, which is the mark that says NOCTURNAL before anything else does.
-	mats.geckoPupil = pbr(scene, "geckoPupil", { roughness: 0.35, environmentalIntensity: 0.3 });
-	mats.geckoPupil.albedoColor = paint([12, 11, 10]);
-	mats.geckoPupil.emissiveColor = new Color3(0.004, 0.004, 0.003);
 	// The raven (`src/raven.js`), on the ridge. Soot is not black: a crow's plumage is a very dark blue-grey that
 	// takes the sky along the shoulders, and a flat black albedo on a bird sixty metres away is a hole cut in the
 	// sky — the first cut of this came out as a silhouette with no part of it separable from any other. So the

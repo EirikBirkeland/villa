@@ -1265,7 +1265,7 @@ function boot() {
 			...[
 				"marigold", "lawnStone", "lilyPad", "lilyFlower", "pondSilt", "streamWet", "ripple",
 				"koiEye",
-				"frogSkin", "frogBelly", "frogIris", "turtleShell", "turtleSkin",
+				"frogSkin", "frogBelly", "frogLeg", "frogIris", "turtleShell", "turtleSkin",
 			]
 				.map(name => ({ mat: mats[name], amount: 0 })),
 			...(koi ? koi.sunGlow : []),

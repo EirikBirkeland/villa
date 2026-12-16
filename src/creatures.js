@@ -49,9 +49,9 @@
 
 import { sphere } from "./mesh.js";
 import { buildRig as buildRoachRig, LONG as ROACH_MODEL_LONG } from "../models/cockroach-proplathe.js";
-import { build as buildFrogModel, lids as frogLids, LONG as FROG_MODEL_LONG } from "../models/frog-propworkbench.js";
+import { buildFrog, poseFrog } from "./frog.js";
 import { makeCat, catAbout, CAT_SHOWN_CM } from "./cat.js";
-import { build as buildTurtleModel, pose as turtlePose, LONG as TURTLE_MODEL_LONG } from "../models/turtle-propworkbench.js";
+import { build as buildTurtleModel, pose as turtlePose, LONG as TURTLE_MODEL_LONG } from "./turtle.js";
 
 const { TransformNode, Mesh, Matrix } = BABYLON;
 
@@ -158,7 +158,7 @@ export function buildCreatures(scene, mats, ground, { roachCm = ROACH_SHOWN_CM, 
 	}
 	const frogStones = perches.filter((p) => !turtleHomes.some((h) => h.stone === p));
 	const turtles = turtleHomes.map(({ spot, stone }, i) =>
-		makeTurtle(scene, mats, { tag: i + 1, perch: stone, long: turtleCm / 100, seed: spot.seed, pond, bold: spot.bold }),
+		makeTurtle(scene, mats, { tag: i + 1, perch: stone, seat: spot.seat, long: turtleCm / 100, seed: spot.seed, pond, bold: spot.bold }),
 	);
 	// The cat lives in the sala and walks where the visitor can walk; ?cat=0 leaves it out.
 	const cats = catCm > 0 ? [makeCat(scene, mats, { tall: catCm / 100, ground, visitor, join: joinParts })] : [];
@@ -504,19 +504,18 @@ const FROG_SPOTS = [
 // sets the length in centimetres.
 const TURTLE_SHOWN_CM = 20;
 
-// Where each one sits, as the stone nearest to a point and not a stone number, for the same reason as the frogs'
-// (see `FROG_SPOTS`). The first is on the south rim, where a person stops at the bank; the second is on the
-// east rim and is the bold one, which only goes into its shell when somebody is almost on top of it.
+// The nearest stone to each point, as for the frogs. The seat offset puts
+// all four feet on a broad face of the rock. The bolder turtle is on the east bank.
 const TURTLE_SPOTS = [
-	{ near: { x: -20.37, z: 16.41 }, seed: 71 },
-	{ near: { x: -17.59, z: 14.98 }, seed: 83, bold: true },
+	{ near: { x: -23.22, z: 16.56 }, seat: [0.16, -0.1], seed: 71 },
+	{ near: { x: -17.59, z: 14.98 }, seat: [0.11, 0.08], seed: 83, bold: true },
 ];
 
 /**
  * Fold the little meshes that hang straight off a node into one mesh per material, for that node and
  * every node below it. The nodes stay where they are and still turn; only the parts under each are joined.
  *
- * The Workbench frog is made of about eighty small parts — toes, pads, spots, nostrils — and five frogs of
+ * A frog is made of many small parts — toes, pads, webs, nostrils — and five frogs of
  * that would be four hundred draws for a few pixels of animal each. Parts under different nodes are not
  * joined, because they move apart: a shin turns on the thigh, an eyelid on the eye.
  */
@@ -548,20 +547,15 @@ export function joinParts(top) {
 	}
 }
 
-/**
- * One frog: the Workbench's marsh frog (`models/frog-propworkbench.js`), set on a stone at the pond's rim.
- *
- * `long` is the nose-to-vent length shown, in metres. The model is scaled so its body comes to that, so
- * `?frog=` changes the whole animal and not just its back. What moves on its own is what `croak` moves:
- * the whole animal (it swells and leans), the throat, the eyes and their lids, the front legs and the shins.
- */
+// The mesh is one body length from nose to vent. Only the root knows
+// how many metres that represents on this stone.
 export function makeFrog(scene, mats, { tag, perch, perches, long, seed, pond = null, bold = false, sound = null, isNight = null, weather = null, croakAt = 9 }) {
 	const rand = mulberry(seed);
-	const nodes = buildFrogModel(scene, mats, {});
+	const nodes = buildFrog(scene, mats, seed);
 	const root = nodes.root;
 	root.name = `frog${tag}`;
 	joinParts(root);
-	const scale = long / FROG_MODEL_LONG;
+	const scale = long;
 	root.scaling.setAll(scale);
 	const eyes = [nodes.eyeL, nodes.eyeR];
 
@@ -646,6 +640,8 @@ export function croak(f, time, delta) {
 			f.state = "sit";
 			f.left = 1.4 + f.rand() * 3.4;
 			f.turnTo = (f.rand() - 0.5) * 0.9;
+			f.root.position.set(f.home.x, f.home.top, f.home.z);
+			f.nodes.pose({});
 		}
 		return;
 	}
@@ -662,7 +658,7 @@ export function croak(f, time, delta) {
 		f.y = f.from.top + (f.to.top - f.from.top) * u + Math.sin(u * Math.PI) * f.long * 0.3;
 		// The nose comes down over the leap and is level again at the moment it goes in, so the animal
 		// reappears on its stone afterwards sitting straight.
-		f.root.rotation.x = 0.55 * Math.sin(u * Math.PI);
+		poseFrog(f, time, delta);
 		if (u >= 1) {
 			if (f.pond.splash) f.pond.splash(f.x, f.z);
 			f.root.setEnabled(false);
@@ -757,48 +753,18 @@ export function croak(f, time, delta) {
 		f.y = f.to.top;
 	}
 
-	const breath = Math.sin(time * 2.1 + f.phase);
 	const swell = f.state === "croak" ? Math.min(1, f.croak * 5) * (0.6 + 0.4 * Math.sin(time * 34)) : 0;
 	if (f.state === "croak") f.croak += delta;
-	f.root.position.set(f.x, f.y + (f.state === "hop" ? 0 : breath * 0.0008), f.z);
-	// The body: a little taller on the breath, and more when it calls. The whole animal is scaled, which
-	// leaves its feet where they stand.
-	f.root.scaling.set(f.scale * (1 - breath * 0.012), f.scale * (1 + breath * 0.02 + swell * 0.05), f.scale);
-	// The throat pumps on the breath, and is the part that swells to twice its size when the frog calls.
-	const pump = 0.5 + 0.5 * breath;
-	f.nodes.throat.scaling.set(1 + pump * 0.18 + swell * 0.9, 1 + pump * 0.45 + swell * 2.2, 1 + pump * 0.12 + swell * 0.8);
-	const lean = f.state === "croak" ? -0.16 * Math.min(1, f.croak * 4) : 0;
-	f.root.rotation.x = lean + (f.state === "hop" ? Math.sin(f.hop * Math.PI) * 0.18 : 0);
-	if (f.turnTo !== undefined) {
-		// The head turn is the body's, since a frog has no neck: it rotates the whole animal about a
-		// quarter of a radian and leaves it there.
-		const want = f.facing + f.turnTo;
-		f.root.rotation.y += (want - f.root.rotation.y) * Math.min(1, delta * 2.2);
-	}
-	// The legs. On the ground they are folded and still; in the air they stay folded and only
-	// straighten towards the landing, because a frog seen at the top of a hop with its legs thrown
-	// out is a green sprout and not an animal — which is exactly what the first version of this
-	// came out as in pictures/s80-frog-first-c.png.
-	const landing = f.state === "hop" ? Math.max(0, f.hop - 0.6) / 0.4 : 0;
-	f.nodes.armR.rotation.z = landing * 0.3;
-	f.nodes.armL.rotation.z = -landing * 0.3;
-	f.nodes.shinR.rotation.x = landing * 0.35;
-	f.nodes.shinL.rotation.x = landing * 0.35;
-	// The eyes: a blink every few seconds, shut while it calls, and sunk a little when it swallows — the
-	// one animal habit that costs nothing and says the thing is alive.
-	const since = (time + f.phase) % 3.7;
-	const blink = since < 0.18 ? Math.sin((since / 0.18) * Math.PI) : 0;
-	frogLids(f.nodes, Math.max(blink, f.state === "croak" ? Math.min(1, f.croak * 6) : 0));
-	for (let i = 0; i < f.eyes.length; i++) f.eyes[i].position.y = f.eyeY[i] * (f.state === "croak" ? 0.94 : 1);
+	poseFrog(f, time, delta, swell);
 }
 
 /**
- * One turtle: the Workbench's pond turtle (`models/turtle-propworkbench.js`), set on a stone at the pond's rim.
+ * A basking turtle set on a stone at the pond's rim.
  *
- * `long` is its length in metres, tail tip to the front of the eyes. It faces outwards from the water, towards
+ * `long` is its length in metres, from the tail tip to the beak. It faces outwards from the water, towards
  * the bank, like the frogs do.
  */
-export function makeTurtle(scene, mats, { tag, perch, long, seed, pond = null, bold = false }) {
+export function makeTurtle(scene, mats, { tag, perch, long, seed, pond = null, bold = false, seat = [0, 0] }) {
 	const rand = mulberry(seed);
 	const nodes = buildTurtleModel(scene, mats, {});
 	const root = nodes.root;
@@ -807,17 +773,18 @@ export function makeTurtle(scene, mats, { tag, perch, long, seed, pond = null, b
 	const scale = long / TURTLE_MODEL_LONG;
 	root.scaling.setAll(scale);
 	const facing = perch.out + (rand() - 0.5) * 0.8;
-	root.position.set(perch.x, perch.top, perch.z);
+	root.position.set(perch.x + seat[0], perch.top, perch.z + seat[1]);
 	root.rotation.y = facing;
+	if (perch.mesh) nodes.restOn(perch.mesh);
 	return {
 		kind: "turtle",
 		root,
 		nodes,
 		scale,
 		perch,
-		x: perch.x,
-		z: perch.z,
-		y: perch.top,
+		x: root.position.x,
+		z: root.position.z,
+		y: root.position.y,
 		pond, // for where the visitor stands
 		bold, // a bold turtle lets a person come nearer before it goes into its shell
 		tuck: 0, // 0 with the head out, 1 with it drawn right in
@@ -842,9 +809,8 @@ export function bask(t, time, delta) {
 	const want = t.hold > 0 ? 1 : 0;
 	t.tuck += (want - t.tuck) * Math.min(1, delta * (want > t.tuck ? 6 : 1.1));
 	const clock = time + t.phase;
-	// One slow blink every six seconds, 0.2 s of it shut.
+	// A short blink every six seconds. The lids slide over the eyes.
 	const since = clock % 6;
-	turtlePose(t.nodes, clock, t.tuck, since > 5.4 && since < 5.6 ? 1 : 0);
-	// With the head out it turns slowly one way and then the other; drawn in, it turns no more.
-	t.nodes.head.rotation.y = Math.sin(clock * 0.35) * 0.4 * (1 - t.tuck);
+	const blink = Math.max(0, 1 - Math.abs(since - 5.5) / 0.145);
+	turtlePose(t.nodes, clock, t.tuck, Math.min(1, blink * 1.49));
 }
