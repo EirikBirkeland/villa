@@ -78,6 +78,31 @@ let camera;
 let pool;
 let duck = null;
 let poolCube = null;
+
+// Babylon renders all six faces in one call. During a walk, let its normal
+// render pass handle the camera and framebuffer but draw one face per frame.
+// Face 5 regenerates the mipmaps after the other five faces are ready.
+class PoolReflection extends RenderTargetTexture {
+	nextFace = 6;
+	waitFrame = false;
+
+	refreshFace() {
+		if (this.nextFace === 6) return;
+		// The sky refresh resets the shadow map. Use the intervening frames.
+		if (this.waitFrame) {
+			this.waitFrame = false;
+			return;
+		}
+		this.render();
+		this.nextFace++;
+		this.waitFrame = true;
+	}
+
+	_renderToTarget(face, ...args) {
+		if (this.nextFace === 6 || face === this.nextFace) super._renderToTarget(face, ...args);
+	}
+}
+
 let creatures;
 let shark = null;
 let museum = null;
@@ -453,7 +478,9 @@ async function boot() {
 	// was, so the pool can only be balanced against the rest of the scene here, not on its own.
 	scene.environmentIntensity = dial("env", 0.4);
 	// Soften the cube by roughness, which is what PBR reflections want. Finished in the first frames.
-	const hdrFilter = new HDRFiltering(engine, { lodGenerationScale: 0.8, lodGenerationOffset: -0.5 });
+	// Babylon defaults to 4096 samples for offline filtering. Keep that for stills.
+	const quality = still ? BABYLON.Constants.TEXTURE_FILTERING_QUALITY_OFFLINE : 512;
+	const hdrFilter = new HDRFiltering(engine, { quality, lodGenerationScale: 0.8, lodGenerationOffset: -0.5 });
 	const daylight = hdrFilter.prefilter(envCube).catch(() => {});
 
 	const groundParts = buildGround(scene, mats);
@@ -632,12 +659,18 @@ async function boot() {
 		// the basin's own walls is a mirror of the thing the mirror is drawn ON, and it darkens the far half
 		// of the water for nothing.
 		const skip = /^(pool|coping|water|caustics|wire|wet|splash)/;
-		poolCube = new RenderTargetTexture("poolCube", { width: 256, height: 256 }, scene, true, true, Engine.TEXTURETYPE_HALF_FLOAT, true);
+		poolCube = new PoolReflection("poolCube", { width: 256, height: 256 }, scene, true, true, Engine.TEXTURETYPE_HALF_FLOAT, true);
 		poolCube.renderList = scene.meshes.filter((m) => m.isEnabled() && m.isVisible && !skip.test(m.name));
 		const poolCamera = new FreeCamera("poolCamera", new Vector3(0, -0.1, 4.6), scene);
 		poolCamera.minZ = 0.35;
 		poolCamera.maxZ = 900;
 		poolCube.activeCamera = poolCamera;
+		// The explicit reflection list bypasses Babylon's normal frustum culling.
+		poolCube.getCustomRenderList = (face, meshes) => {
+			const planes = BABYLON.Frustum.GetPlanes(scene.getTransformMatrix());
+			return meshes.filter(mesh => mesh.alwaysSelectAsActiveMesh || mesh.hasInstances ||
+				mesh.hasThinInstances || mesh.isInFrustum(planes));
+		};
 		poolCube.refreshRate = 0;
 		scene.onAfterRenderObservable.addOnce(() => {
 			poolCube.render();
@@ -1335,7 +1368,12 @@ async function boot() {
 			// (a still picture) or two, and either way a reset makes the next frame the one it is redrawn on.
 			shadowMap.resetRefreshCounter();
 		},
-		refreshView: () => { if (poolCube) poolCube.render(); },
+		refreshView: (gradual = false) => {
+			if (!poolCube) return;
+			poolCube.waitFrame = false;
+			poolCube.nextFace = gradual ? 0 : 6;
+			if (!gradual) poolCube.render();
+		},
 		prefilter: () => hdrFilter.prefilter(envCube).catch(() => {}),
 		// Who is awake. Butterflies by day, cockroaches and fireflies by night (`src/creatures.js`,
 		// `src/fireflies.js`), and the frogs are left alone, being amphibious and particular about nothing
@@ -1564,6 +1602,7 @@ async function boot() {
 		if (fireflies) fireflies.animate(still ? 0 : time, still ? 0 : delta);
 		// The day goes on whether the small things are frozen or not — unless `?still=1`, which stops it too,
 		// because a picture that is drawn twice has to mean the same thing both times.
+		if (poolCube) poolCube.refreshFace();
 		if (!still) day.advance(delta);
 		// The plate's word for the time of day rides the same clock, so it is written here and not only when somebody
 		// taps space. When the hour has not crossed into a new word this replaces nothing: see `setNote`.

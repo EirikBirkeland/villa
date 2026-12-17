@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.216.1 — 2026-12-17
+
+The garden lamps now fade out at dawn without interrupting the Warden’s rise. The pool updates its reflection one face at a time while you walk.
+
 ## 0.216.0 — 2026-12-17
 
 The sala has a carved teak tea table, triangular Thai bolsters, woven cushions and a rush mat. The celadon service sits beside a fresh coconut, mango, mangosteen and dragon fruit. Soft, ray-traced shadows deepen under the furniture as the pendant lights up. The cat still naps on the south cushion.

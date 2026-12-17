@@ -690,10 +690,9 @@ export function buildDayCycle(scene, rig) {
 		// rear view at midnight goes from a mean of 22.9 to 7.9 when they are put out). Anything hung higher than
 		// a metre above what it is meant to light has to be paid tens of units to say anything at all.
 		//
-		// And put out of the scene when they are out, not left burning at zero: a light at zero intensity still
-		// stands in the queue for the six slots any one surface is given, which is how the visitor's flashlight
-		// once stole the sky's fill light off the back wall. Measured here: with two dark lanterns left enabled,
-		// the room at ten in the morning fell from a mean of 120 to 117 while nothing else moved.
+		// Keep the light list stable. Disabling lamps in batches at dawn makes
+		// Babylon compile new shader variants for nearly every garden material.
+		// The mesh lists limit each lamp's reach even while it is dark.
 		const burn = rig.newAir ? n * (1.76 - 0.48 * n) : n;
 		(rig.nightLamps || []).forEach((l, i) => {
 			// The two lanterns on the back wall can be turned up from the address bar, because they are the only
@@ -701,9 +700,7 @@ export function buildDayCycle(scene, rig) {
 			// `src/main.js` for the sala's lantern, which is the same kind of dial.
 			const gain = l.name.indexOf("backLantern") === 0 ? (rig.backGain === undefined ? 1 : rig.backGain) : 1;
 			const flame = off.flame[i] * burn * gain;
-			l.intensity = flame;
-			const want = flame > 0.02;
-			if (l.isEnabled() !== want) l.setEnabled(want);
+			l.intensity = flame > 0.02 ? flame : 0;
 		});
 		// A dark garden has nothing to show the water, and saying so is what keeps a stale mirror in the
 		// pool from handing midnight a sunset.
@@ -770,7 +767,7 @@ export function buildDayCycle(scene, rig) {
 				if (rig.refreshSky) rig.refreshSky();
 				if (rig.prefilter) rig.prefilter();
 			}
-			if (passedView.length && rig.refreshView) rig.refreshView();
+			if (passedView.length && rig.refreshView) rig.refreshView(true);
 		},
 	};
 }
