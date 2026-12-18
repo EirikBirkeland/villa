@@ -4,6 +4,10 @@
 
 Build 0300 loads faster and turns more smoothly toward the pond. The gallery draws its own exhibits without redrawing the garden above. The Villa automatically chooses 60, 90, 120 or the fastest frame rate the browser can sustain. The picture stays at full detail.
 
+## 0.217.0 — 2026-12-17
+
+Under the Frangipani plays during the day. It fades away at dusk so you can hear the animals, and gives way to the Warden’s score when the spring wakes.
+
 ## 0.216.1 — 2026-12-17
 
 The garden lamps now fade out at dawn without interrupting the Warden’s rise. The pool updates its reflection one face at a time while you walk.

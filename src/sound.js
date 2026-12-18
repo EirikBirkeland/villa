@@ -160,6 +160,9 @@ export function buildSound(camera) {
 	const stepRand = randomGenerator(211); // A walk through the stream leaves the animal calls alone.
 	let ctx = null;
 	let master = null;
+	let music = null;
+	let musicGain = null;
+	let musicAudible = false;
 	let voices = 0;
 	let muted = false;
 	let armedBy = null;
@@ -183,6 +186,16 @@ export function buildSound(camera) {
 			master = ctx.createGain();
 			master.gain.value = muted ? 0 : 0.9;
 			master.connect(ctx.destination);
+
+			// Stream the long track instead of decoding three minutes into memory.
+			// Start on the same gesture as the garden, even if it is night.
+			music = new Audio(new URL("../sounds/frangipani.mp3", import.meta.url));
+			music.loop = true;
+			musicGain = ctx.createGain();
+			musicGain.gain.value = 0;
+			ctx.createMediaElementSource(music).connect(musicGain);
+			musicGain.connect(master);
+			music.play().catch(error => console.warn("Daytime music", error));
 			armedBy = how || "click";
 			state.loadRecordings();
 			return ctx;
@@ -244,6 +257,19 @@ export function buildSound(camera) {
 			muted = !muted;
 			if (master) master.gain.value = muted ? 0 : 0.9;
 			return muted;
+		},
+
+		dayMusic(night, bossActive) {
+			const audible = !night && !bossActive;
+			if (!musicGain || audible === musicAudible) return;
+			musicAudible = audible;
+			const gain = musicGain.gain;
+			const now = ctx.currentTime;
+			const current = gain.value;
+			gain.cancelScheduledValues(now);
+			gain.setValueAtTime(current, now);
+			const fade = bossActive ? 0.18 : 3;
+			gain.linearRampToValueAtTime(audible ? 0.21 : 0, now + fade);
 		},
 
 		/** Put the ear where the camera is. Called every frame; it is five number writes and costs nothing. */

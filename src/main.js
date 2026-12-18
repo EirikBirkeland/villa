@@ -1662,7 +1662,10 @@ async function boot() {
 		if (creatures) creatures.animate(still ? 0 : time, still ? 0 : delta);
 		// The ear goes where the eye goes, and the geckos are told where the boots are so they can be shy of
 		// them. Both are cheap and both are wrong without the frame they live in.
-		if (sound) sound.listen();
+		if (sound) {
+			sound.listen();
+			sound.dayMusic(nightHeld, guardian.state !== "rest");
+		}
 		if (crickets && !still) crickets(day.hour, delta);
 		if (geckos) {
 			geckos.visit(camera.position);

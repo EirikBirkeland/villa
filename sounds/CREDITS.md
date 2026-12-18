@@ -6,3 +6,5 @@
 
 
 - Two frog recordings were borrowed after this one — a single isolated croak (freesound.org 716959, CC0) and a held chorus of tropical frogs (freesound.org 451635, CC0) — and both were taken out again at the master's word, so no attribution is carried for them: nothing in the Villa plays them. `frogs-night.mp3` above is the frog sound of this garden.
+
+- **frangipani.mp3** — “Under the Frangipani”, an original three-minute daytime instrumental rendered with `tools/day-score.py`.
