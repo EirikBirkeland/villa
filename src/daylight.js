@@ -754,7 +754,8 @@ export function buildDayCycle(scene, rig) {
 		},
 		/** Let the day go on by `delta` seconds of real time. */
 		advance(delta) {
-			if (!rig.daySeconds || rig.daySeconds <= 0) return;
+			// The first frame holds the starting hour. Equal times would count as a midnight crossing.
+			if (delta <= 0 || !rig.daySeconds || rig.daySeconds <= 0) return;
 			const from = hour;
 			hour = (hour + (delta * 24) / rig.daySeconds) % 24;
 			passedSky = between(SKY_HOURS, from, hour);

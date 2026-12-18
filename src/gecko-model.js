@@ -147,7 +147,8 @@ function surfaces(scene,body,tag,skin) {
 				const p = plot(column/columns,row/rows);
 				const index = points.length;
 				if (leg) p.leg = leg;
-				points.push(p);
+				// Keep a uniform layout for the points visited on every pose.
+				points.push({ x: p.x, y: p.y, z: p.z, leg: p.leg ?? null, weight: p.weight ?? 0 });
 				uvs.push(p.u ?? 0,p.v ?? 0);
 				const c = p.colour || Color3.White();
 				colours.push(c.r,c.g,c.b,p.alpha ?? 1);

@@ -121,7 +121,6 @@ function creep(g, time, delta, night, visitor) {
 		g.glanceIn = 2.5 + g.rand()*7;
 	}
 	g.glance = Math.max(0,g.glance-delta*0.92);
-	g.pose(time,g.walk,g.gait,g.breath,g.nod,Math.sin(g.glance*Math.PI)*Math.cos(g.tag));
 	g.called = Math.max(0, g.called - delta);
 	// The sound's place follows the animal, not the spot it started from.
 	g.soundAt.x = g.base.x + g.right.x * g.u + g.up.x * g.v;
@@ -158,9 +157,14 @@ export function buildGeckos(scene, mats, { spots = [], sound = null } = {}) {
 		visit(at) {
 			visitor = at;
 		},
-		animate(time, delta) {
+		animate(time, delta, inView) {
 			if (!night) return;
-			for (const g of geckos) creep(g, time, delta, night, visitor);
+			for (const g of geckos) {
+				creep(g, time, delta, night, visitor);
+				// The call follows the body, even when the wall is behind the visitor.
+				if (inView && !inView(g.root.position, Math.SQRT2 * g.range + g.long)) continue;
+				g.pose(time, g.walk, g.gait, g.breath, g.nod, Math.sin(g.glance * Math.PI) * Math.cos(g.tag));
+			}
 		},
 	};
 }

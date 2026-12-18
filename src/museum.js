@@ -405,6 +405,7 @@ export function buildMuseum(scene, mats, { camera, walk = null, sound = null, bi
 		blocks,
 		hall: HALL,
 		inside: () => inside,
+		contains: ({ x, y, z }) => within(x, z) && y > F && y < F + HALL.high,
 		toggle: () => (inside ? goUp() : comeDown()),
 		leave: goUp,
 		/** A ground for the visitor's feet down here: the tiles everywhere, and no tanks. */

@@ -460,6 +460,41 @@ function bareFoot(foot, side) {
 	}
 }
 
+// The robe bends every step, but its triangles never change. Keep Babylon's
+// winding and give each face equal weight, including at the stitched seams.
+function updateRobeNormals(positions, offsets, normals) {
+	normals.fill(0);
+	for (let i = 0; i < offsets.length; i += 3) {
+		const a = offsets[i], b = offsets[i + 1], c = offsets[i + 2];
+		const ax = positions[a] - positions[b];
+		const ay = positions[a + 1] - positions[b + 1];
+		const az = positions[a + 2] - positions[b + 2];
+		const cx = positions[c] - positions[b];
+		const cy = positions[c + 1] - positions[b + 1];
+		const cz = positions[c + 2] - positions[b + 2];
+		let x = ay * cz - az * cy;
+		let y = az * cx - ax * cz;
+		let z = ax * cy - ay * cx;
+		const length = Math.sqrt(x * x + y * y + z * z) || 1;
+		x /= length;
+		y /= length;
+		z /= length;
+		for (let j = i; j < i + 3; j++) {
+			const k = offsets[j];
+			normals[k] += x;
+			normals[k + 1] += y;
+			normals[k + 2] += z;
+		}
+	}
+	for (let i = 0; i < normals.length; i += 3) {
+		const x = normals[i], y = normals[i + 1], z = normals[i + 2];
+		const length = Math.sqrt(x * x + y * y + z * z) || 1;
+		normals[i] = x / length;
+		normals[i + 1] = y / length;
+		normals[i + 2] = z / length;
+	}
+}
+
 export function almsRound(scene, root) {
 	const linen = surface(scene, "monkRobe", 0.94);
 	linen.bumpTexture = texture(scene, bumpCanvas(256, 104, 682, 1.5, 2), { name: "Cotton weave", scale: 4, gamma: false });
@@ -499,6 +534,7 @@ export function almsRound(scene, root) {
 	const rest = new Float32Array(lower.positions),
 		moving = rest.slice();
 	const normals = new Float32Array(rest.length);
+	const robeOffsets = Uint32Array.from(lower.indices, index => 3 * index);
 	hem.markVerticesDataAsUpdatable(VertexBuffer.NormalKind, true);
 	let previousDistance;
 	const feet = [-1, 1].map((side) => {
@@ -555,7 +591,7 @@ export function almsRound(scene, root) {
 			moving[i + 2] = rest[i + 2] + blend * (lead * 0.79 + 0.017 * sin(turn * phase + rest[i] * 11));
 		}
 		hem.updateVerticesData(VertexBuffer.PositionKind, moving, true);
-		BABYLON.VertexData.ComputeNormals(moving, lower.indices, normals);
+		updateRobeNormals(moving, robeOffsets, normals);
 		hem.updateVerticesData(VertexBuffer.NormalKind, normals);
 		return abs(sway);
 	};

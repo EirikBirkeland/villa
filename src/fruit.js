@@ -116,7 +116,7 @@ export function buildFruit(scene, mats, { ground, daySeconds = 360, tops = null,
 				return clear;
 			};
 			let best = -1;
-			for (const reach of [1.1, 1.5, 0.8]) {
+			search: for (const reach of [1.1, 1.5, 0.8]) {
 				for (let k = 0; k < 8; k++) {
 					const a = k * (Math.PI / 4);
 					const tx = crown.x + Math.sin(a) * reach;
@@ -126,6 +126,8 @@ export function buildFruit(scene, mats, { ground, daySeconds = 360, tops = null,
 						best = clear;
 						bx = tx;
 						bz = tz;
+						// All four sightlines are clear. A later tie cannot win.
+						if (best === 4) break search;
 					}
 				}
 			}

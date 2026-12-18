@@ -604,6 +604,11 @@ export function buildPond(scene, mats, shadows) {
 				const dir = to.subtract(from);
 				const reach = dir.length();
 				const ray = new BABYLON.Ray(from, dir.normalize(), reach * 1.02);
+				// The first hit can only be this stone if the ray reaches it.
+				if (!scene.pickWithRay(ray, mesh => mesh === perch.mesh)?.hit) {
+					perch.seen = false;
+					continue;
+				}
 				const hit = scene.pickWithRay(ray, (m) => {
 					if (!m.isEnabled() || m.visibility === 0) return false;
 					return !/^(pondWater|pondRipple|lily|pad)/.test(m.name);

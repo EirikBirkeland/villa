@@ -88,6 +88,18 @@ export function shutOutSkyFill(scene, meshes) {
 
 /** The sun, the sky's fill light, and the shadow caster for the whole scene. */
 export function buildLights(scene, sun, { mapSize = 2048, filter = "medium", blur = 0 } = {}) {
+	// ANGLE on OpenGL rejects the array argument of Babylon 9.30's unused
+	// PCSS helpers. Compile them only for lights that actually request PCSS.
+	// The Villa uses PCF, and supports up to 16 lights per material.
+	const includes = BABYLON.Effect.IncludesShadersStore;
+	const code = includes.shadowsFragmentFunctions;
+	const start = code?.indexOf("const vec3 PoissonSamplers32[64]");
+	const end = "#endif\n#endif\n";
+	if (start > 0 && code.endsWith(end) && !code.includes("defined(SHADOWPCSS0)")) {
+		const enabled = Array.from({ length: 16 }, (_, i) => "defined(SHADOWPCSS" + i + ")").join(" || ");
+		includes.shadowsFragmentFunctions = code.slice(0, start) + "#if " + enabled + "\n"
+			+ code.slice(start, -end.length) + "#endif\n" + end;
+	}
 	const light = new DirectionalLight("sun", sun.scale(-1), scene);
 	light.intensity = 60;
 	light.diffuse = new Color3(1, 0.71, 0.46);

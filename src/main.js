@@ -1,3 +1,8 @@
+import { setFrameRate } from "./frame-rate.js";
+import { tuneLighting } from "./lighting.js";
+import { cullGarden } from "./cull.js";
+import { makeRenderBatches } from "./batch.js";
+import { tuneDraws } from "./draws.js";
 import { loadSalaLight } from "./sala.js";
 import { springSeal } from "./spring-seal.js";
 // The Villa, assembled: engine, scene, sky, house, pool, garden, and the visitor's own two feet.
@@ -16,7 +21,7 @@ import { makeGround } from "./ground.js";
 import { blocker } from "./mesh.js";
 import { buildDuck } from "./duck.js";
 import { buildFireflies } from "./fireflies.js";
-import { buildDayCycle, hourWords, skyAt, START_HOUR } from "./daylight.js";
+import { buildDayCycle, skyAt, START_HOUR } from "./daylight.js";
 import { buildSound, LEVEL } from "./sound.js";
 import { buildCrickets } from "./crickets.js";
 import { buildGeckos } from "./gecko.js";
@@ -179,6 +184,8 @@ async function boot() {
 	//   ?ridgeslope=0.5             how far the faces of those two bands are tipped about, as a fraction of what
 	//                               they are built with (0.9 and 0.7 radians, `slopes` in src/world.js)
 	//                               — a flank turned flat at the sky drinks the whole dome, and the sun in it
+	//   ?fps=60|90|120|max          choose a frame limit. Leave this out for automatic selection.
+	//   ?batch=0                    draw the original pieces for comparison
 	//   ?museum=0                   leave the Museum out of the build (see src/museum.js); `B` is the key that
 	//   ?down=1                       goes down into it and back, and this starts the visitor standing there
 	//   ?daylen=360                 seconds of real time for a whole day; 0 pins the sun and the lamps, and
@@ -483,6 +490,9 @@ async function boot() {
 	const hdrFilter = new HDRFiltering(engine, { quality, lodGenerationScale: 0.8, lodGenerationOffset: -0.5 });
 	const daylight = hdrFilter.prefilter(envCube).catch(() => {});
 
+	// Hold material updates until the meshes and their light lists are in
+	// place. Releasing the block marks the materials dirty in a single pass.
+	scene.blockMaterialDirtyMechanism = true;
 	const groundParts = buildGround(scene, mats);
 	const boundaryParts = buildBoundary(scene, mats);
 	// The two far bands are lit by the sky's cube and by nothing else, and both of those levers are here so
@@ -1119,7 +1129,6 @@ async function boot() {
 	// haze, the sky in the mirrors and every lamp in the garden, and it says who of the small living things
 	// is awake. A whole day takes `?daylen` seconds — six minutes, so the light is visibly different
 	// whenever a visitor looks up from one corner to another — and `?still=1` or `?daylen=0` pins it.
-	const plate = document.querySelector("#plate .note");
 	// The geckos on the villa walls (`src/gecko.js`): four of them, and every one of them on a face with a
 	// light behind it or on it. Two are on the outside of the front glass, where a gecko sits against the light
 	// of the room and is seen as a shape and two beads — which is how a gecko is actually found at ten at night,
@@ -1150,6 +1159,7 @@ async function boot() {
 	// The gun (`src/weapon.js`). It is not on the plate and it is not offered: the Villa is a garden, and the
 	// first thing a visitor meets ought to be the garden. It is asked for by typing `g u n`, and the same three
 	// letters put it away. `?gun=0` leaves it out of the build for anyone photographing the place without it.
+	const weaponStart = scene.meshes.length;
 	let gun = null;
 	let launcher = null;
 	if (dial("gun", 1) > 0) {
@@ -1168,6 +1178,8 @@ async function boot() {
 			});
 		}
 	}
+	// The visitor can carry these and their effects into the gallery.
+	const carried = new Set(scene.meshes.slice(weaponStart));
 	// The flashlight (`src/flashlight.js`): `F`, and the night becomes a place you can walk in. It is built
 	// whether or not there is a gun, because the garden at midnight is the reason to be out in it.
 	let flashlight = null;
@@ -1268,9 +1280,13 @@ async function boot() {
 		for (const a of [...creatures.frogs, ...creatures.turtles, ...creatures.cats]) animals.push(...a.root.getChildMeshes(false));
 		for (const lamp of scene.lights) {
 			if (lamp.name.indexOf("lampPostLight") !== 0 || !lamp.includedOnlyMeshes) continue;
-			for (const mesh of animals) if (lamp.includedOnlyMeshes.indexOf(mesh) < 0) lamp.includedOnlyMeshes.push(mesh);
+			// Babylon checks every scene mesh each time this list is extended.
+			const missing = animals.filter(mesh => !lamp.includedOnlyMeshes.includes(mesh));
+			if (missing.length) lamp.includedOnlyMeshes.push(...missing);
 		}
 	}
+
+	scene.blockMaterialDirtyMechanism = false;
 
 	// The day has to be counted and not merely told, because "every few days" is the whole of the raven's bill and
 	// the day clock only knows the hour. It ticks when the hour goes past midnight, and so a page left open
@@ -1384,8 +1400,6 @@ async function boot() {
 			if (fireflies) fireflies.night(isNight);
 			if (geckos) geckos.night(isNight);
 		},
-		// The line of type under the villa's name says what hour it is, because the Villa no longer keeps one.
-		onHour: (hour) => { if (plate) plate.textContent = `a Thai pool villa, ${hourWords(hour)}`; },
 	});
 	day.set(day.hour);
 	const air = isNewAir && !switches.has("nofog") ? lightInAir(scene, camera, shadows, day, {
@@ -1532,28 +1546,92 @@ async function boot() {
 	await advance(90, "Bringing the water to life");
 	await guardian.prepare(decoder, () => raven ? raven.prepare(warmView) : warmView());
 	await advance(96, "Settling the light");
-	// The gallery stays resident for instant entry. Keep its hidden meshes out
-	// of Babylon's per-frame walk upstairs, while leaving ray picks intact.
+	// The gallery is enclosed. Only the walking camera can use these shorter
+	// lists. Keep ray picking, reflection cameras and later additions intact.
 	if (museum) {
 		const gallery = new Set(museum.meshes);
+		const outdoors = new Set(scene.meshes.filter(mesh => !gallery.has(mesh) && !carried.has(mesh)));
 		const allCandidates = scene.getActiveMeshCandidates.bind(scene);
-		let garden = null;
-		const invalidate = () => { garden = null; };
+		function excluding(hidden) {
+			const data = scene.meshes.filter(mesh => !hidden.has(mesh));
+			return { data, length: data.length };
+		}
+		let garden, hall;
+		const invalidate = () => { garden = hall = null; };
 		scene.onNewMeshAddedObservable.add(invalidate);
-		scene.onMeshRemovedObservable.add(invalidate);
+		scene.onMeshRemovedObservable.add(mesh => {
+			gallery.delete(mesh);
+			outdoors.delete(mesh);
+			invalidate();
+		});
 		scene.getActiveMeshCandidates = () => {
+			if (scene.activeCamera !== camera) return allCandidates();
+			if (museum.contains(camera.position)) return hall ??= excluding(outdoors);
 			if (museum.inside() || camera.position.y < -1.5) return allCandidates();
-			if (!garden) {
-				const data = scene.meshes.filter(mesh => !gallery.has(mesh));
-				garden = { data, length: data.length };
-			}
-			return garden;
+			return garden ??= excluding(gallery);
 		};
+
+		// The sun cannot reach the hall. Restore the chosen rate on exit,
+		// which also forces a fresh shadow map on the first frame outside.
+		let indoors = false;
+		let rate;
+		scene.onBeforeRenderObservable.add(() => {
+			const inside = scene.activeCamera === camera && museum.contains(camera.position);
+			if (indoors === inside) return;
+			indoors = inside;
+			if (inside) rate = shadowMap.refreshRate;
+			shadowMap.refreshRate = inside ? 0 : rate;
+		});
+	}
+	// Keep the original geometry for picking and damage. The draw and light
+	// caches use the WebGL 2 binding rules of the vendored Babylon version.
+	if (dial("batch", dial("fold", 1)) > 0 && Engine.Version === "9.30.0" && engine.webGLVersion === 2) {
+		occlusion.batches = makeRenderBatches({ scene, villaParts, shadows, pool, pond, poolCube, launcher, camera });
+		tuneDraws(scene, camera, shadows);
+		tuneLighting(scene, camera, shadows);
+		cullGarden(scene, camera, creatures, koi, geckos);
 	}
 	engine.resize();
+	// Moving water uses a different shader from still water. Prepare the
+	// view toward the pond with its texture offsets in motion.
+	if (!still && !pinned && !museum?.inside()) {
+		const yaw = camera.rotation.y;
+		try {
+			if (creatures) creatures.animate(0, 0);
+			pond.animate(1, 0);
+			if (stream) stream.animate(1, 0);
+			camera.rotation.y = yaw + Math.PI / 2;
+			await warmView();
+		} finally {
+			camera.rotation.y = yaw;
+			pond.animate(0, 0);
+			if (stream) stream.animate(0, 0);
+		}
+	}
 	await warmView();
 	await advance(100, "Welcome");
 	scene.onAfterRenderObservable.addOnce(close);
+	// The outdoor koi and geckos are absent from the shadow and reflection
+	// lists. Keep their movement and calls running, but only bend visible bodies.
+	const transform = new BABYLON.Matrix();
+	const planes = BABYLON.Frustum.GetPlanes(BABYLON.Matrix.Identity());
+	let needPlanes;
+	function inView(center, radius) {
+		if (museum?.contains(camera.position)) return false;
+		if (needPlanes) {
+			// Use this step's camera, including a sudden turn or a trip upstairs.
+			camera.getViewMatrix().multiplyToRef(camera.getProjectionMatrix(), transform);
+			BABYLON.Frustum.GetPlanesToRef(transform, planes);
+			needPlanes = false;
+		}
+		// Leave room for the camera roll applied later in the frame.
+		const margin = radius + 0.04 * Vector3.Distance(camera.position, center);
+		for (const plane of planes) {
+			if (plane.dotCoordinate(center) < -margin) return false;
+		}
+		return true;
+	}
+	setFrameRate(engine, switches.get("fps"));
 	let firstFrame = true;
 	engine.runRenderLoop(() => {
 		const delta = firstFrame ? 0 : engine.getDeltaTime() / 1000;
@@ -1561,6 +1639,7 @@ async function boot() {
 		time += delta;
 		if (!pinned) walk.step(delta);
 		guardian.step(delta);
+		needPlanes = true;
 		for (const door of scene.slidingDoors) {
 			if (door.step(delta, camera.position) && shadowMap.refreshRate === 0) shadowMap.resetRefreshCounter();
 		}
@@ -1587,7 +1666,7 @@ async function boot() {
 		if (crickets && !still) crickets(day.hour, delta);
 		if (geckos) {
 			geckos.visit(camera.position);
-			geckos.animate(still ? 0 : time, still ? 0 : delta);
+			geckos.animate(still ? 0 : time, still ? 0 : delta, inView);
 		}
 		// The raven is told the hour, whether it is dark, whether the hour has just gone past midnight, and how
 		// long the Villa has been awake: the first two decide where the bird is, the third pays out a coin and the
@@ -1607,7 +1686,7 @@ async function boot() {
 		// The plate's word for the time of day rides the same clock, so it is written here and not only when somebody
 		// taps space. When the hour has not crossed into a new word this replaces nothing: see `setNote`.
 		walk.sayTheTime();
-		if (koi) koi.animate(still ? 0 : time, still ? 0 : delta);
+		if (koi) koi.animate(still ? 0 : time, still ? 0 : delta, inView);
 		if (shark) shark.animate(still ? 0 : time, still ? 0 : delta);
 		// The gun is the visitor's own action and not one of the animals, so its clock is never stopped: a tool
 		// that photographs a spurt on the water does it in a still picture, and a mark that only appears when

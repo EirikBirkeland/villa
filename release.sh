@@ -48,6 +48,15 @@ for item in $walkable_items; do
   done
 done
 
+# Count completed releases from Build 0300. A failed attempt cannot skip a build.
+build=$(node --input-type=commonjs -e '
+const history = require("./releases/releases.json");
+const last = history.find(entry => entry.build);
+console.log(String(last ? Number(last.build) + 1 : 300).padStart(4, "0"));
+')
+sed -i -E "s/(id=\"build\">Build )[0-9]+/\1$build/" index.html
+grep -q "id=\"build\">Build $build</span>" index.html
+
 # The development comparison page follows completed updates. Released copies stay pinned.
 printf '%s\n' "$tag" > src/preview.txt
 
@@ -61,7 +70,11 @@ done
 # the sun pinned and the whole scene held still. The day runs by itself (src/daylight.js), and the clouds, the water
 # and the small animals move besides, so a preview was a different frame every time it was taken and could not be
 # compared with the one before it. With `still=1` in the address, two runs of the same command come back identical.
-if command -v screenshot >/dev/null 2>&1; then
+if [ -n "$VILLA_PREVIEW" ]; then
+  # A headless build host can use a capture of the same files from the GPU machine.
+  node tools/previewcheck.js "$VILLA_PREVIEW"
+  cp "$VILLA_PREVIEW" "$destination/preview.png"
+elif command -v screenshot >/dev/null 2>&1; then
   echo "Taking a picture of the release..."
   # tools/photo.js and not `screenshot`: the plain screenshot hands Chromium a virtual-time budget and
   # sometimes takes the picture before the WebGL frame has been composited, which would put a flat black
@@ -86,12 +99,12 @@ fi
 
 node --input-type=commonjs -e '
 const fs = require("fs");
-const [version, summary] = process.argv.slice(1);
+const [version, summary, build] = process.argv.slice(1);
 
 const manifestPath = "releases/releases.json";
 const releases = fs.existsSync(manifestPath) ? JSON.parse(fs.readFileSync(manifestPath, "utf8")) : [];
 const now = new Date();
-releases.unshift({ version, date: now.toISOString().slice(0, 10), released: now.toISOString(), summary });
+releases.unshift({ version, build, date: now.toISOString().slice(0, 10), released: now.toISOString(), summary });
 fs.writeFileSync(manifestPath, JSON.stringify(releases, null, 2) + "\n");
 
 // The full description, when CHANGELOG.md has one: everything under "## <version>" up to the next heading.
@@ -106,6 +119,6 @@ const entry = (nextHeading < 0 ? body : body.slice(0, nextHeading)).join("\n").t
 if (!entry) process.exit(0);
 fs.mkdirSync("releases/notes", { recursive: true });
 fs.writeFileSync(`releases/notes/v${version}.md`, entry + "\n");
-' "$version" "$summary"
+' "$version" "$summary" "$build"
 
 echo "Released $tag. It is now in the menu. Look at $destination/preview.png."

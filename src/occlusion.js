@@ -360,70 +360,46 @@ export function installOcclusion(scene, camera, settings = {}) {
 	const sheet = { map: null, texture: null, ready: false, frames: 0, swaps: 0, cut: 0 };
 	const depthRenderer = () => scene.enableDepthRenderer(camera, false, true, false, true);
 
-	// WHAT THE DEPTH PASS IS ASKED TO DRAW, and it is not the whole garden any more.
-	//
-	// A crease is only painted within `fadeFar` metres of the eye — 22 of them, the range the pass was
-	// measured at — so a palm a hundred metres off, the belt beyond it, the far ridge, the sky dome and the
-	// whole museum under the lawn were being re-drawn into a full-resolution depth map every frame for
-	// nothing. The list is therefore cut to what stands within the band (a box that touches it counts, which
-	// is what keeps the 130-metre lawn strips, whose middle is nowhere near the camera, in it).
-	//
-	// It is asked again when the camera has moved a metre and a half since the last answer, and it costs one
-	// bounding-box distance per mesh: a fraction of the pass it saves. What the cut cannot do is change a
-	// pixel: everything the shader shades is inside the band, and beyond it the effect is zero by its own
-	// fade, so a mesh left out there would have been a texture read into a multiply by nought.
-	const NEAR_BY = 4; // metres of slack past `fadeFar`, so a fade edge is never cut off a box
-	const cutAt = { x: 0, z: 0, y: 0, done: false };
-	function cutTheList(map) {
-		const at = camera.position;
-		const far = s.fadeFar + NEAR_BY;
-		if (cutAt.done && Math.hypot(at.x - cutAt.x, at.y - cutAt.y, at.z - cutAt.z) < 1.5) return;
-		cutAt.x = at.x;
-		cutAt.y = at.y;
-		cutAt.z = at.z;
-		cutAt.done = true;
-		const near = [];
-		for (const mesh of scene.meshes) {
-			if (!mesh.isEnabled() || !mesh.isVisible || !mesh.material || mesh.isLines) continue;
-			const info = mesh.getBoundingInfo ? mesh.getBoundingInfo() : null;
-			const box = info ? info.boundingBox : null;
-			if (!box || !box.minimumWorld || !box.maximumWorld) continue;
-			const mn = box.minimumWorld;
-			const mx = box.maximumWorld;
-			const dx = Math.max(mn.x - at.x, 0, at.x - mx.x);
-			const dy = Math.max(mn.y - at.y, 0, at.y - mx.y);
-			const dz = Math.max(mn.z - at.z, 0, at.z - mx.z);
-			if (Math.hypot(dx, dy, dz) <= far) near.push(mesh);
+	// Babylon supplies the current camera's active meshes when renderList is
+	// null. Test their nearest depth against the range shared by the air and
+	// crease passes. A turn, a trip downstairs or an animal coming into view
+	// must affect the depth map on the very same frame.
+	const visible = [];
+	const far = Math.max(22, s.fadeFar) + 4;
+	function nearMeshes(_, meshes, count) {
+		const group = result.batches;
+		if (group && !group.broken() && camera.position.y > -1.5) {
+			meshes = group.forDepth(meshes,count);
+			count = meshes.length;
 		}
-		map.renderList = near;
-		// A custom depth list bypasses Babylon’s normal camera culling. Recheck
-		// its bounds every frame, including turns in place and moving animals.
-		// Leave instanced groups intact because their source may be off camera.
-		const visible = [];
-		map.getCustomRenderList = (_, meshes, count) => {
-			visible.length = 0;
-			const planes = scene.frustumPlanes;
-			for (let i = 0; i < count; i++) {
-				const mesh = meshes[i];
-				if (!mesh.isEnabled() || !mesh.isVisible) continue;
-				if (mesh.alwaysSelectAsActiveMesh || mesh.hasInstances || mesh.hasThinInstances || mesh.isInFrustum(planes)) {
-					visible.push(mesh);
-				}
-			}
-			return visible;
-		};
-		sheet.cut = near.length;
+		const m = camera.getViewMatrix().m;
+		visible.length = 0;
+		for (let i = 0; i < count; i++) {
+			const mesh = meshes[i];
+			if (!mesh.material || mesh.isLines) continue;
+			const box = mesh.getBoundingInfo().boundingBox;
+			const p = box.centerWorld, b = box.extendSizeWorld;
+			const depth = m[2] * p.x + m[6] * p.y + m[10] * p.z + m[14];
+			const radius = Math.abs(m[2]) * b.x + Math.abs(m[6]) * b.y + Math.abs(m[10]) * b.z;
+			if (depth - radius <= far || mesh.hasInstances || mesh.hasThinInstances) visible.push(mesh);
+		}
+		sheet.cut = visible.length;
+		return visible;
 	}
 
 	function takeDepthMap() {
 		sheet.frames++;
 		const map = depthRenderer().getDepthMap();
-		if (!map || map === sheet.map) return sheet.ready;
-		sheet.map = map;
-		sheet.swaps++;
-		sheet.ready = false;
-		sheet.texture = null;
-		cutTheList(map);
+		if (!map) return false;
+		if (map !== sheet.map) {
+			sheet.map = map;
+			sheet.swaps++;
+			sheet.ready = false;
+			sheet.texture = null;
+			map.renderList = null;
+			map.getCustomRenderList = nearMeshes;
+		}
+		if (sheet.ready) return true;
 		if (!map.isReady?.()) return false;
 		// In this build `getDepthMap()` hands back the render target itself, which is what the library
 		// does with it everywhere else - and the readiness of the whole pass turns on it.
@@ -663,6 +639,7 @@ export function installOcclusion(scene, camera, settings = {}) {
 		chain: () => (camera._postProcesses || []).map((entry) => (entry ? `${entry.name}:${entry.isReady() ? "ready" : "NOT READY"}` : "HOLE")),
 		dispose() {
 			engine.onResizeObservable.remove(onSize);
+			if (sheet.map?.getCustomRenderList === nearMeshes) sheet.map.getCustomRenderList = null;
 			for (const entry of passes) takeOut(entry);
 			for (const entry of passes) entry?.dispose();
 			closeTheGaps();

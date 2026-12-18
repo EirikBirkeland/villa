@@ -150,7 +150,7 @@ export function buildKoi(scene, mats, pond, { specs = koiSpecs } = {}) {
 		}
 	}
 
-	function animate(time, delta) {
+	function animate(time, delta, inView) {
 		// A long frame can cover several mouth widths. Resolve contact
 		// in small steps but deform each skin only once per drawn frame.
 		const elapsed = Math.min(0.36, delta);
@@ -160,7 +160,7 @@ export function buildKoi(scene, mats, pond, { specs = koiSpecs } = {}) {
 			f.root.position.set(f.x, p.waterY - f.depth, f.z);
 			f.root.rotation.set(-f.pitch, f.yaw, f.bank);
 			if (!scene.activeCamera || BABYLON.Vector3.DistanceSquared(scene.activeCamera.position, f.root.position) < 18 * 18) {
-				f.pose(f);
+				if (!inView || inView(f.root.position, f.long)) f.pose(f);
 			}
 		}
 		if (lighting) lighting.water.time = time;

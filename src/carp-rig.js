@@ -82,7 +82,8 @@ export function carpRig(scene, root, long, skin) {
 				const below = row < rows ? i + stride : i;
 				if (flip) neighbours.push(3*right, 3*left, 3*above, 3*below);
 				else neighbours.push(3*left, 3*right, 3*above, 3*below);
-				points.push(p);
+				// Keep the same fields in the same order on every point the fish moves.
+				points.push({ x: p.x, y: p.y, t: p.t, move: p.move ?? null });
 				uvs.push(p.u ?? u, p.v ?? v);
 				if (row && column) {
 					const d = points.length - 1, a = d - columns - 2;
