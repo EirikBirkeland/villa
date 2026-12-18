@@ -2,6 +2,14 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-18 — v0.217.1
+
+Build 0300 groups surfaces by material and lights and shares geometry across depth and shadow draws. Controls, picking and damage still use the original pieces. After a blast the renderer uses those pieces until R. The new drawing code is specific to Babylon 9.30.0 on WebGL 2. Compare with ?batch=0 before changing the library.
+
+At 1080p on the 5090 the starting view averaged 560 draws instead of 1,583. The pool tiles, roof trim, pond leaves and lit room remained distinct. See pictures/220-preview.png, 220-gallery.png, 220-pond.png and 220-torch.png. The menu build number advances on release. Run node tools/frame-rate.js to check the automatic limits. For a fixed test use ?fps=60, ?fps=90, ?fps=120 or ?fps=max.
+
+Next, measure the pond and the garden at 4K. Some groups span more ground than the eye can see.
+
 ## 2026-12-17 — v0.216.0
 
 The owner requested ray tracing after the first version of the sala looked flat. The room uses an offline CPU ray tracer for the stationary furniture. At 269,912 vertices it samples 192 hemisphere directions, 64 towards the pool opening and up to 64 across the pendant. The fourth channel stores lamp visibility. The vertex shader fades the shadow with the actual lamp. The moving cat has a separate approximate contact shadow and its old seat height. The sun still uses the scene shadow map. The cheese board by the loungers stays.

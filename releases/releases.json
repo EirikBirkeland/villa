@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.217.1",
+    "build": "0300",
+    "date": "2026-12-18",
+    "released": "2026-12-18T15:24:28.482Z",
+    "summary": "Build 0300 brings smoother turns, faster loading and automatic frame limits"
+  },
+  {
     "version": "0.216.1",
     "date": "2026-12-17",
     "released": "2026-12-17T07:14:45.405Z",

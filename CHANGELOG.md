@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.217.1 — 2026-12-18
+
+Build 0300 loads faster and turns more smoothly toward the pond. The gallery draws its own exhibits without redrawing the garden above. The Villa automatically chooses 60, 90, 120 or the fastest frame rate the browser can sustain. The picture stays at full detail.
+
 ## 0.216.1 — 2026-12-17
 
 The garden lamps now fade out at dawn without interrupting the Warden’s rise. The pool updates its reflection one face at a time while you walk.
