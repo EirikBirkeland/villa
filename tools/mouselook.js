@@ -33,7 +33,7 @@ const errors = [];
 page.on("pageerror", (e) => errors.push(String(e.message).slice(0, 140)));
 
 await page.goto(url, { waitUntil: "load", timeout: 180000 });
-await new Promise((r) => setTimeout(r, 7000));
+await page.waitForFunction(() => !!window.__villa?.camera, null, { timeout: 120000 });
 
 const readCamera = () => page.evaluate(() => {
 	const cam = window.__villa && window.__villa.camera;
@@ -99,7 +99,7 @@ for (let i = 0; i < 6; i++) {
 	await drag(0, -400);
 	pitch = (await readCamera()).pitch;
 }
-const MAXPITCH = 1.45; // what src/main.js clamps to; this asks that the clamp holds and that nothing has gone past
+const MAXPITCH = 1.25; // what src/main.js clamps to; this asks that the clamp holds and that nothing has gone past
 // the top, rather than trusting the number in the source
 const flips = pitch > MAXPITCH + 0.02 || pitch < -MAXPITCH - 0.02;
 console.log(`dragged up ${"6 × 400 px"} and the pitch settled at ${pitch.toFixed(2)} rad (the clamp is ${MAXPITCH})`);

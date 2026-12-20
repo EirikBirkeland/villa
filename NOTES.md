@@ -2,6 +2,12 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-21 — Mouse movement
+
+A 240-pixel mouse drag now turns the camera about 25 degrees, down from 36. Locked and dragged mouse movement smooths out over successive frames. The camera covered the same angle in the first 33 ms at 30, 60 and 120 fps. Reset and loss of focus or pointer lock stop any remaining turn.
+
+The pool tiles, terrace and garden stayed clear after the turn in pictures/221-mouse-drag.png. Next, check the feel of short turns while walking on the visitor's monitor.
+
 ## 2026-12-18 — v0.217.1
 
 Build 0300 groups surfaces by material and lights and shares geometry across depth and shadow draws. Controls, picking and damage still use the original pieces. After a blast the renderer uses those pieces until R. The new drawing code is specific to Babylon 9.30.0 on WebGL 2. Compare with ?batch=0 before changing the library.

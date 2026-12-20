@@ -1637,6 +1637,7 @@ async function boot() {
 		const delta = firstFrame ? 0 : engine.getDeltaTime() / 1000;
 		firstFrame = false;
 		time += delta;
+		walk.updateLook(delta);
 		if (!pinned) walk.step(delta);
 		guardian.step(delta);
 		needPlanes = true;
@@ -1850,25 +1851,38 @@ function setupWalking(ground, { wantLock, hourOf, splash }) {
 		if (note.textContent !== text) note.textContent = text;
 	};
 
-	const turn = 0.0026;
+	const MOUSE_SENSITIVITY = 0.0018; // radians per pixel
+	const SMOOTHING_SECONDS = 0.032;
+	let pendingYaw = 0;
+	let pendingPitch = 0;
 	let dragging = false;
 	let lastX = 0;
 	let lastY = 0;
 	let lastMove = 0;
-	// How long a gap in the mouse's movements is not a movement at all but a return to the page: an alt-tab, a
-	// stall, a lock the browser took back without asking. The distance across such a gap is a jump, and a jump of
-	// two hundred pixels at this sensitivity is half a turn of the world, aimed at the floor, at the exact moment
-	// the visitor was trying to walk somewhere. The master called this "the camera does not restore after being
-	// bitten", and the bite was only ever the thing that made a person move their hand.
+	// Ignore jumps when returning to the page or regaining the pointer lock.
 	const STALE = 240;
+	const clampPitch = (angle) => Math.max(-1.25, Math.min(1.25, angle));
 
-	const setPitch = (value) => {
-		camera.rotation.x = Math.max(-1.25, Math.min(1.25, value));
+	const look = (dx, dy, pointerType) => {
+		if (pointerType === "touch" || pointerType === "pen") {
+			camera.rotation.y += dx * 0.0026;
+			camera.rotation.x = clampPitch(camera.rotation.x + dy * 0.0026);
+			return;
+		}
+		pendingYaw += dx * MOUSE_SENSITIVITY;
+		// Clamp the target so reversing at the pitch limit works immediately.
+		pendingPitch = clampPitch(camera.rotation.x + pendingPitch + dy * MOUSE_SENSITIVITY) - camera.rotation.x;
 	};
 
-	const look = (dx, dy) => {
-		camera.rotation.y += dx * turn;
-		setPitch(camera.rotation.x + dy * turn);
+	// Ease through the accumulated motion at the same rate at any frame rate.
+	const updateLook = (delta) => {
+		if (!pendingYaw && !pendingPitch) return;
+		const fraction = Math.abs(pendingYaw) + Math.abs(pendingPitch) < 0.00001
+			? 1 : 1 - Math.exp(-delta / SMOOTHING_SECONDS);
+		camera.rotation.y += pendingYaw * fraction;
+		camera.rotation.x = clampPitch(camera.rotation.x + pendingPitch * fraction);
+		pendingYaw *= 1 - fraction;
+		pendingPitch *= 1 - fraction;
 	};
 
 	const rebase = (event) => {
@@ -1927,7 +1941,7 @@ function setupWalking(ground, { wantLock, hourOf, splash }) {
 			return;
 		}
 		if (!dragging) return;
-		if (gap < STALE) look(event.clientX - lastX, event.clientY - lastY);
+		if (gap < STALE) look(event.clientX - lastX, event.clientY - lastY, event.pointerType);
 		rebase(event);
 	});
 
@@ -1937,15 +1951,16 @@ function setupWalking(ground, { wantLock, hourOf, splash }) {
 		dragging = false;
 	};
 	window.addEventListener("pointerup", stopDrag);
-	window.addEventListener("pointercancel", stopDrag);
-	window.addEventListener("blur", stopDrag);
 	// And when a lock is lost or gained — however it is lost, and the browser never asks — the drag is over
 	// whatever the mouse was doing a moment ago, and `lastMove` is zeroed so the first movement across that
 	// change is thrown away instead of being read as a swipe across the whole garden.
 	const changeHands = () => {
 		dragging = false;
 		lastMove = 0;
+		pendingYaw = 0;
+		pendingPitch = 0;
 	};
+	window.addEventListener("pointercancel", changeHands);
 	document.addEventListener("pointerlockchange", changeHands);
 	document.addEventListener("pointerlockerror", changeHands);
 
@@ -2030,6 +2045,7 @@ function setupWalking(ground, { wantLock, hourOf, splash }) {
 		}
 		down.add(event.code);
 		if (event.code === "KeyR") {
+			changeHands();
 			camera.position.copyFrom(START_POSITION);
 			camera.rotation.copyFrom(START_LOOK);
 			flying = false;
@@ -2042,7 +2058,7 @@ function setupWalking(ground, { wantLock, hourOf, splash }) {
 	});
 	window.addEventListener("keyup", (event) => down.delete(event.code));
 	window.addEventListener("blur", () => {
-		dragging = false;
+		changeHands();
 		down.clear();
 	});
 
@@ -2050,6 +2066,7 @@ function setupWalking(ground, { wantLock, hourOf, splash }) {
 
 	return {
 		settle,
+		updateLook,
 		// What the plate's quiet line should say right now — the time of day, or the flying note. The render loop
 		// asks for it every frame, and `setNote` writes nothing unless the words actually changed.
 		sayTheTime: setNote,

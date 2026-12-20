@@ -50,7 +50,7 @@ const page = await browser.newPage();
 await (await page.context().newCDPSession(page)).send("Network.setCacheDisabled", { cacheDisabled: true });
 page.on("pageerror", (error) => console.log(`page error: ${error.message}`));
 await page.goto(url, { waitUntil: "load", timeout: 120000 });
-await new Promise((resolve) => setTimeout(resolve, 6000));
+await page.waitForFunction(() => !!window.__villa?.camera, null, { timeout: 120000 });
 
 /** Hold `W` for two thirds of a second and report where the visitor got to. */
 async function walk(label) {
@@ -162,7 +162,7 @@ async function measure(key, ms) {
  *
  * 1. A click takes the lock — that is the default the master asked for, and it has to be measured and not hoped.
  * 2. With the button UP the sight turns, and by about the amount the hand moved: 140 pixels at the Villa's own
- *    0.0026 radians to the pixel is 20.9 degrees.
+ *    0.0018 radians to the pixel is 14.4 degrees.
  * 3. A movement that arrives after a long gap — an alt-tab, a stall, a lock taken back — is thrown away.
  * 4. When the browser takes the lock back, the sight stops following the loose mouse at once, and a drag with
  *    the button down still turns it. A lost lock may cost the habit, not the Villa.
@@ -172,7 +172,7 @@ async function measure(key, ms) {
  * turn was already in degrees and was converted a second time on the way to the screen. The real answer was
  * 20.85 degrees, which is the correct one. So every number below is converted exactly once, by `deg`.
  */
-const TURN = 0.0026; // radians to the pixel, as written in src/main.js
+const TURN = 0.0018; // radians to the pixel, as written in src/main.js
 
 async function lookTest(label) {
 	const read = () => page.evaluate(() => {
@@ -252,7 +252,7 @@ async function lookTest(label) {
 async function dragTest() {
 	const other = await browser.newPage();
 	await other.goto(`http://localhost:8090/villa/?lock=0&view=${view}`, { waitUntil: "load", timeout: 120000 });
-	await new Promise((resolve) => setTimeout(resolve, 6000));
+	await other.waitForFunction(() => !!window.__villa?.camera, null, { timeout: 120000 });
 	const read = () => other.evaluate(() => {
 		const c = window.__villa.camera.rotation;
 		return { yaw: c.y, pitch: c.x, locked: document.pointerLockElement !== null };
