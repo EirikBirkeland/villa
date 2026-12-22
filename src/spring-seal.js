@@ -1,3 +1,5 @@
+import { springSpray } from "./spring-spray.js";
+import { decodeScore, duration, guardianModule, original, retire, variants, wardenInfo } from "./guardian-library.js";
 import { buildWarden } from "./spring-warden.js";
 // The story of this spring belongs to Baan Kaew.
 const { Vector3, Color3, MeshBuilder, StandardMaterial, DynamicTexture } = BABYLON;
@@ -77,6 +79,7 @@ function seal(scene, mats) {
 // A shadow on the water surrounded by a luminous wake. Draw the two
 // ellipses on a single sheet so the edge fades out before the coping.
 function well(scene, pool) {
+	let spray;
 	const wake = MeshBuilder.CreateGround("SpringWake", { width: 9.92, height: 4.92 }, scene);
 	wake.position.set(0, pool.bounds.waterY + 0.012, 4.6);
 	wake.alphaIndex = Infinity;
@@ -142,17 +145,34 @@ function well(scene, pool) {
 	motes.maxEmitPower = 2.5;
 	motes.updateSpeed = 0.0167;
 	return {
-		begin() {
+		begin(colour = wardenInfo.color) {
+			const tone = Color3.FromHexString(colour);
+			if (colour !== wardenInfo.color) {
+				spray ??= springSpray(scene, pool);
+				spray.tint(tone);
+			}
+			motes.color1.set(tone.r, tone.g, tone.b, 0.72);
+			motes.color2.set(tone.r * 0.5, tone.g * 0.7, tone.b, 0.55);
+			motes.colorDead.set(tone.r * 0.4, tone.g * 0.7, tone.b * 0.7, 0);
+			foam.emissiveColor.copyFrom(tone);
+			if (colour === wardenInfo.color) {
+				motes.color1.set(0.74, 1, 0.29, 0.64);
+				motes.color2.set(0.12, 0.66, 0.49, 0.55);
+				motes.colorDead.set(0.28, 0.62, 0, 0);
+				foam.emissiveColor.set(0.58, 0.76, 0.5);
+			}
 			wake.setEnabled(true);
 			motes.start();
 		},
-		step(t, strength) {
+		step(t, strength, splashing = false) {
+			if (splashing) spray?.step(t);
 			const pulse = 0.5 + 0.5 * Math.cos(t * 4.4);
 			wake.visibility = strength * (0.77 + pulse * 0.22);
 			wake.scaling.set(0.93 + 0.05 * pulse, 1, 0.97 - 0.03 * pulse);
 			motes.emitRate = strength * (t < 6 ? 230 : 71);
 		},
 		end() {
+			spray?.step(0);
 			wake.setEnabled(false);
 			motes.stop();
 			motes.reset();
@@ -189,12 +209,14 @@ export function springSeal(scene, camera, mats, sound, pool, switches, pipeline)
 		inside = false;
 	const preview = switches.get("warden") === "preview";
 	const fixed = switches.has("still");
-	async function prepare(decoder, render) {
-		const track = decoder && fetch(new URL("../sounds/root-well.mp3", import.meta.url))
-			.then(response => response.arrayBuffer())
-			.then(data => decoder.decodeAudioData(data))
-			.catch(error => console.warn("Spring score", error));
-		model = await buildWarden(scene);
+	let decoder, warden, firstScore;
+	let selected = original, music = original, bpm = wardenInfo.bpm, colour = wardenInfo.color;
+	let pending = 0, request = 0, problem = "";
+
+	async function prepare(audioDecoder, render) {
+		decoder = audioDecoder;
+		const track = decodeScore(decoder, original).catch(error => console.warn("Spring score", error));
+		model = warden = await buildWarden(scene);
 		effects = well(scene, pool);
 		const position = camera.position.clone();
 		const rotation = camera.rotation.clone();
@@ -213,63 +235,119 @@ export function springSeal(scene, camera, mats, sound, pool, switches, pipeline)
 			camera.position.copyFrom(position);
 			camera.rotation.copyFrom(rotation);
 		}
-		score = await track;
-		if (preview) wake();
+		score = firstScore = await track;
+		if (preview && !variants.includes(switches.get("guardian"))) wake(9, true);
 	}
-	function wake() {
-		if (state !== "rest") return;
-		hintDisplay = hint.style.display;
-		hint.style.display = "none";
-		try {
-			const ctx = sound && !preview ? sound.arm("seal") : null;
-			if (ctx) ctx.resume();
+
+	function silence() {
+		if (!source) return;
+		const now = source.context.currentTime;
+		gain.gain.cancelScheduledValues(now);
+		gain.gain.setValueAtTime(gain.gain.value, now);
+		gain.gain.linearRampToValueAtTime(0, now + 0.08);
+		source.stop(now + 0.08);
+		source = null;
+	}
+
+	function startAudio() {
+		silence();
+		if (!sound || state !== "awake" || !score) return;
+		const ctx = sound.arm("seal");
+		if (!ctx) return;
+		ctx.resume();
+		source = ctx.createBufferSource();
+		source.buffer = score;
+		gain = ctx.createGain();
+		const now = ctx.currentTime;
+		gain.gain.setValueAtTime(0, now);
+		gain.gain.linearRampToValueAtTime(0.74, now + 0.04);
+		source.connect(gain);
+		sound.connectToMaster(gain);
+		const bus = gain;
+		source.onended = () => bus.disconnect();
+		startedAt = now - clock;
+		source.start(now, clock);
+	}
+
+	function wake(offset = 0, pose = false) {
+		if (state === "rest") {
+			hintDisplay = hint.style.display;
+			hint.style.display = "none";
 			lighting = image.onBeforeRenderObservable.add(shadeSpring);
-			effects.begin();
-			clock = preview ? 9 : 0;
-			state = "awake";
-			ring = 0;
-			if (ctx && score) {
-				source = ctx.createBufferSource();
-				source.buffer = score;
-				gain = ctx.createGain();
-				gain.gain.value = 0.74;
-				source.connect(gain);
-				sound.connectToMaster(gain);
-				const bus = gain;
-				source.onended = () => bus.disconnect();
-				startedAt = ctx.currentTime;
-				source.start();
-			}
-		} catch (error) {
-			console.warn("Spring guardian", error);
-			sleep();
+			effects.begin(colour);
 		}
+		clock = offset;
+		state = pose ? "preview" : "awake";
+		ring = 0;
+		startAudio();
 	}
+
 	function sleep() {
+		pending = 0;
 		if (state === "rest") return;
 		hint.style.display = hintDisplay;
 		state = "rest";
-		if (model) model.root.setEnabled(false);
-		if (effects) effects.end();
-		if (lighting) {
-			image.onBeforeRenderObservable.remove(lighting);
-			lighting = null;
-			strength = 0;
-		}
-		if (source) {
-			const end = source.context.currentTime + 0.28;
-			gain.gain.linearRampToValueAtTime(0, end);
-			source.stop(end);
-			source = null;
+		model.root.setEnabled(false);
+		effects.end();
+		image.onBeforeRenderObservable.remove(lighting);
+		lighting = null;
+		strength = 0;
+		silence();
+	}
+
+	// A new selection supersedes an unfinished load. Keep playing the old
+	// choice until both the score and the sculpture are ready for the cut.
+	async function play(id, trackId = id, offset = 0, pose = false) {
+		const ticket = pending = ++request;
+		problem = "";
+		let next;
+		try {
+			if (!pose && sound) sound.arm("seal")?.resume();
+			const [creature, song, buffer] = await Promise.all([
+				guardianModule(id), guardianModule(trackId),
+				trackId === music ? score : trackId === original ? firstScore : decodeScore(decoder, trackId),
+			]);
+			if (pending !== ticket) return false;
+			if (id !== selected && id !== original) {
+				next = await creature.buildGuardian(scene);
+				next.root.setEnabled(false);
+				for (const mesh of next.root.getChildMeshes()) mesh.isPickable = false;
+				if (pending !== ticket) {
+					retire(next);
+					return false;
+				}
+			}
+			// A/B during a phrase retains the playhead. Switching just the
+			// recording leaves the pose, ripples and particles uninterrupted.
+			const start = offset === null && state === "awake" ? clock : offset ?? 0;
+			if (id !== selected) {
+				sleep();
+				if (model !== warden) retire(model);
+				model = next || warden;
+			}
+			selected = id;
+			music = trackId;
+			score = buffer;
+			bpm = song.info.bpm;
+			colour = creature.info.color;
+			wake(start, pose);
+			return true;
+		} catch (error) {
+			if (ticket !== request || scene.isDisposed) return false;
+			problem = "Could not load this guardian or score. Try again.";
+			console.error("Spring guardian", id, trackId, error);
+			return false;
+		} finally {
+			if (pending === ticket) pending = 0;
 		}
 	}
 	function key(e) {
 		if (e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
 		if (e.code === "KeyJ") {
-			if (state === "rest" && camera.position.y > -1) wake();
+			if (!pending && state !== "awake" && camera.position.y > -1) wake();
 			else sleep();
 		}
-		if (e.code === "KeyR" && state !== "rest") sleep();
+		if (e.code === "KeyR") sleep();
 	}
 	window.addEventListener("keydown", key);
 	scene.onDisposeObservable.add(() => {
@@ -284,36 +362,40 @@ export function springSeal(scene, camera, mats, sound, pool, switches, pipeline)
 		const pos = camera.position;
 		const distance = Math.hypot(pos.x - centre.x, pos.z - centre.z);
 		const contact = pos.y > 0.22 && pos.y < 2.1 && distance < 0.63;
-		if (contact && !inside && !fixed && state === "rest") wake();
-		inside = contact;
-		if (pos.y < -1 && state !== "rest") sleep();
+		// The whole foot must clear the rim before a new approach can
+		// interrupt a performance. Turning on the spot never redraws it.
+		if (contact && !inside && !fixed && !pending) player.onPlate();
+		inside = contact || (inside && distance < 1.15);
+		if (pos.y < -1 && (pending || state !== "rest")) sleep();
 		if (state === "rest") {
 			pad.emissiveColor.set(0.16, 0.11, 0.055);
 			return;
 		}
-		if (!preview) {
+		if (state === "awake") {
 			if (source && source.context.state === "running") clock = source.context.currentTime - startedAt;
 			else clock += Math.min(dt, 0.25);
 		}
 		const t = clock;
-		if (t >= 49.1) {
+		if (t >= duration) {
+			if (pending) return;
 			sleep();
+			player.onFinish?.();
 			return;
 		}
 		pad.emissiveColor.set(0.7, 1.6 + 0.4 * Math.sin(5 * t), 0.17);
 		const lift = smooth((t - 2.25) / 3.6) * (1 - smooth((t - 42.7) / 3.7));
-		// The lead enters after four bars at 168 beats per minute.
-		const beat = (t * 168) / 60;
+		// Accent each sixteen-beat phrase in the selected score.
+		const beat = (t * bpm) / 60;
 		const surge = Math.pow(Math.max(0, Math.cos((beat * turn) / 16)), 5);
 		strength = smooth(t / 2.85) * (1 - smooth((t - 44) / 4));
-		effects.step(t, strength);
+		effects.step(t, strength, selected !== original);
 		const root = model.root;
 		root.setEnabled(lift > 0);
 		root.position.set(0.36 * Math.sin(t * 0.69), -7.8 * (1 - lift) + 0.025, 4.47 + 0.16 * Math.cos(t * 0.81) + 0.21 * surge);
 		root.rotation.y = 0.105 * Math.sin(0.72 * t);
 		model.animate(t, surge);
 		ring -= dt;
-		if (ring <= 0 && !preview) {
+		if (ring <= 0 && state === "awake") {
 			ring = lift < 1 ? 0.12 : 0.42;
 			pool.splash(root.position.x + 2.3 * Math.sin(t * 8), 4.6 + 1.2 * Math.cos(t * 6), {
 				across: 0.32,
@@ -323,9 +405,17 @@ export function springSeal(scene, camera, mats, sound, pool, switches, pipeline)
 			});
 		}
 	}
-	return {
+	const player = {
+		onPlate: wake,
+		onFinish: null,
 		prepare,
 		step,
+		play,
+		stop: sleep,
+		get selected() { return selected; },
+		get music() { return music; },
+		get loading() { return !!pending; },
+		get problem() { return problem; },
 		get state() {
 			return state;
 		},
@@ -336,4 +426,5 @@ export function springSeal(scene, camera, mats, sound, pool, switches, pipeline)
 			return model ? model.triangles : 0;
 		},
 	};
+	return player;
 }

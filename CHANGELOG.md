@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.218.0 — 2026-12-22
+
+The spring has new visitors, each with an original battle theme. They arrive in a different order each time. The pool and garden give nothing away.
+
 ## 0.217.1 — 2026-12-18
 
 Build 0300 loads faster and turns more smoothly toward the pond. The gallery draws its own exhibits without redrawing the garden above. The Villa automatically chooses 60, 90, 120 or the fastest frame rate the browser can sustain. The picture stays at full detail.

@@ -1,0 +1,186 @@
+/* A listening room beside the live pool. The canvas keeps its own aspect
+   ratio so even the widest pair of wings remains visible. */
+body.choosing { --rail: clamp(328px, 23vw, 396px); }
+.choosing #view { width: calc(100% - var(--rail)); }
+.choosing :is(#hint,#plate,#build) { display: none; }
+#guardians[hidden], #summon[hidden] { display: none; }
+#guardians, #summon {
+	--gold: #f4c989;
+	--line: #88bcac42;
+	--faint: #a5c1b9;
+	font: 14px/1.35 system-ui, sans-serif;
+	color: #fbefdc;
+	position: fixed;
+	box-sizing: border-box;
+	z-index: 12;
+}
+#summon, #guardians button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	background: transparent;
+	border: 1px solid transparent;
+	border-radius: 6px;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+	padding: 0;
+	min-width: 0;
+}
+#summon {
+	top: 18px;
+	right: 20px;
+	background: #081f1eeb;
+	color: var(--gold);
+	border-color: #f4c98980;
+	padding: 8px 12px;
+	font: 16px Georgia, serif;
+}
+#guardians {
+	inset: 0 0 0 auto;
+	width: var(--rail);
+	padding: clamp(15px, 2.5vh, 32px) clamp(16px, 1.45vw, 26px) 16px;
+	background: radial-gradient(ellipse 120% 60% at 60% -10%, #1c4941, transparent),
+		linear-gradient(158deg, #0b2727, #091f20 60%, #071a1d);
+	border-left: 1px solid #cca77382;
+	overflow: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: thin;
+	scrollbar-color: #637b71 transparent;
+	display: flex;
+	flex-direction: column;
+	gap: clamp(12px, 1.85vh, 24px);
+}
+#guardians > * { flex-shrink: 0; }
+#guardians svg, #summon svg { width: 19px; height: 19px; flex: none; }
+#guardians button:hover:not(:disabled), #summon:hover { background-color: #bdeed414; border-color: #f4c98994; }
+#guardians button:focus-visible, #summon:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+#guardians button:disabled { opacity: .45; cursor: default; }
+#guardians header, #guardians footer, .gp-time, .gp-actions, .gp-saves {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+}
+#guardians header > svg { width: 30px; height: 30px; color: var(--gold); stroke-width: 1.15; }
+#guardians h2 { margin: 0; flex: 1; font: normal clamp(23px, 1.6vw, 29px)/1.2 Georgia, serif; }
+#guardians [data-close] { width: 30px; height: 30px; color: var(--faint); }
+#guardians nav {
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	gap: 5px;
+}
+#guardians nav button {
+	flex-direction: column;
+	gap: 4px;
+	position: relative;
+	color: #d3e1d9;
+	font-size: 12px;
+	padding: 5px 0;
+}
+#guardians nav img {
+	width: clamp(41px, 5.6vh, 62px);
+	aspect-ratio: 1;
+	object-fit: cover;
+	border-radius: 50%;
+	border: 1px solid #b9e5d64a;
+}
+#guardians nav svg { position: absolute; right: 3px; top: 2px; width: 13px; height: 13px; display: none; color: var(--gold); fill: currentColor; filter: drop-shadow(0 1px 2px #000); }
+#guardians nav .kept svg { display: block; }
+#guardians nav [aria-pressed=true] { color: var(--gold); background: #f4c9890a; }
+#guardians nav [aria-pressed=true] img { border-color: var(--gold); box-shadow: 0 0 0 2px #f4c9894d; }
+.gp-label {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	color: var(--gold);
+	font: 600 10px/1.25 system-ui, sans-serif;
+	text-transform: uppercase;
+	letter-spacing: .19em;
+	margin-bottom: -5px;
+}
+.gp-label::after { content: ""; height: 1px; flex: 1; background: var(--line); }
+.gp-cards { display: flex; align-items: stretch; gap: 10px; }
+#guardians .gp-cards button {
+	flex: 1;
+	flex-direction: column;
+	position: relative;
+	justify-content: flex-start;
+	border-color: var(--line);
+	overflow: hidden;
+	background: #010f1533;
+	gap: 0;
+}
+.gp-cards img { width: 100%; height: clamp(78px, 11vh, 134px); object-fit: cover; }
+.gp-cards span {
+	display: grid;
+	place-content: center;
+	flex: 1;
+	font: 15px/1.12 Georgia, serif;
+	padding: 8px 7px;
+	text-wrap: balance;
+}
+#guardians :is(.gp-cards,.gp-songs) [aria-pressed=true] {
+	border-color: var(--gold);
+	background-color: #eac38015;
+	color: var(--gold);
+}
+#guardians b {
+	display: grid;
+	place-items: center;
+	background: #092020db;
+	border: 1px solid #f0f4db5c;
+	font: 600 12px system-ui;
+	width: 21px;
+	height: 21px;
+	border-radius: 4px;
+	flex: none;
+}
+.gp-cards b { position: absolute; top: 7px; left: 7px; }
+#guardians [aria-pressed=true] b { color: #132723; background: var(--gold); }
+.gp-songs { display: grid; gap: 6px; }
+#guardians .gp-songs button { min-height: 42px; padding: 6px 9px; text-align: left; font-size: 13px; border-color: var(--line); }
+.gp-songs span { flex: 1; }
+.gp-songs small, .gp-time, #guardians footer { font-size: 11px; font-variant-numeric: tabular-nums; color: var(--faint); }
+.gp-controls { display: grid; gap: 11px; }
+#guardians input { accent-color: var(--gold); min-width: 0; flex: 1; height: 4px; cursor: pointer; }
+.gp-time { height: 18px; }
+#guardians .gp-actions button { background-color: #bedfc80a; border-color: var(--line); width: 43px; height: 43px; }
+#guardians .gp-actions [data-play] { flex: 1; background: var(--gold); color: #0f2824; border: none; font-weight: 650; }
+#guardians .gp-actions [data-play]:hover { background: #ffdda7; }
+#guardians [data-play] svg { fill: currentColor; width: 16px; }
+#guardians p { margin: 0; color: #f0cf9d; font-size: 12px; text-align: center; }
+#guardians p:empty { display: none; }
+#guardians .gp-saves button { flex: 1; font-size: 13px; padding: 9px 0; color: #d8e5da; border-color: var(--line); }
+#guardians .gp-saves [aria-pressed=true] { color: var(--gold); }
+#guardians .gp-saves svg { width: 16px; }
+#guardians .gp-saves [aria-pressed=true] svg { fill: currentColor; }
+#guardians footer { border-top: 1px solid var(--line); margin-top: auto; padding-top: 13px; justify-content: space-between; }
+#guardians footer button { font-size: 13px; padding: 3px; }
+#guardians footer button[aria-pressed=true] { color: var(--gold); }
+#guardians kbd, #summon kbd { border: 1px solid #c0cfbf5c; font: 11px system-ui; padding: 1px 4px; border-radius: 3px; }
+@media(max-height: 820px) {
+	#guardians { gap: 11px; padding-top: 14px; padding-bottom: 10px; }
+	#guardians nav { row-gap: 0; }
+	#guardians nav button { padding-block: 4px; }
+	#guardians .gp-songs button { min-height: 35px; }
+	#guardians footer { padding-top: 7px; }
+	.gp-controls { gap: 8px; }
+}
+@media(max-height: 685px) {
+	#guardians nav img { display: none; }
+	#guardians nav button { padding-block: 6px; }
+	#guardians nav [aria-pressed=true] { border-color: var(--gold); }
+	#guardians nav svg { top: 0; right: -2px; width: 10px; }
+}
+@media (max-aspect-ratio: 11/10), (max-width: 740px) {
+	.choosing #view { width: 100%; height: 48%; }
+	#guardians { inset: 48% 0 0; width: 100%; padding: 12px 16px; border: 0; border-top: 1px solid #cca77382; gap: 10px; }
+	#guardians nav { grid-template-columns: repeat(8, 1fr); overflow-x: auto; }
+	#guardians nav button { padding: 6px; min-width: max-content; }
+	#guardians nav [aria-pressed=true] { border-color: var(--gold); }
+	#guardians nav img, #guardians .gp-label { display: none; }
+	.gp-cards img { height: 64px; }
+	#guardians .gp-songs button { min-height: 34px; }
+	.gp-cards span { font-size: 14px; }
+}

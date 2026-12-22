@@ -41,6 +41,8 @@ const EVIDENCE = [
 	{ token: /^a$/i, name: "A", asks: /"KeyA"/ },
 	{ token: /^s$/i, name: "S", asks: /"KeyS"/ },
 	{ token: /^d$/i, name: "D", asks: /"KeyD"/ },
+	{ token: /^c$/i, name: "C", asks: /"KeyC"/ },
+	{ token: /^e$/i, name: "E", asks: /"KeyE"/ },
 	{ token: /^r$/i, name: "R", asks: /"KeyR"/ },
 	{ token: /^m$/i, name: "M", asks: /"KeyM"/ },
 	{ token: /^f$/i, name: "F", asks: /"KeyF"/ },
@@ -60,6 +62,9 @@ const EVIDENCE = [
 
 // Keys the Villa answers to that are deliberately not on the hint line, and why.
 const NOT_ON_SCREEN = [
+	{ code: "KeyJ", why: "the spring has a hidden shortcut" },
+	{ code: "KeyQ", why: "the player stays hidden so the pool can surprise the visitor" },
+	{ code: "KeyV", why: "only the separate comparison page binds it" },
 	{ code: "ShiftRight", why: "the right shift does what the left one does; the hint names one of them" },
 ];
 
@@ -69,7 +74,7 @@ if (doStatic) {
 	if (!hint) {
 		problems.push("index.html: no #hint block to read — the visitor has no manual at all");
 	} else {
-		const spans = [...hint[1].matchAll(/<span>([\s\S]*?)<\/span>/g)].map((m) => m[1]);
+		const spans = [...hint[1].replace(/<span id="plantHelp"[^>]*>(.*?)<\/span>/g, "$1").matchAll(/<span>([\s\S]*?)<\/span>/g)].map((m) => m[1]);
 		const named = [];
 		const plainAll = spans.map((s) => s.replace(/<[^>]+>/g, " ")).join(" ").toLowerCase();
 		for (const span of spans) {

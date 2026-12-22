@@ -5,6 +5,7 @@ import { makeRenderBatches } from "./batch.js";
 import { tuneDraws } from "./draws.js";
 import { loadSalaLight } from "./sala.js";
 import { springSeal } from "./spring-seal.js";
+import { guardianPlayer } from "./guardian-player.js";
 // The Villa, assembled: engine, scene, sky, house, pool, garden, and the visitor's own two feet.
 // Everything the browser loads is in this folder. Nothing is fetched from anywhere else.
 
@@ -1796,6 +1797,7 @@ async function boot() {
 	// the lawn six metres above — which is how a check of this file came to be written against the wrong floor.
 	//
 	window.__villa = { guardian, engine, scene, camera, mats, planting, fruit, visitor, sun, sunLight: light, hemi, bounce, ground, footing, walk, pipeline, tone, occlusion, air, rain, creatures, koi, shark, pond, pool, stream, duck, fireflies, day, sound, geckos, raven, gun, launcher, flashlight, museum, clouds };
+	guardianPlayer({ guardian, engine, scene, camera, walk, museum, switches, sound });
 	// The two numbers a bite leaves, for the tools. Read them to see what the animal left behind; write them to
 	// pose a flinch, because a jolt that lasts a third of a second is not something a picture can wait for.
 	window.__villa.bite = {

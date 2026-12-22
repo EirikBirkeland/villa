@@ -2,6 +2,12 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-22 — v0.218.0
+
+Keep the arrivals a surprise. The plate draws eight families without replacement and alternates versions on the next round. Clear the plate by 1.15 m to draw again. Q opens the optional comparison panel. A saved pair takes precedence for its family. The original Warden is still available. The new scores follow the old 49.1-second timing. Each script in tools/guardians renders its own recording with NumPy and FFmpeg.
+
+The first pool pass showed a missing silhouette and black patches in the metalwork. Both shaders now render cleanly. The final pool shots are in pictures/by-pool-*.png and the unspoiled menu view is pictures/222-preview.png. Run node tools/guardian-check.js against npm start to check the rotation and disposal. Next, let the owner choose favourites.
+
 ## 2026-12-22 — Starting the Villa
 
 Run `npm start` or `npm run dev` here and open the local URL printed in the terminal. From any directory, use `npm --prefix ~/Dropbox/Projects/villa/villa start`. On a fresh checkout run `npm ci` once in the project folder.
