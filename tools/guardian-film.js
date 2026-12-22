@@ -1,5 +1,5 @@
 // Run from the Villa folder with npm start running. Example:
-//   CHROME=/path/to/chromium node tools/guardian-film.js naga-a tiger-b
+//   CHROME=/path/to/chromium node tools/guardian-film.js kraken-b tiger-a
 // Pass --x for individual 1080p30 files named after the guardians.
 // VILLA_URL selects another server. VILLA_FILM_DIR selects a fresh output
 // folder. Pass --proof to inspect the shots in .work before encoding.
@@ -60,8 +60,7 @@ async function prepare({ id, fps, duration }) {
 	scene.useConstantAnimationDeltaTime = true;
 	const beat = 60 / info.bpm;
 	const bar = 4 * beat;
-	const tiger = id === "tiger-b";
-	const hand = tiger || id === "mantis-a" || id === "elephant-b" ? -1 : 1;
+	const hand = id === "mantis-a" || id === "elephant-b" ? -1 : 1;
 	const lerp = (a, b, x) => a + (b - a) * x;
 	const ease = (x) => x * x * (3 - 2 * x);
 	const travel = (x) => 0.62 * x + 0.38 * ease(x);
@@ -94,13 +93,7 @@ async function prepare({ id, fps, duration }) {
 		"mantis-a": "Head",
 		"tiger-a": "Skull",
 	};
-	const head = heads[id]
-		? part(heads[id])
-		: id === "naga-a"
-			? scene.getTransformNodeByName("Crowned head")
-			: tiger
-				? scene.getTransformNodeByName("Skull")
-				: null;
+	const head = heads[id] ? part(heads[id]) : null;
 	const ear = brass && part("Ear", 1);
 	const track = (node, eye, aim, fov) => {
 		const matrix = node.computeWorldMatrix(true);
@@ -187,11 +180,6 @@ async function prepare({ id, fps, duration }) {
 					V(-0.61 + 0.61 * x, 0.13 - 0.47 * x, 1.08),
 					0.64,
 				);
-			const matrix = head.computeWorldMatrix(true);
-			const world = (a, y, z) => B.Vector3.TransformCoordinates(V(a, y, z), matrix);
-			if (tiger)
-				pose(world(-2.12 + 1.86 * x, 0.54 - 0.39 * x, 2.93 + 2.48 * x), world(-0.61 + 0.57 * x, 0.18 - 0.18 * x, 1.15), 0.61);
-			else pose(world(1.89 - 1.63 * x, 0.49 - 0.39 * x, 1.75 + 1.62 * x), world(0.39 - 0.37 * x, 0.15 - 0.13 * x, 0.53), 0.62);
 		} else {
 			const first = head ? 24 : 20;
 			const x = travel((b - first) / (duration / bar - first));
@@ -288,7 +276,7 @@ async function take(browser, id, i) {
 		if (r.status() >= 400) errors.push(r.url());
 	});
 	const url = new URL(process.env.VILLA_URL || "http://127.0.0.1:8090/");
-	const hours = { "kraken-b": 18.82, "elephant-b": 17.36, "manta-a": 6.18, "mantis-a": 8.1, "tiger-a": 16.7, "tiger-b": 17.65 };
+	const hours = { "kraken-b": 18.82, "elephant-b": 17.36, "manta-a": 6.18, "mantis-a": 8.1, "tiger-a": 16.7 };
 	url.search = "?fps=max&float=1&sound=0&daylen=0&rain=0&hour=" + (hours[id] ?? 7.15);
 	await page.goto(url.href, { waitUntil: "domcontentloaded" });
 	await page.waitForFunction(() => window.__villa && !document.getElementById("arrival"), null, { timeout: 90000 });

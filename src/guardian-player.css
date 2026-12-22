@@ -112,6 +112,9 @@ body.choosing { --rail: clamp(328px, 23vw, 396px); }
 	gap: 0;
 }
 .gp-cards img { width: 100%; height: clamp(78px, 11vh, 134px); object-fit: cover; }
+@media (min-height: 821px) and (aspect-ratio > 11/10) {
+	.gp-cards button:only-child img { height: min(20vh, 230px); }
+}
 .gp-cards span {
 	display: grid;
 	place-content: center;

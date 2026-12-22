@@ -1,13 +1,33 @@
 // Keep the ordinary walk free of the extra models and recordings. Only the
 // families being compared need their modules, and just one sculpture is built.
 export const families = {
-	naga: "Naga", roc: "Roc", elephant: "Elephant", manta: "Manta",
-	tiger: "Tiger", lotus: "Lotus", kraken: "Kraken", mantis: "Mantis",
+	naga: { label: "Naga", ids: ["naga-b"] },
+	roc: { label: "Roc", ids: ["roc-a", "roc-b"] },
+	elephant: { label: "Elephant", ids: ["elephant-b"] },
+	manta: { label: "Manta", ids: ["manta-a"] },
+	tiger: { label: "Tiger", ids: ["tiger-a"] },
+	lotus: { label: "Lotus", ids: ["lotus-a"] },
+	kraken: { label: "Kraken", ids: ["kraken-a", "kraken-b"] },
+	mantis: { label: "Mantis", ids: ["mantis-a", "mantis-b"] },
 };
+export const variants = Object.values(families).flatMap(family => family.ids);
 export const duration = 49.1;
 export const original = "warden";
 export const wardenInfo = { name: "The Spring Warden", track: "The Root Well", bpm: 168, color: "#bdff4a" };
-export const variants = Object.keys(families).flatMap(key => [key + "-a", key + "-b"]);
+
+// These recordings are still selectable with the remaining guardian in each family.
+const extraScores = {
+	"naga-a": { track: "Overture of the Flood", bpm: 164 },
+	"elephant-a": { track: "March of the Thunder Kings", bpm: 164 },
+	"manta-b": { track: "The Hungry Tide", bpm: 180 },
+	"tiger-b": { track: "Break the Iron Crown", bpm: 163 },
+	"lotus-b": { track: "One Night to Bloom", bpm: 164 },
+};
+export const tracks = [...variants, ...Object.keys(extraScores)];
+
+export async function scoreInfo(id) {
+	return extraScores[id] ?? (await guardianModule(id)).info;
+}
 
 export function guardianModule(id) {
 	if (id === original) return Promise.resolve({ info: wardenInfo });
@@ -63,9 +83,9 @@ export function guardianRotation(picks) {
 		const family = available[Math.floor(Math.random() * available.length)];
 		remaining = remaining.filter(f => f !== family);
 		last = family;
-		const alternate = previous[family] === "a" ? "b" : "a";
-		const first = Math.random() < .5 ? "a" : "b";
-		const id = family + "-" + (previous[family] ? alternate : first);
+		const { ids } = families[family];
+		const choices = ids.length === 1 ? ids : ids.filter(id => id !== family + "-" + previous[family]);
+		const id = choices[Math.floor(Math.random() * choices.length)];
 		const pair = picks.get(family) || [id, id];
 		previous[family] = pair[0].slice(-1);
 		try { sessionStorage.setItem(key, JSON.stringify({ last, previous, remaining })); } catch { /* Private tab. */ }

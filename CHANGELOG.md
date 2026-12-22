@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.219.2 — 2026-12-22
+
+Eleven guardians now rise from the pool. The original Spring Warden remains available through the panel. Each family still has two battle themes to choose from.
+
 ## 0.219.1 — 2026-12-22
 
 The Prism Magus now appears with his name alone. His music and the other guardians’ introductions stay the same.

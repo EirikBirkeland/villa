@@ -1,6 +1,6 @@
 import { guardianIntroduction } from "./guardian-introduction.js";
 import { springSpray } from "./spring-spray.js";
-import { decodeScore, duration, guardianModule, original, retire, variants, wardenInfo } from "./guardian-library.js";
+import { decodeScore, duration, guardianModule, original, retire, scoreInfo, variants, wardenInfo } from "./guardian-library.js";
 import { buildWarden } from "./spring-warden.js";
 // The story of this spring belongs to Baan Kaew.
 const { Vector3, Color3, MeshBuilder, StandardMaterial, DynamicTexture } = BABYLON;
@@ -304,7 +304,7 @@ export function springSeal(scene, camera, mats, sound, pool, switches, pipeline)
 		try {
 			if (!pose && sound) sound.arm("seal")?.resume();
 			const [creature, song, buffer] = await Promise.all([
-				guardianModule(id), guardianModule(trackId),
+				guardianModule(id), scoreInfo(trackId),
 				trackId === music ? score : trackId === original ? firstScore : decodeScore(decoder, trackId),
 			]);
 			if (pending !== ticket) return false;
@@ -329,7 +329,7 @@ export function springSeal(scene, camera, mats, sound, pool, switches, pipeline)
 			name = creature.info.name;
 			music = trackId;
 			score = buffer;
-			bpm = song.info.bpm;
+			bpm = song.bpm;
 			colour = creature.info.color;
 			wake(start, pose);
 			return true;

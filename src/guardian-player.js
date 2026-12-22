@@ -1,4 +1,4 @@
-import { guardianRotation, duration, families, guardianModule, original, variants } from "./guardian-library.js";
+import { guardianRotation, duration, families, original, scoreInfo, tracks, variants } from "./guardian-library.js";
 
 const picture = id => new URL("../assets/guardians/" + id + ".webp", import.meta.url).href;
 const key = "villa.pool.picks.1";
@@ -14,7 +14,7 @@ function readPicks() {
 	try {
 		for (const [id, track] of JSON.parse(localStorage.getItem(key) || "[]")) {
 			const family = id.split("-")[0];
-			if (variants.includes(id) && variants.includes(track) && track.startsWith(family + "-")) {
+			if (variants.includes(id) && tracks.includes(track) && track.startsWith(family + "-")) {
 				choices.set(family, [id, track]);
 			}
 		}
@@ -47,8 +47,8 @@ export function guardianPlayer({ guardian, engine, scene, camera, walk, museum, 
 			<header>${lotus}<h2>Pool guardians</h2>
 				<button data-close title="Hide panel (Q)" aria-label="Hide guardians">${icon("M6 6 18 18M6 18 18 6")}</button>
 			</header>
-			<nav aria-label="Guardian families">${Object.entries(families).map(([id, label]) =>
-				`<button data-family="${id}"><img alt="" src="${picture(id + "-a")}"><span>${label}</span>${star}</button>`
+			<nav aria-label="Guardian families">${Object.entries(families).map(([id, {label, ids}]) =>
+				`<button data-family="${id}"><img alt="" src="${picture(ids[0])}"><span>${label}</span>${star}</button>`
 			).join("")}</nav>
 			<div class="gp-label">Guardian</div>
 			<div class="gp-cards"></div>
@@ -83,7 +83,8 @@ export function guardianPlayer({ guardian, engine, scene, camera, walk, museum, 
 		for (const button of panel.querySelectorAll("[data-family]")) {
 			const id = button.dataset.family;
 			button.onclick = () => {
-				const [model, song] = picks.get(id) || [id + "-a", id + "-a"];
+				const first = families[id].ids[0];
+				const [model, song] = picks.get(id) || [first, first];
 				choose(model, song, 0);
 			};
 		}
@@ -158,23 +159,27 @@ export function guardianPlayer({ guardian, engine, scene, camera, walk, museum, 
 		family = id.split("-")[0];
 		art = id;
 		music = track;
-		const ids = id === original ? [original] : [family + "-a", family + "-b"];
-		const versions = await Promise.all(ids.map(guardianModule));
+		const ids = id === original ? [original] : families[family].ids;
+		const recordings = id === original ? [original] : tracks.filter(key => key.startsWith(family + "-"));
+		const scores = await Promise.all(recordings.map(scoreInfo));
 		if (revision !== display) return;
 		cards.replaceChildren();
 		songs.replaceChildren();
-		versions.forEach(({info}, i) => {
+		scores.forEach((info, i) => {
 			const label = id === original ? "★" : i ? "B" : "A";
-			const variant = ids[i];
-			const card = document.createElement("button");
-			card.dataset.id = variant;
-			card.innerHTML = `<img src="${picture(variant)}" alt=""><b>${label}</b><span>${info.name}</span>`;
-			card.onclick = () => audition(variant, music, null);
-			cards.append(card);
+			const recording = recordings[i];
+			if (ids.includes(recording)) {
+				const card = document.createElement("button");
+				card.dataset.id = recording;
+				const badge = ids.length > 1 || id === original ? `<b>${label}</b>` : "";
+				card.innerHTML = `<img src="${picture(recording)}" alt="">${badge}<span>${info.name}</span>`;
+				card.onclick = () => audition(recording, music, null);
+				cards.append(card);
+			}
 			const song = document.createElement("button");
-			song.dataset.id = variant;
+			song.dataset.id = recording;
 			song.innerHTML = `<b>${label}</b><span>${info.track}</span><small>${info.bpm} BPM</small>`;
-			song.onclick = () => audition(art, variant, null);
+			song.onclick = () => audition(art, recording, null);
 			songs.append(song);
 		});
 		mark();
@@ -237,7 +242,7 @@ export function guardianPlayer({ guardian, engine, scene, camera, walk, museum, 
 			if (!art || id || (guardian.state === "awake" && guardian.selected !== art)) {
 				const first = id || (guardian.state === "awake" || guardian.selected !== original ? guardian.selected : null);
 				const [model, track] = first ? [first, first === guardian.selected ? guardian.music : first]
-					: picks.get("naga") || picks.values().next().value || ["naga-a", "naga-a"];
+					: picks.get("naga") || picks.values().next().value || [variants[0], variants[0]];
 				if (guardian.state !== "awake") choose(model, track, 9, true);
 				else show(model, track);
 			}

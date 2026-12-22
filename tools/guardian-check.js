@@ -3,7 +3,7 @@
 import { chromium } from "playwright-core";
 import { strict as assert } from "node:assert";
 import { GPU_FLAGS } from "./browser.js";
-import { original, variants } from "../src/guardian-library.js";
+import { families, original, variants } from "../src/guardian-library.js";
 
 const base = new URL(process.env.VILLA_URL || "http://localhost:8090/");
 base.search = "?daylen=0&hour=7&rain=0&fps=max";
@@ -40,7 +40,8 @@ try {
 	await page.waitForFunction(() => window.__villa.guardian.time > 0.1);
 	await page.keyboard.press("r");
 	const order = [];
-	for (let i = 0; i < variants.length; i++) {
+	const count = Object.keys(families).length;
+	for (let i = 0; i < count * 2; i++) {
 		// Cross the actual seal. Check both axes on every draw.
 		await page.evaluate(() => {
 			const { camera } = window.__villa;
@@ -83,10 +84,10 @@ try {
 		await page.waitForTimeout(90);
 	}
 	const kinds = order.map(id => id.split("-")[0]);
-	assert.equal(new Set(kinds.slice(0,8)).size, 8);
-	assert.equal(new Set(kinds.slice(8)).size, 8);
-	assert.notEqual(kinds[7], kinds[8]);
-	assert.deepEqual([...order].sort(), [...variants].sort());
+	assert.equal(new Set(kinds.slice(0, count)).size, count);
+	assert.equal(new Set(kinds.slice(count)).size, count);
+	assert.notEqual(kinds[count - 1], kinds[count]);
+	assert.deepEqual(new Set(order), new Set(variants));
 	await pose(original, 9);
 	const before = await resources();
 	await pose("kraken-a", 9);

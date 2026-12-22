@@ -4,10 +4,6 @@ const stories = {
 		"The first well was dug beneath a slumbering claw.",
 		"To this day, the gardener lowers the bucket in silence.",
 	],
-	"naga-a": [
-		"Three brothers once fought over the river.",
-		"The river gave them a single body to share.",
-	],
 	"naga-b": [
 		"She coils around the moon’s reflection each night.",
 		"On moonless nights she comes looking for it here.",
@@ -20,10 +16,6 @@ const stories = {
 		"His wings carry the first rain over the mountains.",
 		"Count the seconds between his cry and the thunder.",
 	],
-	"elephant-a": [
-		"Three trunks drink from three different seas.",
-		"When the heads bow together, the rice fields flood.",
-	],
 	"elephant-b": [
 		"A king built this elephant to count the hours of his reign.",
 		"His palace is dust, and the gears still turn.",
@@ -32,25 +24,13 @@ const stories = {
 		"Seven stars once fell into the spring.",
 		"She lifts them on her wings so sailors can find their way.",
 	],
-	"manta-b": [
-		"The last pearl diver followed a little blue light.",
-		"His boat is still tied to the pier.",
-	],
 	"tiger-a": [
 		"She came down from the hills in a year without rain.",
 		"Her paw prints held ice until noon.",
 	],
-	"tiger-b": [
-		"They drowned the forest fire in this pool.",
-		"By dusk the embers had grown teeth.",
-	],
 	"lotus-a": [
 		"The gardener planted a single red seed.",
 		"Now the flower waits by the path he used to take.",
-	],
-	"lotus-b": [
-		"At dawn she dances for the flowers that closed overnight.",
-		"Each hand remembers a different spring.",
 	],
 	"kraken-a": [
 		"An anchor lies buried under the pool tiles.",

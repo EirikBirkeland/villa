@@ -2,6 +2,10 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-22 — v0.219.2
+
+The seal draws from 11 guardians in eight families. The panel shows one portrait for each of the five families with a single guardian. It ignores saved picks for removed models and keeps both music choices. Checked two complete rounds on the seal and all eight families in the panel. When adding a guardian, update its family in `src/guardian-library.js`.
+
 ## 2026-12-22 — v0.219.1
 
 The Prism Magus shows just his name above the gold ornament. Checked the switch from the Scarlet Kraken to the Magus and then the Spring Warden. Both other guardians kept their stories. The alternate soundtracks are for the videos only.
