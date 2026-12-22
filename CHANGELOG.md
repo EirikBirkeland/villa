@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.219.1 — 2026-12-22
+
+The Prism Magus now appears with his name alone. His music and the other guardians’ introductions stay the same.
+
 ## 0.219.0 — 2026-12-22
 
 Each guardian brings a short legend as it rises from the pool. The villa name stays on the loading screen. The controls and build number fade away when you take a step or turn.

@@ -2,6 +2,10 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-22 — v0.219.1
+
+The Prism Magus shows just his name above the gold ornament. Checked the switch from the Scarlet Kraken to the Magus and then the Spring Warden. Both other guardians kept their stories. The alternate soundtracks are for the videos only.
+
 ## 2026-12-22 — Individual films
 
 `node tools/guardian-film.js --x kraken-b elephant-b manta-a mantis-a tiger-a` writes individual 1080p30 MP4s to pictures/guardian-films/for-x. Set CHROME and VILLA_URL as needed. Use VILLA_FILM_DIR for another take. A low pass crossed the seal in the first preview. The recorder now ignores the seal and checks the cast on every frame. The close-ups show the moving gears, stars under the wing and crystal eyes. Check new camera paths with `--proof`.

@@ -56,10 +56,6 @@ const stories = {
 		"An anchor lies buried under the pool tiles.",
 		"Something far out at sea still pulls on the chain.",
 	],
-	"kraken-b": [
-		"He stole his colours from the temple windows.",
-		"At sunrise the monks found only clear glass.",
-	],
 	"mantis-a": [
 		"One orchid in the garden turns away from the sun.",
 		"It follows the sound of wings instead.",
@@ -83,7 +79,7 @@ export function guardianIntroduction() {
 			<path d="M150 18Q140 8 150 1Q160 8 150 18ZM150 18Q139 18 135 6Q146 8 150 18Q154 8 165 6Q161 18 150 18Z"/>
 		</svg><p></p><p></p>`;
 	document.body.append(caption);
-	const [first, second] = caption.querySelectorAll("p");
+	const lines = caption.querySelectorAll("p");
 	let current;
 	return {
 		update(id, name, t) {
@@ -94,7 +90,10 @@ export function guardianIntroduction() {
 			}
 			if (id !== current) {
 				caption.querySelector("h2").textContent = name;
-				[first.textContent, second.textContent] = stories[id];
+				lines.forEach((line, index) => {
+					line.textContent = stories[id]?.[index] ?? "";
+					line.hidden = !line.textContent;
+				});
 				current = id;
 			}
 			caption.hidden = false;
