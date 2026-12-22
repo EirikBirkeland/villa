@@ -290,8 +290,10 @@ async function record(page, id, i, title) {
 	}
 }
 
-// Only the audio is encoded here. Join the original recordings so an AAC
-// priming frame at each boundary can't push the music behind the image.
+// Join the original recordings and copy the pictures. The concat demuxer
+// sees the first AAC packet before time zero, so FFmpeg can move video
+// forward by 1024 samples. Anchor the first image at zero, preserving
+// the difference between presentation and decode times for B-frames.
 function joinFilms() {
 	const list = work + "/sequence.txt";
 	const partial = work + "/combined.part.mp4";
@@ -304,6 +306,7 @@ function joinFilms() {
 	execFileSync("ffmpeg", [
 		"-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", list, ...inputs,
 		"-filter_complex", filter, "-map", "0:v:0", "-map", "[music]", "-c:v", "copy",
+		"-bsf:v", "setts=pts=PTS-STARTPTS:dts=DTS-STARTPTS",
 		"-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", partial,
 	], { stdio: "inherit" });
 	renameSync(partial, combined);
