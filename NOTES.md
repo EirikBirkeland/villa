@@ -2,6 +2,10 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-22 — Individual films
+
+`node tools/guardian-film.js --x kraken-b elephant-b manta-a mantis-a tiger-a` writes individual 1080p30 MP4s to pictures/guardian-films/for-x. Set CHROME and VILLA_URL as needed. Use VILLA_FILM_DIR for another take. A low pass crossed the seal in the first preview. The recorder now ignores the seal and checks the cast on every frame. The close-ups show the moving gears, stars under the wing and crystal eyes. Check new camera paths with `--proof`.
+
 ## 2026-12-22 — v0.219.0
 
 The villa name stays on the loading screen. Moving or turning clears the keys and build number. Each of the 17 guardians has a name and a two-sentence story tied to its entrance. Walking onto the seal showed the right title over the water and a clear view afterwards in pictures/223-walk-on.png and pictures/223-walk-after.png.
