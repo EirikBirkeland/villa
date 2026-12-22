@@ -2,6 +2,12 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-22 — Starting the Villa
+
+Run `npm start` or `npm run dev` here and open the local URL printed in the terminal. From any directory, use `npm --prefix ~/Dropbox/Projects/villa/villa start`. On a fresh checkout run `npm ci` once in the project folder.
+
+Both commands served the HTML, JavaScript, CSS and baked lighting data. A second launch picked a free port when 8090 was busy. The scene is unchanged.
+
 ## 2026-12-21 — Mouse movement
 
 A 240-pixel mouse drag now turns the camera about 25 degrees, down from 36. Locked and dragged mouse movement smooths out over successive frames. The camera covered the same angle in the first 33 ms at 30, 60 and 120 fps. Reset and loss of focus or pointer lock stop any remaining turn.
