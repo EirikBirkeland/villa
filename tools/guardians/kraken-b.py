@@ -17,6 +17,16 @@ drums, cymbals, bass, rhythm, organ, guitar, strings = [
 ]
 
 
+# The fiddle performance includes its room sound and echoes. The score below
+# keeps the written line for future takes. Only the final mix goes in the game.
+# Solo violin samples from VSCO 2 Community Edition (CC0).
+fiddle_path = Path(__file__).with_name("kraken-b-fiddle.flac")
+fiddle = np.frombuffer(subprocess.check_output([
+    "ffmpeg", "-v", "error", "-i", str(fiddle_path), "-ar", str(RATE),
+    "-ac", "2", "-f", "f32le", "pipe:1",
+]), dtype="<f4").reshape(LENGTH, 2)
+
+
 def seconds(length):
     return np.arange(round(length * RATE)) / RATE
 
@@ -97,6 +107,11 @@ def note(track, at, n, beats, level, pan=0, bend=0):
     elif track is strings:
         release = .32
     t = seconds(length+release)
+    if track is fiddle:
+        # The solo is already recorded. Advance past the old pick noise
+        # so the seeded backing instruments and reverbs stay identical.
+        rng.normal(size=len(t))
+        return
     hz = pitch(n)
     attack = .0025
     if track is guitar:
@@ -292,7 +307,7 @@ for i, name in enumerate(bars):
         roll(b,[a,d,e,d,g,e,d,e,a,d,e,d,g,e,d,e],.25,.061,-.43)
 
 # A raised seventh curling up into E, then a leap to the dominant. The
-# keyboard answers the sustained guitar notes in the gaps between phrases.
+# keyboard answers the sustained fiddle notes in the gaps between phrases.
 theme = [
     [(0,76,3,-3),(3,75,1),(4,76,2),(6,79,2),(8,83,5,-2),(13,81,1),(14,79,2)],
     [(0,78,3),(3,76,1),(4,74,2),(6,78,2),(8,81,6,-1)],
@@ -311,11 +326,11 @@ answers = [
 ]
 for j, events in enumerate(theme):
     b=16+4*j
-    melody(b,guitar,events,.181,.12)
+    melody(b,fiddle,events,.181,.12)
     if j<4 or j==7:
         roll(b+2,answers[j%4],.25,.104,-.42)
     if j>=4:
-        # A sustained second guitar under the second statement.
+        # A sustained guitar under the second statement.
         harmony_note = ((71,76),(71,74),(69,72),(71,75))[j-4]
         for k,n in enumerate(harmony_note):
             note(guitar,b+2*k,n,1.86,.069,-.46,-.35)
@@ -336,8 +351,8 @@ for i, notes in enumerate(keyboard_solo):
     for j,n in enumerate([[64,67,71],[66,69,75],[71,69,66],[67,71,76]][i]):
         note(guitar,b+[0,1.5,3][j],n,[1.42,1.41,.88][j],.097,.43,-1.65 if j==0 else 0)
 
-# Guitar reply, pivoting through B minor. A whole-tone bend hangs over F#7.
-guitar_solo=[
+# Fiddle reply, pivoting through B minor. A whole-tone bend hangs over F#7.
+fiddle_solo=[
     [(0,69,1),(1,72,1),(2,76,1),(3,81,1),(4,84,3,-3),(7,83,1),
      (8,81,2),(10,76,1),(11,72,1),(12,69,1),(13,72,1),(14,76,1),(15,81,1)],
     [(0,82,6,-2),(6,78,1),(7,76,1),(8,73,1),(9,70,1),(10,66,1),(11,70,1),
@@ -347,9 +362,9 @@ guitar_solo=[
     [(0,87,4,-1),(4,83,1),(5,81,1),(6,78,1),(7,75,1),(8,72,1),(9,69,1),
      (10,66,1),(11,63,1),(12,59,1),(13,63,1),(14,66,1),(15,71,1)]
 ]
-for i, events in enumerate(guitar_solo):
+for i, events in enumerate(fiddle_solo):
     b=64+4*i
-    melody(b,guitar,events,.178,.036)
+    melody(b,fiddle,events,.178,.036)
     n=([69,72,76],[66,70,76],[71,74,78],[71,75,81])[i]
     for offset in [0,1.5,3]:
         for key in n:
@@ -363,7 +378,7 @@ for j, notes in enumerate([
         [65,69,72,77,81,84,89,88,86,84,81,77], [72,77,81,84,89,84,81,77,72,69,65,64],
         [63,66,69,72,75,78,81,84,87,84,81,78], [75,72,69,66,63,66,69,72,75,78,81,87]]):
     keys = j%2==0
-    roll(80+2*j, notes, 2/len(notes), .198 if keys else .155, -.32 if keys else .29, organ if keys else guitar)
+    roll(80+2*j, notes, 2/len(notes), .198 if keys else .155, -.32 if keys else .29, organ if keys else fiddle)
     if j>=4:
         roll(80+2*j,[n-12 for n in notes],2/len(notes),.083, .37 if keys else -.46, guitar if keys else organ)
 
@@ -371,24 +386,24 @@ for j, notes in enumerate([
 thirds = {66:63,69:66,71:67,72:69,74:71,75:71,76:72,78:74,79:76,81:78,83:79}
 for i, events in enumerate(theme[:4]):
     b=96+4*i
-    melody(b,guitar,events,.18,.26)
+    melody(b,fiddle,events,.18,.26)
     melody(b,organ,[(j,thirds[n],d) for j,n,d,*_ in events],.137,-.34)
     if i==3:
         roll(b+2,[66,69,72,75,78,81,84,87],.25,.155,-.21)
 
-melody(112,guitar,[(0,88,6,-2),(6,86,2),(8,83,2),(10,79,2),(12,76,4)],.178,.12)
+melody(112,fiddle,[(0,88,6,-2),(6,86,2),(8,83,2),(10,79,2),(12,76,4)],.178,.12)
 roll(112,[76,83,79,76,71,79,76,71,67,71,76,79,83,86,88,83],.25,.136,-.32)
 # Descent, then a Picardy third as the last ripples die away.
-melody(116,guitar,[(0,81,3),(3,79,3),(6,76,2),(8,72,4),(12,69,4)],.166,.17)
-melody(120,guitar,[(0,71,3),(3,76,3),(6,79,2),(8,83,4),(12,79,4)],.169,.17)
-melody(124,guitar,[(0,78,4),(4,75,4)],.183,.17)
+melody(116,fiddle,[(0,81,3),(3,79,3),(6,76,2),(8,72,4),(12,69,4)],.166,.17)
+melody(120,fiddle,[(0,71,3),(3,76,3),(6,79,2),(8,83,4),(12,79,4)],.169,.17)
+melody(124,fiddle,[(0,78,4),(4,75,4)],.183,.17)
 for i, seq in enumerate([[81,76,72,69,64,69,72,76],[83,79,76,71,67,71,76,79],[83,81,78,75,72,69,66,63]]):
     roll(116+i*4,seq*(2 if i!=2 else 1),.25,.132,-.41)
 for n in (52,56,59,64,68,71):
     note(strings,126,n,4.6,.048,.61*np.sin(n))
     note(organ,126,n,2.83,.09,.68*np.cos(2.1*n))
 note(bass,126,28,2.84,.224)
-note(guitar,126,76,3.87,.156,.08,-1.64)
+note(fiddle,126,76,3.87,.156,.08,-1.64)
 chord(126,40,3.3,.146)
 roll(126,[64,68,71,76,80,83,88],.1667,.111,-.13)
 hit("kick",126,.57)
@@ -473,13 +488,13 @@ mix += echoes(guitar,.213) + echoes(organ,.187)
 mix += room(drums+.4*cymbals,.62,.177)
 mix += room(guitar+organ+strings+.36*rhythm,2.17,.218)
 mix += room(organ+strings,3.46,.108)
-mix[:,0] -= mix[:,0].mean()
-mix[:,1] -= mix[:,1].mean()
+mix = mix.astype(np.float64) + fiddle
+mix -= mix.mean(axis=0)
 mix[-RATE:] *= ease(np.arange(RATE)[::-1,None]/(.72*RATE))
-mix = .804*np.tanh(mix*dynamics[:,None]*.815)
+mix = .804*np.tanh(mix*dynamics[:,None]*.815) * 10**(-.5/20)
 dest = Path(__file__).resolve().parents[2] / "sounds" / "guardians" / "kraken-b.mp3"
 dest.parent.mkdir(parents=True,exist_ok=True)
 subprocess.run(["ffmpeg","-v","error","-y","-threads","1","-f","f32le","-ar",str(RATE),"-ac","2",
-                "-i","pipe:0","-codec:a","libmp3lame","-b:a","192k","-metadata",
+                "-i","pipe:0","-codec:a","libmp3lame","-b:a","320k","-metadata",
                 "title=Rhapsody in Ink","-metadata","artist=The Prism Magus",str(dest)],
                input=mix.astype("<f4").tobytes(),check=True)

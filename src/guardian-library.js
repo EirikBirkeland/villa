@@ -63,53 +63,25 @@ export async function decodeScore(decoder, id) {
 	return decoder.decodeAudioData(await response.arrayBuffer());
 }
 
-// Each round opens with the Warden and the Magus. Shuffle the other
-// encounters as before, including the Scarlet Kraken later in the round.
-// A new key keeps an old shuffle from skipping the opening pair.
+// The seal has a shorter list than the panel. Keep the two mantises as
+// separate encounters so both appear once in every round.
+const opening = [original, "kraken-b"];
+const round = [...opening, "elephant-b", "manta-a", "mantis-a", "tiger-a", "mantis-b"];
+
 export function guardianRotation(picks) {
-	const key = "villa.pool.rotation.2";
-	const magus = "kraken-b";
-	const names = Object.keys(families);
-	const round = [original, magus, ...names];
+	const key = "villa.pool.rotation.3";
 	let saved;
 	try { saved = JSON.parse(sessionStorage.getItem(key)); } catch { /* Storage disabled. */ }
-	let remaining = Array.isArray(saved?.remaining) ? round.filter(f => saved.remaining.includes(f)) : [];
-	const previous = {};
-	for (const f of names) {
-		const version = saved?.previous?.[f];
-		if (version === "a" || version === "b") previous[f] = version;
-	}
-
-	function draw() {
-		const kraken = picks.get("kraken");
-		// A saved Magus gets his chosen score in second place, never a second turn.
-		if (kraken?.[0] === magus) remaining = remaining.filter(f => f !== "kraken");
-		if (!remaining.length) remaining = round.slice();
-		if (remaining[0] === original) {
-			remaining.shift();
-			return [original, original];
-		}
-		if (remaining[0] === magus) {
-			remaining.shift();
-			previous.kraken = "b";
-			return kraken?.[0] === magus ? kraken : [magus, magus];
-		}
-
-		// Leave at least one other guardian between the two krakens.
-		const available = remaining.length === names.length ? remaining.filter(f => f !== "kraken") : remaining;
-		const family = available[Math.floor(Math.random() * available.length)];
-		remaining = remaining.filter(f => f !== family);
-		const { ids } = families[family];
-		const choices = ids.length === 1 ? ids : ids.filter(id => id !== family + "-" + previous[family]);
-		const id = choices[Math.floor(Math.random() * choices.length)];
-		const pair = picks.get(family) || [id, id];
-		previous[family] = pair[0].slice(-1);
-		return pair;
-	}
+	let remaining = Array.isArray(saved) ? round.filter(id => saved.includes(id)) : [];
 
 	return () => {
-		const pair = draw();
-		try { sessionStorage.setItem(key, JSON.stringify({ previous, remaining })); } catch { /* Private tab. */ }
-		return pair;
+		if (!remaining.length) remaining = round.slice();
+		const index = opening.includes(remaining[0]) ? 0 : Math.floor(Math.random() * remaining.length);
+		const [id] = remaining.splice(index, 1);
+		try { sessionStorage.setItem(key, JSON.stringify(remaining)); } catch { /* Private tab. */ }
+
+		// A saved soundtrack belongs only to the guardian it was paired with.
+		const pick = picks.get(id.split("-")[0]);
+		return pick?.[0] === id ? pick : [id, id];
 	};
 }

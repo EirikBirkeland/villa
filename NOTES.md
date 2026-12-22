@@ -2,6 +2,12 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-23 — v0.219.4
+
+Two rounds on the seal showed all seven guardians in the right order. The Magus and his music stayed together through 49.1 seconds. See pictures/227-kraken-b.png. The panel still offers every guardian.
+
+Rebuild the track with python3 tools/guardians/kraken-b.py. The fiddle recording beside it includes the room sound and echoes. Keep that track aligned to beat 16 when changing the backing.
+
 ## 2026-12-23 — v0.219.3
 
 The seal opens each round with the Spring Warden and the Prism Magus. The Scarlet Kraken can still appear later. A tab remembers its place under villa.pool.rotation.2. Two rounds passed on the RTX 5090. Both titles are clear in pictures/226-warden.png and pictures/226-kraken-b.png. Keep the opening pair in tools/guardian-check.js when adding families.

@@ -3,7 +3,7 @@
 import { chromium } from "playwright-core";
 import { strict as assert } from "node:assert";
 import { GPU_FLAGS } from "./browser.js";
-import { families, original, variants } from "../src/guardian-library.js";
+import { original, variants } from "../src/guardian-library.js";
 
 const base = new URL(process.env.VILLA_URL || "http://localhost:8090/");
 base.search = "?daylen=0&hour=7&rain=0&fps=max";
@@ -40,7 +40,8 @@ try {
 	await page.waitForFunction(() => window.__villa.guardian.time > 0.1);
 	await page.keyboard.press("r");
 	const order = [];
-	const count = 2 + Object.keys(families).length;
+	const shuffled = ["elephant-b", "manta-a", "mantis-a", "tiger-a", "mantis-b"];
+	const count = 2 + shuffled.length;
 	for (let i = 0; i < count * 2; i++) {
 		// Cross the actual seal. Check both axes on every draw.
 		await page.evaluate(() => {
@@ -88,11 +89,13 @@ try {
 	}
 	for (let i = 0; i < order.length; i += count) {
 		const rest = order.slice(i + 2, i + count);
-		assert.notEqual(rest[0], "kraken-a");
-		assert(rest.includes("kraken-a"));
-		assert.deepEqual(new Set(rest.map(id => id.split("-")[0])), new Set(Object.keys(families)));
+		assert.deepEqual(new Set(rest), new Set(shuffled));
 	}
-	assert.deepEqual(new Set(order), new Set([original, ...variants]));
+	console.log("Seal order", order);
+	// The other guardians are still available through the panel.
+	for (const id of variants) {
+		if (!order.includes(id)) await pose(id, 9);
+	}
 	await pose(original, 9);
 	const before = await resources();
 	await pose("kraken-a", 9);

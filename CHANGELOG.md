@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.219.4 — 2026-12-23
+
+A solo fiddle leads Rhapsody in Ink when the Prism Magus rises. The Spring Warden comes first and the Magus second. The Brass Maharaja, Manta of the Seven Sisters, Orchid Reaper, Winter Huntress and Jade General follow in a different order each round. Press Q to see the full cast.
+
 ## 0.219.3 — 2026-12-23
 
 The Spring Warden rises first from the pool. Step off the seal and return to meet the Prism Magus. The other guardians follow in a different order each round.
