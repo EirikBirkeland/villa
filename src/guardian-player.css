@@ -2,7 +2,7 @@
    ratio so even the widest pair of wings remains visible. */
 body.choosing { --rail: clamp(328px, 23vw, 396px); }
 .choosing #view { width: calc(100% - var(--rail)); }
-.choosing :is(#hint,#plate,#build) { display: none; }
+.choosing :is(#hint,#build) { display: none; }
 #guardians[hidden], #summon[hidden] { display: none; }
 #guardians, #summon {
 	--gold: #f4c989;

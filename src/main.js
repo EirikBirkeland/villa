@@ -1634,12 +1634,19 @@ async function boot() {
 	}
 	setFrameRate(engine, switches.get("fps"));
 	let firstFrame = true;
+	let arrivalPosition = camera.position.clone();
+	const arrivalRotation = camera.rotation.clone();
 	engine.runRenderLoop(() => {
 		const delta = firstFrame ? 0 : engine.getDeltaTime() / 1000;
 		firstFrame = false;
 		time += delta;
 		walk.updateLook(delta);
 		if (!pinned) walk.step(delta);
+		if (arrivalPosition && (!camera.position.equalsWithEpsilon(arrivalPosition, .01)
+			|| !camera.rotation.equalsWithEpsilon(arrivalRotation, .001))) {
+			document.body.classList.add("walking");
+			arrivalPosition = null;
+		}
 		guardian.step(delta);
 		needPlanes = true;
 		for (const door of scene.slidingDoors) {

@@ -1,3 +1,4 @@
+import { guardianIntroduction } from "./guardian-introduction.js";
 import { springSpray } from "./spring-spray.js";
 import { decodeScore, duration, guardianModule, original, retire, variants, wardenInfo } from "./guardian-library.js";
 import { buildWarden } from "./spring-warden.js";
@@ -196,9 +197,8 @@ export function springSeal(scene, camera, mats, sound, pool, switches, pipeline)
 		}
 	}
 	const pad = seal(scene, mats);
-	const hint = document.getElementById("hint");
-	let hintDisplay = "",
-		startedAt = 0;
+	const intro = guardianIntroduction();
+	let name = wardenInfo.name, startedAt = 0;
 	let state = "rest",
 		model,
 		score,
@@ -271,8 +271,7 @@ export function springSeal(scene, camera, mats, sound, pool, switches, pipeline)
 
 	function wake(offset = 0, pose = false) {
 		if (state === "rest") {
-			hintDisplay = hint.style.display;
-			hint.style.display = "none";
+			document.body.classList.add("summoning");
 			lighting = image.onBeforeRenderObservable.add(shadeSpring);
 			effects.begin(colour);
 		}
@@ -285,7 +284,8 @@ export function springSeal(scene, camera, mats, sound, pool, switches, pipeline)
 	function sleep() {
 		pending = 0;
 		if (state === "rest") return;
-		hint.style.display = hintDisplay;
+		document.body.classList.remove("summoning");
+		intro.hide();
 		state = "rest";
 		model.root.setEnabled(false);
 		effects.end();
@@ -326,6 +326,7 @@ export function springSeal(scene, camera, mats, sound, pool, switches, pipeline)
 				model = next || warden;
 			}
 			selected = id;
+			name = creature.info.name;
 			music = trackId;
 			score = buffer;
 			bpm = song.info.bpm;
@@ -376,6 +377,7 @@ export function springSeal(scene, camera, mats, sound, pool, switches, pipeline)
 			else clock += Math.min(dt, 0.25);
 		}
 		const t = clock;
+		intro.update(selected, name, state === "awake" ? t : 0);
 		if (t >= duration) {
 			if (pending) return;
 			sleep();

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.219.0 — 2026-12-22
+
+Each guardian brings a short legend as it rises from the pool. The villa name stays on the loading screen. The controls and build number fade away when you take a step or turn.
+
 ## 0.218.0 — 2026-12-22
 
 The spring has new visitors, each with an original battle theme. They arrive in a different order each time. The pool and garden give nothing away.

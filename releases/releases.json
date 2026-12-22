@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.219.0",
+    "build": "0302",
+    "date": "2026-12-22",
+    "released": "2026-12-22T07:48:55.830Z",
+    "summary": "Each guardian brings a legend as it rises from the pool"
+  },
+  {
     "version": "0.218.0",
     "build": "0301",
     "date": "2026-12-22",

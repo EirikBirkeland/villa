@@ -2,6 +2,12 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-22 — v0.219.0
+
+The villa name stays on the loading screen. Moving or turning clears the keys and build number. Each of the 17 guardians has a name and a two-sentence story tied to its entrance. Walking onto the seal showed the right title over the water and a clear view afterwards in pictures/223-walk-on.png and pictures/223-walk-after.png.
+
+The two sample performances go in pictures/guardian-films. The camera in tools/guardian-film.js cuts on musical bars and follows the eyes in both close-ups. Check each new guardian’s framing with `--proof` before filming more.
+
 ## 2026-12-22 — v0.218.0
 
 Keep the arrivals a surprise. The plate draws eight families without replacement and alternates versions on the next round. Clear the plate by 1.15 m to draw again. Q opens the optional comparison panel. A saved pair takes precedence for its family. The original Warden is still available. The new scores follow the old 49.1-second timing. Each script in tools/guardians renders its own recording with NumPy and FFmpeg.
