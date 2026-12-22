@@ -2,6 +2,10 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-23 — v0.219.3
+
+The seal opens each round with the Spring Warden and the Prism Magus. The Scarlet Kraken can still appear later. A tab remembers its place under villa.pool.rotation.2. Two rounds passed on the RTX 5090. Both titles are clear in pictures/226-warden.png and pictures/226-kraken-b.png. Keep the opening pair in tools/guardian-check.js when adding families.
+
 ## 2026-12-22 — v0.219.2
 
 The seal draws from 11 guardians in eight families. The panel shows one portrait for each of the five families with a single guardian. It ignores saved picks for removed models and keeps both music choices. Checked two complete rounds on the seal and all eight families in the panel. When adding a guardian, update its family in `src/guardian-library.js`.

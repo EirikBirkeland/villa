@@ -40,7 +40,7 @@ try {
 	await page.waitForFunction(() => window.__villa.guardian.time > 0.1);
 	await page.keyboard.press("r");
 	const order = [];
-	const count = Object.keys(families).length;
+	const count = 2 + Object.keys(families).length;
 	for (let i = 0; i < count * 2; i++) {
 		// Cross the actual seal. Check both axes on every draw.
 		await page.evaluate(() => {
@@ -51,15 +51,18 @@ try {
 		await page.waitForFunction(last => {
 			const g = window.__villa.guardian;
 			return g.state === "awake" && !g.loading && g.selected !== last;
-		}, order.at(-1) || original, {timeout:5000});
+		}, order.at(-1) ?? null, {timeout:5000});
 		const id = await page.evaluate(() => {
 			const { guardian:g, sound } = window.__villa;
 			if (g.music !== g.selected || g.problem || sound.context.state !== "running") throw Error("Music mismatch");
 			if (!document.querySelector("#guardians").hidden) throw Error("The plate opened the picker");
 			return g.selected;
 		});
-		assert.equal(audio.length, i + 1);
-		assert(audio.at(-1)?.endsWith("/" + id + ".mp3"));
+		// The Warden and his score are preloaded at startup.
+		if (i % count === 0) assert.equal(id, original);
+		if (i % count === 1) assert.equal(id, "kraken-b");
+		assert.equal(audio.length, i - Math.floor(i / count));
+		if (id !== original) assert(audio.at(-1)?.endsWith("/" + id + ".mp3"));
 		order.push(id);
 		if (!i) {
 			await page.waitForFunction(() => window.__villa.guardian.time >= 4.45);
@@ -83,11 +86,13 @@ try {
 		}
 		await page.waitForTimeout(90);
 	}
-	const kinds = order.map(id => id.split("-")[0]);
-	assert.equal(new Set(kinds.slice(0, count)).size, count);
-	assert.equal(new Set(kinds.slice(count)).size, count);
-	assert.notEqual(kinds[count - 1], kinds[count]);
-	assert.deepEqual(new Set(order), new Set(variants));
+	for (let i = 0; i < order.length; i += count) {
+		const rest = order.slice(i + 2, i + count);
+		assert.notEqual(rest[0], "kraken-a");
+		assert(rest.includes("kraken-a"));
+		assert.deepEqual(new Set(rest.map(id => id.split("-")[0])), new Set(Object.keys(families)));
+	}
+	assert.deepEqual(new Set(order), new Set([original, ...variants]));
 	await pose(original, 9);
 	const before = await resources();
 	await pose("kraken-a", 9);

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.219.3 — 2026-12-23
+
+The Spring Warden rises first from the pool. Step off the seal and return to meet the Prism Magus. The other guardians follow in a different order each round.
+
 ## 0.219.2 — 2026-12-22
 
 Eleven guardians now rise from the pool. The original Spring Warden remains available through the panel. Each family still has two battle themes to choose from.

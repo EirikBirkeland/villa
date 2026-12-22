@@ -63,32 +63,53 @@ export async function decodeScore(decoder, id) {
 	return decoder.decodeAudioData(await response.arrayBuffer());
 }
 
-// Pick each family once before reshuffling. A tab remembers its progress
-// across reloads. Without storage, the same rules apply for the current walk.
+// Each round opens with the Warden and the Magus. Shuffle the other
+// encounters as before, including the Scarlet Kraken later in the round.
+// A new key keeps an old shuffle from skipping the opening pair.
 export function guardianRotation(picks) {
-	const key = "villa.pool.rotation.1";
+	const key = "villa.pool.rotation.2";
+	const magus = "kraken-b";
 	const names = Object.keys(families);
+	const round = [original, magus, ...names];
 	let saved;
 	try { saved = JSON.parse(sessionStorage.getItem(key)); } catch { /* Storage disabled. */ }
-	let remaining = Array.isArray(saved?.remaining) ? names.filter(f => saved.remaining.includes(f)) : [];
-	let last = saved?.last;
+	let remaining = Array.isArray(saved?.remaining) ? round.filter(f => saved.remaining.includes(f)) : [];
 	const previous = {};
 	for (const f of names) {
 		const version = saved?.previous?.[f];
 		if (version === "a" || version === "b") previous[f] = version;
 	}
-	return () => {
-		if (!remaining.length) remaining = names.slice();
-		const available = remaining.filter(f => f !== last || remaining.length === 1);
+
+	function draw() {
+		const kraken = picks.get("kraken");
+		// A saved Magus gets his chosen score in second place, never a second turn.
+		if (kraken?.[0] === magus) remaining = remaining.filter(f => f !== "kraken");
+		if (!remaining.length) remaining = round.slice();
+		if (remaining[0] === original) {
+			remaining.shift();
+			return [original, original];
+		}
+		if (remaining[0] === magus) {
+			remaining.shift();
+			previous.kraken = "b";
+			return kraken?.[0] === magus ? kraken : [magus, magus];
+		}
+
+		// Leave at least one other guardian between the two krakens.
+		const available = remaining.length === names.length ? remaining.filter(f => f !== "kraken") : remaining;
 		const family = available[Math.floor(Math.random() * available.length)];
 		remaining = remaining.filter(f => f !== family);
-		last = family;
 		const { ids } = families[family];
 		const choices = ids.length === 1 ? ids : ids.filter(id => id !== family + "-" + previous[family]);
 		const id = choices[Math.floor(Math.random() * choices.length)];
 		const pair = picks.get(family) || [id, id];
 		previous[family] = pair[0].slice(-1);
-		try { sessionStorage.setItem(key, JSON.stringify({ last, previous, remaining })); } catch { /* Private tab. */ }
+		return pair;
+	}
+
+	return () => {
+		const pair = draw();
+		try { sessionStorage.setItem(key, JSON.stringify({ previous, remaining })); } catch { /* Private tab. */ }
 		return pair;
 	};
 }
