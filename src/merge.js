@@ -10,9 +10,8 @@
 // WHAT IS FOLDED. Only what cannot move: the lawn, the paving, the boundary hedge, the two far bands, the
 // garden's plants, the furniture, the watercourse's stones and banks. Anything animated is left exactly as
 // it was — the pond (its pads bob and its rings grow), the pool (its rings grow), the Museum (built later,
-// and folded by its own file), every animal, the gun and the rocket, the flashlight — and so is the villa
-// itself: the rocket launcher takes the house apart a mesh at a time when a visitor fires one, and a house
-// folded into twenty pieces would come apart in twenty slabs.
+// and folded by its own file), every animal, the AUG and the flashlight.
+// The house uses separate render batches in src/batch.js.
 //
 // HOW THEY ARE GROUPED. By MATERIAL first, because that is what makes a fold possible at all: meshes that
 // do not share a material cannot share a draw. Then by the three flags the shader reads per mesh

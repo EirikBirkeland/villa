@@ -85,15 +85,11 @@ export function guardianIntroduction() {
 			loss = document.createElement("dialog");
 			loss.id = "spring-defeat";
 			loss.setAttribute("aria-labelledby", "defeat-heading");
-			loss.innerHTML = `<p></p><h2 id="defeat-heading">You died</h2><button><kbd>R</kbd> Return to the villa</button>`;
+			loss.innerHTML = `<p></p><h2 id="defeat-heading">You died</h2><button>Return to the villa</button>`;
 			loss.querySelector("p").textContent = name;
 			loss.querySelector("button").onclick = reset;
 			loss.oncancel = event => { event.preventDefault(); reset(); };
-			loss.onkeydown = event => {
-				if (event.code === "KeyM") return;
-				event.stopPropagation();
-				if (event.code === "KeyR" && !event.repeat) reset();
-			};
+			loss.onkeydown = event => event.stopPropagation();
 			document.body.append(loss);
 			loss.showModal();
 		},

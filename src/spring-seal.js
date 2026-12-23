@@ -301,7 +301,6 @@ export function springSeal(scene, camera, sound, pool, switches, pipeline, visit
 			if (!pending && state !== "awake" && camera.position.y > -1) wake();
 			else sleep();
 		}
-		if (e.code === "KeyR") sleep();
 	}
 	window.addEventListener("keydown", key);
 	scene.onDisposeObservable.add(() => {

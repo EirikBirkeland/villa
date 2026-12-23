@@ -44,6 +44,8 @@ try {
 	await page.keyboard.press("j");
 	await page.waitForFunction(() => window.__villa.guardian.time > 0.1);
 	await page.keyboard.press("r");
+	assert.equal(await page.evaluate(() => window.__villa.guardian.state), "awake", "R interrupted the encounter");
+	await page.keyboard.press("j");
 	const piston = () => page.evaluate(() => window.__villa.scene.getTransformNodeByName("Spring seal piston").position.y);
 	const top = await piston();
 	const order = [];
@@ -95,7 +97,7 @@ try {
 			// seal must not have drawn another creature.
 			await page.evaluate(id => window.__villa.guardian.play(id,id,12), id);
 		} else {
-			await page.keyboard.press("r");
+			await page.keyboard.press("j");
 		}
 		await page.waitForTimeout(90);
 	}
@@ -147,7 +149,10 @@ try {
 		check(guardian.state === "awake", "Beam killed early");
 		advance(contact + 2.03);
 		check(guardian.state === "defeated" && !young.isEnabled() && !beam.isEnabled(), "Beam did not end the fight");
-		document.querySelector("#spring-defeat button").click();
+		const defeat = document.querySelector("#spring-defeat");
+		defeat.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyR", bubbles: true }));
+		check(guardian.state === "defeated" && !defeat.querySelector("kbd"), "R should not retry");
+		defeat.querySelector("button").click();
 
 		await start();
 		advance(10.65);
@@ -159,10 +164,12 @@ try {
 		const bubble = mesh("Breath bubble 0");
 		check(guardian.state === "awake" && !beam.isEnabled() && bubble.isEnabled(), "Exposure carried across a dodge");
 		advance(13);
-		const z = bubble.position.z;
+		const startPos = bubble.position.clone();
 		const startZ = young.position.z;
+		advance(13.2);
+		const speed = BABYLON.Vector3.Distance(bubble.position, startPos) / 0.2;
+		check(bubble.isEnabled() && Math.abs(speed - 12) < 0.2, "Bubble speed " + speed);
 		advance(13.4);
-		check(bubble.position.z - z > 2.28, "Water too slow");
 		check(young.position.z > startZ && young.isEnabled() && mesh("Young scorpion 1").isEnabled(), "No pursuit");
 		advance(15.3);
 		place(young.position.x, young.position.z);
@@ -191,7 +198,7 @@ try {
 		const beforeEdge = [bubble.position.z, young.position.z];
 		place(0, 20.54);
 		advance(13.8);
-		check(bubble.isEnabled() && bubble.position.z > beforeEdge[0] + 1.6, "Bubble lost at terrace edge");
+		check(bubble.isEnabled() && bubble.position.z > beforeEdge[0] + 3.3, "Bubble lost at terrace edge");
 		check(young.isEnabled() && young.position.z > beforeEdge[1] + 0.42, "Pursuit lost at terrace edge");
 		place(0, 21.5);
 		advance(14.6);

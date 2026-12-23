@@ -180,7 +180,7 @@ export function springMagic(scene, sound) {
 		const mat = shader(ball, waterVertex, waterFragment, ["eye"], true);
 		return { ball, mat, drops: particles(false) };
 	});
-	// Fade the current voice even if the player interrupts a cast with R.
+	// Fade the current voice even if the player interrupts a cast.
 	let voice;
 	function tone(power) {
 		if (voice) {

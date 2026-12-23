@@ -1,4 +1,4 @@
-// Weigh the held sounds: what each bed is doing at a given place and hour, and whether `M` really takes them away.
+// Weigh the held sounds: what each bed is doing at a given place and hour, and whether M leaves them alone.
 //
 //   node tools/held.js
 //
@@ -37,7 +37,7 @@ const probe = async (hour) => {
 			murmurs: await p.evaluate(() => window.__villa.sound.murmurs),
 		});
 	}
-	// And the mute, at the pond's edge at night, where everything is going at once.
+	// Try M, at the pond's edge at night, where everything is going at once.
 	await p.goto(`http://localhost:8090/villa/index.html?hour=${hour}&view=-20.3,1.6,9.6,0,0`, { waitUntil: "load", timeout: 120000 });
 	await p.waitForTimeout(9000);
 	await p.mouse.click(320, 180);
@@ -45,10 +45,10 @@ const probe = async (hour) => {
 	const before = await p.evaluate(() => window.__villa.sound.murmurs);
 	await p.keyboard.press("KeyM");
 	await p.waitForTimeout(1500);
-	const after = await p.evaluate(() => ({ muted: window.__villa.sound.muted, murmurs: window.__villa.sound.murmurs, gain: null }));
+	const after = await p.evaluate(() => ({ muted: window.__villa.sound.muted, murmurs: window.__villa.sound.murmurs, gain: window.__villa.sound.gain }));
 	console.log(`hour ${hour}:`);
 	for (const o of out) console.log(`  ${o.where.padEnd(12)} ${JSON.stringify(o.murmurs)}`);
-	console.log(`  mute at the bank: before ${JSON.stringify(before)}  after ${JSON.stringify(after)}`);
+	console.log(`  M at the bank: before ${JSON.stringify(before)}  after ${JSON.stringify(after)}`);
 };
 
 await probe(22);

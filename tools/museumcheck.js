@@ -12,7 +12,7 @@
 //   THE CASES     walk west into the row of cases: the keep-off rectangles must stop a visitor short of
 //                 the glass rather than let them stand inside the exhibit.
 //   THE KEY       `B` must put a visitor back where they came from, up in the garden, and `B` again must
-//                 bring them down. Then `R`, which means back to the start, must leave them upstairs.
+//                 bring them down. R should have no effect.
 //   THE LIGHTS    no mesh in here may be lit by more lamps than its material can wear — `LIGHT_SLOTS`, read
 //                  from the scene rather than restated here.
 //   THE WRITING   every letter on every bronze must sit inside the plate's own margin, with room at the
@@ -116,7 +116,8 @@ say(`after B again: (${down.x}, ${down.y}, ${down.z}), inside: ${down.inside}`);
 await page.keyboard.press("r");
 await new Promise((r) => setTimeout(r, 200));
 const reset = await state();
-if (reset.inside) faults.push("R left the visitor in the Museum, and the start is upstairs");
+if (!reset.inside) faults.push("R unexpectedly exited the museum");
+await page.keyboard.press("b");
 say(`after R: (${reset.x}, ${reset.y}, ${reset.z}), inside: ${reset.inside}`);
 
 // Enter from flight and verify both the floor and the exact flight altitude on return.

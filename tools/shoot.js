@@ -4,9 +4,7 @@
 //
 // What it weighs, in order:
 //
-//   the word       it types `g u n` at the page the way a visitor types it, and asks whether the gun came
-//                  out. `--keys` is the only honest way to test a typed control: calling `arm(true)` from
-//                  the page tests the wiring and not the keypresses.
+//   With --keys, press 1 to draw and holster the AUG.
 //   what a round finds   it aims the sight at the water and fires, then says which mesh the line stopped on
 //                  and where. A round that hits the visitor's own boot, or nothing at all, is a fault.
 //   what the mark is     how many spurts are out, and how long they live.
@@ -39,7 +37,7 @@ const browser = await chromium.launch({
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.on("pageerror", (e) => console.log("PAGEERROR", String(e).split("\n")[0]));
 await page.goto(url, { waitUntil: "load", timeout: 120000 });
-await page.waitForFunction(() => window.__villa && window.__villa.gun, null, { timeout: 60000 });
+await page.waitForFunction(() => window.__villa?.gun && !document.querySelector("#arrival"), null, { timeout: 60000 });
 
 const state = () => page.evaluate(() => {
 	const v = window.__villa;
@@ -60,7 +58,7 @@ const state = () => page.evaluate(() => {
 console.log("before:", JSON.stringify(await state()));
 
 if (KEYS) {
-	for (const key of ["g", "u", "n"]) await page.keyboard.press(key);
+	await page.keyboard.press("Digit1");
 } else {
 	await page.evaluate(() => window.__villa.gun.arm(true));
 }
@@ -118,10 +116,10 @@ await page.screenshot({ path: out });
 await page.waitForTimeout(1200);
 console.log("a second later:", JSON.stringify(await state()));
 
-// And the word again puts the gun away.
+// Press 1 again to holster the AUG.
 if (KEYS) {
-	for (const key of ["g", "u", "n"]) await page.keyboard.press(key);
-	console.log("typed again:", JSON.stringify(await state()));
+	await page.keyboard.press("Digit1");
+	console.log("holstered:", JSON.stringify(await state()));
 }
 
 await browser.close();

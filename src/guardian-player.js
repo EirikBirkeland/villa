@@ -237,7 +237,7 @@ export function guardianPlayer({ guardian, engine, scene, camera, walk, museum, 
 			previous = label;
 			primary.innerHTML = (busy || playing ? stop : play) + label;
 		}
-		const warning = guardian.problem || storageWarning || (sound?.muted ? "Sound muted · M to unmute" : "");
+		const warning = guardian.problem || storageWarning || (sound?.muted ? "Sound muted" : "");
 		if (message.textContent !== warning) message.textContent = warning;
 		if (!scrubbing) {
 			const t = playing ? guardian.time : 0;
@@ -269,7 +269,7 @@ export function guardianPlayer({ guardian, engine, scene, camera, walk, museum, 
 		if (guardian.state === "defeated") return;
 		if (e.altKey || e.metaKey || e.ctrlKey || e.repeat) return;
 		if (e.code === "KeyQ") toggle(panel.hidden);
-		if (e.code === "KeyR" || e.code === "KeyJ") playlist = [];
+		if (e.code === "KeyJ") playlist = [];
 		if (e.code === "Escape" && !panel.hidden && !document.pointerLockElement) toggle(false);
 	}
 	window.addEventListener("keydown", keydown);

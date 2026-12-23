@@ -1,7 +1,7 @@
 import { fitShadows } from "./shadow-bounds.js";
-// Render meshes are separate from the original pick, collision, lamp and damage lists.
+// Render meshes are separate from the original pick, collision and lamp lists.
 // Each sliding door keeps its own transform. Transparent surfaces retain their draw order.
-export function makeRenderBatches({ scene, villaParts, shadows, pool, pond, poolCube, launcher, camera }) {
+export function makeRenderBatches({ scene, villaParts, shadows, pool, pond, poolCube, camera }) {
 	const { Mesh } = BABYLON;
 	const shadow = shadows.getShadowMap();
 	const house = new Set(villaParts);
@@ -177,13 +177,9 @@ export function makeRenderBatches({ scene, villaParts, shadows, pool, pond, pool
 		}
 		return result;
 	}
-	// The rocket disables individual pieces. Restore the original draw
-	// lists for the damaged house until the visitor puts it back with R.
-	const broken = () => !!launcher?.blown;
 	function select(replacements) {
 		let prev, cached, count;
 		return (list) => {
-			if (broken()) return list;
 			if (list !== prev || list.length !== count) {
 				prev = list;
 				count = list.length;
@@ -233,7 +229,7 @@ export function makeRenderBatches({ scene, villaParts, shadows, pool, pond, pool
 	let last, cached;
 	scene.getActiveMeshCandidates = () => {
 		const input = original();
-		if (scene.activeCamera !== camera || camera.position.y < -1.5 || broken()) return input;
+		if (scene.activeCamera !== camera || camera.position.y < -1.5) return input;
 		const data = visible(input.data);
 		if (last !== data) {
 			last = data;
@@ -241,5 +237,5 @@ export function makeRenderBatches({ scene, villaParts, shadows, pool, pond, pool
 		}
 		return cached;
 	};
-	return { forDepth, broken };
+	return { forDepth };
 }

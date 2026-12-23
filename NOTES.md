@@ -2,6 +2,10 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-23 — v0.222.1
+
+The pool opens without a help panel. See pictures/233-start.jpg and pictures/233-aug.jpg. The GPU check covered 1, firing, the removed keys and E at a door, a banana and the pond. Keep attribution in sounds/CREDITS.md. Check bubble flight at 12 m/s and use the return button after defeat.
+
 ## 2026-12-23 — v0.222.0
 
 Space gives one 92 cm jump per press. L now toggles flight. Shells break apart on a direct AUG hit and only the weapon moves with recoil. The camera stayed level during a sustained hit. See pictures/232-jump.jpg, pictures/232-sting.jpg and pictures/232-second.jpg.

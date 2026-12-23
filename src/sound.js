@@ -13,7 +13,7 @@
 // coin — and it is mixed low behind the picture rather than in front of it.
 //
 // THE ONE RECORDING, and why it is allowed. `sounds/frogs-night.mp3` is a real pond of frogs, recorded by WIM
-// and borrowed from freesound.org under a CC-BY licence; `sounds/CREDITS.md` says so, and the Villa says so too.
+// and borrowed from freesound.org under a CC-BY licence; `sounds/CREDITS.md` lists the recordings and their authors.
 // A recording is worth having where a shape is not enough, and a frog chorus is the case: three hundred animals
 // arguing on a pond is not five oscillators. So the frog's call is now a slice of the real thing, and the
 // recording is decoded during loading. A missing recording falls back to a synthesised croak.
@@ -27,7 +27,7 @@
 // THE BROWSER WILL NOT MAKE A NOISE UNTIL A PERSON HAS TOUCHED THE PAGE. That is a rule of the platform and
 // not a choice: an `AudioContext` starts suspended and stays there until a click or a key. So the Villa stays
 // silent through the first picture — which is what the house rules ask for anyway — and `arm()` is called from
-// the first pointer or key press. `M` mutes, and the muting is remembered while the page lasts.
+// the first pointer or key press.
 //
 // WHERE A SOUND COMES FROM. Every call is placed with a `PannerNode` at the thing that makes it — the stone
 // the frog is on, the patch of wall the gecko is stuck to, the roof tree the raven is standing on — and the
@@ -133,10 +133,6 @@ export const LEVEL = {
 	raven: 0.6,
 	coin: 0.2,
 	shot: 0.34,
-	launch: 0.3,
-	// Measured: at 0.95 the blast came out at 1.01 of full scale — past the top of the numbers, which
-	// is a click and not a boom. Half that is the loudest thing in the garden by a distance and still fits.
-	boom: 0.5,
 	// Held sounds: a bed that is going all the time rather than a call, heard at the ear's own distance.
 	// `loopVoice` hands the file to `recordingGain`, which is meant to bring a recording's steady loudness to a
 	// known level so the number below balances against the calls the bed sits under instead of guessing at somebody
@@ -147,7 +143,7 @@ export const LEVEL = {
 	// The channel's trickle. Sixty-two metres of water were silent for a session; this folder then tried to
 	// voice them out of filtered noise and the master's word for the result was unprintable and fair — a
 	// band-passed hiss is a hiss and never was water. So the water has a TRICKLE, small and borrowed, heard only
-	// from the bank, and `M` takes it away with the frogs and the gecko as it takes away everything else.
+	// from the bank.
 	trickle: 0.12,
 	wade: 0.16,
 };
@@ -244,8 +240,7 @@ export function buildSound(camera) {
 		get muted() {
 			return muted;
 		},
-		/** What the master volume actually is, or null while the ear is still asleep. The `muted` flag is a book entry;
-		 * this is the thing a visitor hears, so `tools/keys.js` asks for it when it weighs what `M` does. */
+		/** Current master volume, or null before the first input. */
 		get gain() {
 			return master ? master.gain.value : null;
 		},
@@ -296,10 +291,7 @@ export function buildSound(camera) {
 			// source would go quiet at one end of it and loud at the other — so the gain is written from the
 			// distance to the nearest point of the watercourse instead, which is what `near` answers.
 			for (const m of murmurs) {
-				// Clamped at 1 on BOTH sides. Without the upper clamp the gain keeps climbing once the ear is
-				// inside `bank` — the trickle measured 0.157 against the 0.12 it is set to, which is a sound
-				// turning itself up as you lean in, and the one kind of loudness that reaches the master's ear
-				// before the master's hand reaches `M`.
+				// Clamp both ends so leaning over the stream cannot raise its volume above the mix.
 				const over = Math.max(0, Math.min(1, 1 - (m.near(p) - m.bank) / m.span));
 				// `scale` is the other thing that can hold a bed back: an insect is not out at ten in the morning,
 				// and the day already knows how dark it is.
@@ -753,125 +745,5 @@ export const VOICES = {
 		osc.start(t0);
 		osc.stop(t0 + 0.14);
 		return 0.22;
-	},
-
-	/**
-	 * A rocket leaving the tube: a hiss that climbs, and the thud of the charge lighting.
-	 *
-	 * A rocket is not a gun. A gun is one crack and it is over; a rocket is a sound that STARTS and keeps going
-	 * for a quarter of a second while the thing is still in the tube, because the propellant is burning along
-	 * its length rather than going off at a point. So this is a band of noise with the band sliding up as the
-	 * gas leaves, and a low thump under the first tenth of a second, which is the overpressure arriving at the
-	 * ear before the hiss does.
-	 */
-	launch(ctx, out, rand) {
-		const t0 = ctx.currentTime + 0.005;
-		const len = 0.42;
-		const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * len), ctx.sampleRate);
-		const data = buffer.getChannelData(0);
-		for (let i = 0; i < data.length; i++) {
-			const u = i / data.length;
-			// Loud at the start, and a long slow tail: the pressure falls away as the tube empties.
-			data[i] = (Math.random() * 2 - 1) * Math.pow(1 - u, 1.5) * (0.7 + 0.3 * Math.sin(u * 40));
-		}
-		const src = ctx.createBufferSource();
-		src.buffer = buffer;
-		const band = ctx.createBiquadFilter();
-		band.type = "bandpass";
-		band.Q.value = 1.1;
-		// The band slides from a growl to a scream: 400 Hz to 3 kHz over the length of the hiss.
-		band.frequency.setValueAtTime(380 + rand() * 120, t0);
-		band.frequency.exponentialRampToValueAtTime(2600 + rand() * 900, t0 + len * 0.85);
-		const env = ctx.createGain();
-		env.gain.setValueAtTime(0.85, t0);
-		env.gain.exponentialRampToValueAtTime(0.001, t0 + len);
-		src.connect(band);
-		band.connect(env);
-		env.connect(out);
-		src.start(t0);
-		const osc = ctx.createOscillator();
-		osc.type = "triangle";
-		osc.frequency.setValueAtTime(150 + rand() * 40, t0);
-		osc.frequency.exponentialRampToValueAtTime(52, t0 + 0.16);
-		const thud = ctx.createGain();
-		thud.gain.setValueAtTime(0, t0);
-		thud.gain.linearRampToValueAtTime(0.4, t0 + 0.01);
-		thud.gain.exponentialRampToValueAtTime(0.001, t0 + 0.2);
-		osc.connect(thud);
-		thud.connect(out);
-		osc.start(t0);
-		osc.stop(t0 + 0.24);
-		return len + 0.1;
-	},
-
-	/**
-	 * A blast: a crack, a wall of low pressure, and a long rumble behind it.
-	 *
-	 * Three parts, in the order they actually arrive. First the crack — the shock front, which is the loudest
-	 * thing and the shortest, and which has every frequency in it. Then the pressure, which is felt more than
-	 * heard: a sine that starts well above audibility and falls to thirty hertz, which is where a chest notices
-	 * it. Then the rumble, which is the same noise as the crack turned the other way round — band-limited to
-	 * the bottom end and lasting a second and a half, because a blast does not stop when the fire stops; the
-	 * ground and the walls go on answering for a while afterwards.
-	 */
-	boom(ctx, out, rand) {
-		const t0 = ctx.currentTime + 0.005;
-		const rate = ctx.sampleRate;
-		// The crack.
-		const crackLen = 0.12;
-		const crack = ctx.createBuffer(1, Math.floor(rate * crackLen), rate);
-		const cd = crack.getChannelData(0);
-		for (let i = 0; i < cd.length; i++) {
-			cd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / cd.length, 1.8);
-		}
-		const crackSrc = ctx.createBufferSource();
-		crackSrc.buffer = crack;
-		const bright = ctx.createBiquadFilter();
-		bright.type = "highpass";
-		bright.frequency.value = 900 + rand() * 500;
-		const crackEnv = ctx.createGain();
-		crackEnv.gain.setValueAtTime(0.75, t0);
-		crackEnv.gain.exponentialRampToValueAtTime(0.001, t0 + crackLen);
-		crackSrc.connect(bright);
-		bright.connect(crackEnv);
-		crackEnv.connect(out);
-		crackSrc.start(t0);
-		// The pressure: a tone that falls out of hearing.
-		const osc = ctx.createOscillator();
-		osc.type = "sine";
-		osc.frequency.setValueAtTime(180 + rand() * 60, t0);
-		osc.frequency.exponentialRampToValueAtTime(28, t0 + 0.85);
-		const pressure = ctx.createGain();
-		pressure.gain.setValueAtTime(0, t0);
-		pressure.gain.linearRampToValueAtTime(1, t0 + 0.02);
-		pressure.gain.exponentialRampToValueAtTime(0.001, t0 + 1.0);
-		osc.connect(pressure);
-		pressure.connect(out);
-		osc.start(t0);
-		osc.stop(t0 + 1.05);
-		// The rumble: the low end of the same noise, slow to arrive and slow to leave.
-		const rumbleLen = 1.6;
-		const rumble = ctx.createBuffer(1, Math.floor(rate * rumbleLen), rate);
-		const rd = rumble.getChannelData(0);
-		for (let i = 0; i < rd.length; i++) {
-			const u = i / rd.length;
-			// A swell rather than a decay: the rumble is loudest a tenth of a second after the crack, because
-			// that is when the reflected pressure from the ground and the walls comes back.
-			rd[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * Math.min(1, u * 1.6)) * (1 - u * 0.5);
-		}
-		const rumbleSrc = ctx.createBufferSource();
-		rumbleSrc.buffer = rumble;
-		const low = ctx.createBiquadFilter();
-		low.type = "lowpass";
-		low.frequency.setValueAtTime(420, t0 + 0.02);
-		low.frequency.exponentialRampToValueAtTime(120, t0 + rumbleLen);
-		const rumbleEnv = ctx.createGain();
-		rumbleEnv.gain.setValueAtTime(0.5, t0);
-		rumbleEnv.gain.exponentialRampToValueAtTime(0.001, t0 + rumbleLen);
-		rumbleSrc.connect(low);
-		low.connect(rumbleEnv);
-		rumbleEnv.connect(out);
-		rumbleSrc.start(t0);
-		return rumbleLen + 0.2;
 	},
 };

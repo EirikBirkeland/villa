@@ -368,7 +368,7 @@ export function installOcclusion(scene, camera, settings = {}) {
 	const far = Math.max(22, s.fadeFar) + 4;
 	function nearMeshes(_, meshes, count) {
 		const group = result.batches;
-		if (group && !group.broken() && camera.position.y > -1.5) {
+		if (group && camera.position.y > -1.5) {
 			meshes = group.forDepth(meshes,count);
 			count = meshes.length;
 		}

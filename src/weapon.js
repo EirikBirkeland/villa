@@ -1,4 +1,4 @@
-// Type G U N to draw or holster the AUG. Click once or hold to fire.
+// Press 1 to draw or holster the AUG. Click once or hold to fire.
 // The round follows the centre of the view. Recoil moves only the model.
 import { buildAUG } from "./aug.js";
 import { plane } from "./mesh.js";
@@ -14,16 +14,13 @@ const KICK = 0.026;
 const RECOVER = 9;
 /** How long a spurt hangs in the air, in seconds. */
 const SPURT = 0.34;
-/** The word that arms the gun, and puts it away again. */
-const WORD = ["g", "u", "n"];
 
-export function buildWeapon(scene, mats, { camera, pool, shark, sound, launcher = null, night = () => 0, defeated = () => false } = {}) {
+export function buildWeapon(scene, mats, { camera, pool, shark, sound, night = () => 0, defeated = () => false } = {}) {
 	let armed = false;
 	let firing = false;
 	let since = 0;
 	let kick = 0;
 	let flash = 0;
-	let step = 0;
 
 	const gun = new TransformNode("gun", scene);
 	gun.parent = camera;
@@ -130,51 +127,28 @@ export function buildWeapon(scene, mats, { camera, pool, shark, sound, launcher 
 		if (armed === on) return;
 		armed = on;
 		gun.setEnabled(on);
-		if (!on) firing = false;
-		// The launcher goes away with the gun: `5` is a choice made while a weapon is in your hands, and a tube
-		// left across the sight after the gun has been put away is a piece of machinery with no owner.
-		if (launcher) launcher.setMode(false);
+		sight.hidden = !on || defeated();
+		if (!on) {
+			firing = false;
+			since = flash = kick = 0;
+			flashNode.setEnabled(false);
+		}
 		// The bolt. There is no such sound in the garden, and the coin is the one voice in the ear that is
 		// metal — short and dry enough to pass for a bolt going home at a metre's distance.
 		if (on && sound) sound.play("coin", camera.position, 0.6);
 	}
 
 	window.addEventListener("keydown", (event) => {
-		const key = (event.key || "").toLowerCase();
-		// `5` while a weapon is in hand: the gun for the tube and the tube for the gun. One number, one swap, and
-		// nothing at all when the visitor is unarmed — a key that does something different depending on what is in
-		// your hands is only fair if it does nothing when your hands are empty.
-		if (launcher && armed && key === "5") {
-			launcher.setMode(launcher.mode !== "rocket");
-			// The two weapons do not share the sight: whichever is out is the one the eye sees.
-			gun.setEnabled(launcher.mode !== "rocket");
-			firing = false;
-			return;
-		}
-		if (key === WORD[step]) {
-			step++;
-			if (step === WORD.length) {
-				step = 0;
-				setArmed(!armed);
-			}
-			return;
-		}
-		// Wrong letter, start again: the word is a word and not a bag of letters. A typed word that also
-		// counts a letter from the middle of itself ("GUGUN" arming a gun) is a word that arms itself by
-		// accident on the way to somewhere else.
-		step = key === WORD[0] ? 1 : 0;
+		if (event.code !== "Digit1" || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+		if (defeated() || event.target?.closest?.("input, select, textarea, [contenteditable]")) return;
+		event.preventDefault();
+		setArmed(!armed);
 	});
 
 	const canvas = scene.getEngine().getRenderingCanvas();
 	if (canvas) {
 		canvas.addEventListener("pointerdown", (event) => {
 			if (!armed || defeated() || event.button !== 0) return;
-			if (launcher && launcher.rocketOut) {
-				// One rocket to a press, and holding the button does nothing further: a launcher that empties
-				// itself eight times a second like the gun is a firework display and not a weapon.
-				launcher.fire();
-				return;
-			}
 			firing = true;
 			since = 0;
 			fire();
@@ -205,11 +179,10 @@ export function buildWeapon(scene, mats, { camera, pool, shark, sound, launcher 
 				s.mesh.visibility = left * 0.9;
 				if (s.left <= 0) s.mesh.isVisible = false;
 			}
-			sight.hidden = !armed || defeated() || !!launcher?.rocketOut;
+			sight.hidden = !armed || defeated();
 			if (defeated()) firing = false;
 			if (!armed) return;
 			finish.setFloat("night", night());
-			if (launcher && launcher.rocketOut) return; // the tube is fired by the press and not by the clock
 			since += Math.min(delta, 0.2);
 			const every = 1 / PER_SECOND;
 			while (firing && since >= every) {

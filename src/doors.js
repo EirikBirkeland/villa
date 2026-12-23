@@ -93,6 +93,7 @@ function slidingDoor(x, leaves) {
 			if (Math.hypot(dx, visitor.z - z) > 2.2) return;
 			if (goal === 1 && inOpening(visitor)) return;
 			goal = 1 - goal;
+			return true;
 		},
 		step(delta, visitor) {
 			if (position === goal) return false;

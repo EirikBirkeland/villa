@@ -34,7 +34,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 	page.on("console", (m) => {
 		if (m.type() === "error") fault(`console error: ${m.text()}`);
 	});
-	await page.goto(`${base}?float=1&daylen=30&hour=9.6`, { waitUntil: "load", timeout: 120000 });
+	await page.goto(`${base}?pots=1&float=1&daylen=30&hour=9.6`, { waitUntil: "load", timeout: 120000 });
 	await page.waitForFunction(() => window.__villa && window.__villa.creatures, null, { timeout: 120000 });
 	await wait(4000);
 
@@ -117,24 +117,23 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 	const soundPlayed = await page.evaluate(() => { const v = window.__villa; return { armed: typeof v.sound.play === "function", trickle: v.sound.play("trickle", { x: 0, y: 1, z: 0 }, 2.2) }; });
 	say(`watering sound: the ear is ${soundPlayed.armed ? "there" : "MISSING"} and the trickle ${soundPlayed.trickle ? "plays" : "did not play"}`);
 	if (!soundPlayed.trickle) fault("the recorded trickle does not play when a pot is watered");
-	await page.keyboard.press("KeyG");
+	await page.keyboard.press("KeyE");
 	await wait(500);
 	const picked = await page.evaluate(() => {
 		const p = window.__villa.planting.pots[1];
 		return { growth: +p.growth.toFixed(2), flower: p.flower.isEnabled(), inDish: p.pickedFlowers.length };
 	});
-	say(`pot loop: planted ${grown.planted}, grown to ${grown.growth} in flower=${grown.flower}; after G it is ${picked.growth} with flower=${picked.flower}, and the dish holds ${picked.inDish}`);
+	say(`pot loop: planted ${grown.planted}, grown to ${grown.growth} in flower=${grown.flower}; after E it is ${picked.growth} with flower=${picked.flower}, and the dish holds ${picked.inDish}`);
 	if (!grown.planted) fault("P did not put a seedling in the pot beside the visitor");
 	// A little under the line the wait uses, so the check cannot fail on the frame it stopped at: the wait returns the moment
 	// growth passes 0.9, and 0.8999 read a frame later would have named a fault that does not exist.
 	if (grown.growth < 0.85) fault(`the watered plant only grew to ${grown.growth}`);
 	if (!grown.flower) fault("a grown plant has no flower");
-	if (picked.growth > 0.6) fault(`G did not pick the flower: the plant is still at ${picked.growth}`);
+	if (picked.growth > 0.6) fault(`E did not pick the flower: the plant is still at ${picked.growth}`);
 	if (picked.flower) fault("the flower is still on after picking it");
 	if (picked.inDish !== 1) fault(`the picked flower did not go into the dish: it holds ${picked.inDish}`);
 
-	// Feeding the koi (`K`). This is the one key on the hint line whose whole point is being somewhere, so it is weighed
-	// here rather than by `tools/keys.js`, which presses the keys that work from anywhere.
+	// E feeds the koi within reach of the pond.
 	const byPond = await page.evaluate(() => {
 		const v = window.__villa;
 		const p = v.pond.plan;
@@ -142,14 +141,14 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 		return { fish: v.koi.koi.length };
 	});
 	await wait(900);
-	await page.keyboard.press("KeyK");
+	await page.keyboard.press("KeyE");
 	await wait(1200);
 	const thrown = await page.evaluate(() => {
 		const f = window.__villa.koi.food;
 		return { left: +f.left.toFixed(1), at: f.at ? { x: +f.at.x.toFixed(2), z: +f.at.z.toFixed(2) } : null };
 	});
 	if (!thrown.at || thrown.left <= 0) {
-		fault(`K at the pond threw nothing: ${thrown.left} seconds of food at ${JSON.stringify(thrown.at)}`);
+		fault(`E at the pond threw nothing: ${thrown.left} seconds of food at ${JSON.stringify(thrown.at)}`);
 	} else {
 		// Once the first pellets are eaten the closest fish can already be
 		// leaving. Check actual bites as well as the school responding.

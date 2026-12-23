@@ -143,7 +143,7 @@ function standUp(query) {
 // Every question below is written against what the page actually holds, which was read off the live scene rather
 // than guessed: `window.__villa` carries `day` (with `hour`), `rain` (with `state` and `wetness`), `occlusion`
 // (with `enabled`), `planting.pots`, `fruit.bunches`, `pool.meshes`, and one object each for the duck, the shark,
-// the stream, the gun, the launcher, the visitor and the museum — which is `null` when its switch has taken the
+// the stream, the AUG, the visitor and the museum — which is `null` when its switch has taken the
 // thing out. The Museum is the one exception and why is written beside it.
 //
 // These are functions, not strings. A string handed to page.evaluate is evaluated as an expression, so a string
@@ -172,7 +172,6 @@ const MARKS = [
 	{ name: "duck", query: "duck=0", ask: () => (window.__villa.duck === null ? "absent" : "built"), why: "the toy duck is out" },
 	{ name: "shark", query: "shark=0", ask: () => (window.__villa.shark === null ? "absent" : "built"), why: "the shark is out" },
 	{ name: "gun", query: "gun=0", ask: () => (window.__villa.gun === null ? "absent" : "built"), why: "the gun is out" },
-	{ name: "rocket", query: "rocket=0", ask: () => (window.__villa.launcher === null ? "absent" : "built"), why: "the launcher is out" },
 	{ name: "monk", query: "monk=0", ask: () => (window.__villa.visitor === null ? "absent" : "built"), why: "the dawn visitor is out" },
 	{ name: "stream", query: "stream=0", ask: () => (window.__villa.stream === null ? "absent" : window.__villa.stream.meshes.length), why: "the watercourse is out" },
 	{ name: "slots", query: "slots=6", ask: () => window.__villa.mats.soil.maxSimultaneousLights, why: "how many lights one surface is told about" },

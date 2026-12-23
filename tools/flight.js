@@ -128,13 +128,13 @@ const landed = await here();
 check("and you come down onto it", Math.abs(landed.y - (landed.floor + 1.6)) < 0.15, `y ${offGround.y} -> ${landed.y}, floor ${landed.floor}`);
 check("and the plate says so", landed.note === start.note, `"${landed.note}"`);
 
-// 6. R lands you wherever you were.
+// 6. R should have no effect during flight.
 await toggleFlight();
 await page.evaluate(() => void (window.__villa.camera.position.y = 20));
 await page.keyboard.press("KeyR");
 await wait(1500);
-const reset = await here();
-check("R puts you back on your feet", !reset.flying && reset.z > 9 && Math.abs(reset.y - (reset.floor + 1.6)) < 0.15, `y ${reset.y}, z ${reset.z}`);
+const afterR = await here();
+check("R leaves the visitor in flight", afterR.flying && Math.abs(afterR.y - 20) < 0.15, String(afterR.y));
 
 console.log(failures ? `${failures} of ${total} did not pass` : `all ${total} passed`);
 await browser.close();

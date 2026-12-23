@@ -34,7 +34,6 @@ import { inletBoundary } from "./carp-swim.js";
 import { buildKoi } from "./koi.js";
 import { buildShark } from "./shark.js";
 import { buildWeapon } from "./weapon.js";
-import { buildRocket } from "./rocket.js";
 import { buildFlashlight } from "./flashlight.js";
 import { buildMuseum, ARRIVAL } from "./museum.js";
 import { installWaterAlpha } from "./water.js";
@@ -62,7 +61,7 @@ const {
 const SUN_AZIMUTH = 160;
 const SUN_ELEVATION = 24;
 
-// Where the visitor stands when they arrive, and where R puts them back. Chosen by counting
+// Where the visitor stands when they arrive. Chosen by counting
 // what fills the frame: from here the pool holds a tenth of the picture, the villa's front
 // stands above it, and there is still sky at the top. The height is only a starting guess: the
 // ground under the point sets the visitor's feet as soon as the Villa is built.
@@ -195,7 +194,6 @@ async function boot() {
 	//                               ear, so `?sound=0` takes them too; this dial is for weighing a wall with no
 	//                               gecko on it
 	//   ?gun=0                      leave the gun out of the build (see src/weapon.js)
-	//   ?rocket=0                   leave the launcher out, and keep the house standing (see src/rocket.js)
 	//   ?flash=0                    leave the flashlight out of the build, key and beam both (see src/flashlight.js)
 	//   ?bloomThreshold=1.6 ?bloomWeight=0.14   where a light starts to bloom past its own brightness, and how far
 	//                               it blooms: the halo on a lamp. 0 on the weight takes the halo off, which is how
@@ -498,10 +496,6 @@ async function boot() {
 	const distanceParts = buildDistance(scene, mats, { rounded: isNewAir, env: dial("ridgeenv", 1), slope: dial("ridgeslope", 1) });
 	await advance(47, "Raising the villa");
 	const villaParts = buildVilla(scene, mats, shadows);
-	window.addEventListener("keydown", event => {
-		if (event.code !== "KeyE" || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
-		for (const door of scene.slidingDoors) door.toggle(camera.position);
-	});
 	// A dial for the lamps inside the house, so a room can be weighed in a picture and not guessed at.
 	// All the fittings retain their relative brightness.
 	if (switches.has("room")) {
@@ -597,7 +591,6 @@ async function boot() {
 	// because the walking ground above is read off the scene once, and anything solid made after this line is invisible to
 	// it — a blocker built with the pots themselves would have changed nothing at all.
 	const wantPots = dial("pots", 0) > 0;
-	if (wantPots) document.getElementById("plantHelp").hidden = false;
 	if (wantPots) {
 		for (const [i, at] of POTS.entries()) {
 			blocker(scene, `plantPotBlock${i}`, { x: 0.38, y: 0.9, z: 0.38, px: at.x, pz: at.z, py: 0.14 });
@@ -608,9 +601,8 @@ async function boot() {
 
 	// ---- the fold -------------------------------------------------------------
 	//
-	// Everything standing still is folded into as few meshes as its material and its place allow. The villa
-	// and the pool are left out on purpose: the rocket launcher takes the house apart a mesh at a time, and
-	// the basin's own rings grow. The Museum is folded by its own file when it is raised. `src/merge.js` says
+	// The house has its own render batches and the pool has moving rings.
+	// The Museum is folded when it is raised. The notes in src/merge.js explain
 	// what is folded and why; `?fold=0` leaves the whole garden as it was built, which is how the fold was
 	// weighed against the mesh-per-leaf build. The fold happens AFTER `makeGround` because the walk is read
 	// off the meshes' boxes, and it must not see the folded ones: a folded lawn strip is one box the size of
@@ -1005,7 +997,7 @@ async function boot() {
 		// sounds around the lake", "high-pitched", and then the word that settles it about the croak they chose
 		// themselves: "that sound is holy". The frogs in this garden are the ones in `sounds/frogs-night.mp3`,
 		// called animal by animal from the stones, exactly as they were in v0.98.3, and nothing else talks at the
-		// water. The trickling stream keeps its own small bed, and `M` takes both.
+		// water. The trickling stream keeps its own small bed.
 		// The old cricket loop sounded like running water. Keep the new calls separate and optional.
 	};
 	if (sound) {
@@ -1013,23 +1005,11 @@ async function boot() {
 			if (!sound.ready) sound.arm(how);
 			startBeds();
 		};
-		const keyHeld = new Set();
 		window.addEventListener("pointerdown", () => arm("click"), { passive: true });
-		window.addEventListener("keydown", (event) => {
-			if (event.code === "KeyM") {
-				// One tap, one change of mind, the same rule the flying key follows: a held M would flick the
-				// garden in and out of silence forty times a second.
-				if (!keyHeld.has("KeyM")) {
-					arm("key");
-					sound.toggle();
-				}
-				keyHeld.add("KeyM");
-				return;
-			}
-			arm("key");
+		// Unbound keys should leave a silent page silent.
+		window.addEventListener("keydown", event => {
+			if (/^(Arrow(Up|Down|Left|Right)|Shift(Left|Right)|Space|Digit1|Key[ABCDEFHJLPQSW])$/.test(event.code)) arm("key");
 		});
-		window.addEventListener("keyup", (event) => keyHeld.delete("KeyM"));
-		window.addEventListener("blur", () => keyHeld.clear());
 	}
 	// The butterflies and the cockroach, last of all, so they are not in the pool's mirror: a five
 	// centimetre dot baked into a 256-pixel cube of the garden is nothing to see and a thing that ought
@@ -1081,21 +1061,6 @@ async function boot() {
 			preview: dial("skate", 0) > 0,
 			visitor: () => camera.position,
 		});
-	}
-	// Feeding the koi: stand at the pond and tap `K`, and a handful of crumbs lands on the water at the nearest
-	// point of it, four metres and a half being as far as a person can reasonably throw. The fish come to it.
-	// One tap, one throw: a held key would empty the tin in a second.
-	if (koi) {
-		const feedHeld = new Set();
-		window.addEventListener("keydown", (event) => {
-			if (event.code !== "KeyK" || event.repeat || feedHeld.has("KeyK")) return;
-			feedHeld.add("KeyK");
-			const plan = pond.plan;
-			const x = Math.min(plan.x1 - 0.6, Math.max(plan.x0 + 0.6, camera.position.x));
-			const z = Math.min(plan.z1 - 0.6, Math.max(plan.z0 + 0.6, camera.position.z));
-			if (Math.hypot(camera.position.x - x, camera.position.z - z) < 4.5) koi.feed({ x, z });
-		});
-		window.addEventListener("keyup", (event) => feedHeld.delete(event.code));
 	}
 	// The shark in the pool (`src/shark.js`), and the blood it leaves (`src/blood.js`). Built with the other
 	// living things and after the pool's mirror, so neither the animal nor a red cloud is baked into the
@@ -1159,31 +1124,15 @@ async function boot() {
 	let raven = null;
 	const birdBuilder = switches.get("raven") === "fable" ? buildRavenFable : undefined;
 	if (dial("raven", 1) > 0) raven = buildRaven(scene, mats, { ground, sound, birdBuilder });
-	// The gun (`src/weapon.js`). It is not on the plate and it is not offered: the Villa is a garden, and the
-	// first thing a visitor meets ought to be the garden. It is asked for by typing `g u n`, and the same three
-	// letters put it away. `?gun=0` leaves it out of the build for anyone photographing the place without it.
+	// Start with the AUG holstered. Capture tools can omit it with ?gun=0.
 	const weaponStart = scene.meshes.length;
 	let gun = null;
-	let launcher = null;
 	if (dial("gun", 1) > 0) {
-		// The rocket launcher (`src/rocket.js`) is built with the gun and lives inside it: `5` while the gun is
-		// in your hands swaps the gun for the tube. One switch covers both, because a visitor who has no gun has
-		// no use for a launcher either.
-		launcher = dial("rocket", 1) > 0 ? buildRocket(scene, mats, { camera, sound, ground, villa: villaParts }) : null;
 		gun = buildWeapon(scene, mats, {
-			camera, pool, shark, sound, launcher,
+			camera, pool, shark, sound,
 			night: () => day.night,
 			defeated: () => guardian.state === "defeated",
 		});
-		// `R` already brings the visitor back to where they started. It also puts the house back: the Villa is the
-		// work, and a visitor who can take the house apart and not put it back has lost the thing they came to
-		// walk in. The listener is a second one and not a line inside the walk's own, because the walk does not
-		// know that a launcher exists.
-		if (launcher) {
-			window.addEventListener("keydown", (event) => {
-				if (event.code === "KeyR") launcher.restore();
-			});
-		}
 	}
 	// The visitor can carry these and their effects into the gallery.
 	const carried = new Set(scene.meshes.slice(weaponStart));
@@ -1207,20 +1156,9 @@ async function boot() {
 		await advance(74, "Opening the gallery");
 		museum = buildMuseum(scene, mats, { camera, walk, sound, birdBuilder });
 		if (switches.has("down")) museum.toggle();
-		const keyHeld2 = new Set();
-		window.addEventListener("keydown", (event) => {
-			if (event.code === "KeyB") {
-				// One tap, one journey: a held B would send a visitor up and down forty times a second.
-				if (!keyHeld2.has("KeyB")) museum.toggle();
-				keyHeld2.add("KeyB");
-				return;
-			}
-			// `R` means back to the start, and the start is upstairs: the walk has already put the camera back
-			// by the time this listener runs, so all that is left is to stop lending the visitor its own floor.
-			if (event.code === "KeyR" && museum && museum.inside()) museum.leave({ restore: false });
+		window.addEventListener("keydown", event => {
+			if (event.code === "KeyB" && !event.repeat) museum.toggle();
 		});
-		window.addEventListener("keyup", (event) => keyHeld2.delete("KeyB"));
-		window.addEventListener("blur", () => keyHeld2.clear());
 	}
 
 	// A garden bollard may not spend one of a surface's eight light chairs on a surface it cannot reach.
@@ -1437,7 +1375,7 @@ async function boot() {
 	const wantFruit = dial("fruit", 1) > 0;
 	const planting = wantPots ? buildPlanting(scene, mats, { ground, daySeconds: still ? 0 : dial("daylen", 360), shadows }) : null;
 
-	// Bananas on the garden's own plants: they ripen in villa hours, drop, and are picked up with `G`.
+	// Bananas on the garden's own plants: they ripen in villa hours, drop, and can be picked up.
 	const fruit = wantFruit ? buildFruit(scene, mats, { ground, daySeconds: still ? 0 : dial("daylen", 360), shadows }) : null;
 
 	// The dawn visitor: a monk on his alms round up the south path, out before breakfast and gone by it.
@@ -1451,22 +1389,26 @@ async function boot() {
 		mesh.castShadow = true; // the flag as well as the list: a rebuild from the flags would otherwise drop him
 		shadows.addShadowCaster(mesh);
 	}
-	{
-		const held = new Set();
-		window.addEventListener("keydown", (event) => {
-			if (event.code !== "KeyG" || event.repeat || held.has("KeyG")) return;
-			held.add("KeyG");
-			// One key for picking things up: a banana lying on the grass if there is one to hand, and otherwise the flower
-			// off a pot that has come into bloom.
-			const tookFruit = fruit ? fruit.pick(camera.position.x, camera.position.z) : null;
-			if (!tookFruit && planting) {
-				const pot = planting.nearest(camera.position.x, camera.position.z);
-				if (pot) planting.harvest(pot);
-			}
-		});
-		window.addEventListener("keyup", (event) => held.delete(event.code));
-		window.addEventListener("blur", () => held.clear());
+	// Use one nearby object per press. Pickups take priority over the
+	// larger areas where the player can open a door or feed the fish.
+	function useNearby() {
+		if (museum?.inside() || guardian.state === "defeated") return;
+		const { x, y, z } = camera.position;
+		if (y < 0 || y > 3.4) return;
+		if (fruit?.pick(x, z)) return;
+		if (planting?.harvest(planting.nearest(x, z))) return;
+		if (scene.slidingDoors.some(door => door.toggle(camera.position))) return;
+		if (!koi) return;
+		const plan = pond.plan;
+		const px = Math.min(plan.x1 - 0.6, Math.max(plan.x0 + 0.6, x));
+		const pz = Math.min(plan.z1 - 0.6, Math.max(plan.z0 + 0.6, z));
+		if (Math.hypot(x - px, z - pz) < 4.5) koi.feed({ x: px, z: pz });
 	}
+	window.addEventListener("keydown", event => {
+		if (event.code !== "KeyE" || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+		if (event.target?.closest?.("input, select, textarea, [contenteditable]")) return;
+		useNearby();
+	});
 	{
 		const held = new Set();
 		window.addEventListener("keydown", (event) => {
@@ -1593,7 +1535,7 @@ async function boot() {
 	// Keep the original geometry for picking and damage. The draw and light
 	// caches use the WebGL 2 binding rules of the vendored Babylon version.
 	if (dial("batch", dial("fold", 1)) > 0 && Engine.Version === "9.30.0" && engine.webGLVersion === 2) {
-		occlusion.batches = makeRenderBatches({ scene, villaParts, shadows, pool, pond, poolCube, launcher, camera });
+		occlusion.batches = makeRenderBatches({ scene, villaParts, shadows, pool, pond, poolCube, camera });
 		tuneDraws(scene, camera, shadows);
 		tuneLighting(scene, camera, shadows);
 		cullGarden(scene, camera, creatures, koi, geckos);
@@ -1712,7 +1654,6 @@ async function boot() {
 		// that photographs a spurt on the water does it in a still picture, and a mark that only appears when
 		// the day happens to be running would be a mark nobody could aim at.
 		if (gun) gun.animate(delta);
-		if (launcher) launcher.animate(time, delta);
 		if (flashlight) flashlight.step(delta * 1000);
 		// The Museum is wound whether or not anybody is standing in it: its animals are alive down there and
 		// a visitor arriving by key should find the shark mid-cruise and not frozen at the door.
@@ -1750,7 +1691,7 @@ async function boot() {
 				}
 			}
 		}
-		const under = Math.max(launcher ? launcher.shade : 0, rain ? rain.shade : 0);
+		const under = rain ? rain.shade : 0;
 		if (under > 0) {
 			const wrote = day.state.lamps;
 			light.intensity = wrote.sun * (1 - 0.62 * under);
@@ -1791,7 +1732,7 @@ async function boot() {
 	// A tool that asks `ground` about a place in the Museum is asking the wrong ground and gets an answer about
 	// the lawn six metres above — which is how a check of this file came to be written against the wrong floor.
 	//
-	window.__villa = { guardian, engine, scene, camera, mats, planting, fruit, visitor, sun, sunLight: light, hemi, bounce, ground, footing, walk, pipeline, tone, occlusion, air, rain, creatures, koi, shark, pond, pool, stream, duck, fireflies, day, sound, geckos, raven, gun, launcher, flashlight, museum, clouds };
+	window.__villa = { guardian, engine, scene, camera, mats, planting, fruit, visitor, sun, sunLight: light, hemi, bounce, ground, footing, walk, pipeline, tone, occlusion, air, rain, creatures, koi, shark, pond, pool, stream, duck, fireflies, day, sound, geckos, raven, gun, flashlight, museum, clouds };
 	guardianPlayer({ guardian, engine, scene, camera, walk, museum, switches, sound });
 	// The vignette is exposed for the movement and combat checks.
 	window.__villa.bite = {
@@ -2039,7 +1980,6 @@ function setupWalking(ground, { wantLock, hourOf, splash }) {
 			crouched = !crouched;
 		}
 		down.add(event.code);
-		if (event.code === "KeyR") reset();
 	});
 	window.addEventListener("keyup", (event) => down.delete(event.code));
 	window.addEventListener("blur", () => {

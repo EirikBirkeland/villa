@@ -35,34 +35,6 @@ body {
 	pointer-events: none;
 }
 
-#hint {
-	position: fixed;
-	bottom: calc(env(safe-area-inset-bottom) + 40px);
-	left: 20px;
-	display: flex;
-	flex-wrap: wrap;
-	gap: 4px 18px;
-	max-width: 62vw;
-	font-size: 12.5px;
-	letter-spacing: 0.02em;
-	/* It is a reminder and not a manual, so it stays quieter than the name above it — but at 0.62 the letters
-	   were being washed out by the paving behind them (1.4:1 at noon over the pool, and a dark panel behind
-	   them only got them to 2.8:1 while they were still 38% see-through). Full strength on a dark ground is
-	   both quieter and plainer to read than faded ink over a bright thing. */
-	background: rgba(16, 10, 5, 0.64);
-	padding: 5px 11px;
-	border-radius: 3px;
-	opacity: 1;
-	color: #ddd4c2;
-	pointer-events: none;
-	text-shadow: 0 1px 6px rgba(20, 10, 4, 0.8);
-}
-
-#hint b {
-	font-weight: 700;
-	letter-spacing: 0.08em;
-}
-
 #oops {
 	position: fixed;
 	top: 0;
@@ -71,22 +43,6 @@ body {
 	padding: 14px 20px;
 	background: rgba(96, 22, 14, 0.92);
 	font-size: 14px;
-}
-
-/* On a short window the list of keys is a third of the picture, and the garden is the thing being looked at. So the help
-   shrinks with the window: it is a reminder, not a manual. Measured at 640 by 360 it stood 178 px tall of 360 before this
-   and 126 after, and at 1280 by 720 nothing changes at all.
-
-   It used to also fade to 0.55 here. That is what actually made it unreadable: faded pale ink over bright paving came
-   out at 1.4:1 at noon, and it was 0.55 on any window 560 px tall or shorter, which is most laptops. Being quiet is
-   the colour's job now that the words stand on a dark ground; the type stays full strength. */
-@media (max-height: 560px) {
-	#hint {
-		font-size: 11px;
-		line-height: 1.3;
-		gap: 2px 14px;
-		bottom: calc(env(safe-area-inset-bottom) + 36px);
-	}
 }
 
 #arrival {
@@ -122,10 +78,8 @@ body {
 	#arrival [role="progressbar"] span { transition: transform .18s ease-out; }
 }
 
-/* The credits and controls are for arrival. Keep the bottom clear once
-   the visitor starts walking, even after a return to the starting point. */
-#hint, #build { transition: opacity .35s ease, visibility .35s; }
-:is(.walking, .summoning) :is(#hint, #build) { opacity: 0; visibility: hidden; }
+#build { transition: opacity .35s ease, visibility .35s; }
+:is(.walking, .summoning) #build { opacity: 0; visibility: hidden; }
 
 #guardian-intro {
 	position: fixed;
@@ -156,7 +110,7 @@ body {
 	.choosing #guardian-intro { right: 0; bottom: 52%; font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) {
-	#hint, #build { transition: none; }
+	#build { transition: none; }
 }
 
 #spring-defeat {
@@ -194,7 +148,6 @@ body {
 }
 #spring-defeat button:hover { background: #46281e; }
 #spring-defeat button:focus-visible { outline: 1px solid #e4ba84; outline-offset: 4px; }
-#spring-defeat kbd { margin-right: .55em; border: 1px solid #cda56d; padding: .1em .35em; }
 
 #aug-sight {
 	position: fixed;

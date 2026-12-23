@@ -3,7 +3,7 @@ import { riverRock } from "./river-rock.js";
 // Each one is a physically based material built from a painted canvas pattern, so no surface
 // in the Villa is a single flat colour.
 
-import { texture, citrusLeafCanvas, bumpCanvas, blueCheeseCanvas, grassCanvas, paverCanvas, poolTileCanvas, plasterCanvas, teakCanvas, roofTileCanvas, palmBarkCanvas, palmBladeCanvas, bananaBladeCanvas, stalkCanvas, bushCanvas, bushEdgeCanvas, bushClusterCanvas, tuftAtlasCanvas, clothCanvas, cushionCanvas, copingCanvas, poolWaterCanvas, causticsCanvas, rippleCanvas, hedgeCanvas, canopyClusterCanvas, canopyAtlas, farCanopyCanvas, farRidgeCanvas, greyNoiseCanvas, bumpFromCanvas, timberCanvas, terracottaCanvas, rockCanvas, soilCanvas, gravelCanvas, rugCanvas, butterflyWingCanvas, cockroachCanvas, lilyPadCanvas, lotusPetalCanvas, rippleRingCanvas, bloodCanvas, royalCoinCanvas, puffCanvas, flashCanvas, smokeCanvas, ringCanvas, streakCanvas } from "./textures.js";
+import { texture, citrusLeafCanvas, bumpCanvas, blueCheeseCanvas, grassCanvas, paverCanvas, poolTileCanvas, plasterCanvas, teakCanvas, roofTileCanvas, palmBarkCanvas, palmBladeCanvas, bananaBladeCanvas, stalkCanvas, bushCanvas, bushEdgeCanvas, bushClusterCanvas, tuftAtlasCanvas, clothCanvas, cushionCanvas, copingCanvas, poolWaterCanvas, causticsCanvas, rippleCanvas, hedgeCanvas, canopyClusterCanvas, canopyAtlas, farCanopyCanvas, farRidgeCanvas, greyNoiseCanvas, bumpFromCanvas, timberCanvas, terracottaCanvas, rockCanvas, soilCanvas, gravelCanvas, rugCanvas, butterflyWingCanvas, cockroachCanvas, lilyPadCanvas, lotusPetalCanvas, rippleRingCanvas, bloodCanvas, royalCoinCanvas, puffCanvas, flashCanvas, streakCanvas } from "./textures.js";
 import { reefSkin } from "./reef-skin.js";
 import { firedClay } from "./ginger-jar.js";
 import { frogMaterials } from "./frog-skin.js";
@@ -1972,18 +1972,6 @@ export function* materialStages(scene) {
 	mats.fireflyHalo.specularIntensity = 0;
 	mats.fireflyHalo.emissiveColor = new Color3(0, 0, 0);
 
-	// The gun the visitor may ask for (`src/weapon.js`). Blued steel and black polymer, and nothing painted on
-	// either: at forty centimetres from the eye a gun is a silhouette with a few hard highlights on it, and the
-	// only thing that makes those highlights read as metal is a low roughness and a high metalness — a grey
-	// plastic gun with a painted stripe on it is a toy, and a toy in a garden full of animals is a sticker.
-	mats.weaponSteel = pbr(scene, "weaponSteel", { roughness: 0.36, metalness: 0.85, environmentalIntensity: 1.2 });
-	mats.weaponSteel.albedoColor = paint([58, 60, 66]);
-	mats.weaponSteel.specularIntensity = 1;
-	// The grip, the stock and the forend: black polymer, which takes almost no shine and has a little of its
-	// own warmth in it. Pure black here would be a hole in the picture, so it is soot with brown in it.
-	mats.weaponGrip = pbr(scene, "weaponGrip", { roughness: 0.62, environmentalIntensity: 0.5 });
-	mats.weaponGrip.albedoColor = paint([66, 57, 48]);
-	mats.weaponGrip.specularIntensity = 0.45;
 	// The muzzle flash: a self-lit star at the end of the barrel, ADDED to what is behind it rather than
 	// blended over it, because a flash is light and not paint. Its emissive sits above the bloom's threshold
 	// (1.6 — see src/main.js) on purpose, so the one bright thing the visitor makes in this garden glows the
@@ -2013,58 +2001,6 @@ export function* materialStages(scene) {
 		mat.disableDepthWrite = true;
 		mats[name] = mat;
 	}
-	// The rocket and what it leaves behind (`src/rocket.js`).
-	//
-	// Smoke is painted, not simulated: a column of a few dozen billboards, each one a lumpy puff on a card that
-	// turns to face the sight. It is self-lit because a cloud of hot dust a second after a blast is still glowing
-	// on the inside, and it is blended rather than added because smoke hides things — an added cloud in front of
-	// a house is a ghost, and a blended one is a wall.
-	mats.smoke = pbr(scene, "smoke", { roughness: 1, environmentalIntensity: 0 });
-	mats.smoke.disableLighting = true;
-	mats.smoke.emissiveColor = new Color3(0.34, 0.3, 0.26);
-	mats.smoke.opacityTexture = texture(scene, smokeCanvas(256, { seed: 77 }), { name: "smoke puff", scale: 1 });
-	mats.smoke.transparencyMode = 2; // blend
-	mats.smoke.backFaceCulling = false;
-	mats.smoke.disableDepthWrite = true;
-	// The same puff, in the colour it has at the top of the column. A cloud of hot dust is warm and dark at its
-	// root and pale and cool where it has thinned out and can see the sky again — and since every card in the
-	// column wears one of these two, and the card changes from one to the other as it passes thirteen metres,
-	// the head of a mushroom comes out paler than its stem without a single card being moved twice.
-	mats.smokeCap = pbr(scene, "smokeCap", { roughness: 1, environmentalIntensity: 0 });
-	mats.smokeCap.disableLighting = true;
-	mats.smokeCap.emissiveColor = new Color3(0.62, 0.63, 0.66);
-	mats.smokeCap.opacityTexture = texture(scene, smokeCanvas(256, { seed: 903, lobes: 21 }), { name: "smoke head", scale: 1 });
-	mats.smokeCap.transparencyMode = 2; // blend
-	mats.smokeCap.backFaceCulling = false;
-	mats.smokeCap.disableDepthWrite = true;
-	// The heart of the blast, which is added rather than blended because it is fire and not dust, and whose
-	// emissive sits above the bloom's threshold so the one explosion in this garden glows like the lamps do.
-	mats.blastFire = pbr(scene, "blastFire", { roughness: 1, environmentalIntensity: 0 });
-	mats.blastFire.disableLighting = true;
-	mats.blastFire.emissiveColor = new Color3(2.6, 1.35, 0.42);
-	mats.blastFire.opacityTexture = texture(scene, smokeCanvas(256, { seed: 191, lobes: 13, rings: 2 }), { name: "blast fire", scale: 1 });
-	mats.blastFire.transparencyMode = 3; // add
-	mats.blastFire.backFaceCulling = false;
-	mats.blastFire.disableDepthWrite = true;
-	// The ring that runs out along the ground. Additive, because it is dust catching the light from the fire
-	// rather than a thing in itself, and it must be able to pass over a wall without leaving a mark on it.
-	mats.shockRing = pbr(scene, "shockRing", { roughness: 1, environmentalIntensity: 0 });
-	mats.shockRing.disableLighting = true;
-	mats.shockRing.emissiveColor = new Color3(1.15, 1.0, 0.78);
-	mats.shockRing.opacityTexture = texture(scene, ringCanvas(256, { thickness: 0.2, softness: 0.7 }), { name: "shock ring", scale: 1 });
-	mats.shockRing.transparencyMode = 3; // add
-	mats.shockRing.backFaceCulling = false;
-	mats.shockRing.disableDepthWrite = true;
-	// The scar left on the lawn. This one IS lit, because a scorch is the absence of light rather than a
-	// presence: it has to go dark at night along with everything else around it, or the garden has a black
-	// sticker on it until the visitor presses R.
-	mats.scorch = pbr(scene, "scorch", { roughness: 1, environmentalIntensity: 0.2 });
-	mats.scorch.albedoColor = paint([34, 26, 20]);
-	mats.scorch.opacityTexture = texture(scene, smokeCanvas(256, { seed: 313, lobes: 12, rings: 2 }), { name: "scorch", scale: 1 });
-	mats.scorch.transparencyMode = 2; // blend
-	mats.scorch.backFaceCulling = false;
-	mats.scorch.disableDepthWrite = true;
-	mats.scorch.specularIntensity = 0.1;
 
 	// ---- the museum ---------------------------------------------------------
 	//

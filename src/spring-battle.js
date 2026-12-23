@@ -2,6 +2,7 @@ import { hatchlings } from "./spring-hatchlings.js";
 import { springMagic } from "./spring-magic.js";
 
 const { Vector3 } = BABYLON;
+const BUBBLE_SPEED = 12; // metres per second
 const clamp = (x) => Math.max(0, Math.min(1, x));
 function ease(x) {
 	const u = clamp(x);
@@ -150,7 +151,7 @@ export function scorpionBattle(scene, camera, sound, pool, centre, visitor) {
 				return;
 			}
 			orb.state = "flying";
-			const flight = Math.max(0.375, Vector3.Distance(target, pos) / 6);
+			const flight = Math.max(2.25, Vector3.Distance(target, pos)) / BUBBLE_SPEED;
 			velocity
 				.copyFrom(target)
 				.subtractInPlace(pos)

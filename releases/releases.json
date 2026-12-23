@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.222.1",
+    "build": "0313",
+    "date": "2026-12-23",
+    "released": "2026-12-23T01:43:59.911Z",
+    "summary": "Press 1 for the Steyr AUG and E to interact. The Guardian fires faster bubbles."
+  },
+  {
     "version": "0.222.0",
     "build": "0312",
     "date": "2026-12-23",

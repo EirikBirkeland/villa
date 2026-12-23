@@ -31,7 +31,7 @@ page.on("console", (m) => {
 	if (m.type() === "error") faults.push(`console error: ${m.text()}`);
 });
 
-await page.goto("http://localhost:8090/villa/index.html?float=1&daylen=20&hour=9", { waitUntil: "load", timeout: 120000 });
+await page.goto("http://localhost:8090/villa/index.html?pots=1&float=1&daylen=20&hour=9", { waitUntil: "load", timeout: 120000 });
 await page.waitForFunction(() => window.__villa && window.__villa.creatures, null, { timeout: 120000 });
 
 /** Hold the clock at an hour for a while, so a step that needs a particular light is not a race. */
@@ -72,7 +72,7 @@ const grown = await page.evaluate(() => {
 check(pot.reachable && grown.growth > 0.85 && grown.flower, `a pot at ${pot.at.join(", ")} planted, watered and grown to ${grown.growth} in flower=${grown.flower}`);
 
 // ...and the flower goes in the dish.
-await page.keyboard.press("KeyG");
+await page.keyboard.press("KeyE");
 await page.waitForTimeout(400);
 const picked = await page.evaluate(() => window.__villa.planting.pots[1].pickedFlowers.length);
 check(picked === 1, `the picked flower is in the dish (${picked})`);
@@ -91,7 +91,7 @@ await page.evaluate(() => {
 	const fallen = b.bananas.find((x) => x.state === "fallen") || b.bananas[0];
 	v.camera.position.set(fallen.mesh.position.x, 1.6, fallen.mesh.position.z + 0.4);
 });
-await page.keyboard.press("KeyG");
+await page.keyboard.press("KeyE");
 await page.waitForTimeout(500);
 const after = await page.evaluate(() => window.__villa.fruit.count());
 check(before.fallen > 0 && after.inBaskets > before.inBaskets, `bananas fell (${before.fallen}) and one went into a basket (${before.inBaskets} then ${after.inBaskets})`);

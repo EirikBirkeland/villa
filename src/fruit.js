@@ -9,7 +9,7 @@ import { buildBasket, buildBanana, layInBasket } from "./basket.js";
 // few of them.
 //
 // Time is the Villa's, as it is for the planting pots: a bunch takes FRUIT_RIPENS villa hours to go from green to
-// yellow, then its bananas drop to the grass one by one. `G` picks up the nearest fallen one within reach. A picked
+// yellow, then its bananas drop to the grass one by one. `E` picks up the nearest fallen one within reach. A picked
 // bunch is gone; the plant is not given another, because a banana plant fruits once and then dies in the ground.
 
 const { MeshBuilder, PBRMaterial, Color3, TransformNode, Vector3, Ray } = BABYLON;

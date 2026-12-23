@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.222.1 — 2026-12-23
+
+Press 1 to draw or holster the Steyr AUG, the only weapon. Press E to use a door, collect fruit or flowers, or feed the koi. The startup help panel is gone. G, K, M, R and 5 have no action.
+
+The Spring Guardian's bubbles now travel twice as fast.
+
 ## 0.222.0 — 2026-12-23
 
 Press Space to jump and L to fly or land. Hits redden the edges of the screen without shaking your view.
