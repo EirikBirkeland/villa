@@ -427,8 +427,10 @@ export function hatchlings(scene, pool, visitor, sound) {
 		previous = null;
 	}
 	function step(t, dt, feet) {
-		const dx = previous ? feet.x - previous.x : 0,
-			dz = previous ? feet.z - previous.z : 0;
+		// A flying visitor can watch the chase without crushing anything.
+		const target = feet ?? scene.activeCamera.position;
+		const dx = previous && feet ? feet.x - previous.x : 0,
+			dz = previous && feet ? feet.z - previous.z : 0;
 		const stride = dx * dx + dz * dz;
 		for (const young of brood) {
 			const { mesh, index } = young,
@@ -453,8 +455,8 @@ export function hatchlings(scene, pool, visitor, sound) {
 				if (fade > 0.57) mesh.setEnabled(false);
 				continue;
 			}
-			const x = feet.x - p.x,
-				z = feet.z - p.z,
+			const x = target.x - p.x,
+				z = target.z - p.z,
 				d = Math.hypot(x, z);
 			// Sweep the foot along the whole step so even a sprint can crush it.
 			if (previous && stride > 0.000001 && age > 0.5) {

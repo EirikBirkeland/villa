@@ -179,6 +179,29 @@ try {
 		advance(18.25);
 		check(guardian.state === "defeated", "Pincer missed a stationary target");
 		document.querySelector("#spring-defeat button").click();
+
+		// Retreat into the garden with one shot airborne, a second
+		// forming at the mouth and both young on the terrace.
+		await start();
+		advance(9);
+		place(3, 19);
+		advance(12.6);
+		place(0, 19.96);
+		advance(13.5);
+		const beforeEdge = [bubble.position.z, young.position.z];
+		place(0, 20.54);
+		advance(13.8);
+		check(bubble.isEnabled() && bubble.position.z > beforeEdge[0] + 1.6, "Bubble lost at terrace edge");
+		check(young.isEnabled() && young.position.z > beforeEdge[1] + 0.42, "Pursuit lost at terrace edge");
+		place(0, 21.5);
+		advance(14.6);
+		check(mesh("Breath bubble 1").isEnabled(), "Unfinished cast vanished during retreat");
+		advance(17.8);
+		check(!bubble.isEnabled() && young.isEnabled(), "Shot should land while the young keep chasing");
+		advance(42);
+		check(young.isEnabled(), "Pursuit ended before the Guardian withdrew");
+		advance(49.2);
+		check(guardian.state === "rest" && !young.isEnabled(), "Encounter did not clean up at the end");
 		await guardian.play(id, id, 11.9, true);
 		guardian.step(1 / 60);
 		check(!beam.isEnabled() && !young.isEnabled(), "Attack in the showcase");

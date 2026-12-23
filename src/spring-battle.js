@@ -22,9 +22,12 @@ export function scorpionBattle(scene, camera, sound, pool, centre, visitor) {
 	const magic = springMagic(scene, sound);
 	const young = hatchlings(scene, pool, visitor, sound);
 	const cast = { tail: 0, side: 1, breath: 0, snap: null };
-	const orbs = [0, 1].map(() => ({ pos: new Vector3(), velocity: new Vector3(), fired: false, spent: false }));
+	const orbs = [0, 1].map(() => ({
+		pos: new Vector3(), velocity: new Vector3(), target: new Vector3(), state: "ready", round: -1,
+	}));
 	const mark = new Vector3();
 	let feet,
+		aiming,
 		phrase = -1,
 		phase,
 		last,
@@ -33,6 +36,10 @@ export function scorpionBattle(scene, camera, sound, pool, centre, visitor) {
 	function stop() {
 		if (phrase === -1) return;
 		magic.clear();
+		for (const orb of orbs) {
+			orb.state = "ready";
+			orb.round = -1;
+		}
 		phrase = -1;
 		cast.snap = null;
 		exposedSince = null;
@@ -48,28 +55,43 @@ export function scorpionBattle(scene, camera, sound, pool, centre, visitor) {
 	// before reading the mouth and tail positions for this frame.
 	function prepare(t, beat) {
 		feet = visitor.feet();
-		const round = Math.floor((beat - 20) / 32);
-		if (round < 0 || round >= 3 || !feet || Math.abs(feet.x) > 11 || feet.z < 1 || feet.z > 20) {
-			stop();
-			return null;
-		}
+		// The terrace limits new attacks only. Never clear the encounter
+		// because a visitor has stepped into the garden or taken flight.
+		if (beat < 20) return null;
+		const round = Math.min(2, Math.floor((beat - 20) / 32));
 		phase = beat - 20 - 32 * round;
+		const inRange = feet && Math.abs(feet.x) <= 11 && feet.z >= 1 && feet.z <= 20 && phase < 32;
 		if (round !== phrase) {
-			if (phrase !== -1) magic.clear();
 			phrase = round;
 			exposedSince = null;
+			aiming = false;
 			cast.side = round % 2 ? -1 : 1;
-			mark.set(feet.x - cast.side * 2.8, feet.y, feet.z - 0.48);
 			last = t;
-			for (const orb of orbs) orb.fired = orb.spent = false;
 		}
 		dt = Math.min(0.2, Math.max(0, t - last));
 		last = t;
-		cast.tail = ease(phase / 3) * ease((16 - phase) / 2);
+		if (inRange && !aiming && phase < 4) {
+			aiming = true;
+			mark.set(feet.x - cast.side * 2.8, feet.y, feet.z - 0.48);
+		}
+		cast.tail = aiming ? ease(phase / 3) * ease((16 - phase) / 2) : 0;
 		cast.breath = 0;
 		for (let i = 0; i < orbs.length; i++) {
-			const age = (orbs[i].age = phase - (16 + 4 * i));
-			cast.breath += ease((age + 3) / 2) * ease(1 - age);
+			const orb = orbs[i];
+			const age = (orb.age = phase - (16 + 4 * i));
+			// An orb may still be flying when the next phrase begins.
+			if (inRange && orb.state === "ready" && orb.round !== round && age >= -3 && age <= 0.75) {
+				orb.round = round;
+				orb.state = "forming";
+			}
+			if (orb.state === "forming") {
+				cast.breath += ease((age + 3) / 2) * ease(1 - age);
+				if (inRange) orb.target.set(feet.x, feet.y + (camera.position.y - feet.y) * 0.67, feet.z);
+			}
+		}
+		if (!feet || phase >= 32) {
+			cast.snap = null;
+			return cast;
 		}
 		// One claw commits to the visitor's position. Backing away or
 		// sidestepping during the wind-up escapes the strike.
@@ -92,20 +114,20 @@ export function scorpionBattle(scene, camera, sound, pool, centre, visitor) {
 	function laser(origin, t) {
 		// The same ray builds over three beats. Only continuous contact
 		// at full strength counts towards the two seconds.
-		if (phase < 1 || phase >= 14) {
+		if (!aiming || phase < 1 || phase >= 14) {
 			exposedSince = null;
 			magic.beamOff();
 			return false;
 		}
 		const power = ease((phase - 1) / 3);
-		const dx = feet.x - mark.x,
-			dz = feet.z - mark.z;
+		const dx = feet ? feet.x - mark.x : 0,
+			dz = feet ? feet.z - mark.z : 0;
 		const portion = Math.min(1, (dt * 1.8 * power) / (Math.hypot(dx, dz) || 1));
 		mark.x += portion * dx;
 		mark.z += portion * dz;
 		mark.y = level(mark.x, mark.z) + 0.026;
 		magic.beam(origin, mark, t, power);
-		if (power < 1 || !touches(origin, mark, feet, camera.position, 0.46)) {
+		if (!feet || power < 1 || !touches(origin, mark, feet, camera.position, 0.46)) {
 			exposedSince = null;
 			return false;
 		}
@@ -118,23 +140,16 @@ export function scorpionBattle(scene, camera, sound, pool, centre, visitor) {
 	}
 	function water(i, mouth, t) {
 		const orb = orbs[i];
-		if (orb.spent || orb.age < -3) return;
-		// Returning to the terrace late in a phrase skips any missed casts.
-		if (!orb.fired && orb.age > 0.75) return;
-		const { pos, velocity, age } = orb;
-		if (age < 0) {
-			// Inflate at the lips before the bubble leaves the moving head.
+		if (orb.state === "ready") return;
+		const { pos, velocity, target, age } = orb;
+		if (orb.state === "forming") {
+			// Keep the last aim if the visitor retreats while the shot forms.
 			pos.copyFrom(mouth);
-			magic.orb(i, pos, t, 0.34 * ease(1 + age / 3), false);
-			return;
-		}
-		if (!orb.fired) {
-			orb.fired = true;
-			pos.copyFrom(mouth);
-			// Aim once at chest level. The small upward arc cancels gravity
-			// at the original target, so stepping aside really does evade it.
-			const target = camera.position.clone();
-			target.y = feet.y + (target.y - feet.y) * 0.67;
+			if (age < 0) {
+				magic.orb(i, pos, t, 0.34 * ease(1 + age / 3), false);
+				return;
+			}
+			orb.state = "flying";
 			const flight = Math.max(0.375, Vector3.Distance(target, pos) / 6);
 			velocity
 				.copyFrom(target)
@@ -147,9 +162,9 @@ export function scorpionBattle(scene, camera, sound, pool, centre, visitor) {
 		pos.addInPlace(velocity.scale(dt));
 		pos.y -= 0.46 * dt * dt;
 		velocity.y -= 0.92 * dt;
-		const hit = touches(from, pos, feet, camera.position, 0.59);
-		if (hit || pos.y <= level(pos.x, pos.z) + 0.27 || age > 12) {
-			orb.spent = true;
+		const hit = feet && touches(from, pos, feet, camera.position, 0.59);
+		if (hit || pos.y <= level(pos.x, pos.z) + 0.27) {
+			orb.state = "ready";
 			if (hit) visitor.hit(0.91);
 			magic.burst(i, pos);
 			if (pos.y < pool.bounds.waterY + 0.3) pool.splash(pos.x, pos.z, { across: 0.24, span: 1.1, life: 1.1, show: 0.75 });

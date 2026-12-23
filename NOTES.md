@@ -2,6 +2,10 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-23 — v0.221.1
+
+Crossing z = 20 used to clear the entire fight. The terrace now limits when the Guardian starts aiming. The GPU test checks both shots and the chase through a retreat. See pictures/231-new-edge-far.jpg. Keep the title off the loading screen. See pictures/231-loading-1280.png and pictures/231-loading-390.png.
+
 ## 2026-12-23 — v0.221.0
 
 The Spring Guardian has 2,067,128 triangles. Two lights keep its shell visible at night without washing out the pool. See pictures/231-23-beam.jpg and pictures/231-17.5-young-three.jpg. The young scorpions share 88,690 triangles each plus a shadow. Keep the old model IDs for saved choices.

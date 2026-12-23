@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.221.1 — 2026-12-23
+
+Backing into the garden no longer makes the young scorpions or water bubbles disappear. The young keep chasing and bubbles finish their flight. The loading screen keeps the villa illustration and progress bar without the title.
+
 ## 0.221.0 — 2026-12-23
 
 Step on the pool seal to fight the Spring Guardian. Dodge the water bubbles and keep clear of the pincers. A snap kills instantly. The beam grows from the stinger and kills after two continuous seconds at full strength. Step clear to reset the timer.
