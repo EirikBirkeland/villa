@@ -1,6 +1,6 @@
-// flight — does the space bar work, and does the ground still work afterwards?
+// flight — does the flight key work, and does the ground still work afterwards?
 //
-// The Villa lets a visitor tap space to leave the ground and tap it again to fall back. That is a
+// The Villa lets a visitor tap L to leave the ground and tap it again to fall back. That is a
 // claim about movement, and movement is only proved by moving. This loads the page in a real
 // browser, presses the key, holds a direction, and reads where the camera actually got to.
 //
@@ -60,8 +60,8 @@ const stand = (x, y, z, yaw = 0, pitch = 0) =>
 
 const point = (pitch) => page.evaluate((p) => void (window.__villa.camera.rotation.x = p), pitch);
 
-const tapSpace = async () => {
-	await page.keyboard.press("Space");
+const toggleFlight = async () => {
+	await page.keyboard.press("KeyL");
 	await new Promise((resolve) => setTimeout(resolve, 300));
 };
 
@@ -85,9 +85,9 @@ const start = await here();
 check("arrives standing on something", !start.flying && Math.abs(start.y - (start.floor + 1.6)) < 0.1, `y ${start.y}, floor ${start.floor} + 1.6`);
 
 // 1. One tap lifts you and does nothing else.
-await tapSpace();
+await toggleFlight();
 const lifted = await here();
-check("space means off the ground", lifted.flying && Math.abs(lifted.y - start.y) < 0.2, `y ${lifted.y} after the tap (was ${start.y})`);
+check("L means off the ground", lifted.flying && Math.abs(lifted.y - start.y) < 0.2, `y ${lifted.y} after the tap (was ${start.y})`);
 check("the plate answers the tap", lifted.note !== start.note, `"${start.note}" -> "${lifted.note}"`);
 
 // 2. Look up, press forward, and you climb.
@@ -120,7 +120,7 @@ check("the ground stops a dive", dived.y >= dived.floor + 0.25 && dived.y < dive
 
 // 5. A second tap gives gravity back and the floor catches you.
 await stand(0, 26, 16, 0, 0);
-await tapSpace();
+await toggleFlight();
 const offGround = await here();
 check("a second tap is the ground's again", !offGround.flying, `flying ${offGround.flying}`);
 await wait(4500);
@@ -129,7 +129,7 @@ check("and you come down onto it", Math.abs(landed.y - (landed.floor + 1.6)) < 0
 check("and the plate says so", landed.note === start.note, `"${landed.note}"`);
 
 // 6. R lands you wherever you were.
-await tapSpace();
+await toggleFlight();
 await page.evaluate(() => void (window.__villa.camera.position.y = 20));
 await page.keyboard.press("KeyR");
 await wait(1500);

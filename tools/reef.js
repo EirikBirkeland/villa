@@ -19,7 +19,7 @@ try {
 	await page.keyboard.press("c");
 	await page.waitForFunction(() => __villa.walk.crouched());
 	if (upright.y !== (await feet()).y) throw Error("Crouching changed the visitor's foot height");
-	await page.keyboard.press("Space");
+	await page.keyboard.press("KeyL");
 	if (await feet()) throw Error("Shark still sees a visitor in flight");
 
 	const report = await page.evaluate(async () => {

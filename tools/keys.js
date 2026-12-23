@@ -52,6 +52,7 @@ const EVIDENCE = [
 	{ token: /^g$/i, name: "G", asks: /"KeyG"/ },
 	{ token: /^b$/i, name: "B", asks: /"KeyB"/ },
 	{ token: /^arrows$/i, name: "the arrows", asks: /"ArrowUp"/ },
+	{ token: /^l$/i, name: "L", asks: /"KeyL"/ },
 	{ token: /^space$/i, name: "space", asks: /"Space"/ },
 	{ token: /^shift$/i, name: "shift", asks: /"ShiftLeft"/ },
 	{ token: /^esc$/i, name: "esc", asks: /"Escape"|pointerlockchange|exitPointerLock/i, reason: "esc gives up the pointer lock, which the browser answers itself" },
@@ -215,15 +216,20 @@ if (doLive) {
 	await pressAndWait("g u n", ["KeyG", "KeyU", "KeyN"], "gun");
 	await pressAndWait("g u n again", ["KeyG", "KeyU", "KeyN"], "gun");
 
-	// What the hint promises is "off the ground, and back". Space by itself only lets go of the ground; going up is
-	// looking up and pressing forward, which is what the Villa says it does. So: engage, look up with the Villa's own
-	// drag, walk forward, and see whether the visitor is higher. Then disengage and see whether they fall.
+	// A held space gives a single jump. It cannot switch on flight.
 	const air0 = await look();
-	await page.keyboard.press("Space");
+	await page.keyboard.down("Space");
+	await page.waitForFunction(y => window.__villa.camera.position.y > y + 0.35, air0.cam[1], {timeout: 3000});
+	const peak = await look();
+	await wait(1100);
+	const landing = await look();
+	await page.keyboard.up("Space");
+	if (peak.flying || landing.flying || Math.abs(landing.cam[1] - air0.cam[1]) > 0.02) problems.push("Space failed to jump and land");
+	await page.keyboard.press("KeyL");
 	await wait(700);
 	const flight = await look();
-	if (flight.flying) console.log(`  ${"space".padEnd(16)} let go of the ground at y ${flight.cam[1]}`);
-	else problems.push("pressing space did not take the visitor off the ground");
+	if (flight.flying) console.log(`  ${"L".padEnd(16)} let go of the ground at y ${flight.cam[1]}`);
+	else problems.push("pressing L did not take the visitor off the ground");
 	// And the plate has to say so. The hint says "off the ground, and back"; the only answer a visitor gets while it
 	// happens is the quiet line under the name, which is meant to change from the time of day to a word about flying.
 	if (!/wing/i.test(flight.note)) problems.push(`the visitor is on the wing but the plate reads "${flight.note}"`);
@@ -240,11 +246,11 @@ if (doLive) {
 	const rose = high.cam[1] - air0.cam[1];
 	if (rose < 0.8) problems.push(`the sight was lifted and forward was held, but the visitor came no higher: y ${air0.cam[1]} to ${high.cam[1]}`);
 	else console.log(`  ${"and forward".padEnd(16)} rose ${rose.toFixed(1)} m to y ${high.cam[1]}`);
-	await page.keyboard.press("Space");
+	await page.keyboard.press("KeyL");
 	await wait(3500);
 	const down2 = await look();
-	if (down2.flying) notes.push("space was pressed again to land and the visitor is still on the wing at the check — worth a look");
-	else if (high.cam[1] - down2.cam[1] < 0.5) problems.push(`space was pressed to come back down and the visitor is still ${down2.cam[1]} m up, where they were ${high.cam[1]} m`);
+	if (down2.flying) notes.push("L was pressed again to land and the visitor is still on the wing at the check — worth a look");
+	else if (high.cam[1] - down2.cam[1] < 0.5) problems.push(`L was pressed to come back down and the visitor is still ${down2.cam[1]} m up, where they were ${high.cam[1]} m`);
 	else console.log(`  ${"and back".padEnd(16)} came down to y ${down2.cam[1]}`);
 	if (/wing/i.test(down2.note)) problems.push(`the visitor came back down and the plate still reads "${down2.note}"`);
 	else if (!/Thai pool villa/.test(down2.note)) problems.push(`back on the ground the plate reads "${down2.note}", which does not read as the garden's own line`);

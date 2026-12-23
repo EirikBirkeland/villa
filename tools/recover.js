@@ -1,6 +1,6 @@
 // recover — does the visitor get their feet back after the shark bites?
 //
-// A bite is allowed to do two things and nothing else: knock the camera, and put red at the edges of the sight.
+// A bite can redden the edges of the sight. Even a continuous hit must leave the camera level.
 // It is not allowed to cost the visitor their walking, and there is no way to find that out by reading the code —
 // the numbers all look clean. So this measures the walking itself, twice: once before any bite, and once after
 // the animal has actually bitten and the whole of the aftereffect has drained away.
@@ -285,12 +285,7 @@ async function dragTest() {
 }
 const first = await walk("before   ");
 if (first.gone < 1) console.log("NOTE: the first walk is short — the visitor is against something, so this run measures nothing. Move --view.");
-// The jolt, caught in the act. A shake at forty-four radians a second is too quick for a picture to be evidence
-// about, and `camera.rotation.z` read from a tool between frames now says zero whatever is happening — which is
-// the guarantee, and also why a screenshot can prove nothing either way. So this puts a hook INSIDE the render,
-// where the drawn frame actually lives, and reports the wildest roll any one frame was drawn with next to the
-// roll the camera is holding between frames. With a flinch held the first ought to be about a degree and a half;
-// the second must be exactly nothing, always, or the animal owns the sight.
+// Check the rendered frames as well as the camera between frames.
 if (argv.includes("--jolt")) {
 	await page.evaluate(() => {
 		const v = window.__villa;
@@ -300,27 +295,27 @@ if (argv.includes("--jolt")) {
 			if (roll > window.__inside.worst) window.__inside.worst = roll;
 			window.__inside.frames++;
 		});
-		window.__flinch = setInterval(() => { v.bite.knock = 1; }, 50);
+		window.__flinch = setInterval(() => { v.bite.sting = 1; }, 50);
 	});
 	await new Promise((resolve) => setTimeout(resolve, 3000));
 	const jolted = await page.evaluate(() => {
 		clearInterval(window.__flinch);
-		window.__villa.bite.knock = 0;
+		window.__villa.bite.sting = 0;
 		return {
 			worstFrame: +window.__inside.worst.toFixed(4),
 			worstDegrees: +(window.__inside.worst * 57.2958).toFixed(2),
 			frames: window.__inside.frames,
 			betweenFrames: window.__villa.camera.rotation.z,
-			clean: window.__inside.worst > 0.005 && window.__villa.camera.rotation.z === 0,
+			clean: window.__inside.frames > 0 && window.__inside.worst < 0.00001 && window.__villa.camera.rotation.z === 0,
 		};
 	});
 	console.log(
-		`jolt   : with a flinch held, the wildest frame was drawn rolled ${jolted.worstFrame} rad (${jolted.worstDegrees}°) ` +
+		`jolt   : under continuous damage, the wildest frame was drawn rolled ${jolted.worstFrame} rad (${jolted.worstDegrees}°) ` +
 		`over ${jolted.frames} frames, and between frames the camera held ${jolted.betweenFrames} — ` +
 		`${jolted.clean ? "the bite is drawn and the camera is left alone" : "WRONG"}`
 	);
 	await browser.close();
-	process.exit(0);
+	process.exit(jolted.clean ? 0 : 1);
 }
 
 const steepBefore = argv.includes("--steep") ? await steepStep("before   ") : null;
@@ -380,11 +375,8 @@ if (!bitten.bit) {
 }
 console.log(`BITTEN — ${bitten.states}; snout at ${bitten.at.x.toFixed(2)}, ${bitten.at.y.toFixed(2)}, ${bitten.at.z.toFixed(2)}`);
 
-// The jolt itself, caught while it is still on. Since the roll is written onto the frame and wiped off in the
-// same frame, the camera reads straight here even at the height of a bite — which is the point, and what
-// `--jolt` proves from inside the render.
 const mid = await page.evaluate(() => +window.__villa.camera.rotation.z.toFixed(4));
-console.log(`during    : camera roll ${mid} between frames while the bite was still knocking — the jolt lives inside the drawn frame, and the --jolt run is what weighs it`);
+console.log(`during    : camera roll ${mid} between frames while the bite was visible`);
 
 await new Promise((resolve) => setTimeout(resolve, 6000));
 const lookAfter = argv.includes("--mouse") ? await lookTest("after bite") : null;

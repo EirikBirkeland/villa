@@ -79,12 +79,12 @@ const hold = async (code, ms) => {
 	await page.keyboard.up(code);
 };
 
-// Flight is toggled with space, and a tap shorter than a frame is missed at the four to thirteen frames per second
-// this sandbox draws at, so space is held and the answer polled rather than tapped.
+// Flight is toggled with L, and a tap shorter than a frame is missed at the four to thirteen frames per second
+// this sandbox draws at, so L is held and the answer polled rather than tapped.
 const setFlight = async (want) => {
 	for (let attempt = 0; attempt < 14; attempt++) {
 		if ((await state()).flying === want) return true;
-		await hold("Space", 400);
+		await hold("KeyL", 400);
 		await wait(400);
 	}
 	return (await state()).flying === want;

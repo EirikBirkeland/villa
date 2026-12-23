@@ -202,6 +202,29 @@ try {
 		check(young.isEnabled(), "Pursuit ended before the Guardian withdrew");
 		advance(49.2);
 		check(guardian.state === "rest" && !young.isEnabled(), "Encounter did not clean up at the end");
+
+		// A round hits only the young scorpion at the centre of the view.
+		await start();
+		advance(9);
+		place(3, 15.6);
+		advance(12.4);
+		place(0, 15.6);
+		advance(13.72);
+		const gun = window.__villa.gun;
+		gun.arm(true);
+		camera.setTarget(young.position.add(new BABYLON.Vector3(0, 0.165, 0.072)));
+		camera.getViewMatrix(true);
+		for (const part of scene.meshes) {
+			if (part.metadata?.onBulletHit) part.computeWorldMatrix(true);
+		}
+		gun.shoot();
+		const burst = mesh("Scorpion burst");
+		check(!young.isEnabled() && burst.isEnabled(), "AUG missed a direct hit");
+		check(mesh("Young scorpion 1").isEnabled(), "One shot killed two scorpions");
+		advance(18.1);
+		check(!young.isEnabled() && !burst.isEnabled(), "Scorpion or debris remained");
+		gun.arm(false);
+		guardian.stop();
 		await guardian.play(id, id, 11.9, true);
 		guardian.step(1 / 60);
 		check(!beam.isEnabled() && !young.isEnabled(), "Attack in the showcase");

@@ -113,9 +113,7 @@ let creatures;
 let shark = null;
 let museum = null;
 let rain = null;
-// The camera jolt and red vignette decay every frame. A snap or two
-// continuous seconds in the beam also end the current encounter.
-let knock = 0;
+// Hits tint the edge of the screen. Aim stays entirely under player control.
 let sting = 0;
 let stingShown = false;
 // True for the tools only: `?float=1` pins the camera where the address bar put it.
@@ -130,7 +128,7 @@ async function boot() {
 	// Small switches, for looking at the Villa while it is being built. A visitor never sees them.
 	//   ?noshadow=1  ?nofog=1  ?float=1   turn a thing off (the reflected sky is not a `no` switch: `?env=0`)
 	//   ?lock=0                    drag to look instead of the sight taking the mouse (a lock is the default)
-	//   ?fly=1                   start off the ground (the same key the visitor taps: space)
+	//   ?fly=1                   start off the ground (also available with L)
 	//   ?view=x,y,z,yaw,pitch   stand the visitor somewhere particular
 	//   ?roach=14             the cockroach in centimetres: 4.5 is the animal, 14 what it is shown at
 	//   ?fov=0.45              a narrower or wider eye, in radians
@@ -961,13 +959,13 @@ async function boot() {
 	await advance(71, "Waking the garden");
 	const guardian = springSeal(scene, camera, sound, pool, switches, pipeline, {
 		feet: () => walk.flying() || museum?.inside() ? null : walk.feet(),
+		grounded: () => walk.grounded(),
 		heightAt: footing.heightAt,
 		free: footing.free,
 		night: () => day.night,
 		reset: () => walk.reset(),
 		hit(power) {
-			knock = Math.max(knock, power);
-			sting = Math.max(sting, power * 0.82);
+			sting = Math.max(sting, Math.min(0.86, power * 0.72));
 		},
 	});
 	// The hour is handed to the walking code as a question rather than a number, because the plate's one line says what
@@ -1105,7 +1103,7 @@ async function boot() {
 	//
 	// It is given the pool's own plan, the way to mark a disturbance on its surface, and where the visitor
 	// stands, and it is told what a bite is worth. Like the guardian at the spring,
-	// it can knock the camera and put a red ring at the edges of the sight for a moment.
+	// it can tint the edges of the sight for a moment.
 	if (dial("shark", 1) > 0) {
 		shark = buildShark(scene, mats, {
 			...pool.bounds,
@@ -1113,9 +1111,6 @@ async function boot() {
 			visitor: () => pinned || walk.flying() || (museum && museum.inside()) ? null : walk.feet(),
 		}, {
 			onBite: ({ power }) => {
-				// A hard bite is a knock and a red sight; a snap that came up short of the boot is a shake of
-				// the head and a pink flush, which is what the visitor can actually see coming at them.
-				knock = Math.max(knock, 0.55 + power * 0.45);
 				sting = Math.max(sting, 0.35 + power * 0.5);
 			},
 		});
@@ -1175,7 +1170,11 @@ async function boot() {
 		// in your hands swaps the gun for the tube. One switch covers both, because a visitor who has no gun has
 		// no use for a launcher either.
 		launcher = dial("rocket", 1) > 0 ? buildRocket(scene, mats, { camera, sound, ground, villa: villaParts }) : null;
-		gun = buildWeapon(scene, mats, { camera, pool, shark, sound, launcher });
+		gun = buildWeapon(scene, mats, {
+			camera, pool, shark, sound, launcher,
+			night: () => day.night,
+			defeated: () => guardian.state === "defeated",
+		});
 		// `R` already brings the visitor back to where they started. It also puts the house back: the Villa is the
 		// work, and a visitor who can take the house apart and not put it back has lost the thing they came to
 		// walk in. The listener is a second one and not a line inside the walk's own, because the walk does not
@@ -1489,7 +1488,7 @@ async function boot() {
 		window.addEventListener("blur", () => held.clear());
 	}
 	// `?float=1` is for the tools: the camera is pinned exactly where the address bar put it and no key
-	// moves it. That is not the visitor's fly mode (`?fly=1`, or space): there the ground stops holding
+	// moves it. That is not the visitor's fly mode (`?fly=1`, or L): there the ground stops holding
 	// them up, but W A S D still carry them, along the line they are looking.
 	if (switches.has("float")) pinned = true;
 	if (switches.has("fly")) walk.fly(true);
@@ -1705,7 +1704,7 @@ async function boot() {
 		if (poolCube) poolCube.refreshFace();
 		if (!still) day.advance(delta);
 		// The plate's word for the time of day rides the same clock, so it is written here and not only when somebody
-		// taps space. When the hour has not crossed into a new word this replaces nothing: see `setNote`.
+		// taps L. When the hour has not crossed into a new word this replaces nothing: see `setNote`.
 		walk.sayTheTime();
 		if (koi) koi.animate(still ? 0 : time, still ? 0 : delta, inView);
 		if (shark) shark.animate(still ? 0 : time, still ? 0 : delta);
@@ -1768,20 +1767,6 @@ async function boot() {
 			bounce.intensity = wrote.bounce;
 			litShaded = false;
 		}
-		// What a bite leaves on the visitor: a roll of the sight that is gone in half a second, and a red
-		// ring at the edges of the sight that takes a second and a half to drain out of the picture.
-		//
-		// The roll is written onto the FRAME and wiped off again in the same frame, and it is never left on the
-		// camera at all. It used to be: `knock` set `camera.rotation.z` and a later branch put it back to zero when
-		// the counter ran out, and that is a worse arrangement than it sounds. The walk reads its heading out of
-		// the camera every frame, so a camera rolled by the animal is a camera that walks the visitor somewhere they
-		// did not steer; and a reset that only happens on the frame the counter hits zero is a tilt that can be
-		// left behind by anything that eats that frame — a backgrounded tab, a slow frame, an exception, a second
-		// bite arriving before the first has finished. So the roll goes on immediately before `scene.render()` and
-		// comes off immediately after, whatever the render does, and the only thing the animal is ever allowed to
-		// hold is one picture.
-		if (knock > 0) knock = Math.max(0, knock - delta * 2.4);
-		const jolt = knock > 0 ? Math.sin(time * 44) * 0.03 * knock : 0;
 		if (sting > 0 || stingShown) {
 			sting = Math.max(0, sting - delta * 0.8);
 			stingShown = sting > 0;
@@ -1796,13 +1781,7 @@ async function boot() {
 			red.b = 0.08 * (1 - sting * 0.9);
 			pipeline.imageProcessing.vignetteWeight = 1.2 + sting * 1.8;
 		}
-		const rollWas = camera.rotation.z;
-		camera.rotation.z = rollWas + jolt;
-		try {
-			scene.render();
-		} finally {
-			camera.rotation.z = rollWas;
-		}
+		scene.render();
 	});
 	document.body.classList.add("ready");
 	// `clouds` is here for `tools/skybands.js`, which reads the hour back off the dome's own material
@@ -1814,11 +1793,8 @@ async function boot() {
 	//
 	window.__villa = { guardian, engine, scene, camera, mats, planting, fruit, visitor, sun, sunLight: light, hemi, bounce, ground, footing, walk, pipeline, tone, occlusion, air, rain, creatures, koi, shark, pond, pool, stream, duck, fireflies, day, sound, geckos, raven, gun, launcher, flashlight, museum, clouds };
 	guardianPlayer({ guardian, engine, scene, camera, walk, museum, switches, sound });
-	// The two numbers a bite leaves, for the tools. Read them to see what the animal left behind; write them to
-	// pose a flinch, because a jolt that lasts a third of a second is not something a picture can wait for.
+	// The vignette is exposed for the movement and combat checks.
 	window.__villa.bite = {
-		get knock() { return knock; },
-		set knock(value) { knock = value; },
 		get sting() { return sting; },
 		set sting(value) { sting = value; },
 	};
@@ -1837,10 +1813,11 @@ function setupWalking(ground, { wantLock, hourOf, splash }) {
 	const FLY_RUN = 18;
 	const FALL = 11; // terminal descent speed, also used when leaving flight
 	const GRAVITY = 9.81;
+	const JUMP_SPEED = 4.25; // About 92 cm above takeoff.
 	const SKIN = 0.3; // how close to the ground a flyer may get, so a dive ends at the grass
 	const CEILING = 220; // above this the Villa is a stamp and the sky is a smear
 
-	// Whether the ground is holding the visitor up. Space takes that away and gives it back.
+	// Whether the ground is holding the visitor up. L toggles sustained flight.
 	let flying = false;
 	let gravity = true;
 	let crouched = false;
@@ -1850,7 +1827,7 @@ function setupWalking(ground, { wantLock, hourOf, splash }) {
 	// focuses on its own, and the movement it makes wants a collision engine to consume it.
 	const down = new Set();
 
-	// One word on the plate, so a tap of space is answered by something the eye is already on.
+	// One word on the plate, so a tap of L is answered by something the eye is already on.
 	const note = document.querySelector("#plate .note");
 	const WALKED_NOTE = "a Thai pool villa";
 	const FLOWN_NOTE = "on the wing over the garden";
@@ -2032,7 +2009,7 @@ function setupWalking(ground, { wantLock, hourOf, splash }) {
 	};
 	settle();
 
-	/** Off the ground, or back on it: what the space bar does, and what `?fly=1` did at the start. */
+	/** Off the ground, or back on it: what L does, and what `?fly=1` did at the start. */
 	const changeFlight = (on = !flying) => {
 		flying = !!on;
 		gravity = !flying;
@@ -2048,13 +2025,13 @@ function setupWalking(ground, { wantLock, hourOf, splash }) {
 	};
 
 	window.addEventListener("keydown", (event) => {
-		if (event.code === "Space") {
-			// One tap, one change of mind. A key held down repeats, and a repeating space would
-			// flick between walking and flying forty times a second.
-			if (!down.has("Space")) changeFlight();
-			// space would also scroll a page, and there is no page here
+		if (event.code === "Space" || event.code === "KeyL") {
+			if (event.altKey || event.ctrlKey || event.metaKey || event.target?.closest?.("button, input, select, textarea")) return;
 			event.preventDefault();
-			down.add("Space");
+			if (event.repeat || down.has(event.code)) return;
+			down.add(event.code);
+			if (event.code === "KeyL") changeFlight();
+			else if (grounded()) fallSpeed = -JUMP_SPEED;
 			return;
 		}
 		if (event.code === "KeyC" && !flying && !event.repeat && !down.has("KeyC")
@@ -2083,6 +2060,7 @@ function setupWalking(ground, { wantLock, hourOf, splash }) {
 		settle();
 	}
 
+	const grounded = () => !flying && fallSpeed === 0 && feet <= ground.heightAt(camera.position.x, camera.position.z) + 0.001;
 	const pressed = (codes) => codes.some((code) => down.has(code));
 
 	return {
@@ -2094,6 +2072,7 @@ function setupWalking(ground, { wantLock, hourOf, splash }) {
 		sayTheTime: setNote,
 		fly: changeFlight,
 		flying: () => flying,
+		grounded,
 		crouched: () => crouched,
 		feet: () => ({ x: camera.position.x, y: feet, z: camera.position.z }),
 		step(delta) {
@@ -2210,9 +2189,9 @@ function setupWalking(ground, { wantLock, hourOf, splash }) {
 			// the ground either holds you up or it does not: ease the height so a step up is not a jump
 			if (gravity) {
 				const target = ground.heightAt(camera.position.x, camera.position.z);
-				if (feet > target) {
-					// Walk straight off a ledge at the current horizontal speed. Start the
-					// drop from rest and integrate gravity up to the descent speed limit.
+				if (fallSpeed < 0 || feet > target) {
+					// A negative fall speed carries a jump up. Use the same gravity
+					// and floor contact as a fall from a ledge on the way down.
 					const accelerating = Math.min(delta, (FALL - fallSpeed) / GRAVITY);
 					const drop = fallSpeed * accelerating + 0.5 * GRAVITY * accelerating ** 2
 						+ FALL * (delta - accelerating);

@@ -316,7 +316,7 @@ export function springSeal(scene, camera, sound, pool, switches, pipeline, visit
 		if (state === "defeated") return;
 		const pos = camera.position;
 		const distance = Math.hypot(pos.x - centre.x, pos.z - centre.z);
-		const contact = pos.y > 0.22 && pos.y < 2.1 && distance < 0.63;
+		const contact = pos.y > 0.22 && distance < 0.63 && visitor.grounded();
 		// The whole foot must clear the rim before a new approach can
 		// interrupt a performance. Turning on the spot never redraws it.
 		plate(contact && !fixed, dt);

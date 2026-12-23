@@ -195,3 +195,17 @@ body {
 #spring-defeat button:hover { background: #46281e; }
 #spring-defeat button:focus-visible { outline: 1px solid #e4ba84; outline-offset: 4px; }
 #spring-defeat kbd { margin-right: .55em; border: 1px solid #cda56d; padding: .1em .35em; }
+
+#aug-sight {
+	position: fixed;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	width: 4px;
+	height: 4px;
+	border-radius: 50%;
+	background: #ffffe9;
+	box-shadow: 0 0 0 1px #170e0799, 0 0 4px #131309;
+	pointer-events: none;
+}
+body.choosing #aug-sight { display: none; }

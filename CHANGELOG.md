@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.222.0 — 2026-12-23
+
+Press Space to jump and L to fly or land. Hits redden the edges of the screen without shaking your view.
+
+Type G U N to draw or holster the Steyr AUG. Click to fire once or hold for a burst. A direct hit on a young scorpion scatters blood and shell across the terrace. You can still crush it underfoot.
+
 ## 0.221.1 — 2026-12-23
 
 Backing into the garden no longer makes the young scorpions or water bubbles disappear. The young keep chasing and bubbles finish their flight. The loading screen keeps the villa illustration and progress bar without the title.

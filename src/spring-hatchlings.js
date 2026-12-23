@@ -1,3 +1,4 @@
+import { scorpionBurst } from "./scorpion-burst.js";
 import { Plant } from "./plant-geometry.js";
 import { Stones, crystalMaterial } from "./spring-crystal.js";
 import { randomGenerator } from "./noise.js";
@@ -371,6 +372,8 @@ function scream(ctx) {
 
 export function hatchlings(scene, pool, visitor, sound) {
 	const original = model(scene);
+	const burst = scorpionBurst(scene);
+	let clock = 0;
 	const brood = Array.from({ length: 6 }, (_, index) => {
 		const mesh = index ? original.clone("Young scorpion " + index) : original;
 		mesh.isPickable = false;
@@ -387,7 +390,23 @@ export function hatchlings(scene, pool, visitor, sound) {
 		mesh.material.onBindObservable.add(() => mesh.material.getEffect().setVector3("eye", scene.activeCamera.globalPosition));
 		mesh.setEnabled(false);
 		const shadow = mesh.getChildMeshes().find((m) => m.material.name === "Scorpion shadow");
-		return { mesh, shadow, index, arrival: 10.8 + (Math.floor(index / 2) * 32 * 60) / 168 + (index % 2) * 1.14 };
+		const young = { mesh, shadow, index, arrival: 10.8 + (Math.floor(index / 2) * 32 * 60) / 168 + (index % 2) * 1.14 };
+		// Use the same nearest-hit ray as the scenery. Anything in front
+		// of the shell blocks the shot. The shadow is never a target.
+		const onBulletHit = () => {
+			if (young.dead != null || !mesh.isEnabled()) return false;
+			young.dead = clock;
+			hush(young);
+			mesh.setEnabled(false);
+			const p = mesh.position;
+			burst.explode(index, p, visitor.heightAt(p.x, p.z), clock);
+			sound?.play("wade", p, 2.7);
+			return true;
+		};
+		for (const part of [mesh, ...mesh.getChildMeshes()]) {
+			if (part !== shadow) part.metadata = { onBulletHit };
+		}
+		return young;
 	});
 	let sample, previous;
 	function hush(young) {
@@ -418,6 +437,7 @@ export function hatchlings(scene, pool, visitor, sound) {
 		source.start();
 	}
 	function clear() {
+		burst.clear();
 		for (const young of brood) {
 			hush(young);
 			young.mesh.setEnabled(false);
@@ -427,6 +447,8 @@ export function hatchlings(scene, pool, visitor, sound) {
 		previous = null;
 	}
 	function step(t, dt, feet) {
+		clock = t;
+		burst.step(t);
 		// A flying visitor can watch the chase without crushing anything.
 		const target = feet ?? scene.activeCamera.position;
 		const dx = previous && feet ? feet.x - previous.x : 0,
@@ -459,8 +481,8 @@ export function hatchlings(scene, pool, visitor, sound) {
 				z = target.z - p.z,
 				d = Math.hypot(x, z);
 			// Sweep the foot along the whole step so even a sprint can crush it.
-			if (previous && stride > 0.000001 && age > 0.5) {
-				const u = Math.max(0, Math.min(1, (-x * dx - z * dz + stride) / stride));
+			if (feet && previous && age > 0.5 && (stride > 0.000001 || feet.y < previous.y) && visitor.grounded()) {
+				const u = stride ? Math.max(0, Math.min(1, (-x * dx - z * dz + stride) / stride)) : 1;
 				if (Math.hypot(previous.x + u * dx - p.x, previous.z + u * dz - p.z) < 0.49 && Math.abs(feet.y - p.y) < 0.36) {
 					young.dead = t;
 					hush(young);

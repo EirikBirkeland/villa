@@ -2,6 +2,12 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-23 — v0.222.0
+
+Space gives one 92 cm jump per press. L now toggles flight. Shells break apart on a direct AUG hit and only the weapon moves with recoil. The camera stayed level during a sustained hit. See pictures/232-jump.jpg, pictures/232-sting.jpg and pictures/232-second.jpg.
+
+The guardian check covers the shot, the surviving sibling and cleanup. Keep that check and the landing check when changing the controls.
+
 ## 2026-12-23 — v0.221.1
 
 Crossing z = 20 used to clear the entire fight. The terrace now limits when the Guardian starts aiming. The GPU test checks both shots and the chase through a retreat. See pictures/231-new-edge-far.jpg. Keep the title off the loading screen. See pictures/231-loading-1280.png and pictures/231-loading-390.png.

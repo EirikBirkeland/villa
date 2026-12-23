@@ -1,50 +1,23 @@
-// The gun. Because a man being circled by a shark should not have to stand there and take it.
-//
-// WHAT IT IS. The visitor is unarmed when they arrive, walks about, and may ask to be armed by typing
-// `G U N` — three letters in a row, and the same three letters again put the gun away. Once armed there is a
-// gun across the bottom right of the sight and the left mouse button sprays. That is the whole of the
-// control: no ammo, no reload, no modes, nothing to look up. The Villa is a garden and this is a garden gun;
-// it does not run out, because running out would be the only interesting thing about it and the shark is the
-// interesting thing.
-//
-// WHY THREE LETTERS AND NOT ONE KEY. Every key on this page is already spent: W A S D and the arrows walk,
-// shift runs, space leaves the ground, R returns, M is the ear. A fourth single key would be a fifth thing to
-// read on the plate for a thing a visitor is unlikely to want. A typed word costs no key at all, cannot be
-// struck by accident by anybody whose hands are where they belong, and is said once in the changelog rather
-// than shouted from the plate.
-//
-// WHAT A ROUND DOES. A line is thrown from the sight into the garden and whatever it lands on answers. Water
-// answers with a ring and a crown (`src/pool.js`). Ground, plaster and pots answer with a spurt of dust. The
-// shark answers by being hit: it is thrown, it bleeds into the pool, and after three good hits it has had
-// enough of the visitor and goes down to the dark end of the pool to think about the matter (`src/shark.js`).
-// Nothing dies. That was decided and not stumbled into: this is a villa with a duck, some koi and a shark
-// with a grievance, and a dead animal under a sunlounger is not a garden, it is a photograph somebody regrets.
-//
-// HOW IT IS MADE. The gun is a handful of boxes and cylinders worn by the camera, so it turns with the head
-// the way a gun does. It is deliberately NOT in a render group of its own: it hangs forty centimetres in
-// front of the eye, nearer than anything else out there by a wide margin, so the ordinary distance sort draws
-// it in front without being told — and render groups have already cost this Villa a pool painted across a
-// house (`src/pool.js`), so they are not handed out here either. It is also not a shadow caster: nothing
-// registers it with the shadow lamp, and a gun that throws a shadow across the lawn would be the single most
-// ridiculous thing in the picture.
+// Type G U N to draw or holster the AUG. Click once or hold to fire.
+// The round follows the centre of the view. Recoil moves only the model.
+import { buildAUG } from "./aug.js";
+import { plane } from "./mesh.js";
 
 const { Vector3, Ray, TransformNode, Mesh } = BABYLON;
-
-import { box, cylinder, plane } from "./mesh.js";
 
 /** How far the sight can throw a hit. Past this a round is noise and nothing else. */
 const RANGE = 90;
 /** Rounds in a second while the button is held. */
 const PER_SECOND = 8.5;
 /** How far back the gun is driven by a shot, in metres, and how fast the spring lets it back. */
-const KICK = 0.055;
-const RECOVER = 7;
+const KICK = 0.026;
+const RECOVER = 9;
 /** How long a spurt hangs in the air, in seconds. */
 const SPURT = 0.34;
 /** The word that arms the gun, and puts it away again. */
 const WORD = ["g", "u", "n"];
 
-export function buildWeapon(scene, mats, { camera, pool, shark, sound, launcher = null } = {}) {
+export function buildWeapon(scene, mats, { camera, pool, shark, sound, launcher = null, night = () => 0, defeated = () => false } = {}) {
 	let armed = false;
 	let firing = false;
 	let since = 0;
@@ -52,40 +25,16 @@ export function buildWeapon(scene, mats, { camera, pool, shark, sound, launcher 
 	let flash = 0;
 	let step = 0;
 
-	// The gun, laid across the bottom right of the sight the way a weapon is carried when a man is not
-	// pointing it at anything in particular. At forty centimetres from the eye a gun is silhouette and not
-	// detail: what makes it a machine gun and not a brick is the barrel out in front, the magazine hanging
-	// below it, and the fact that the whole thing is aimed off to the right of where you are looking.
 	const gun = new TransformNode("gun", scene);
 	gun.parent = camera;
-	gun.position.set(0.16, -0.15, 0.4);
-	gun.rotation.set(0.02, -0.07, 0.03);
+	gun.position.set(0.123, -0.168, 0.4);
+	gun.rotation.set(0.02, -0.17, -0.036);
 	gun.setEnabled(false);
-
-	const parts = [
-		box(scene, "gunBody", { x: 0.055, y: 0.075, z: 0.3, pz: 0.02, mat: mats.weaponSteel, parent: gun }),
-		box(scene, "gunReceiver", { x: 0.05, y: 0.05, z: 0.16, py: 0.055, pz: -0.02, mat: mats.weaponSteel, parent: gun }),
-		box(scene, "gunStock", { x: 0.045, y: 0.065, z: 0.17, py: 0.0, pz: -0.21, rx: -0.06, mat: mats.weaponGrip, parent: gun }),
-		box(scene, "gunGrip", { x: 0.04, y: 0.11, z: 0.05, py: -0.075, pz: -0.05, rx: -0.22, mat: mats.weaponGrip, parent: gun }),
-		box(scene, "gunMagazine", { x: 0.038, y: 0.15, z: 0.06, py: -0.095, pz: 0.06, rx: 0.3, mat: mats.weaponSteel, parent: gun }),
-		box(scene, "gunForegrip", { x: 0.036, y: 0.085, z: 0.05, py: -0.05, pz: 0.17, rx: -0.15, mat: mats.weaponGrip, parent: gun }),
-		box(scene, "gunSight", { x: 0.012, y: 0.03, z: 0.02, py: 0.086, pz: 0.12, mat: mats.weaponSteel, parent: gun }),
-		cylinder(scene, "gunBarrel", {
-			diameter: 0.026, height: 0.26, tessellation: 10, rx: Math.PI / 2, py: 0.026, pz: 0.27,
-			mat: mats.weaponSteel, parent: gun,
-		}),
-		cylinder(scene, "gunJacket", {
-			diameter: 0.042, diameterTop: 0.036, height: 0.16, tessellation: 8, rx: Math.PI / 2, py: 0.026, pz: 0.16,
-			mat: mats.weaponSteel, parent: gun,
-		}),
-	];
-	// The sight's own bead is the only part of this that is looked AT rather than past, so it is the one piece
-	// given a hard shine; and none of it is pickable, because a ray fired from the eye must not stop on the
-	// barrel it was fired through.
-	for (const mesh of parts) {
-		mesh.isPickable = false;
-		mesh.receiveShadows = false;
-	}
+	const finish = buildAUG(scene, gun);
+	const sight = document.createElement("div");
+	sight.id = "aug-sight";
+	sight.hidden = true;
+	document.body.append(sight);
 
 	// The muzzle flash: a cross of two thin sheets and a ball, self-lit and orange, alive for two frames. It
 	// is not a lamp. A real flash would be a light switching on and off eight times a second, and this renderer
@@ -93,7 +42,7 @@ export function buildWeapon(scene, mats, { camera, pool, shark, sound, launcher 
 	// at the muzzle, over the bloom's threshold, is what the eye is actually looking for.
 	const flashNode = new TransformNode("gunFlash", scene);
 	flashNode.parent = gun;
-	flashNode.position.set(0, 0.026, 0.42);
+	flashNode.position.set(0, 0.028, 0.436);
 	flashNode.setEnabled(false);
 	for (const [name, opts] of [
 		["gunFlash0", { width: 0.18, height: 0.05, rz: 0.4 }],
@@ -137,6 +86,7 @@ export function buildWeapon(scene, mats, { camera, pool, shark, sound, launcher 
 	 * tool can pull the trigger without a hand on it (`tools/shoot.js`).
 	 */
 	function fire() {
+		if (defeated()) return;
 		kick = 1;
 		flash = 1;
 		flashNode.setEnabled(true);
@@ -147,9 +97,13 @@ export function buildWeapon(scene, mats, { camera, pool, shark, sound, launcher 
 		// a ray built on it is a ray with no direction at all. One vector per round, reused, and read by name.
 		camera.getDirectionToRef(Vector3.Forward(), forward);
 		const ray = new Ray(camera.position.clone(), forward, RANGE);
-		const hit = scene.pickWithRay(ray, (mesh) => mesh.isPickable && mesh.isVisible);
+		const hit = scene.pickWithRay(ray, (mesh) => mesh.isVisible && (mesh.isPickable || mesh.metadata?.onBulletHit) && mesh.isEnabled());
 		if (!hit || !hit.hit || !hit.pickedPoint) return;
 		const p = hit.pickedPoint;
+		if (hit.pickedMesh.metadata?.onBulletHit?.(p)) {
+			spurt(p, 0.52, mats.spurtBlood);
+			return;
+		}
 		const name = (hit.pickedMesh && hit.pickedMesh.name) || "";
 		if (/^shark/i.test(name) && shark && shark.takeHit) {
 			shark.takeHit(1, p);
@@ -214,7 +168,7 @@ export function buildWeapon(scene, mats, { camera, pool, shark, sound, launcher 
 	const canvas = scene.getEngine().getRenderingCanvas();
 	if (canvas) {
 		canvas.addEventListener("pointerdown", (event) => {
-			if (!armed || event.button !== 0) return;
+			if (!armed || defeated() || event.button !== 0) return;
 			if (launcher && launcher.rocketOut) {
 				// One rocket to a press, and holding the button does nothing further: a launcher that empties
 				// itself eight times a second like the gun is a firework display and not a weapon.
@@ -222,6 +176,8 @@ export function buildWeapon(scene, mats, { camera, pool, shark, sound, launcher 
 				return;
 			}
 			firing = true;
+			since = 0;
+			fire();
 		});
 	}
 	// Let go is listened for on the window and not the canvas, for the same reason the drag is: a person who
@@ -249,9 +205,12 @@ export function buildWeapon(scene, mats, { camera, pool, shark, sound, launcher 
 				s.mesh.visibility = left * 0.9;
 				if (s.left <= 0) s.mesh.isVisible = false;
 			}
+			sight.hidden = !armed || defeated() || !!launcher?.rocketOut;
+			if (defeated()) firing = false;
 			if (!armed) return;
+			finish.setFloat("night", night());
 			if (launcher && launcher.rocketOut) return; // the tube is fired by the press and not by the clock
-			since += delta;
+			since += Math.min(delta, 0.2);
 			const every = 1 / PER_SECOND;
 			while (firing && since >= every) {
 				since -= every;
@@ -264,7 +223,7 @@ export function buildWeapon(scene, mats, { camera, pool, shark, sound, launcher 
 			flash = Math.max(0, flash - delta * 22);
 			if (flash <= 0) flashNode.setEnabled(false);
 			gun.position.z = 0.4 - KICK * kick;
-			gun.rotation.x = 0.02 + 0.17 * kick;
+			gun.rotation.x = 0.02 - 0.047 * kick;
 			flashNode.rotation.z += delta * 26;
 			flashNode.scaling.setAll(0.7 + kick * 0.55);
 		},
