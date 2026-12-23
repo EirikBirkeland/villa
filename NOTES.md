@@ -2,6 +2,12 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-23 — v0.221.0
+
+The Spring Guardian has 2,067,128 triangles. Two lights keep its shell visible at night without washing out the pool. See pictures/231-23-beam.jpg and pictures/231-17.5-young-three.jpg. The young scorpions share 88,690 triangles each plus a shadow. Keep the old model IDs for saved choices.
+
+The seal starts the fight. Q and J still play the entrances. The GPU check covered two rounds, the two-second beam and dodge, 6 m/s bubbles, pursuit, stomps and lethal pincers. Recheck the timing against the music if the score changes.
+
 ## 2026-12-23 — v0.220.1
 
 The tab used to remember an unfinished round, which let the manta appear first on reload. The seal now keeps its place only while the page is open. A cancelled load retries the same guardian. Keep all seven positions fixed.

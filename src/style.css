@@ -175,3 +175,40 @@ body {
 @media (prefers-reduced-motion: reduce) {
 	#hint, #build { transition: none; }
 }
+
+#spring-defeat {
+	border: none;
+	background: transparent;
+	color: #ffe0a2;
+	font: 16px Georgia, serif;
+	text-align: center;
+}
+#spring-defeat::backdrop {
+	background: radial-gradient(ellipse, #10090599, #110404df 87%);
+	animation: claw-impact .48s ease-out;
+}
+@keyframes claw-impact {
+	from { background-color: #be2a0f8c; opacity: .15; }
+	to { opacity: 1; }
+}
+#spring-defeat p { font-size: clamp(12px, 1.4vw, 20px); letter-spacing: .19em; text-transform: uppercase; }
+#spring-defeat h2 {
+	margin: 0 0 .5em;
+	color: #ffe2c7;
+	font: 400 clamp(50px, 7vw, 125px)/1.1 Georgia, serif;
+	text-transform: uppercase;
+	letter-spacing: .12em;
+	text-shadow: 0 0 .38em #b93518;
+}
+#spring-defeat button {
+	background: #140e0a94;
+	border: 1px solid #b68850;
+	border-radius: 4px;
+	font: 16px Georgia, serif;
+	padding: .85em 1.25em;
+	color: #ffe4b6;
+	cursor: pointer;
+}
+#spring-defeat button:hover { background: #46281e; }
+#spring-defeat button:focus-visible { outline: 1px solid #e4ba84; outline-offset: 4px; }
+#spring-defeat kbd { margin-right: .55em; border: 1px solid #cda56d; padding: .1em .35em; }

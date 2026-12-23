@@ -60,10 +60,10 @@ export function guardianIntroduction() {
 		</svg><p></p><p></p>`;
 	document.body.append(caption);
 	const lines = caption.querySelectorAll("p");
-	let current;
+	let current, loss;
 	return {
-		update(id, name, t) {
-			const { start, fadeIn, end, fadeOut } = titleTime;
+		update(id, name, t, end = titleTime.end) {
+			const { start, fadeIn, fadeOut } = titleTime;
 			if (t <= start || t >= end) {
 				if (!caption.hidden) caption.hidden = true;
 				return;
@@ -80,6 +80,28 @@ export function guardianIntroduction() {
 			caption.hidden = false;
 			caption.style.opacity = Math.min(1, (t - start) / fadeIn, (end - t) / fadeOut);
 		},
-		hide() { caption.hidden = true; },
+		defeat(name, reset) {
+			caption.hidden = true;
+			loss = document.createElement("dialog");
+			loss.id = "spring-defeat";
+			loss.setAttribute("aria-labelledby", "defeat-heading");
+			loss.innerHTML = `<p></p><h2 id="defeat-heading">You died</h2><button><kbd>R</kbd> Return to the villa</button>`;
+			loss.querySelector("p").textContent = name;
+			loss.querySelector("button").onclick = reset;
+			loss.oncancel = event => { event.preventDefault(); reset(); };
+			loss.onkeydown = event => {
+				if (event.code === "KeyM") return;
+				event.stopPropagation();
+				if (event.code === "KeyR" && !event.repeat) reset();
+			};
+			document.body.append(loss);
+			loss.showModal();
+		},
+		hide() {
+			caption.hidden = true;
+			loss?.close();
+			loss?.remove();
+			loss = null;
+		},
 	};
 }

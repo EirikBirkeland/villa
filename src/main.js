@@ -113,10 +113,8 @@ let creatures;
 let shark = null;
 let museum = null;
 let rain = null;
-// Two numbers a bite leaves behind: `knock` is the jolt up the camera and `sting` the red at the edges of
-// the sight. Both are decayed in the render loop and both are the whole of what a bite does to the visitor,
-// who cannot be hurt: there is no health in this Villa and no intention of any. `stingShown` remembers that
-// the red has been painted at least once, so the frame after it drains is written back to its everyday colour.
+// The camera jolt and red vignette decay every frame. A snap or two
+// continuous seconds in the beam also end the current encounter.
 let knock = 0;
 let sting = 0;
 let stingShown = false;
@@ -961,7 +959,17 @@ async function boot() {
 		nearestFree: (x, z) => (museum && museum.inside() ? museum.ground.nearestFree(x, z) : ground.nearestFree(x, z)),
 	};
 	await advance(71, "Waking the garden");
-	const guardian = springSeal(scene, camera, sound, pool, switches, pipeline);
+	const guardian = springSeal(scene, camera, sound, pool, switches, pipeline, {
+		feet: () => walk.flying() || museum?.inside() ? null : walk.feet(),
+		heightAt: footing.heightAt,
+		free: footing.free,
+		night: () => day.night,
+		reset: () => walk.reset(),
+		hit(power) {
+			knock = Math.max(knock, power);
+			sting = Math.max(sting, power * 0.82);
+		},
+	});
 	// The hour is handed to the walking code as a question rather than a number, because the plate's one line says what
 	// time of day it is and the day cycle is not built yet at this point in the boot. Asked later, it is answered later.
 	const walk = setupWalking(footing, {
@@ -1096,9 +1104,8 @@ async function boot() {
 	// cube the water reflects: a moving thing in a mirror that is rendered once is a thing painted on glass.
 	//
 	// It is given the pool's own plan, the way to mark a disturbance on its surface, and where the visitor
-	// stands, and it is told what a bite is worth: `onBite` is the ONLY thing that may touch the visitor, and
-	// what it does is knock the camera and put a red ring at the edges of the sight for a moment. The visitor
-	// is not hurt, cannot be hurt, and nothing else about them changes.
+	// stands, and it is told what a bite is worth. Like the guardian at the spring,
+	// it can knock the camera and put a red ring at the edges of the sight for a moment.
 	if (dial("shark", 1) > 0) {
 		shark = buildShark(scene, mats, {
 			...pool.bounds,
@@ -1640,8 +1647,10 @@ async function boot() {
 		const delta = firstFrame ? 0 : engine.getDeltaTime() / 1000;
 		firstFrame = false;
 		time += delta;
-		walk.updateLook(delta);
-		if (!pinned) walk.step(delta);
+		if (guardian.state !== "defeated") {
+			walk.updateLook(delta);
+			if (!pinned) walk.step(delta);
+		}
 		if (arrivalPosition && (!camera.position.equalsWithEpsilon(arrivalPosition, .01)
 			|| !camera.rotation.equalsWithEpsilon(arrivalRotation, .001))) {
 			document.body.classList.add("walking");
@@ -2053,17 +2062,7 @@ function setupWalking(ground, { wantLock, hourOf, splash }) {
 			crouched = !crouched;
 		}
 		down.add(event.code);
-		if (event.code === "KeyR") {
-			changeHands();
-			camera.position.copyFrom(START_POSITION);
-			camera.rotation.copyFrom(START_LOOK);
-			flying = false;
-			gravity = true;
-			crouched = false;
-			eyeHeight = EYE;
-			setNote();
-			settle();
-		}
+		if (event.code === "KeyR") reset();
 	});
 	window.addEventListener("keyup", (event) => down.delete(event.code));
 	window.addEventListener("blur", () => {
@@ -2071,9 +2070,23 @@ function setupWalking(ground, { wantLock, hourOf, splash }) {
 		down.clear();
 	});
 
+	function reset() {
+		down.clear();
+		changeHands();
+		camera.position.copyFrom(START_POSITION);
+		camera.rotation.copyFrom(START_LOOK);
+		flying = false;
+		gravity = true;
+		crouched = false;
+		eyeHeight = EYE;
+		setNote();
+		settle();
+	}
+
 	const pressed = (codes) => codes.some((code) => down.has(code));
 
 	return {
+		reset,
 		settle,
 		updateLook,
 		// What the plate's quiet line should say right now — the time of day, or the flying note. The render loop

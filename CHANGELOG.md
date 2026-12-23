@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.221.0 — 2026-12-23
+
+Step on the pool seal to fight the Spring Guardian. Dodge the water bubbles and keep clear of the pincers. A snap kills instantly. The beam grows from the stinger and kills after two continuous seconds at full strength. Step clear to reset the timer.
+
+Young scorpions scream and chase you across the terrace. Walk over them to crush them. After a defeat, press R and step on the seal to retry. The Guardian’s ridged shell stays visible at night.
+
 ## 0.220.1 — 2026-12-23
 
 The pool seal always summons the Spring Guardian, the Prism Magus, Orchid Reaper, Manta of the Seven Sisters, the Brass Maharaja, the Winter Huntress and the Jade General in that order. Reloading starts with the crab. After the seventh guardian the sequence repeats.

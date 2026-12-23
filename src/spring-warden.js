@@ -37,7 +37,10 @@ function sculpt(scene, parent, materials, rand, jobs, detail) {
 	function surface(rows, sides, color, point) {
 		const batch = color === acid && !detail ? light : solid;
 		const finish = finishes.indexOf(color);
-		if (detail) sides = Math.ceil(sides * detail);
+		// Spend the extra edges on the original scorpion's broad plates and
+		// fluted armour. Keep the narrow cords and seams comparatively light.
+		const density = detail ?? (sides < 18 ? 1.18 : sides < 25 ? 1.36 : 1.68);
+		sides = Math.ceil(sides * density);
 		const phase = rand() * turn;
 		for (let row = 0; row <= rows; row++) {
 			const t = row / rows;
@@ -62,21 +65,31 @@ function sculpt(scene, parent, materials, rand, jobs, detail) {
 		}
 	}
 	function oval(color, centre, radii, tilt = 0, sides = 36, flutes = 0) {
-		surface(Math.ceil(sides * (detail ? 0.79 : 0.62)), sides, color, (t, a) => {
+		surface(Math.ceil(sides * (detail ? 0.79 : 0.91)), sides, color, (t, a) => {
 			const y = -cos(PI * t) * radii[1];
-			const f = sin(PI * t) * (1 + flutes * sin(11 * a + 3 * t) + flutes * 0.45 * sin(25 * a - 6 * t));
+			// Shallow scallops follow the curvature of the shell, fading at the poles.
+			const lip = !detail && flutes ? sin(PI * t) * (0.5 + 0.5 * cos(58 * t + 1.8 * cos(9 * a))) ** 3 : 0;
+			const f = sin(PI * t) * (1 + flutes * (sin(11 * a + 3 * t) + 0.45 * sin(25 * a - 6 * t) + 0.36 * lip));
 			const x = radii[0] * sin(a) * f;
 			return [
 				centre.add(v(x * cos(tilt) - y * sin(tilt), y * cos(tilt) + x * sin(tilt), radii[2] * cos(a) * f)),
-				0.54 + 0.56 * t,
+				0.54 + 0.56 * t + 0.11 * lip,
 			];
 		});
 	}
 	// A tapered curved horn, tendon or segment. Transport the transverse
 	// frame along the centreline so hooked ends never turn inside out.
-	function sweep(color, control, radii, sides = 16, rows = 16, flutes = 0) {
-		const path = BABYLON.Curve3.CreateCatmullRomSpline(control, Math.ceil((detail ? 1.22 : 1) * rows / (control.length - 1))).getPoints();
+	function sweep(color, control, radii, sides = 16, rows = 16, flutes = 0, plates = 0) {
+		const steps = detail ? 1.22 : rows < 18 ? 1.24 : 1.4;
+		const path = BABYLON.Curve3.CreateCatmullRomSpline(control, Math.ceil(steps * rows / (control.length - 1))).getPoints();
 		let axis, across, along, centre, r;
+		const rims = [];
+		function profile(a, t) {
+			const ridge = !detail && flutes ? sin(PI * t) * (0.5 + 0.5 * cos(44 * t + 1.5 * sin(5 * a + 3 * t))) ** 3 : 0;
+			const radius = r * (1 + flutes * (cos(9 * a + 2 * t) + 0.35 * sin(21 * a) + 0.48 * ridge));
+			const offset = across.scale(cos(a) * radius).add(along.scale(sin(a) * radius));
+			return [centre.add(offset), 0.8 + 0.22 * cos(a) + flutes * cos(12 * a) + 0.13 * ridge];
+		}
 		surface(path.length - 1, sides, color, (t, a) => {
 			if (a === 0) {
 				const k = Math.round(t * (path.length - 1));
@@ -88,11 +101,23 @@ function sculpt(scene, parent, materials, rand, jobs, detail) {
 				const progress = t * (radii.length - 1);
 				const i = Math.min(radii.length - 2, Math.floor(progress));
 				r = radii[i] + (radii[i + 1] - radii[i]) * (progress - i);
+				// Short overlapping rims follow the same changing cross section as
+				// the armour, including the inside of the hooked claws.
+				if (!detail && plates && rims.length < plates && t >= (rims.length + 1) / (plates + 1)) {
+					const edge = [];
+					for (let j = -3; j <= 3; j++) {
+						const angle = j * 0.52;
+						const [at] = profile(angle, t);
+						edge.push(at.add(axis.scale(r * (0.21 * cos(angle) - 0.09))));
+					}
+					rims.push({ edge, width: Math.min(0.023, r * 0.094) });
+				}
 			}
-			const radius = r * (1 + flutes * cos(9 * a + 2 * t) + 0.35 * flutes * sin(21 * a));
-			const offset = across.scale(cos(a) * radius).add(along.scale(sin(a) * radius));
-			return [centre.add(offset), 0.8 + 0.22 * cos(a) + flutes * cos(12 * a)];
+			return profile(a, t);
 		});
+		for (const { edge, width } of rims) {
+			sweep(color === shell ? jade : color, edge, [0.001, width, width * 0.75, width, 0.001], 13, 14);
+		}
 	}
 	function crest(base, scale, lean, back) {
 		const p = (x, y, z) => base.add(v(x * scale, y * scale, z * scale));
@@ -223,7 +248,7 @@ function carapace(body, design) {
 			);
 		}
 		const brow = [p(0.05, 2.04, 2.09), p(0.43, 2.21, 2.03), p(1.03, 2.37, 1.72), p(1.4, 2.76, 1.25), p(1.46, 3.1, 0.96)];
-		sweep(bronze, brow, [0.12, 0.186, 0.174, 0.082, 0.002], 36, 42, 0.088);
+		sweep(bronze, brow, [0.12, 0.186, 0.174, 0.082, 0.002], 36, 42, 0.088, 10);
 		sweep(
 			gold,
 			brow.map((q, i) => q.add(v(0, 0, 0.15 * (1 - i / 4)))),
@@ -322,6 +347,30 @@ function originalMaterials(scene) {
 	return materials;
 }
 
+// Only the original chitin needs a key and a cool bounce from the pool.
+// Keep all other meshes, including the villa and the crystals, out of both.
+function nightLights(root, shell) {
+	const parts = root.getChildMeshes().filter(mesh => mesh.material === shell);
+	function light(name, direction, diffuse, specular) {
+		const lamp = new BABYLON.DirectionalLight(name, direction.normalize(), root.getScene());
+		lamp.diffuse.set(...diffuse);
+		lamp.specular.set(...specular);
+		lamp.intensity = 0;
+		lamp.renderPriority = 2;
+		lamp.includedOnlyMeshes = parts;
+		root.onDisposeObservable.add(() => lamp.dispose());
+		return lamp;
+	}
+	const moon = light("Spring moon", v(0.43, -0.71, -0.8), [0.94, 0.91, 1], [0.48, 0.55, 0.71]);
+	const pool = light("Spring reflection", v(-0.88, 0.37, -0.21), [0.25, 0.8, 0.95], [0.28, 0.68, 0.9]);
+	shell.maxSimultaneousLights = 6;
+	for (const part of parts) part._resyncLightSources();
+	return night => {
+		moon.intensity = 56 * night;
+		pool.intensity = 38 * night;
+	};
+}
+
 export async function buildWarden(scene, design) {
 	const root = joint(scene, design?.name ?? "SpringWarden", null, v(0, 0, 0));
 	const rand = randomGenerator(8615);
@@ -333,6 +382,7 @@ export async function buildWarden(scene, design) {
 	const trunk = joint(scene, "Shield", root, v(0, 0, 0));
 	carapace(model(trunk), design);
 	const motions = [];
+	const mouth = v(0, 1.19, 2.46);
 	for (const side of [-1, 1]) {
 		const p = (x, y, z) => v(side * x, y, z);
 		for (let leg = 0; leg < 4; leg++) {
@@ -353,7 +403,7 @@ export async function buildWarden(scene, design) {
 			const blade = model(shin);
 			const end = ankle.subtract(knee);
 			const mid = end.scale(0.46).add(p(0.127, 0, 0));
-			blade.sweep(shell, [v(0, 0, 0), mid, end], [0.177, 0.235, 0.185, 0.082], 34, 32, 0.086);
+			blade.sweep(shell, [v(0, 0, 0), mid, end], [0.177, 0.235, 0.185, 0.082], 34, 32, 0.086, 7);
 			blade.sweep(gold, [p(0, 0, 0.159), mid.add(p(0, 0, 0.204)), end.add(p(0, 0, 0.067))], [0.032, 0.055, 0.008], 12, 22);
 			blade.sweep(
 				bronze,
@@ -449,7 +499,7 @@ export async function buildWarden(scene, design) {
 			const jawPoint = (x, y, z) => start.add(p(jaw * x - 0.61 * z, y + jaw * (design?.spread ?? 0.23) * x, z));
 			const arc = [jawPoint(0, 0, 0), jawPoint(0.42, 0, 0.54), jawPoint(0.32, 0.04, 1.22), jawPoint(-0.19, 0, 1.74)];
 			design?.finger(batch, jawPoint);
-			batch.sweep(shell, arc, [0.32, 0.369, 0.252, 0.136, 0.009], 44, 42, 0.04);
+			batch.sweep(shell, arc, [0.32, 0.369, 0.252, 0.136, 0.009], 44, 42, 0.04, 13);
 			batch.sweep(
 				gold,
 				arc.map((q, i) => q.add(v(0, [0.27, 0.296, 0.18, 0][i], 0))),
@@ -520,7 +570,7 @@ export async function buildWarden(scene, design) {
 		});
 		claw.finish();
 		movable.finish();
-		motions.push((t, surge) => {
+		motions.push((t, surge, cast) => {
 			arm.rotation.y = side * (0.195 + 0.1 * sin(t * 1.34 + side));
 			arm.rotation.x = 0.088 + 0.074 * sin(t * 2 + side) - surge * 0.32;
 			const display = Math.exp(-(((t - 24.8) / 1.85) ** 2));
@@ -529,6 +579,21 @@ export async function buildWarden(scene, design) {
 			arm.rotation.z = side * (-0.215 + 0.12 * cos(t + side));
 			digit.rotation.y = side * (0.25 * cos(t * 3.3 + side) - 0.28);
 			design?.pose(arm, digit, t, surge, side);
+			arm.scaling.z = 1;
+			if (cast?.snap?.side === side) {
+				// Aim the shoulder in body space, opening the movable finger
+				// before it slams against the fixed jaw.
+				const { target, reach, open, close } = cast.snap;
+				const local = Vector3.TransformCoordinates(target, BABYLON.Matrix.Invert(trunk.computeWorldMatrix(true)));
+				const d = local.subtractInPlace(arm.position);
+				const yaw = Math.atan2(d.x, d.z) - side * 0.33;
+				const pitch = 0.08 - Math.atan2(d.y, Math.hypot(d.x, d.z));
+				arm.rotation.x += (pitch - arm.rotation.x) * reach - 0.24 * open;
+				arm.rotation.y += (yaw - arm.rotation.y) * reach;
+				arm.rotation.z *= 1 - reach;
+				arm.scaling.z += reach * Math.min(0.35, Math.max(-0.28, d.length() / 3.06 - 1));
+				digit.rotation.y += side * (0.48 * close - 0.81 * open);
+			}
 		});
 	}
 	// Five linked tail segments. Each pivot is at the end of its parent.
@@ -545,7 +610,8 @@ export async function buildWarden(scene, design) {
 			[0.62 * r, r, 1.07 * r, 0.92 * r, 0.57 * r],
 			56,
 			39,
-			0.062
+			0.062,
+			5
 		);
 		tail.oval(acid, v(0, 0, 0), [r * 0.69, 0.143, r * 0.69], 0, 38);
 		for (const side of [-1, 1]) {
@@ -576,21 +642,29 @@ export async function buildWarden(scene, design) {
 			}
 		}
 		tail.finish();
-		motions.push((t, surge) => {
+		motions.push((t, surge, cast) => {
 			pivot.rotation.x = [-0.89, 0.71, 0.68, 0.54, 0.49][i] + 0.065 * sin(t * 1.86 - i * 0.42) + surge * 0.088;
 			pivot.rotation.z = 0.13 * cos(t * 1.17 - i * 0.46) + 0.16 * cos(t * 0.35 - 2.9);
 			if (design) pivot.rotation.z += design.tailLean;
+			if (cast?.tail) {
+				// Bow the sting over one shoulder, clear of the crown.
+				const x = [-0.49, 0.72, 0.51, 0.47, 0.24][i] + 0.025 * sin(t * 3 - i);
+				const z = (i === 0 ? 0.38 : 0.018) * cast.side;
+				pivot.rotation.x += (x - pivot.rotation.x) * cast.tail;
+				pivot.rotation.z += (z - pivot.rotation.z) * cast.tail;
+			}
 		});
 		parent = pivot;
 		socket = v(0, length, 0);
 	}
 	const sting = joint(scene, "Telson", parent, socket);
 	const tip = model(sting);
+	const barb = v(0, 1.38, 1.24);
 	tip.oval(bronze, v(0, 0.33, 0), [0.42, 0.64, 0.44], 0, 60, 0.06);
 	tip.gem(v(0, 0.37, 0.305), [0.318, 0.485, 0.289], 0, 0, 18);
 	tip.sweep(
 		shell,
-		[v(0, 0.71, 0), v(0, 1.13, 0.12), v(0, 1.43, 0.61), v(0, 1.38, 1.24)],
+		[v(0, 0.71, 0), v(0, 1.13, 0.12), v(0, 1.43, 0.61), barb],
 		[0.28, 0.174, 0.114, 0.004],
 		40,
 		36,
@@ -645,14 +719,22 @@ export async function buildWarden(scene, design) {
 	for (const side of [-1, 1]) glow(trunk, v(side * 0.53, 1.94, 2.28), 1.15);
 	glow(sting, v(0, 0.36, 0.41), 1.62);
 	glow(trunk, v(0, 2.32, 2.21), 0.93);
+	const illuminate = design ? null : nightLights(root, materials.shell);
 	const triangles = root.getChildMeshes().reduce((sum, m) => sum + m.getTotalIndices() / 3, 0);
 	return {
 		root,
 		triangles,
-		animate(t, surge) {
+		weapons: {
+			mouth: () => Vector3.TransformCoordinates(mouth, trunk.computeWorldMatrix(true)),
+			sting: () => Vector3.TransformCoordinates(barb, sting.computeWorldMatrix(true)),
+		},
+		animate(t, surge, cast, night = 0) {
+			illuminate?.(night);
+			trunk.position.z = 0.46 * (cast?.snap?.reach ?? 0);
+			sting.rotation.x = -0.36 * (cast?.tail ?? 0);
 			trunk.position.y = 0.08 * sin(t * 2.14) + 0.18 * surge;
-			trunk.rotation.x = -0.028 * sin(t * 2.14) - 0.073 * surge;
-			for (const move of motions) move(t, surge);
+			trunk.rotation.x = -0.028 * sin(t * 2.14) - 0.073 * surge - 0.07 * (cast?.breath ?? 0);
+			for (const move of motions) move(t, surge, cast);
 			halo.alpha = 0.055 + 0.066 * surge + 0.022 * sin(t * 4);
 			const pulse = 0.83 + 0.12 * sin(t * 2.7) + 0.28 * surge;
 			materials.crystal.setFloat("pulse", pulse);

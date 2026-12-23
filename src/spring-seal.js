@@ -1,3 +1,4 @@
+import { scorpionBattle } from "./spring-battle.js";
 import { springPlate } from "./spring-plate.js";
 import { guardianIntroduction } from "./guardian-introduction.js";
 import { springSpray } from "./spring-spray.js";
@@ -112,9 +113,10 @@ function well(scene, pool) {
 	};
 }
 
-export function springSeal(scene, camera, sound, pool, switches, pipeline) {
+export function springSeal(scene, camera, sound, pool, switches, pipeline, visitor) {
 	const image = pipeline.imageProcessing;
-	let effects, lighting;
+	let effects, lighting, battle;
+	let fighting = false;
 	let strength = 0;
 
 	// Changing the pipeline configuration each frame rebuilds post-processing
@@ -200,7 +202,10 @@ export function springSeal(scene, camera, sound, pool, switches, pipeline) {
 		source.start(now, clock);
 	}
 
-	function wake(offset = 0, pose = false) {
+	function wake(offset = 0, pose = false, fromPlate = false) {
+		battle?.stop();
+		fighting = fromPlate && crabs.includes(selected) && !fixed;
+		if (fighting) battle ??= scorpionBattle(scene, camera, sound, pool, centre, visitor);
 		if (state === "rest") {
 			document.body.classList.add("summoning");
 			lighting = image.onBeforeRenderObservable.add(shadeSpring);
@@ -217,6 +222,8 @@ export function springSeal(scene, camera, sound, pool, switches, pipeline) {
 		if (state === "rest") return;
 		document.body.classList.remove("summoning");
 		intro.hide();
+		fighting = false;
+		battle?.stop();
 		state = "rest";
 		model.root.setEnabled(false);
 		effects.end();
@@ -228,7 +235,8 @@ export function springSeal(scene, camera, sound, pool, switches, pipeline) {
 
 	// A new selection supersedes an unfinished load. Keep playing the old
 	// choice until both the score and the sculpture are ready for the cut.
-	async function play(id, trackId = id, offset = 0, pose = false) {
+	async function play(id, trackId = id, offset = 0, pose = false, fromPlate = false) {
+		if (state === "defeated") return false;
 		if (crabs.includes(id)) trackId = original;
 		const ticket = pending = ++request;
 		problem = "";
@@ -263,7 +271,7 @@ export function springSeal(scene, camera, sound, pool, switches, pipeline) {
 			score = buffer;
 			bpm = song.bpm;
 			colour = creature.info.color;
-			wake(start, pose);
+			wake(start, pose, fromPlate);
 			return true;
 		} catch (error) {
 			if (ticket !== request || scene.isDisposed) return false;
@@ -274,8 +282,21 @@ export function springSeal(scene, camera, sound, pool, switches, pipeline) {
 			if (pending === ticket) pending = 0;
 		}
 	}
+	function defeat() {
+		state = "defeated";
+		fighting = false;
+		battle.stop();
+		silence();
+		player.onDefeat?.(selected, music);
+		if (document.pointerLockElement) document.exitPointerLock();
+		intro.defeat(name, () => {
+			sleep();
+			visitor.reset();
+		});
+	}
 	function key(e) {
 		if (e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
+		if (state === "defeated") return;
 		if (e.code === "KeyJ") {
 			if (!pending && state !== "awake" && camera.position.y > -1) wake();
 			else sleep();
@@ -292,13 +313,15 @@ export function springSeal(scene, camera, sound, pool, switches, pipeline) {
 		return x * x * (3 - 2 * x);
 	};
 	function step(dt) {
+		if (state === "defeated") return;
 		const pos = camera.position;
 		const distance = Math.hypot(pos.x - centre.x, pos.z - centre.z);
 		const contact = pos.y > 0.22 && pos.y < 2.1 && distance < 0.63;
 		// The whole foot must clear the rim before a new approach can
 		// interrupt a performance. Turning on the spot never redraws it.
 		plate(contact && !fixed, dt);
-		if (contact && !inside && !fixed && !pending) player.onPlate();
+		// A sidestep across the seal mid-attack must not summon the next boss.
+		if (contact && !inside && !fixed && !pending && !(fighting && battle.active)) player.onPlate();
 		inside = contact || (inside && distance < 1.15);
 		if (pos.y < -1 && (pending || state !== "rest")) sleep();
 		if (state === "rest") return;
@@ -307,7 +330,8 @@ export function springSeal(scene, camera, sound, pool, switches, pipeline) {
 			else clock += Math.min(dt, 0.25);
 		}
 		const t = clock;
-		intro.update(selected, name, state === "awake" ? t : 0);
+		// Clear the title before the stinger starts tracking.
+		intro.update(selected, name, state === "awake" ? t : 0, fighting ? 20 * 60 / bpm : undefined);
 		if (t >= duration) {
 			if (pending) return;
 			sleep();
@@ -324,7 +348,12 @@ export function springSeal(scene, camera, sound, pool, switches, pipeline) {
 		root.setEnabled(lift > 0);
 		root.position.set(0.36 * Math.sin(t * 0.69), -7.8 * (1 - lift) + 0.025, 4.47 + 0.16 * Math.cos(t * 0.81) + 0.21 * surge);
 		root.rotation.y = 0.105 * Math.sin(0.72 * t);
-		model.animate(t, surge);
+		const cast = fighting ? battle.prepare(t, beat) : null;
+		model.animate(t, surge, cast, visitor.night());
+		if (cast && battle.step(model.weapons, t)) {
+			defeat();
+			return;
+		}
 		ring -= dt;
 		if (ring <= 0 && state === "awake") {
 			ring = lift < 1 ? 0.12 : 0.42;
@@ -339,9 +368,11 @@ export function springSeal(scene, camera, sound, pool, switches, pipeline) {
 	const player = {
 		onPlate: wake,
 		onFinish: null,
+		onDefeat: null,
 		prepare,
 		step,
 		play,
+		summon: (id, track) => play(id, track, 0, false, true),
 		stop: sleep,
 		get selected() { return selected; },
 		get music() { return music; },

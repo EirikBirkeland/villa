@@ -119,6 +119,70 @@ try {
 	const after = await resources();
 	console.log("Complete rotation, original restored. Resources", before, after);
 	assert.deepEqual(before, after);
+	// Advance the fight in single frames. Let the simulation keep time so
+	// waiting for the GPU or for a song to load cannot change a hit.
+	await page.evaluate(async id => {
+		const {engine, guardian, camera, scene, walk, sound, bite} = window.__villa;
+		engine.stopRenderLoop();
+		sound.arm = () => null;
+		const check = (ok, message) => { if (!ok) throw Error(message + " at " + guardian.time); };
+		const place = (x, z) => { camera.position.set(x, 1.74, z); walk.settle(); };
+		const advance = end => {
+			while (guardian.state === "awake" && guardian.time < end - 1e-6) guardian.step(1 / 60);
+		};
+		const start = async () => {
+			place(0, 14.86);
+			bite.sting = 0;
+			check(await guardian.summon(id, id), "Could not start the battle");
+		};
+		await start();
+		const mesh = name => scene.getMeshByName(name);
+		const young = mesh("Young scorpion");
+		const beam = mesh("Stinger beam");
+		advance(8.05);
+		check(beam.isEnabled() && !bite.sting, "Beam should grow before it can kill");
+		while (!bite.sting && guardian.time < 11) guardian.step(1 / 60);
+		const contact = guardian.time;
+		advance(contact + 1.98);
+		check(guardian.state === "awake", "Beam killed early");
+		advance(contact + 2.03);
+		check(guardian.state === "defeated" && !young.isEnabled() && !beam.isEnabled(), "Beam did not end the fight");
+		document.querySelector("#spring-defeat button").click();
+
+		await start();
+		advance(10.65);
+		check(bite.sting > 0, "Expected contact before the dodge");
+		place(1.7, 14.86);
+		advance(10.83);
+		place(0, 14.86);
+		advance(12.55);
+		const bubble = mesh("Breath bubble 0");
+		check(guardian.state === "awake" && !beam.isEnabled() && bubble.isEnabled(), "Exposure carried across a dodge");
+		advance(13);
+		const z = bubble.position.z;
+		const startZ = young.position.z;
+		advance(13.4);
+		check(bubble.position.z - z > 2.28, "Water too slow");
+		check(young.position.z > startZ && young.isEnabled() && mesh("Young scorpion 1").isEnabled(), "No pursuit");
+		advance(15.3);
+		place(young.position.x, young.position.z);
+		advance(15.53);
+		check(young.scaling.y < 0.1, "Scorpion did not flatten");
+		advance(16.3);
+		check(!young.isEnabled(), "Scorpion survived being stepped on");
+		place(1.3, 9.1);
+		advance(16.48);
+		place(1.3, 11.4);
+		advance(17.8);
+		check(guardian.state === "awake", "Backstep failed");
+		place(-1.3, 9.1);
+		advance(18.25);
+		check(guardian.state === "defeated", "Pincer missed a stationary target");
+		document.querySelector("#spring-defeat button").click();
+		await guardian.play(id, id, 11.9, true);
+		guardian.step(1 / 60);
+		check(!beam.isEnabled() && !young.isEnabled(), "Attack in the showcase");
+	}, original);
 	assert.deepEqual(problems, []);
 } finally {
 	await browser.close();
