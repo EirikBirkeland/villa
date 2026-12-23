@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.222.2 — 2026-12-23
+
+Draw or holster the Steyr AUG with either 1 key, even with Num Lock off or the music slider focused. Holding the key switches only once.
+
 ## 0.222.1 — 2026-12-23
 
 Press 1 to draw or holster the Steyr AUG, the only weapon. Press E to use a door, collect fruit or flowers, or feed the koi. The startup help panel is gone. G, K, M, R and 5 have no action.

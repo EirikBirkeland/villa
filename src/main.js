@@ -33,7 +33,7 @@ import { buildCreatures } from "./creatures.js";
 import { inletBoundary } from "./carp-swim.js";
 import { buildKoi } from "./koi.js";
 import { buildShark } from "./shark.js";
-import { buildWeapon } from "./weapon.js";
+import { buildWeapon, isWeaponKey } from "./weapon.js?v=0314";
 import { buildFlashlight } from "./flashlight.js";
 import { buildMuseum, ARRIVAL } from "./museum.js";
 import { installWaterAlpha } from "./water.js";
@@ -1008,8 +1008,8 @@ async function boot() {
 		window.addEventListener("pointerdown", () => arm("click"), { passive: true });
 		// Unbound keys should leave a silent page silent.
 		window.addEventListener("keydown", event => {
-			if (/^(Arrow(Up|Down|Left|Right)|Shift(Left|Right)|Space|Digit1|Key[ABCDEFHJLPQSW])$/.test(event.code)) arm("key");
-		});
+			if (isWeaponKey(event) || /^(Arrow(Up|Down|Left|Right)|Shift(Left|Right)|Space|Key[ABCDEFHJLPQSW])$/.test(event.code)) arm("key");
+		}, { capture: true });
 	}
 	// The butterflies and the cockroach, last of all, so they are not in the pool's mirror: a five
 	// centimetre dot baked into a 256-pixel cube of the garden is nothing to see and a thing that ought

@@ -15,6 +15,11 @@ const RECOVER = 9;
 /** How long a spurt hangs in the air, in seconds. */
 const SPURT = 0.34;
 
+// Num Lock can change the keypad key to End. Some keyboards send only the character.
+export function isWeaponKey(event) {
+	return event.code === "Digit1" || event.code === "Numpad1" || event.key === "1";
+}
+
 export function buildWeapon(scene, mats, { camera, pool, shark, sound, night = () => 0, defeated = () => false } = {}) {
 	let armed = false;
 	let firing = false;
@@ -139,11 +144,11 @@ export function buildWeapon(scene, mats, { camera, pool, shark, sound, night = (
 	}
 
 	window.addEventListener("keydown", (event) => {
-		if (event.code !== "Digit1" || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
-		if (defeated() || event.target?.closest?.("input, select, textarea, [contenteditable]")) return;
+		if (!isWeaponKey(event) || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+		if (defeated() || event.target?.isContentEditable || event.target?.closest?.("input:not([type=range]), select, textarea")) return;
 		event.preventDefault();
 		setArmed(!armed);
-	});
+	}, { capture: true });
 
 	const canvas = scene.getEngine().getRenderingCanvas();
 	if (canvas) {

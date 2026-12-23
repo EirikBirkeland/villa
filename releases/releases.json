@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.222.2",
+    "build": "0314",
+    "date": "2026-12-23",
+    "released": "2026-12-23T01:49:10.978Z",
+    "summary": "Draw or holster the Steyr AUG with either 1 key"
+  },
+  {
     "version": "0.222.1",
     "build": "0313",
     "date": "2026-12-23",

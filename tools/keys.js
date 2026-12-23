@@ -16,8 +16,8 @@ if (doStatic) {
 	const html = fs.readFileSync("index.html", "utf8");
 	if (/id="(hint|plantHelp)"|freesound[.]org/i.test(html)) problems.push("Startup help returned");
 	const sources = fs.readdirSync("src").filter(f => f.endsWith(".js")).map(f => fs.readFileSync("src/" + f, "utf8")).join("\n");
-	const keys = new Set([...sources.matchAll(/"(Key[A-Z]|Digit[0-9]|Arrow\w+|ShiftLeft|ShiftRight|Space)"/g)].map(m => m[1]));
-	const expected = "KeyW KeyA KeyS KeyD ArrowUp ArrowLeft ArrowDown ArrowRight ShiftLeft ShiftRight Space KeyC KeyL KeyB KeyE KeyF KeyP KeyH KeyJ KeyQ KeyV Digit1".split(" ");
+	const keys = new Set([...sources.matchAll(/"(Key[A-Z]|Digit[0-9]|Numpad[0-9]|Arrow\w+|ShiftLeft|ShiftRight|Space)"/g)].map(m => m[1]));
+	const expected = "KeyW KeyA KeyS KeyD ArrowUp ArrowLeft ArrowDown ArrowRight ShiftLeft ShiftRight Space KeyC KeyL KeyB KeyE KeyF KeyP KeyH KeyJ KeyQ KeyV Digit1 Numpad1".split(" ");
 	for (const key of expected) if (!keys.has(key)) problems.push("Missing control " + key);
 	for (const key of keys) if (!expected.includes(key)) problems.push("Unexpected control " + key);
 }
@@ -86,7 +86,15 @@ if (doLive) {
 	await page.keyboard.type("gunkmr5");
 	const armed = await look();
 	if (!armed.gun || armed.muted) problems.push("AUG or sound state changed unexpectedly");
-	await pressAndWait("1", "Digit1", "gun");
+	await pressAndWait("1", "1", "gun");
+	await page.keyboard.press("Numpad1");
+	const visible = await page.evaluate(() => {
+		const { gun, scene } = window.__villa;
+		return gun.armed && scene.getMeshByName("Steyr AUG").isEnabled() && !document.getElementById("aug-sight").hidden;
+	});
+	if (!visible) problems.push("Keypad 1 did not draw the AUG");
+	await page.evaluate(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "1" })));
+	if ((await look()).gun) problems.push("1 without a physical key code did not holster the AUG");
 
 	// A held space gives a single jump. It cannot switch on flight.
 	const air0 = await look();

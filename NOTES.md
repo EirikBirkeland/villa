@@ -2,6 +2,10 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-23 — v0.222.2
+
+Build 0313 missed keypad 1 and events with just the character. Tested both keys on port 8092 with pointer lock. See pictures/234-live-one.jpg, 234-live-off.jpg and 234-live-pad.jpg. Keep the audio listener ahead of the AUG listener so the first draw can play its sound.
+
 ## 2026-12-23 — v0.222.1
 
 The pool opens without a help panel. See pictures/233-start.jpg and pictures/233-aug.jpg. The GPU check covered 1, firing, the removed keys and E at a door, a banana and the pond. Keep attribution in sounds/CREDITS.md. Check bubble flight at 12 m/s and use the return button after defeat.
