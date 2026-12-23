@@ -8,3 +8,6 @@
 - Two frog recordings were borrowed after this one — a single isolated croak (freesound.org 716959, CC0) and a held chorus of tropical frogs (freesound.org 451635, CC0) — and both were taken out again at the master's word, so no attribution is carried for them: nothing in the Villa plays them. `frogs-night.mp3` above is the frog sound of this garden.
 
 - **frangipani.mp3** — “Under the Frangipani”, an original three-minute daytime instrumental rendered with `tools/day-score.py`.
+
+- **aug-shot.flac** and **aug-draw.flac** use three CC0 recordings. The stereo mix includes [SuperPhat's AR15 recording](https://freesound.org/people/SuperPhat/sounds/432366/), [GeneralSigma's single-shot edit](https://freesound.org/people/GeneralSigma/sounds/515322/) and [danhelbling's gun handling](https://freesound.org/people/danhelbling/sounds/272394/). Cut, filtered and layered with short reflections for the Villa.
+- **scorpion-cries.flac** contains four original synthesized calls made for the young scorpions.

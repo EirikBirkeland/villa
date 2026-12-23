@@ -2,6 +2,10 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-23 — v0.223.0
+
+See pictures/235-flash.jpg and 235-pool-burst.jpg. The muzzle lights the optic, and the view stays steady. Keep pool ripples out of shot detection. The guardian check covers camera stability, casing cleanup and the new audio files. Check the scream level against the score if either mix changes.
+
 ## 2026-12-23 — v0.222.2
 
 Build 0313 missed keypad 1 and events with just the character. Tested both keys on port 8092 with pointer lock. See pictures/234-live-one.jpg, 234-live-off.jpg and 234-live-pad.jpg. Keep the audio listener ahead of the AUG listener so the first draw can play its sound.

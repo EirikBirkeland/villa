@@ -13,7 +13,7 @@ import { materialStages, DRY_SHINE, DRY_LIFT, MOON_WASH, paintDry } from "./mate
 import { sunDirection, buildSky, buildLights, buildFog, buildGround, buildBoundary, buildDistance } from "./world.js";
 import { buildClouds, GLOW_LOBE, BELT_LOBE, BELT_CROWN, SHADE_MIX } from "./clouds.js";
 import { buildVilla } from "./villa.js";
-import { buildPool } from "./pool.js";
+import { buildPool } from "./pool.js?v=0315";
 import { buildPond } from "./pond.js";
 import { buildStream } from "./stream.js";
 import { buildGarden, SHRUB_CLIP } from "./garden.js";
@@ -23,7 +23,7 @@ import { blocker } from "./mesh.js";
 import { buildDuck } from "./duck.js";
 import { buildFireflies } from "./fireflies.js";
 import { buildDayCycle, skyAt, START_HOUR } from "./daylight.js";
-import { buildSound, LEVEL } from "./sound.js";
+import { buildSound, LEVEL } from "./sound.js?v=0315";
 import { buildCrickets } from "./crickets.js";
 import { buildGeckos } from "./gecko.js";
 import { buildDusk } from "./dusk.js";
@@ -33,7 +33,7 @@ import { buildCreatures } from "./creatures.js";
 import { inletBoundary } from "./carp-swim.js";
 import { buildKoi } from "./koi.js";
 import { buildShark } from "./shark.js";
-import { buildWeapon, isWeaponKey } from "./weapon.js?v=0314";
+import { buildWeapon, isWeaponKey } from "./weapon.js?v=0315";
 import { buildFlashlight } from "./flashlight.js";
 import { buildMuseum, ARRIVAL } from "./museum.js";
 import { installWaterAlpha } from "./water.js";
@@ -1129,7 +1129,7 @@ async function boot() {
 	let gun = null;
 	if (dial("gun", 1) > 0) {
 		gun = buildWeapon(scene, mats, {
-			camera, pool, shark, sound,
+			camera, pool, shark, sound, ground,
 			night: () => day.night,
 			defeated: () => guardian.state === "defeated",
 		});

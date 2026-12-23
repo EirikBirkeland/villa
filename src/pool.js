@@ -215,6 +215,7 @@ export function buildPool(scene, mats, shadows) {
 			width: 1, height: 1, px: 0, py: WATER_Y + 0.014, pz: zc, mat: mats.ripple, rx: Math.PI / 2,
 		});
 		ring.isVisible = false;
+		ring.isPickable = false;
 		ring.visibility = 0;
 		// Group 3: a ring IS the surface, so it is drawn over the water's film and not under it.
 		rippleRings.push({ mesh: ring, left: 0, from: 0.3, span: 1, show: 0.5, life: 2 });

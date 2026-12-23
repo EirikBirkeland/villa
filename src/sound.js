@@ -46,6 +46,9 @@ import { randomGenerator } from "./noise.js";
  * quietly measure a set of files that has stopped being the real one. `tools/loudness.js` reads it from here.
  */
 export const RECORDINGS = {
+	shot: { file: "sounds/aug-shot.flac", slice: [0.76, 0.76], steps: 3, stereo: true },
+	augDraw: { file: "sounds/aug-draw.flac", slice: [0.42, 0.42], steps: 1, stereo: true },
+	scorpions: { file: "sounds/scorpion-cries.flac", slice: [1.4, 1.4], steps: 4 },
 	// THE FROG, exactly as the master chose it: a slice of a real pond of frogs, WIM's thirty-four seconds,
 	// started at a random moment in the argument and cut to about two seconds. This is the sound that was in
 	// v0.98.3 and it is the sound that stays.
@@ -132,7 +135,8 @@ export const LEVEL = {
 	gecko: 0.3,
 	raven: 0.6,
 	coin: 0.2,
-	shot: 0.34,
+	shot: 0.56,
+	augDraw: 0.31,
 	// Held sounds: a bed that is going all the time rather than a call, heard at the ear's own distance.
 	// `loopVoice` hands the file to `recordingGain`, which is meant to bring a recording's steady loudness to a
 	// known level so the number below balances against the calls the bed sits under instead of guessing at somebody
@@ -216,6 +220,9 @@ export function buildSound(camera) {
 				if (failure) loadError = String(failure.reason);
 			});
 			return loading;
+		},
+		recording(name) {
+			return recordings[name]?.buffer;
 		},
 		get recordingsReady() {
 			return Object.keys(recordings).length;
@@ -360,6 +367,24 @@ export function buildSound(camera) {
 			// has no voice behind it, and before this it could be started as a bed (`startMurmur`) and never played once.
 			if (!ctx || muted || (!VOICES[what] && !recordings[what])) return false;
 			if (ctx.state === "suspended") ctx.resume().catch(() => {});
+			// Close stereo effects already contain the room reflections. Keep
+			// their attacks intact even when the garden has filled its voice budget.
+			const spec = RECORDINGS[what];
+			if (spec?.stereo && recordings[what]) {
+				const rec = recordings[what];
+				const span = rec.buffer.duration / spec.steps;
+				const i = spec.steps === 1 ? 0 : ((rec.lastStep ?? 0) + 1 + Math.floor(stepRand() * (spec.steps - 1))) % spec.steps;
+				rec.lastStep = i;
+				const source = ctx.createBufferSource();
+				source.buffer = rec.buffer;
+				source.playbackRate.value = 0.977 + 0.046 * stepRand();
+				const gain = ctx.createGain();
+				gain.gain.value = LEVEL[what] * loud;
+				source.connect(gain).connect(master);
+				source.onended = () => gain.disconnect();
+				source.start(ctx.currentTime, i * span, span);
+				return true;
+			}
 			if (voices >= MAX_VOICES) return false;
 			const head = ctx.createGain();
 			head.gain.value = (LEVEL[what] || 0.4) * loud;

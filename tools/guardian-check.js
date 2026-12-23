@@ -140,6 +140,9 @@ try {
 		await start();
 		const mesh = name => scene.getMeshByName(name);
 		const young = mesh("Young scorpion");
+		const screams = sound.recording("scorpions");
+		check(screams && Math.abs(screams.duration - 5.6) < 0.01, "Missing scorpion voices");
+		check(sound.recording("shot")?.numberOfChannels === 2 && sound.recording("augDraw"), "Missing AUG audio");
 		const beam = mesh("Stinger beam");
 		advance(8.05);
 		check(beam.isEnabled() && !bite.sting, "Beam should grow before it can kill");
@@ -224,7 +227,15 @@ try {
 		for (const part of scene.meshes) {
 			if (part.metadata?.onBulletHit) part.computeWorldMatrix(true);
 		}
+		const rounds = gun.rounds;
+		const look = camera.rotation.clone();
 		gun.shoot();
+		gun.animate(1 / 60);
+		const rifle = scene.getTransformNodeByName("gun");
+		check(gun.rounds === rounds + 1 && mesh("Spent brass").isEnabled(), "AUG failed to cycle");
+		check(rifle.position.z < 0.38 && camera.rotation.equals(look), "Recoil moved the camera or missed the rifle");
+		for (let i = 0; i < 72; i++) gun.animate(1 / 60);
+		check(!mesh("Spent brass").isEnabled() && Math.abs(rifle.position.z - 0.4) < 0.001, "AUG did not settle");
 		const burst = mesh("Scorpion burst");
 		check(!young.isEnabled() && burst.isEnabled(), "AUG missed a direct hit");
 		check(mesh("Young scorpion 1").isEnabled(), "One shot killed two scorpions");

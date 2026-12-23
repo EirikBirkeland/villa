@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.223.0 — 2026-12-23
+
+The Steyr AUG kicks, climbs and settles after a burst. It ejects brass and throws up chips, sparks and spray. New stereo recordings give the shots and the draw more weight.
+
+Young scorpions have four alien screams. You can hear each one closing in. A shot or a stomp cuts its voice short.
+
 ## 0.222.2 — 2026-12-23
 
 Draw or holster the Steyr AUG with either 1 key, even with Num Lock off or the music slider focused. Holding the key switches only once.

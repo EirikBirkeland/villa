@@ -20,7 +20,7 @@ void main(){
 }`;
 const fragmentSource = `
 precision highp float;
-uniform float night;
+uniform float night,flash;
 varying vec3 P,N,tint;
 varying float gloss;
 float hash(vec3 p){
@@ -49,6 +49,11 @@ void main(){
 		c+=vec3(.47,.84,1.)*smoothstep(.87,.92,ring)*.3;
 		c+=vec3(.49,.91,1.)*.62*exp(-130.*abs(q.y-.32*q.x-.57))*step(.16,q.y);
 	}
+	// Brief warm reflection from the muzzle across the barrel, receiver and optic.
+	vec3 lamp=vec3(0.,.035,.455)-P;
+	float light=max(.0,dot(n,normalize(lamp)));
+	float glint=pow(max(0.,dot(n,normalize(normalize(lamp)+v))),15.);
+	c+=flash*vec3(1.,.47,.13)*(.045+.64*light+.76*glint+.18*r)/(.70+12.*dot(lamp,lamp));
 	gl_FragColor=vec4(c,1.);
 }`;
 
@@ -226,10 +231,11 @@ export function buildAUG(scene, gun) {
 		"AUG finish",
 		scene,
 		{ vertexSource, fragmentSource },
-		{ attributes: ["position", "normal", "color", "uv"], uniforms: ["worldViewProjection", "night"] }
+		{ attributes: ["position", "normal", "color", "uv"], uniforms: ["worldViewProjection", "night", "flash"] }
 	);
 	mat.backFaceCulling = false;
 	mat.setFloat("night", 0);
+	mat.setFloat("flash", 0);
 	const mesh = shape.mesh(scene, mat, "Steyr AUG");
 	mesh.parent = gun;
 	mesh.isPickable = false;

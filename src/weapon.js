@@ -1,17 +1,15 @@
 // Press 1 to draw or holster the AUG. Click once or hold to fire.
 // The round follows the centre of the view. Recoil moves only the model.
-import { buildAUG } from "./aug.js";
+import { buildAUG } from "./aug.js?v=0315";
+import { augEffects } from "./aug-effects.js";
+import { randomGenerator } from "./noise.js";
 import { plane } from "./mesh.js";
 
 const { Vector3, Ray, TransformNode, Mesh } = BABYLON;
 
 /** How far the sight can throw a hit. Past this a round is noise and nothing else. */
 const RANGE = 90;
-/** Rounds in a second while the button is held. */
-const PER_SECOND = 8.5;
-/** How far back the gun is driven by a shot, in metres, and how fast the spring lets it back. */
-const KICK = 0.026;
-const RECOVER = 9;
+const INTERVAL = 0.08;
 /** How long a spurt hangs in the air, in seconds. */
 const SPURT = 0.34;
 
@@ -20,12 +18,16 @@ export function isWeaponKey(event) {
 	return event.code === "Digit1" || event.code === "Numpad1" || event.key === "1";
 }
 
-export function buildWeapon(scene, mats, { camera, pool, shark, sound, night = () => 0, defeated = () => false } = {}) {
+export function buildWeapon(scene, mats, { camera, pool, shark, sound, ground, night = () => 0, defeated = () => false } = {}) {
 	let armed = false;
 	let firing = false;
-	let since = 0;
-	let kick = 0;
-	let flash = 0;
+	const rand = randomGenerator(293);
+	let cooldown = 0, rounds = 0, elapsed = 0, raise = 0;
+	let kick = 0, speed = 0, climb = 0, roll = 0, side = 0;
+	let stride = 0, pace = 0, swayX = 0, swayY = 0;
+	let yaw = camera.rotation.y, pitch = camera.rotation.x;
+	const last = camera.position.clone();
+	let flashAge = 1;
 
 	const gun = new TransformNode("gun", scene);
 	gun.parent = camera;
@@ -33,23 +35,21 @@ export function buildWeapon(scene, mats, { camera, pool, shark, sound, night = (
 	gun.rotation.set(0.02, -0.17, -0.036);
 	gun.setEnabled(false);
 	const finish = buildAUG(scene, gun);
+	const effects = augEffects(scene, camera, gun, mats, finish, ground);
 	const sight = document.createElement("div");
 	sight.id = "aug-sight";
 	sight.hidden = true;
 	document.body.append(sight);
 
-	// The muzzle flash: a cross of two thin sheets and a ball, self-lit and orange, alive for two frames. It
-	// is not a lamp. A real flash would be a light switching on and off eight times a second, and this renderer
-	// would spend the whole frame budget on shadow maps for the pleasure of one orange flicker. A bright quad
-	// at the muzzle, over the bloom's threshold, is what the eye is actually looking for.
+	// The hot core and the two side jets sit just beyond the barrel.
 	const flashNode = new TransformNode("gunFlash", scene);
 	flashNode.parent = gun;
-	flashNode.position.set(0, 0.028, 0.436);
+	flashNode.position.set(0, 0.028, 0.452);
 	flashNode.setEnabled(false);
 	for (const [name, opts] of [
-		["gunFlash0", { width: 0.18, height: 0.05, rz: 0.4 }],
-		["gunFlash1", { width: 0.18, height: 0.05, rz: -0.4 }],
-		["gunFlashBall", { width: 0.07, height: 0.07 }],
+		["gunFlash0", { width: 0.26, height: 0.092, rz: 0.25 }],
+		["gunFlash1", { width: 0.165, height: 0.114, rz: -0.53 }],
+		["gunFlashBall", { width: 0.115, height: 0.115 }],
 	]) {
 		const mesh = plane(scene, name, { ...opts, bothSides: true, mat: mats.muzzleFlash, parent: flashNode });
 		mesh.isPickable = false;
@@ -89,10 +89,19 @@ export function buildWeapon(scene, mats, { camera, pool, shark, sound, night = (
 	 */
 	function fire() {
 		if (defeated()) return;
-		kick = 1;
-		flash = 1;
+		rounds++;
+		speed = Math.min(100, speed + 81);
+		kick += 0.28;
+		climb = Math.min(1, climb + 0.32);
+		side = (rand() - 0.47) * 0.027;
+		roll = roll * 0.48 + 0.02 + 0.032 * rand();
+		flashAge = 0;
 		flashNode.setEnabled(true);
-		if (sound) sound.play("shot", camera.position, 1);
+		flashNode.rotation.z = rand() * Math.PI;
+		flashNode.scaling.setAll(0.95 + rand() * 0.47);
+		finish.setFloat("flash", 1);
+		effects.eject();
+		sound?.play("shot", camera.position);
 		const forward = new Vector3(0, 0, 0);
 		// `getDirectionToRef` WRITES INTO the vector you hand it and hands back nothing — measured in this build,
 		// where `const f = camera.getDirectionToRef(Vector3.Forward(), new Vector3())` is a `f` of `undefined` and
@@ -112,7 +121,7 @@ export function buildWeapon(scene, mats, { camera, pool, shark, sound, night = (
 			spurt(p, 0.3, mats.spurtBlood);
 			return;
 		}
-		if (/^(water|pool|splash)/i.test(name) && pool && pool.splash) {
+		if (pool && hit.pickedMesh === pool.water) {
 			// A round into the water throws a ring and a crown — and if the animal's back is near the surface
 			// under that mark, it throws the animal too (`src/shark.js` says why only a shallow shark can be
 			// struck from the bank). The creature under there hears the report whether the line found it or not,
@@ -121,11 +130,13 @@ export function buildWeapon(scene, mats, { camera, pool, shark, sound, night = (
 				spurt(p, 0.3, mats.spurtBlood);
 				return;
 			}
-			pool.splash(p.x, p.z, { across: 0.26, span: 1.7, show: 0.55, life: 1.7 });
+			effects.water(p);
+			pool.splash(p.x, p.z, { across: 0.31, span: 1.62, show: 0.86, life: 0.91 });
 			spurt(p, 0.32, mats.spurtWater);
 			return;
 		}
-		spurt(p, 0.19, mats.spurtDust);
+		effects.strike(hit);
+		spurt(p, 0.28, mats.spurtDust);
 	}
 
 	function setArmed(on) {
@@ -133,14 +144,19 @@ export function buildWeapon(scene, mats, { camera, pool, shark, sound, night = (
 		armed = on;
 		gun.setEnabled(on);
 		sight.hidden = !on || defeated();
-		if (!on) {
-			firing = false;
-			since = flash = kick = 0;
-			flashNode.setEnabled(false);
+		firing = false;
+		kick = speed = climb = side = roll = pace = swayX = swayY = 0;
+		flashAge = 1;
+		flashNode.setEnabled(false);
+		finish.setFloat("flash", 0);
+		effects.light(0, 0);
+		if (on) {
+			last.copyFrom(camera.position);
+			yaw = camera.rotation.y;
+			pitch = camera.rotation.x;
+			raise = 0;
+			sound?.play("augDraw", camera.position);
 		}
-		// The bolt. There is no such sound in the garden, and the coin is the one voice in the ear that is
-		// metal — short and dry enough to pass for a bolt going home at a metre's distance.
-		if (on && sound) sound.play("coin", camera.position, 0.6);
 	}
 
 	window.addEventListener("keydown", (event) => {
@@ -153,10 +169,12 @@ export function buildWeapon(scene, mats, { camera, pool, shark, sound, night = (
 	const canvas = scene.getEngine().getRenderingCanvas();
 	if (canvas) {
 		canvas.addEventListener("pointerdown", (event) => {
-			if (!armed || defeated() || event.button !== 0) return;
+			if (!armed || firing || defeated() || event.button !== 0) return;
 			firing = true;
-			since = 0;
-			fire();
+			if (cooldown <= 0) {
+				fire();
+				cooldown = INTERVAL;
+			}
 		});
 	}
 	// Let go is listened for on the window and not the canvas, for the same reason the drag is: a person who
@@ -165,9 +183,15 @@ export function buildWeapon(scene, mats, { camera, pool, shark, sound, night = (
 	window.addEventListener("pointerup", (event) => {
 		if (event.button === 0) firing = false;
 	});
-	window.addEventListener("blur", () => { firing = false; });
+	const release = () => { firing = false; };
+	window.addEventListener("blur", release);
+	window.addEventListener("pointercancel", release);
+	document.addEventListener("pointerlockchange", () => {
+		if (!document.pointerLockElement) release();
+	});
 
 	return {
+		get rounds() { return rounds; },
 		get armed() { return armed; },
 		get firing() { return firing; },
 		arm: setArmed,
@@ -185,25 +209,55 @@ export function buildWeapon(scene, mats, { camera, pool, shark, sound, night = (
 				if (s.left <= 0) s.mesh.isVisible = false;
 			}
 			sight.hidden = !armed || defeated();
-			if (defeated()) firing = false;
-			if (!armed) return;
-			finish.setFloat("night", night());
-			since += Math.min(delta, 0.2);
-			const every = 1 / PER_SECOND;
-			while (firing && since >= every) {
-				since -= every;
+			if (defeated()) release();
+			const dt = Math.min(0.1, Math.max(0, delta));
+			effects.step(dt);
+			cooldown -= dt;
+			if (firing && cooldown <= 0) {
 				fire();
+				cooldown += INTERVAL;
 			}
-			if (!firing) since = 0;
-			// The kick is a spring: driven back to full in one frame and spent over three, with the gun
-			// climbing up the sight as it goes because that is what a gun does in a shoulder.
-			kick = Math.max(0, kick - delta * RECOVER);
-			flash = Math.max(0, flash - delta * 22);
-			if (flash <= 0) flashNode.setEnabled(false);
-			gun.position.z = 0.4 - KICK * kick;
-			gun.rotation.x = 0.02 - 0.047 * kick;
-			flashNode.rotation.z += delta * 26;
-			flashNode.scaling.setAll(0.7 + kick * 0.55);
+			cooldown = Math.max(0, cooldown);
+			if (!armed) return;
+
+			// Integrate a damped spring in short steps so a single shot still
+			// kicks and returns at low frame rates. Only the weapon moves.
+			for (let left = dt; left > 0; left -= 0.004) {
+				const h = Math.min(0.004, left);
+				speed -= (74 * speed + 2540 * kick) * h;
+				kick += speed * h;
+			}
+			climb *= Math.exp(-5 * dt);
+			roll *= Math.exp(-15 * dt);
+			elapsed += dt;
+			raise = Math.min(1, raise + dt / 0.24);
+			const draw = (1 - raise) ** 3;
+			const distance = Math.hypot(camera.position.x - last.x, camera.position.z - last.z);
+			last.copyFrom(camera.position);
+			pace += (Math.min(1, distance / Math.max(0.001, dt * 4)) - pace) * (1 - Math.exp(-10 * dt));
+			stride += Math.min(distance, 0.4) * 3.12;
+			const lag = Math.exp(-14 * dt);
+			const limit = x => Math.min(0.018, Math.max(-0.018, x));
+			swayX = limit(swayX * lag + 0.12 * (yaw - camera.rotation.y));
+			swayY = limit(swayY * lag + 0.10 * (camera.rotation.x - pitch));
+			yaw = camera.rotation.y;
+			pitch = camera.rotation.x;
+			gun.position.set(
+				0.123 + swayX + 0.006 * Math.sin(stride) * pace + side * kick * 0.45,
+				-0.168 + swayY + 0.005 * Math.cos(stride * 2) * pace + 0.0014 * Math.sin(elapsed * 2.4) + 0.009 * kick - 0.23 * draw,
+				0.4 - 0.033 * kick - 0.013 * climb - 0.07 * draw
+			);
+			gun.rotation.set(
+				0.02 - 0.068 * kick - 0.041 * climb + 0.48 * draw,
+				-0.17 + side * kick + 0.004 * climb,
+				-0.036 - roll - 0.32 * draw + 0.012 * pace * Math.cos(stride)
+			);
+			finish.setFloat("night", night());
+			const power = Math.exp(-flashAge * 84);
+			finish.setFloat("flash", power);
+			effects.light(power, rounds);
+			flashNode.setEnabled(flashAge < 0.019);
+			flashAge += dt;
 		},
 	};
 }

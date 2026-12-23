@@ -409,32 +409,47 @@ export function hatchlings(scene, pool, visitor, sound) {
 		return young;
 	});
 	let sample, previous;
+	const rand = randomGenerator(872);
 	function hush(young) {
-		young.source?.stop();
+		if (young.source) {
+			const at = young.volume.context.currentTime;
+			young.volume.gain.setTargetAtTime(0, at, 0.006);
+			young.source.stop(at + 0.032);
+		}
 		young.source = null;
 		young.pan = null;
 	}
 	function cry(young, t) {
 		const ctx = sound?.context;
 		young.yell = t;
-		young.next = t + 4.75 + 0.38 * (young.index % 3);
+		young.next = t + 3.25 + 2.1 * rand();
 		if (!ctx) return;
 		hush(young);
-		sample ??= scream(ctx);
+		const voices = sound.recording?.("scorpions");
+		if (!voices) sample ??= scream(ctx);
 		const source = ctx.createBufferSource(),
 			pan = ctx.createPanner(),
 			volume = ctx.createGain();
-		source.buffer = sample;
-		source.playbackRate.value = 0.86 + 0.091 * (young.index % 5);
-		volume.gain.value = 0.31;
-		pan.refDistance = 2.2;
-		pan.rolloffFactor = 0.5;
+		source.buffer = voices || sample;
+		const span = voices ? voices.duration / 4 : sample.duration;
+		young.call = young.call === undefined ? young.index % 4 : (young.call + 1 + Math.floor(rand() * 3)) % 4;
+		source.playbackRate.value = 0.89 + 0.045 * (young.index % 5) + 0.08 * rand();
+		young.duration = span / source.playbackRate.value;
+		volume.gain.value = 0.37;
+		pan.refDistance = 4.8;
+		pan.rolloffFactor = 0.37;
+		const p = young.mesh.position;
+		pan.setPosition(p.x, p.y + 0.15, p.z);
 		source.connect(pan).connect(volume);
 		sound.connectToMaster(volume);
-		source.onended = () => volume.disconnect();
+		source.onended = () => {
+			volume.disconnect();
+			if (young.source === source) young.source = young.pan = null;
+		};
 		young.source = source;
+		young.volume = volume;
 		young.pan = pan;
-		source.start();
+		source.start(ctx.currentTime, voices ? young.call * span : 0, span);
 	}
 	function clear() {
 		burst.clear();
@@ -514,8 +529,9 @@ export function hatchlings(scene, pool, visitor, sound) {
 				p.y = visitor.heightAt(p.x, p.z) + 0.004 + 0.006 * Math.abs(sin(t * 11 + index));
 			}
 			if (t >= young.next) cry(young, t);
-			if (young.pan) young.pan.setPosition(p.x, p.y, p.z);
-			const mouth = Math.max(0, 1 - (t - young.yell) / 0.68);
+			if (young.pan) young.pan.setPosition(p.x, p.y + 0.15, p.z);
+			const callAge = (t - young.yell) / (young.duration || 1.25);
+			const mouth = Math.max(0, Math.min(1, (0.94 - callAge) * 3)) * (0.83 + 0.17 * sin(47 * callAge));
 			mesh.material
 				.setFloat("clock", t + index * 0.17)
 				.setFloat("cry", mouth)
