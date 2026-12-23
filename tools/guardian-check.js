@@ -3,7 +3,7 @@
 import { chromium } from "playwright-core";
 import { strict as assert } from "node:assert";
 import { GPU_FLAGS } from "./browser.js";
-import { original, variants } from "../src/guardian-library.js";
+import { crabs, original, variants } from "../src/guardian-library.js";
 
 const base = new URL(process.env.VILLA_URL || "http://localhost:8090/");
 base.search = "?daylen=0&hour=7&rain=0&fps=max";
@@ -39,6 +39,8 @@ try {
 	await page.keyboard.press("j");
 	await page.waitForFunction(() => window.__villa.guardian.time > 0.1);
 	await page.keyboard.press("r");
+	const piston = () => page.evaluate(() => window.__villa.scene.getTransformNodeByName("Spring seal piston").position.y);
+	const top = await piston();
 	const order = [];
 	const opening = [original, "kraken-b", "mantis-a", "manta-a"];
 	const shuffled = ["elephant-b", "tiger-a", "mantis-b"];
@@ -71,6 +73,7 @@ try {
 			await page.waitForFunction(() => window.__villa.guardian.time >= 6.25);
 			assert.equal(await page.locator("#guardian-intro h2").textContent(), "The Spring Guardian");
 			await shot("arrival");
+			assert(top - await piston() > .09, "The seal should stay down underfoot");
 		}
 		await page.evaluate(() => {
 			const {camera} = window.__villa;
@@ -79,6 +82,10 @@ try {
 		});
 		await pose(id, 9);
 		await shot(id);
+		if (!i) {
+			await page.waitForTimeout(200);
+			assert(Math.abs(top - await piston()) < .001, "The seal should rise on leaving");
+		}
 		if (i % 2 === 0) {
 			// Re-enter during the score. Merely standing still on the
 			// seal must not have drawn another creature.
@@ -96,6 +103,14 @@ try {
 	// The other guardians are still available through the panel.
 	for (const id of variants) {
 		if (!order.includes(id)) await pose(id, 9);
+		if (crabs.includes(id)) {
+			const { music, triangles } = await page.evaluate(() => {
+				const { guardian } = window.__villa;
+				return { music: guardian.music, triangles: guardian.triangles };
+			});
+			assert.equal(music, original);
+			assert(triangles >= 2e6 && triangles < 2.1e6);
+		}
 	}
 	await pose(original, 9);
 	const before = await resources();

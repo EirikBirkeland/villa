@@ -25,14 +25,19 @@ function joint(scene, name, parent, position) {
 	return node;
 }
 
-function sculpt(scene, parent, materials, rand, jobs) {
+// The two candidate shells use the same joints and batches. Their shaders
+// need the material index, distance along the plate and its cross section.
+const finishes = [shell, jade, gold, bronze, horn, dark, moss, acid];
+function sculpt(scene, parent, materials, rand, jobs, detail) {
 	const stones = new Stones();
 	const solid = new Plant(),
 		light = new Plant();
 	// Vary the mineral bloom over the plates. Fine cut lines follow the
 	// direction of growth and stop at each joint.
 	function surface(rows, sides, color, point) {
-		const batch = color === acid ? light : solid;
+		const batch = color === acid && !detail ? light : solid;
+		const finish = finishes.indexOf(color);
+		if (detail) sides = Math.ceil(sides * detail);
 		const phase = rand() * turn;
 		for (let row = 0; row <= rows; row++) {
 			const t = row / rows;
@@ -45,6 +50,10 @@ function sculpt(scene, parent, materials, rand, jobs) {
 					color === acid
 						? 0.32 + 0.52 * (0.5 + 0.5 * sin(37 * t + phase + 2 * patch))
 						: tone * (0.81 + 0.21 * rand() + 0.074 * patch);
+				if (detail) {
+					batch.point(p, [strength, sin(a), cos(a)], 1, finish, t);
+					continue;
+				}
 				const u = p.x * 0.79 + p.z * 0.56,
 					w = p.y * 0.84 - p.z * 0.48;
 				batch.point(p, tarnish ? moss : color, strength, u, w);
@@ -53,7 +62,7 @@ function sculpt(scene, parent, materials, rand, jobs) {
 		}
 	}
 	function oval(color, centre, radii, tilt = 0, sides = 36, flutes = 0) {
-		surface(Math.ceil(sides * 0.62), sides, color, (t, a) => {
+		surface(Math.ceil(sides * (detail ? 0.79 : 0.62)), sides, color, (t, a) => {
 			const y = -cos(PI * t) * radii[1];
 			const f = sin(PI * t) * (1 + flutes * sin(11 * a + 3 * t) + flutes * 0.45 * sin(25 * a - 6 * t));
 			const x = radii[0] * sin(a) * f;
@@ -66,7 +75,7 @@ function sculpt(scene, parent, materials, rand, jobs) {
 	// A tapered curved horn, tendon or segment. Transport the transverse
 	// frame along the centreline so hooked ends never turn inside out.
 	function sweep(color, control, radii, sides = 16, rows = 16, flutes = 0) {
-		const path = BABYLON.Curve3.CreateCatmullRomSpline(control, Math.ceil(rows / (control.length - 1))).getPoints();
+		const path = BABYLON.Curve3.CreateCatmullRomSpline(control, Math.ceil((detail ? 1.22 : 1) * rows / (control.length - 1))).getPoints();
 		let axis, across, along, centre, r;
 		surface(path.length - 1, sides, color, (t, a) => {
 			if (a === 0) {
@@ -128,10 +137,10 @@ function sculpt(scene, parent, materials, rand, jobs) {
 		(draw) =>
 		(...args) =>
 			jobs.push(() => draw(...args));
-	return { gem: stones.cut.bind(stones), oval: defer(oval), sweep: defer(sweep), crest: defer(crest), finish: defer(finish) };
+	return { shell, jade, bronze, gold, horn, acid, dark, gem: stones.cut.bind(stones), oval: defer(oval), sweep: defer(sweep), crest: defer(crest), finish: defer(finish) };
 }
 
-function carapace(body) {
+function carapace(body, design) {
 	const { oval, sweep, crest } = body;
 	oval(dark, v(0, 1.38, -0.2), [1.16, 0.75, 2.16], 0, 64);
 	for (let plate = 0; plate < 7; plate++) {
@@ -265,6 +274,7 @@ function carapace(body) {
 	}
 	oval(gold, v(0, 2.31, 2.02), [0.216, 0.37, 0.13], 0, 38, 0.056);
 	body.gem(v(0, 2.32, 2.164), [0.132, 0.226, 0.107], 0, 0, 12);
+	design?.face(body);
 	body.finish();
 }
 
@@ -291,18 +301,13 @@ async function shellMaps() {
 	}
 }
 
-export async function buildWarden(scene) {
-	const root = joint(scene, "SpringWarden", null, v(0, 0, 0));
-	const rand = randomGenerator(8615);
+function originalMaterials(scene) {
 	const materials = {
 		crystal: crystalMaterial(scene),
 		shell: new PBRMaterial("Chitin", scene),
 		glow: new StandardMaterial("Fissures", scene),
 	};
 	materials.shell.metallic = 0.34;
-	root.setEnabled(false);
-	const jobs = [];
-	const maps = shellMaps();
 	materials.shell.roughness = 0.5;
 	materials.shell.environmentIntensity = 0.39;
 	materials.shell.specularIntensity = 0.27;
@@ -314,9 +319,19 @@ export async function buildWarden(scene) {
 	materials.glow.disableLighting = true;
 	materials.glow.emissiveColor = new Color3(0.6, 1, 0.09);
 	materials.glow.backFaceCulling = false;
-	const model = (node) => sculpt(scene, node, materials, rand, jobs);
+	return materials;
+}
+
+export async function buildWarden(scene, design) {
+	const root = joint(scene, design?.name ?? "SpringWarden", null, v(0, 0, 0));
+	const rand = randomGenerator(8615);
+	root.setEnabled(false);
+	const jobs = [];
+	const maps = design ? null : shellMaps();
+	const materials = design ? design.materials(scene) : originalMaterials(scene);
+	const model = (node) => sculpt(scene, node, materials, rand, jobs, design?.detail);
 	const trunk = joint(scene, "Shield", root, v(0, 0, 0));
-	carapace(model(trunk));
+	carapace(model(trunk), design);
 	const motions = [];
 	for (const side of [-1, 1]) {
 		const p = (x, y, z) => v(side * x, y, z);
@@ -424,14 +439,16 @@ export async function buildWarden(scene) {
 				claw.gem(point, [0.105, 0.149 + 0.045 * sin(k * 7), 0.126], -side * angle, 0, 7, true);
 			}
 		}
+		design?.palm(claw, palm, side);
 		const hinge = palm.add(p(-0.2, 0.08, 0.41));
 		const digit = joint(scene, "Dactyl", arm, hinge);
 		const movable = model(digit);
 		for (const jaw of [-1, 1]) {
 			const batch = jaw === 1 ? claw : movable;
 			const start = jaw === 1 ? palm.add(p(0.25, 0, 0.31)) : v(0, 0, 0);
-			const jawPoint = (x, y, z) => start.add(p(jaw * x - 0.61 * z, y + jaw * 0.23 * x, z));
+			const jawPoint = (x, y, z) => start.add(p(jaw * x - 0.61 * z, y + jaw * (design?.spread ?? 0.23) * x, z));
 			const arc = [jawPoint(0, 0, 0), jawPoint(0.42, 0, 0.54), jawPoint(0.32, 0.04, 1.22), jawPoint(-0.19, 0, 1.74)];
+			design?.finger(batch, jawPoint);
 			batch.sweep(shell, arc, [0.32, 0.369, 0.252, 0.136, 0.009], 44, 42, 0.04);
 			batch.sweep(
 				gold,
@@ -511,6 +528,7 @@ export async function buildWarden(scene) {
 			arm.rotation.y += side * 0.39 * display;
 			arm.rotation.z = side * (-0.215 + 0.12 * cos(t + side));
 			digit.rotation.y = side * (0.25 * cos(t * 3.3 + side) - 0.28);
+			design?.pose(arm, digit, t, surge, side);
 		});
 	}
 	// Five linked tail segments. Each pivot is at the end of its parent.
@@ -561,6 +579,7 @@ export async function buildWarden(scene) {
 		motions.push((t, surge) => {
 			pivot.rotation.x = [-0.89, 0.71, 0.68, 0.54, 0.49][i] + 0.065 * sin(t * 1.86 - i * 0.42) + surge * 0.088;
 			pivot.rotation.z = 0.13 * cos(t * 1.17 - i * 0.46) + 0.16 * cos(t * 0.35 - 2.9);
+			if (design) pivot.rotation.z += design.tailLean;
 		});
 		parent = pivot;
 		socket = v(0, length, 0);
@@ -577,6 +596,7 @@ export async function buildWarden(scene) {
 		36,
 		0.04
 	);
+	design?.sting(tip);
 	tip.finish();
 
 	// Allow input and rendering between small batches on the first visit.
@@ -589,19 +609,21 @@ export async function buildWarden(scene) {
 		if (scene.isDisposed) return null;
 		deadline = performance.now() + 5;
 	}
-	const [patina, grain] = await maps;
-	if (scene.isDisposed) return null;
-	materials.shell.albedoTexture = texture(scene, patina, { name: "Worn lacquer" });
-	materials.shell.bumpTexture = texture(scene, grain, { name: "Shell grain", gamma: false });
-	materials.shell.bumpTexture.level = 0.26;
-	materials.glow.emissiveTexture = materials.shell.albedoTexture;
+	if (maps) {
+		const [patina, grain] = await maps;
+		if (scene.isDisposed) return null;
+		materials.shell.albedoTexture = texture(scene, patina, { name: "Worn lacquer" });
+		materials.shell.bumpTexture = texture(scene, grain, { name: "Shell grain", gamma: false });
+		materials.shell.bumpTexture.level = 0.26;
+		materials.glow.emissiveTexture = materials.shell.albedoTexture;
+	}
 	// These tiny halos face the visitor, following the eyes and the venom sac.
 	const mist = new BABYLON.DynamicTexture("Radiance", 64, scene, true);
 	const ctx = mist.getContext();
 	const haze = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-	haze.addColorStop(0, "#a5ff77a0");
-	haze.addColorStop(0.27, "#82ff3652");
-	haze.addColorStop(1, "#54ff0000");
+	haze.addColorStop(0, design ? design.glow + "ac" : "#a5ff77a0");
+	haze.addColorStop(0.27, design ? design.glow + "52" : "#82ff3652");
+	haze.addColorStop(1, design ? design.glow + "00" : "#54ff0000");
 	ctx.fillStyle = haze;
 	ctx.fillRect(0, 0, 64, 64);
 	mist.hasAlpha = true;
@@ -634,7 +656,8 @@ export async function buildWarden(scene) {
 			halo.alpha = 0.055 + 0.066 * surge + 0.022 * sin(t * 4);
 			const pulse = 0.83 + 0.12 * sin(t * 2.7) + 0.28 * surge;
 			materials.crystal.setFloat("pulse", pulse);
-			materials.glow.emissiveColor.set(0.49 * pulse, 0.86 * pulse, 0.19 * pulse);
+			if (design) materials.shell.setFloat("time", t).setFloat("pulse", pulse);
+			else materials.glow.emissiveColor.set(0.49 * pulse, 0.86 * pulse, 0.19 * pulse);
 		},
 	};
 }

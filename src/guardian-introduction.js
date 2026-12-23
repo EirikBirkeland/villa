@@ -70,8 +70,9 @@ export function guardianIntroduction() {
 			}
 			if (id !== current) {
 				caption.querySelector("h2").textContent = name;
+				const story = id.startsWith("crab-") ? stories.warden : stories[id];
 				lines.forEach((line, index) => {
-					line.textContent = stories[id]?.[index] ?? "";
+					line.textContent = story?.[index] ?? "";
 					line.hidden = !line.textContent;
 				});
 				current = id;

@@ -961,7 +961,7 @@ async function boot() {
 		nearestFree: (x, z) => (museum && museum.inside() ? museum.ground.nearestFree(x, z) : ground.nearestFree(x, z)),
 	};
 	await advance(71, "Waking the garden");
-	const guardian = springSeal(scene, camera, mats, sound, pool, switches, pipeline);
+	const guardian = springSeal(scene, camera, sound, pool, switches, pipeline);
 	// The hour is handed to the walking code as a question rather than a number, because the plate's one line says what
 	// time of day it is and the day cycle is not built yet at this point in the boot. Asked later, it is answered later.
 	const walk = setupWalking(footing, {

@@ -1,4 +1,4 @@
-import { guardianRotation, duration, families, original, scoreInfo, tracks, variants } from "./guardian-library.js";
+import { crabs, guardianRotation, duration, families, original, scoreInfo, tracks, variants } from "./guardian-library.js";
 
 const picture = id => new URL("../assets/guardians/" + id + ".webp", import.meta.url).href;
 const key = "villa.pool.picks.1";
@@ -14,7 +14,8 @@ function readPicks() {
 	try {
 		for (const [id, track] of JSON.parse(localStorage.getItem(key) || "[]")) {
 			const family = id.split("-")[0];
-			if (variants.includes(id) && tracks.includes(track) && track.startsWith(family + "-")) {
+			const paired = family === "crab" ? track === original : tracks.includes(track) && track.startsWith(family + "-");
+			if (variants.includes(id) && paired) {
 				choices.set(family, [id, track]);
 			}
 		}
@@ -67,7 +68,7 @@ export function guardianPlayer({ guardian, engine, scene, camera, walk, museum, 
 					<button data-tour></button>
 				</div>
 			</div>
-			<footer><button data-original>Original Guardian</button><span><kbd>Q</kbd> Panel</span></footer>`;
+			<footer><button data-original>Compare crabs</button><span><kbd>Q</kbd> Panel</span></footer>`;
 		cards = find(".gp-cards");
 		songs = find(".gp-songs");
 		seek = find("input");
@@ -151,31 +152,35 @@ export function guardianPlayer({ guardian, engine, scene, camera, walk, museum, 
 		save.title = saved ? "Remove this pick" : "Remember this guardian and track on this device";
 		tour.textContent = picks.size ? "Play picks (" + picks.size + ")" : "Play picks";
 		tour.disabled = !picks.size;
-		chosen(find("[data-original]"), art === original);
+		chosen(find("[data-original]"), crabs.includes(art));
 	}
 
 	async function show(id, track) {
 		const revision = ++display;
 		family = id.split("-")[0];
+		const crab = crabs.includes(id);
 		art = id;
-		music = track;
-		const ids = id === original ? [original] : families[family].ids;
-		const recordings = id === original ? [original] : tracks.filter(key => key.startsWith(family + "-"));
-		const scores = await Promise.all(recordings.map(scoreInfo));
+		music = crab ? original : track;
+		const ids = crab ? crabs : families[family].ids;
+		const recordings = crab ? [original] : tracks.filter(key => key.startsWith(family + "-"));
+		const [models, scores] = await Promise.all([
+			Promise.all(ids.map(scoreInfo)), Promise.all(recordings.map(scoreInfo)),
+		]);
 		if (revision !== display) return;
 		cards.replaceChildren();
 		songs.replaceChildren();
+		models.forEach((info, i) => {
+			const card = document.createElement("button");
+			card.dataset.id = ids[i];
+			const label = crab ? ["★", "A", "B"][i] : i ? "B" : "A";
+			const badge = ids.length > 1 ? `<b>${label}</b>` : "";
+			card.innerHTML = `<img src="${picture(ids[i])}" alt="">${badge}<span>${info.name}</span>`;
+			card.onclick = () => audition(ids[i], music, null);
+			cards.append(card);
+		});
 		scores.forEach((info, i) => {
-			const label = id === original ? "★" : i ? "B" : "A";
 			const recording = recordings[i];
-			if (ids.includes(recording)) {
-				const card = document.createElement("button");
-				card.dataset.id = recording;
-				const badge = ids.length > 1 || id === original ? `<b>${label}</b>` : "";
-				card.innerHTML = `<img src="${picture(recording)}" alt="">${badge}<span>${info.name}</span>`;
-				card.onclick = () => audition(recording, music, null);
-				cards.append(card);
-			}
+			const label = crab ? "★" : i ? "B" : "A";
 			const song = document.createElement("button");
 			song.dataset.id = recording;
 			song.innerHTML = `<b>${label}</b><span>${info.track}</span><small>${info.bpm} BPM</small>`;
@@ -187,6 +192,7 @@ export function guardianPlayer({ guardian, engine, scene, camera, walk, museum, 
 
 	function audition(id, track, offset) {
 		playlist = [];
+		family = id.split("-")[0];
 		art = id;
 		music = track;
 		mark();

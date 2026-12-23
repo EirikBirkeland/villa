@@ -10,9 +10,11 @@ export const families = {
 	kraken: { label: "Kraken", ids: ["kraken-a", "kraken-b"] },
 	mantis: { label: "Mantis", ids: ["mantis-a", "mantis-b"] },
 };
-export const variants = Object.values(families).flatMap(family => family.ids);
 export const duration = 49.1;
 export const original = "warden";
+export const crabs = [original, "crab-a", "crab-b"];
+const otherGuardians = Object.values(families).flatMap(family => family.ids);
+export const variants = [...otherGuardians, ...crabs.slice(1)];
 export const wardenInfo = { name: "The Spring Guardian", track: "The Root Well", bpm: 168, color: "#bdff4a" };
 
 // These recordings are still selectable with the remaining guardian in each family.
@@ -23,7 +25,7 @@ const extraScores = {
 	"tiger-b": { track: "Break the Iron Crown", bpm: 163 },
 	"lotus-b": { track: "One Night to Bloom", bpm: 164 },
 };
-export const tracks = [...variants, ...Object.keys(extraScores)];
+export const tracks = [...otherGuardians, ...Object.keys(extraScores)];
 
 export async function scoreInfo(id) {
 	return extraScores[id] ?? (await guardianModule(id)).info;
@@ -81,6 +83,7 @@ export function guardianRotation(picks) {
 		try { sessionStorage.setItem(key, JSON.stringify(remaining)); } catch { /* Private tab. */ }
 
 		// A saved soundtrack belongs only to the guardian it was paired with.
+		if (id === original) return picks.get("crab") ?? [original, original];
 		const pick = picks.get(id.split("-")[0]);
 		return pick?.[0] === id ? pick : [id, id];
 	};

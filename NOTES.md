@@ -2,6 +2,12 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-23 — v0.220.0
+
+Both Regents use the same 2,041,912 triangles. Their claws and crowns stay visible at night in pictures/229-23-crab-a.png and pictures/229-23-crab-b.png. The Eclipse Regent keeps blue tips on the purple shell. Compare them in Q before choosing a default.
+
+The glyph drops 9.6 cm inside the fixed ring. See pictures/229-plate-up.png and pictures/229-plate-down.png. Checked the press, hold and return, two rounds and a saved crab in the first slot. Keep the first four encounters in order when adding choices.
+
 ## 2026-12-23 — v0.219.5
 
 Two rounds on the pool seal confirmed the first four guardians and their scores. The Spring Guardian title fits in the introduction and the Q panel. See pictures/228-warden.png and pictures/228-guardian-panel.png. Keep the internal warden ID for saved rounds, portraits and preview links.

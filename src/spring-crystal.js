@@ -25,6 +25,7 @@ const fragmentSource = `
 precision highp float;
 uniform samplerCube sky;
 uniform float pulse;
+uniform vec3 tint;
 varying vec3 surface, sight, stone, ray;
 varying vec2 cut;
 float hash(vec2 p){
@@ -69,6 +70,12 @@ void main(){
   colour*=.38+.62*(1.-smoothstep(.65,1.,rim));
   colour=mix(vec3(.001,.005,.009),colour,smoothstep(.93,1.03,pupil));
  }
+ if(tint.x>0.){
+  float intensity=dot(colour,vec3(.29,.64,.07));
+  vec3 fire=mix(tint,vec3(1.,.96,.64),clamp(1.6*intensity,0.,1.));
+  colour=fire*intensity*2.65+tint*(.2*flash+.36*edge);
+  if(abs(cut.x)>.5)colour=mix(vec3(.002,.004,.008),colour,smoothstep(.012,.082,intensity));
+ }
  vec3 skyLight=textureCube(sky,R).rgb;
  float strip=pow(max(0.,dot(R,normalize(vec3(-.48,.71,.54)))),48.);
  float glint=pow(max(0.,dot(R,normalize(vec3(.71,.56,-.31)))),105.);
@@ -79,17 +86,18 @@ void main(){
 }
 `;
 
-export function crystalMaterial(scene) {
+export function crystalMaterial(scene, tint = Vector3.Zero()) {
 	const mat = new ShaderMaterial(
 		"Spring tourmaline",
 		scene,
 		{ vertexSource, fragmentSource },
 		{
 			attributes: ["position", "normal", "uv", "uv2", "uv3"],
-			uniforms: ["world", "worldViewProjection", "pulse", "eyePosition"],
+			uniforms: ["world", "worldViewProjection", "pulse", "eyePosition", "tint"],
 			samplers: ["sky"],
 		}
 	);
+	mat.setVector3("tint", tint);
 	mat.setTexture("sky", scene.environmentTexture);
 	mat.onBindObservable.add(() => mat.getEffect().setVector3("eyePosition", scene.activeCamera.globalPosition));
 	return mat;

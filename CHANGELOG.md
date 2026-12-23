@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.220.0 — 2026-12-23
+
+A gold glyph marks the pool seal. The stone sinks with a scrape and a knock underfoot, then rises when you step away.
+
+Press Q and choose Compare crabs to see the Jade Regent and the Eclipse Regent beside the Spring Guardian. Save a pair to open each round with that crab and The Root Well. The original remains the default.
+
 ## 0.219.5 — 2026-12-23
 
 The crab is now called the Spring Guardian. Each round starts with the Spring Guardian, the Prism Magus, the Orchid Reaper and Manta of the Seven Sisters, in that order. The last three bosses still shuffle.

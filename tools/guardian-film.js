@@ -14,7 +14,7 @@ import { mkdirSync, writeFileSync, renameSync, existsSync } from "node:fs";
 import { spawn, execFileSync } from "node:child_process";
 import { GPU_FLAGS } from "./browser.js";
 import { titleTime } from "../src/guardian-introduction.js";
-import { duration, variants, original, guardianModule } from "../src/guardian-library.js";
+import { crabs, duration, variants, original, guardianModule } from "../src/guardian-library.js";
 
 const separate = process.argv.includes("--x");
 const fps = separate ? 30 : 60,
@@ -29,7 +29,7 @@ const ids = process.argv.slice(2).filter((arg) => !["--proof", "--x"].includes(a
 if (!ids.length || !ids.every((id) => id === original || variants.includes(id))) {
 	throw Error("Supply one or more guardian IDs");
 }
-const music = (id) => "sounds/" + (id === original ? "root-well" : "guardians/" + id) + ".mp3";
+const music = (id) => "sounds/" + (crabs.includes(id) ? "root-well" : "guardians/" + id) + ".mp3";
 const number = (i) => String(i + 1).padStart(2, "0");
 const names = separate
 	? await Promise.all(ids.map(async (id) => (await guardianModule(id)).info.name.replaceAll(" ", "-")))

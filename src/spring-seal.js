@@ -1,81 +1,12 @@
+import { springPlate } from "./spring-plate.js";
 import { guardianIntroduction } from "./guardian-introduction.js";
 import { springSpray } from "./spring-spray.js";
-import { decodeScore, duration, guardianModule, original, retire, scoreInfo, variants, wardenInfo } from "./guardian-library.js";
+import { crabs, decodeScore, duration, guardianModule, original, retire, scoreInfo, variants, wardenInfo } from "./guardian-library.js";
 import { buildWarden } from "./spring-warden.js";
 // The story of this spring belongs to Baan Kaew.
 const { Vector3, Color3, MeshBuilder, StandardMaterial, DynamicTexture } = BABYLON;
 const turn = Math.PI * 2;
 const centre = new Vector3(0, 0.155, 13.45);
-
-function seal(scene, mats) {
-	const bronze = MeshBuilder.CreateCylinder("SpringSealRim", { height: 0.025, diameter: 1.42, tessellation: 96 }, scene);
-	bronze.position.copyFrom(centre);
-	bronze.material = mats.roofBronze;
-	bronze.receiveShadows = true;
-	const disc = MeshBuilder.CreateGround("SpringSeal", { width: 1.4, height: 1.4 }, scene);
-	disc.position.copyFrom(centre);
-	disc.position.y += 0.014;
-	const mat = new StandardMaterial("Inlaid brass", scene);
-	const tile = new DynamicTexture("Seal engraving", 1024, scene, true);
-	const pen = tile.getContext();
-	pen.translate(512, 512);
-	pen.fillStyle = "#112b29";
-	pen.beginPath();
-	pen.arc(0, 0, 509, 0, turn);
-	pen.fill();
-	pen.strokeStyle = "#dba85e";
-	pen.lineCap = "round";
-	for (const r of [505, 483, 405, 391, 330]) {
-		pen.lineWidth = r === 505 ? 18 : 6;
-		pen.beginPath();
-		pen.arc(0, 0, r, 0, turn);
-		pen.stroke();
-	}
-	for (let i = 0; i < 32; i++) {
-		pen.rotate(turn / 32);
-		pen.lineWidth = 6;
-		pen.stroke(new Path2D("M0 410 Q-56 439 0 478 Q56 439 0 410 M0 365 L0 340"));
-	}
-	pen.fillStyle = "#ebbd6d";
-	function bead(x, y, w, h, tilt = 0) {
-		pen.beginPath();
-		pen.ellipse(x, y, w, h, tilt, 0, turn);
-		pen.fill();
-	}
-	for (const side of [-1, 1]) {
-		pen.save();
-		pen.scale(side, 1);
-		pen.lineWidth = 14;
-		for (let leg = 0; leg < 4; leg++) {
-			const y = leg * 40 - 42;
-			pen.beginPath();
-			pen.moveTo(48, y);
-			pen.lineTo(105, y - 20);
-			pen.lineTo(168, y + 20);
-			pen.lineTo(202, y + 15);
-			pen.stroke();
-		}
-		pen.stroke(new Path2D("M 35 -56 L95 -121 L136 -98 L177 -143"));
-		pen.fill(new Path2D("M165 -100 Q273 -170 144 -255 L181 -181 L104 -218 Q99 -136 165 -100"));
-		pen.restore();
-	}
-	for (let i = 0; i < 6; i++) bead(0, -70 + 32 * i, 68 - i * 4, 14);
-	for (let i = 0; i < 7; i++) bead(98 - 98 * Math.cos(i * 0.4), 100 + 129 * Math.sin(i * 0.4), 16, 23, -i * 0.4);
-	pen.fill(new Path2D("M160 210 Q240 202 238 100 L179 139 Z"));
-	pen.fillStyle = "#adff4a";
-	bead(-22, -81, 13, 8);
-	bead(22, -81, 13, 8);
-	tile.hasAlpha = true;
-	tile.update();
-	mat.diffuseTexture = tile;
-	mat.useAlphaFromDiffuseTexture = true;
-	mat.emissiveTexture = tile;
-	mat.emissiveColor = new Color3(0.16, 0.11, 0.055);
-	disc.material = mat;
-	disc.receiveShadows = true;
-	disc.isPickable = bronze.isPickable = false;
-	return mat;
-}
 
 // A shadow on the water surrounded by a luminous wake. Draw the two
 // ellipses on a single sheet so the edge fades out before the coping.
@@ -181,7 +112,7 @@ function well(scene, pool) {
 	};
 }
 
-export function springSeal(scene, camera, mats, sound, pool, switches, pipeline) {
+export function springSeal(scene, camera, sound, pool, switches, pipeline) {
 	const image = pipeline.imageProcessing;
 	let effects, lighting;
 	let strength = 0;
@@ -196,7 +127,7 @@ export function springSeal(scene, camera, mats, sound, pool, switches, pipeline)
 			effect.setFloat4("vignetteSettings2", r, g, b, -2 * (image.vignetteWeight + 1.3 * strength));
 		}
 	}
-	const pad = seal(scene, mats);
+	const plate = springPlate(scene, centre, sound);
 	const intro = guardianIntroduction();
 	let name = wardenInfo.name, startedAt = 0;
 	let state = "rest",
@@ -298,6 +229,7 @@ export function springSeal(scene, camera, mats, sound, pool, switches, pipeline)
 	// A new selection supersedes an unfinished load. Keep playing the old
 	// choice until both the score and the sculpture are ready for the cut.
 	async function play(id, trackId = id, offset = 0, pose = false) {
+		if (crabs.includes(id)) trackId = original;
 		const ticket = pending = ++request;
 		problem = "";
 		let next;
@@ -365,13 +297,11 @@ export function springSeal(scene, camera, mats, sound, pool, switches, pipeline)
 		const contact = pos.y > 0.22 && pos.y < 2.1 && distance < 0.63;
 		// The whole foot must clear the rim before a new approach can
 		// interrupt a performance. Turning on the spot never redraws it.
+		plate(contact && !fixed, dt);
 		if (contact && !inside && !fixed && !pending) player.onPlate();
 		inside = contact || (inside && distance < 1.15);
 		if (pos.y < -1 && (pending || state !== "rest")) sleep();
-		if (state === "rest") {
-			pad.emissiveColor.set(0.16, 0.11, 0.055);
-			return;
-		}
+		if (state === "rest") return;
 		if (state === "awake") {
 			if (source && source.context.state === "running") clock = source.context.currentTime - startedAt;
 			else clock += Math.min(dt, 0.25);
@@ -384,7 +314,6 @@ export function springSeal(scene, camera, mats, sound, pool, switches, pipeline)
 			player.onFinish?.();
 			return;
 		}
-		pad.emissiveColor.set(0.7, 1.6 + 0.4 * Math.sin(5 * t), 0.17);
 		const lift = smooth((t - 2.25) / 3.6) * (1 - smooth((t - 42.7) / 3.7));
 		// Accent each sixteen-beat phrase in the selected score.
 		const beat = (t * bpm) / 60;
