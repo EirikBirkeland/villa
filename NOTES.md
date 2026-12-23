@@ -2,6 +2,10 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-23 — v0.219.5
+
+Two rounds on the pool seal confirmed the first four guardians and their scores. The Spring Guardian title fits in the introduction and the Q panel. See pictures/228-warden.png and pictures/228-guardian-panel.png. Keep the internal warden ID for saved rounds, portraits and preview links.
+
 ## 2026-12-23 — v0.219.4
 
 Two rounds on the seal showed all seven guardians in the right order. The Magus and his music stayed together through 49.1 seconds. See pictures/227-kraken-b.png. The panel still offers every guardian.

@@ -40,8 +40,9 @@ try {
 	await page.waitForFunction(() => window.__villa.guardian.time > 0.1);
 	await page.keyboard.press("r");
 	const order = [];
-	const shuffled = ["elephant-b", "manta-a", "mantis-a", "tiger-a", "mantis-b"];
-	const count = 2 + shuffled.length;
+	const opening = [original, "kraken-b", "mantis-a", "manta-a"];
+	const shuffled = ["elephant-b", "tiger-a", "mantis-b"];
+	const count = opening.length + shuffled.length;
 	for (let i = 0; i < count * 2; i++) {
 		// Cross the actual seal. Check both axes on every draw.
 		await page.evaluate(() => {
@@ -59,9 +60,8 @@ try {
 			if (!document.querySelector("#guardians").hidden) throw Error("The plate opened the picker");
 			return g.selected;
 		});
-		// The Warden and his score are preloaded at startup.
-		if (i % count === 0) assert.equal(id, original);
-		if (i % count === 1) assert.equal(id, "kraken-b");
+		// The Spring Guardian and his score are preloaded at startup.
+		if (i % count < opening.length) assert.equal(id, opening[i % count]);
 		assert.equal(audio.length, i - Math.floor(i / count));
 		if (id !== original) assert(audio.at(-1)?.endsWith("/" + id + ".mp3"));
 		order.push(id);
@@ -69,6 +69,7 @@ try {
 			await page.waitForFunction(() => window.__villa.guardian.time >= 4.45);
 			await shot("rise");
 			await page.waitForFunction(() => window.__villa.guardian.time >= 6.25);
+			assert.equal(await page.locator("#guardian-intro h2").textContent(), "The Spring Guardian");
 			await shot("arrival");
 		}
 		await page.evaluate(() => {
@@ -88,7 +89,7 @@ try {
 		await page.waitForTimeout(90);
 	}
 	for (let i = 0; i < order.length; i += count) {
-		const rest = order.slice(i + 2, i + count);
+		const rest = order.slice(i + opening.length, i + count);
 		assert.deepEqual(new Set(rest), new Set(shuffled));
 	}
 	console.log("Seal order", order);

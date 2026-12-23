@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.219.5 — 2026-12-23
+
+The crab is now called the Spring Guardian. Each round starts with the Spring Guardian, the Prism Magus, the Orchid Reaper and Manta of the Seven Sisters, in that order. The last three bosses still shuffle.
+
 ## 0.219.4 — 2026-12-23
 
 A solo fiddle leads Rhapsody in Ink when the Prism Magus rises. The Spring Warden comes first and the Magus second. The Brass Maharaja, Manta of the Seven Sisters, Orchid Reaper, Winter Huntress and Jade General follow in a different order each round. Press Q to see the full cast.

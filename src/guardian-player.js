@@ -67,7 +67,7 @@ export function guardianPlayer({ guardian, engine, scene, camera, walk, museum, 
 					<button data-tour></button>
 				</div>
 			</div>
-			<footer><button data-original>Original Warden</button><span><kbd>Q</kbd> Panel</span></footer>`;
+			<footer><button data-original>Original Guardian</button><span><kbd>Q</kbd> Panel</span></footer>`;
 		cards = find(".gp-cards");
 		songs = find(".gp-songs");
 		seek = find("input");

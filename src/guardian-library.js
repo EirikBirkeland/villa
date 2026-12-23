@@ -13,7 +13,7 @@ export const families = {
 export const variants = Object.values(families).flatMap(family => family.ids);
 export const duration = 49.1;
 export const original = "warden";
-export const wardenInfo = { name: "The Spring Warden", track: "The Root Well", bpm: 168, color: "#bdff4a" };
+export const wardenInfo = { name: "The Spring Guardian", track: "The Root Well", bpm: 168, color: "#bdff4a" };
 
 // These recordings are still selectable with the remaining guardian in each family.
 const extraScores = {
@@ -65,8 +65,8 @@ export async function decodeScore(decoder, id) {
 
 // The seal has a shorter list than the panel. Keep the two mantises as
 // separate encounters so both appear once in every round.
-const opening = [original, "kraken-b"];
-const round = [...opening, "elephant-b", "manta-a", "mantis-a", "tiger-a", "mantis-b"];
+const opening = [original, "kraken-b", "mantis-a", "manta-a"];
+const round = [...opening, "elephant-b", "tiger-a", "mantis-b"];
 
 export function guardianRotation(picks) {
 	const key = "villa.pool.rotation.3";
