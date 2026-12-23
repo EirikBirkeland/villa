@@ -2,6 +2,12 @@
 
 Memory for the next session. The villa is in this folder; `EDICT.md` outranks everything here.
 
+## 2026-12-23 — v0.220.1
+
+The tab used to remember an unfinished round, which let the manta appear first on reload. The seal now keeps its place only while the page is open. A cancelled load retries the same guardian. Keep all seven positions fixed.
+
+Checked two full rounds and reloaded after Orchid Reaper. The seal and Q panel both started with the crab even with the manta saved. See pictures/230-first-panel.png.
+
 ## 2026-12-23 — v0.220.0
 
 Both Regents use the same 2,041,912 triangles. Their claws and crowns stay visible at night in pictures/229-23-crab-a.png and pictures/229-23-crab-b.png. The Eclipse Regent keeps blue tips on the purple shell. Compare them in Q before choosing a default.

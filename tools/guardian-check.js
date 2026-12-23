@@ -20,6 +20,11 @@ try {
 		if (response.status() >= 400) problems.push(response.url());
 		if (response.url().includes("/sounds/guardians/")) audio.push(response.url());
 	});
+	// Older builds remembered an unfinished round across reloads. This tab
+	// last saw the Orchid Reaper, so the old code would start with the manta.
+	await page.addInitScript(() => {
+		sessionStorage.setItem("villa.pool.rotation.3", JSON.stringify(["manta-a", "elephant-b", "tiger-a", "mantis-b"]));
+	});
 	await page.goto(base.href, {waitUntil:"domcontentloaded"});
 	await page.waitForFunction(() => !!window.__villa && !document.querySelector("#arrival"), null, {timeout:60000});
 	const renderer = await page.evaluate(() => window.__villa.engine.getGlInfo().renderer);
@@ -42,9 +47,8 @@ try {
 	const piston = () => page.evaluate(() => window.__villa.scene.getTransformNodeByName("Spring seal piston").position.y);
 	const top = await piston();
 	const order = [];
-	const opening = [original, "kraken-b", "mantis-a", "manta-a"];
-	const shuffled = ["elephant-b", "tiger-a", "mantis-b"];
-	const count = opening.length + shuffled.length;
+	const expected = [original, "kraken-b", "mantis-a", "manta-a", "elephant-b", "tiger-a", "mantis-b"];
+	const count = expected.length;
 	for (let i = 0; i < count * 2; i++) {
 		// Cross the actual seal. Check both axes on every draw.
 		await page.evaluate(() => {
@@ -63,7 +67,7 @@ try {
 			return g.selected;
 		});
 		// The Spring Guardian and his score are preloaded at startup.
-		if (i % count < opening.length) assert.equal(id, opening[i % count]);
+		assert.equal(id, expected[i % count], "Unexpected guardian on crossing " + (i + 1));
 		assert.equal(audio.length, i - Math.floor(i / count));
 		if (id !== original) assert(audio.at(-1)?.endsWith("/" + id + ".mp3"));
 		order.push(id);
@@ -94,10 +98,6 @@ try {
 			await page.keyboard.press("r");
 		}
 		await page.waitForTimeout(90);
-	}
-	for (let i = 0; i < order.length; i += count) {
-		const rest = order.slice(i + opening.length, i + count);
-		assert.deepEqual(new Set(rest), new Set(shuffled));
 	}
 	console.log("Seal order", order);
 	// The other guardians are still available through the panel.

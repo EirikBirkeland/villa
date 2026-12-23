@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.220.1 — 2026-12-23
+
+The pool seal always summons the Spring Guardian, the Prism Magus, Orchid Reaper, Manta of the Seven Sisters, the Brass Maharaja, the Winter Huntress and the Jade General in that order. Reloading starts with the crab. After the seventh guardian the sequence repeats.
+
 ## 0.220.0 — 2026-12-23
 
 A gold glyph marks the pool seal. The stone sinks with a scrape and a knock underfoot, then rises when you step away.

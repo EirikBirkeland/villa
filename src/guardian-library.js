@@ -65,22 +65,15 @@ export async function decodeScore(decoder, id) {
 	return decoder.decodeAudioData(await response.arrayBuffer());
 }
 
-// The seal has a shorter list than the panel. Keep the two mantises as
-// separate encounters so both appear once in every round.
-const opening = [original, "kraken-b", "mantis-a", "manta-a"];
-const round = [...opening, "elephant-b", "tiger-a", "mantis-b"];
+// Every page load starts at the crab. Keep the position here so a reload
+// or another Villa build in the same tab cannot resume a partial round.
+const round = [original, "kraken-b", "mantis-a", "manta-a", "elephant-b", "tiger-a", "mantis-b"];
 
 export function guardianRotation(picks) {
-	const key = "villa.pool.rotation.3";
-	let saved;
-	try { saved = JSON.parse(sessionStorage.getItem(key)); } catch { /* Storage disabled. */ }
-	let remaining = Array.isArray(saved) ? round.filter(id => saved.includes(id)) : [];
-
+	let index = 0;
 	return () => {
-		if (!remaining.length) remaining = round.slice();
-		const index = opening.includes(remaining[0]) ? 0 : Math.floor(Math.random() * remaining.length);
-		const [id] = remaining.splice(index, 1);
-		try { sessionStorage.setItem(key, JSON.stringify(remaining)); } catch { /* Private tab. */ }
+		const id = round[index];
+		index = (index + 1) % round.length;
 
 		// A saved soundtrack belongs only to the guardian it was paired with.
 		if (id === original) return picks.get("crab") ?? [original, original];

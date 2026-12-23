@@ -211,11 +211,14 @@ export function guardianPlayer({ guardian, engine, scene, camera, walk, museum, 
 		if (playlist.length) choose(...playlist.shift(), 0, false, true);
 	}
 	guardian.onFinish = next;
-	guardian.onPlate = () => {
+	// A cancelled or failed load must not skip an encounter.
+	let pendingPair;
+	guardian.onPlate = async () => {
 		playlist = [];
-		const [id, track] = drawGuardian();
+		pendingPair ??= drawGuardian();
+		const [id, track] = pendingPair;
 		if (initialized) show(id, track).catch(() => { storageWarning = "Could not load the choices."; });
-		guardian.play(id, track, 0);
+		if (await guardian.play(id, track, 0)) pendingPair = null;
 	};
 
 	let previous;
@@ -248,7 +251,7 @@ export function guardianPlayer({ guardian, engine, scene, camera, walk, museum, 
 			if (!art || id || (guardian.state === "awake" && guardian.selected !== art)) {
 				const first = id || (guardian.state === "awake" || guardian.selected !== original ? guardian.selected : null);
 				const [model, track] = first ? [first, first === guardian.selected ? guardian.music : first]
-					: picks.get("naga") || picks.values().next().value || [variants[0], variants[0]];
+					: picks.get("crab") || [original, original];
 				if (guardian.state !== "awake") choose(model, track, 9, true);
 				else show(model, track);
 			}

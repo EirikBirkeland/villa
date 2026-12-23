@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.220.1",
+    "build": "0309",
+    "date": "2026-12-23",
+    "released": "2026-12-23T00:42:01.679Z",
+    "summary": "All seven pool guardians in a fixed order, starting with the crab on every visit"
+  },
+  {
     "version": "0.220.0",
     "build": "0308",
     "date": "2026-12-23",
